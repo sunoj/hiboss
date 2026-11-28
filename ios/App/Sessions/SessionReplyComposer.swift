@@ -12,7 +12,7 @@ struct SessionReplyComposer: View {
     let sessionID: String
     let canCreateNotes: Bool
     let onNoteSent: (SessionNote) -> Void
-    @State private var selectedReply: SessionReplyTarget?
+    @Binding var selectedReplyID: MessageID?
     @State private var choseNote = false
     private var noteMode: Bool {
         sessionID != SessionGrouping.directSessionID
@@ -23,19 +23,20 @@ struct SessionReplyComposer: View {
         get { store.sessionReplyDraft }
         nonmutating set { store.sessionReplyDraft = newValue }
     }
-    @State private var picking = false
+    @State private var attachmentTarget: SessionReplyTarget?
     @State private var note: String?
     @FocusState private var editing: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var selectedReply: SessionReplyTarget? {
+        targets.first { $0.id == selectedReplyID }
+    }
 
     private var target: SessionReplyTarget? {
         guard store.requiredInputLoaded else { return nil }
-        if let pinned = replyDraft.pinned {
-            return targets.first { $0.id == pinned.id }
-        }
-        if let selectedReply { return targets.first { $0.id == selectedReply.id } }
-        return targets.first(where: { $0.id == primaryDecision })
-            ?? targets.last(where: { $0.isDecision })
-            ?? (sessionID == SessionGrouping.directSessionID ? targets.last : nil)
+        return SessionReplyTarget.resolve(targets: targets, pinned: replyDraft.pinned?.id,
+                                          selected: selectedReplyID, primary: primaryDecision,
+                                          direct: sessionID == SessionGrouping.directSessionID)
     }
     private var submitting: Bool { target.map { store.replying[$0.id] != nil } ?? false }
     private var locksControls: Bool { target.map { store.replyGate.locksControls(for: $0.id) } ?? false }
@@ -58,13 +59,16 @@ struct SessionReplyComposer: View {
             .padding(.horizontal, Space.m).padding(.vertical, Space.xxs)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("session-reply-composer")
-            .closesOnRouteTakeover { picking = false }
-            .sheet(isPresented: $picking) {
+            .onChange(of: selectedReplyID) { _, id in
+                if id != nil { choseNote = false }
+            }
+            .closesOnRouteTakeover { attachmentTarget = nil }
+            .sheet(item: $attachmentTarget) { candidate in
                 NavigationStack {
-                    BoxListView(api: boxAPI, onSelect: attach)
+                    BoxListView(api: boxAPI, onSelect: { attach($0, to: candidate) })
                         .navigationTitle("Attach from Box")
                         .toolbar { ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { picking = false }
+                            Button("Cancel") { attachmentTarget = nil }
                         } }
                 }
             }
@@ -73,13 +77,13 @@ struct SessionReplyComposer: View {
 
     private var replyControls: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            if !replyDraft.text.isEmpty
+            if editing || !replyDraft.text.isEmpty
                 || (target.map { store.replyGate.verificationTimedOut.contains($0.id) } ?? false) {
                 targetLabel
             }
             if let newer = replyDraft.newer(in: targets) {
                 Button("Reply to the newer message") {
-                    selectedReply = newer
+                    selectedReplyID = newer.id
                     replyDraft.select(newer)
                 }
                     .font(.footnote).frame(minHeight: ControlMetric.minTap).disabled(submitting)
@@ -89,45 +93,49 @@ struct SessionReplyComposer: View {
                     .frame(minHeight: ControlMetric.minTap)
             }
             if let note { Text(verbatim: note).font(.footnote).foregroundStyle(Theme.ink2) }
-            HStack(alignment: .center, spacing: 4) {
-                modePicker
-                Button { picking = true } label: {
-                    Image(systemName: "plus")
-                        .frame(width: 36, height: 36)
-                        .background(.primary.opacity(0.08), in: Circle())
-                        .frame(width: 44, height: 48)
-                        .contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel("Attach from Box")
-                    .disabled(target == nil || locksControls)
-                TextField("", text: draft, prompt: prompt, axis: .vertical)
-                    .lineLimit(editing ? 1...5 : 1...1).textFieldStyle(.plain)
-                    .frame(minHeight: 48)
-                    .focused($editing)
-                    .accessibilityLabel(targetLabelText)
-                    .accessibilityIdentifier("session-reply-draft")
-                    .disabled(target == nil || locksControls)
-                Button(action: send) {
-                    Image(systemName: "arrow.up").opacity(submitting ? 0 : 1)
-                        .frame(width: 36, height: 36)
-                        .background(.primary.opacity(0.08), in: Circle())
-                        .frame(width: 44, height: 48)
-                        .contentShape(Rectangle())
-                        .overlay { if submitting { DelayedProgressView() } }
-                }.buttonStyle(.plain).foregroundStyle(Theme.ink)
-                    .accessibilityLabel("Send reply")
-                    .disabled(target == nil || locksControls
-                              || replyDraft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            .background(Theme.surface, in: Capsule())
-            .overlay { Capsule().strokeBorder(.primary.opacity(0.09)) }
-            .fixedSize(horizontal: false, vertical: true)
+            replyRow
         }
+    }
+
+    private var replyRow: some View {
+        HStack(alignment: .center, spacing: 4) {
+            modePicker
+            Button { attachmentTarget = target } label: {
+                Image(systemName: "plus")
+                    .frame(width: 36, height: 36)
+                    .background(.primary.opacity(0.08), in: Circle())
+                    .frame(width: 44, height: 48)
+                    .contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityLabel("Attach from Box")
+                .disabled(target == nil || locksControls)
+            TextField("", text: draft, prompt: prompt, axis: .vertical)
+                .lineLimit(editing ? 1...5 : 1...1).textFieldStyle(.plain)
+                .frame(minHeight: 48)
+                .focused($editing)
+                .accessibilityLabel(targetLabelText)
+                .accessibilityIdentifier("session-reply-draft")
+                .disabled(target == nil || locksControls)
+            Button(action: send) {
+                Image(systemName: "arrow.up").opacity(submitting ? 0 : 1)
+                    .frame(width: 36, height: 36)
+                    .background(.primary.opacity(0.08), in: Circle())
+                    .frame(width: 44, height: 48)
+                    .contentShape(Rectangle())
+                    .overlay { if submitting { DelayedProgressView() } }
+            }.buttonStyle(.plain).foregroundStyle(Theme.ink)
+                .accessibilityLabel("Send reply")
+                .disabled(target == nil || locksControls
+                          || replyDraft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .background(Theme.surface, in: Capsule())
+        .overlay { Capsule().strokeBorder(.primary.opacity(0.09)) }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var prompt: Text {
         guard let target else { return targetLabelText }
-        if selectedReply != nil { return Text(verbatim: target.label) }
-        if target.isDecision { return Text("Custom answer") }
+        if target.isDecision && dynamicTypeSize.isAccessibilitySize { return Text(verbatim: target.text) }
+        if target.isDecision || selectedReply != nil { return Text(verbatim: target.label) }
         return Text("Reply to session…")
     }
 
@@ -136,12 +144,12 @@ struct SessionReplyComposer: View {
             if sessionID != SessionGrouping.directSessionID {
                 Button("Leave a note for session") {
                     choseNote = true
-                    selectedReply = nil
+                    selectedReplyID = nil
                 }
             }
             ForEach(targets, id: \.id) { candidate in
                 Button {
-                    selectedReply = candidate
+                    selectedReplyID = candidate.id
                     choseNote = false
                     replyDraft.select(candidate)
                 } label: { Text(verbatim: candidate.label) }
@@ -158,8 +166,6 @@ struct SessionReplyComposer: View {
 
     private var targetLabel: some View {
         targetLabelText.font(.footnote).foregroundStyle(Theme.ink2)
-            .lineLimit(1)
-            .truncationMode(.tail)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("session-reply-target")
     }
@@ -173,14 +179,20 @@ struct SessionReplyComposer: View {
         if replyDraft.pinned != nil {
             return Text("This draft's target is unavailable. Discard it or choose a newer message.")
         }
+        if selectedReplyID != nil, !targets.isEmpty {
+            return Text("That decision was answered. Choose another to reply to.")
+        }
         return Text("No eligible agent message. Resolved decisions cannot receive replies.")
     }
 
-    private func attach(_ item: BoxItem) {
+    private func attach(_ item: BoxItem, to candidate: SessionReplyTarget) {
+        defer { attachmentTarget = nil }
+        guard let eligible = targets.first(where: { $0.id == candidate.id }),
+              replyDraft.pinned.map({ $0.id == eligible.id }) ?? true,
+              !store.replyGate.locksControls(for: eligible.id) else { return }
         let reference = [item.boxTitle, item.url, "box:\(item.id)"].compactMap { $0 }.joined(separator: " · ")
         replyDraft.update(replyDraft.text + (replyDraft.text.isEmpty ? "" : "\n") + reference,
-                          targets: targets)
-        picking = false
+                          targets: [eligible])
     }
 
     private func send() {

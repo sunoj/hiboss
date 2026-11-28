@@ -41900,7 +41900,52 @@
     "Reply in session": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Reply in session"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "在会话中回复"}}, "ja": {"stringUnit": {"state": "translated", "value": "セッションで返信"}}, "ko": {"stringUnit": {"state": "translated", "value": "세션에서 답장"}}, "th": {"stringUnit": {"state": "translated", "value": "ตอบกลับในเซสชัน"}}, "es": {"stringUnit": {"state": "translated", "value": "Responder en la sesión"}}, "hi": {"stringUnit": {"state": "translated", "value": "सत्र में जवाब दें"}}, "ar": {"stringUnit": {"state": "translated", "value": "الرد في الجلسة"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Responder na sessão"}}, "fr": {"stringUnit": {"state": "translated", "value": "Répondre dans la session"}}, "ru": {"stringUnit": {"state": "translated", "value": "Ответить в сессии"}}} },
     "Connect your first agent": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "Connect your first agent"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "连接第一个智能体"}}, "ja": {"stringUnit": {"state": "translated", "value": "最初のエージェントを接続"}}, "ko": {"stringUnit": {"state": "translated", "value": "첫 에이전트 연결"}}, "th": {"stringUnit": {"state": "translated", "value": "เชื่อมต่อเอเจนต์ตัวแรก"}}, "es": {"stringUnit": {"state": "translated", "value": "Conecta tu primer agente"}}, "hi": {"stringUnit": {"state": "translated", "value": "अपना पहला एजेंट जोड़ें"}}, "ar": {"stringUnit": {"state": "translated", "value": "اربط وكيلك الأول"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Conecte seu primeiro agente"}}, "fr": {"stringUnit": {"state": "translated", "value": "Connectez votre premier agent"}}, "ru": {"stringUnit": {"state": "translated", "value": "Подключите первого агента"}}} },
     "On the machine where your agent runs, install the HiBoss CLI and run:": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "On the machine where your agent runs, install the HiBoss CLI and run:"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "在运行智能体的机器上安装 HiBoss CLI，然后运行："}}, "ja": {"stringUnit": {"state": "translated", "value": "エージェントが動くマシンに HiBoss CLI をインストールし、実行してください："}}, "ko": {"stringUnit": {"state": "translated", "value": "에이전트가 실행되는 컴퓨터에 HiBoss CLI를 설치하고 다음을 실행하세요:"}}, "th": {"stringUnit": {"state": "translated", "value": "ติดตั้ง HiBoss CLI บนเครื่องที่รันเอเจนต์ แล้วเรียกใช้:"}}, "es": {"stringUnit": {"state": "translated", "value": "Instala la CLI de HiBoss en el equipo donde se ejecuta el agente y ejecuta:"}}, "hi": {"stringUnit": {"state": "translated", "value": "एजेंट वाली मशीन पर HiBoss CLI इंस्टॉल करें और यह चलाएँ:"}}, "ar": {"stringUnit": {"state": "translated", "value": "ثبّت HiBoss CLI على الجهاز الذي يعمل عليه الوكيل، ثم شغّل:"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Na máquina do agente, instale a CLI do HiBoss e execute:"}}, "fr": {"stringUnit": {"state": "translated", "value": "Sur la machine de l’agent, installez la CLI HiBoss et exécutez :"}}, "ru": {"stringUnit": {"state": "translated", "value": "Установите HiBoss CLI на компьютере агента и выполните:"}}} },
-    "How HiBoss works": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "How HiBoss works"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "HiBoss 的工作原理"}}, "ja": {"stringUnit": {"state": "translated", "value": "HiBoss の仕組み"}}, "ko": {"stringUnit": {"state": "translated", "value": "HiBoss 사용 방법"}}, "th": {"stringUnit": {"state": "translated", "value": "วิธีการทำงานของ HiBoss"}}, "es": {"stringUnit": {"state": "translated", "value": "Cómo funciona HiBoss"}}, "hi": {"stringUnit": {"state": "translated", "value": "HiBoss कैसे काम करता है"}}, "ar": {"stringUnit": {"state": "translated", "value": "كيف يعمل HiBoss"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Como o HiBoss funciona"}}, "fr": {"stringUnit": {"state": "translated", "value": "Fonctionnement de HiBoss"}}, "ru": {"stringUnit": {"state": "translated", "value": "Как работает HiBoss"}}} }
+    "How HiBoss works": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "How HiBoss works"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "HiBoss 的工作原理"}}, "ja": {"stringUnit": {"state": "translated", "value": "HiBoss の仕組み"}}, "ko": {"stringUnit": {"state": "translated", "value": "HiBoss 사용 방법"}}, "th": {"stringUnit": {"state": "translated", "value": "วิธีการทำงานของ HiBoss"}}, "es": {"stringUnit": {"state": "translated", "value": "Cómo funciona HiBoss"}}, "hi": {"stringUnit": {"state": "translated", "value": "HiBoss कैसे काम करता है"}}, "ar": {"stringUnit": {"state": "translated", "value": "كيف يعمل HiBoss"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Como o HiBoss funciona"}}, "fr": {"stringUnit": {"state": "translated", "value": "Fonctionnement de HiBoss"}}, "ru": {"stringUnit": {"state": "translated", "value": "Как работает HiBoss"}}} },
+    "No default: the decision expired at %@.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No default: the decision expired at %@." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有默认选项：该决策已于 %@ 过期。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "既定の選択肢がないため、%@に回答期限が切れました。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "기본 옵션 없음: 결정이 %@에 만료되었습니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "ไม่มีตัวเลือกเริ่มต้น: การตัดสินใจหมดเวลาเมื่อ %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sin opción predeterminada: la decisión caducó a las %@." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "कोई डिफ़ॉल्ट नहीं: निर्णय की समय-सीमा %@ पर समाप्त हो गई।" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Sans choix par défaut, la décision a expiré à %@." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Sem opção padrão: a decisão expirou às %@." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Варианта по умолчанию нет: срок принятия решения истёк в %@." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا خيار افتراضيًا: انتهت مهلة القرار عند %@." } }
+      }
+    },
+    "Expired at %@. The default was %@. This is not an approval.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Expired at %1$@. The default was %2$@. This is not an approval." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已于 %1$@ 过期。默认选项是 %2$@。这不代表批准。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%1$@ に期限切れ。既定は %2$@ でした。これは承認ではありません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%1$@에 만료됨. 기본값은 %2$@였습니다. 이는 승인이 아닙니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "หมดเวลาเมื่อ %1$@ ค่าเริ่มต้นคือ %2$@ นี่ไม่ใช่การอนุมัติ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Venció a las %1$@. La opción predeterminada era %2$@. Esto no es una aprobación." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "%1$@ पर समय समाप्त। डिफ़ॉल्ट %2$@ था। यह स्वीकृति नहीं है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "انتهت المهلة في %1$@. كان الخيار الافتراضي %2$@. هذا ليس موافقة." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Expirou às %1$@. O padrão era %2$@. Isto não é uma aprovação." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Expiré à %1$@. Le choix par défaut était %2$@. Ce n’est pas une approbation." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Срок истёк в %1$@. По умолчанию был вариант %2$@. Это не одобрение." } }
+      }
+    },
+    "That decision was answered. Choose another to reply to.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "That decision was answered. Choose another to reply to." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "那个决策已被回答。请选择另一个来回复。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "その決定には回答済みです。返信先を選び直してください。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "그 결정은 이미 답변되었습니다. 답할 다른 항목을 선택하세요." } },
+        "th": { "stringUnit": { "state": "translated", "value": "การตัดสินใจนั้นได้รับคำตอบแล้ว เลือกรายการอื่นเพื่อตอบกลับ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esa decisión ya se respondió. Elige otra a la que responder." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "उस निर्णय का उत्तर दिया जा चुका है। उत्तर देने के लिए कोई दूसरा चुनें।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "تمت الإجابة عن هذا القرار. اختر قرارًا آخر للرد عليه." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Essa decisão já foi respondida. Escolha outra para responder." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Cette décision a reçu une réponse. Choisissez-en une autre." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "На это решение уже ответили. Выберите другое для ответа." } }
+      }
+    }
   },
   "version": "1.0"
 }

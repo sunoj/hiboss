@@ -294,6 +294,7 @@ struct RootTabView: View {
         case .session(let id, let label):
             tab = Self.activityTab
             activityPath = NavigationPath([SessionRoute(id: id, label: label)])
+            router.scheduleDemoSessionTakeover()
         case .resolved:
             tab = Self.activityTab
             activityPath = NavigationPath([ResolvedRoute()])

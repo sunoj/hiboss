@@ -130,6 +130,14 @@ enum DemoFixtures {
     private static let backoff = demoCopy("Retry with exponential backoff", zh: "指数退避后重试")
     private static let keepKey = demoCopy("Keep current key", zh: "保留当前密钥")
 
+    private static var gridDeadline: String {
+        let override = ProcessInfo.processInfo.environment["HIBOSS_DEMO_GRID_DEADLINE_SECONDS"]
+        if let seconds = override.flatMap(Double.init) {
+            return Date().addingTimeInterval(seconds).ISO8601Format()
+        }
+        return iso(90)
+    }
+
     private static let deploy: [HistoryMessage] = [
         HistoryMessage(
             id: "c5", body: demoCopy("Which release banner grid should ship — coarse blocks or a fine weave?", zh: "发布横幅该用哪种网格：粗块还是细密编织？"),
@@ -142,7 +150,7 @@ enum DemoFixtures {
                 defaultOption: DemoOptionMedia.coarse,
                 content: demoCopy("Choose the density for the banner layout.", zh: "为横幅布局选择密度。")
             ),
-            expiresAt: iso(90), createdAt: iso(-60),
+            expiresAt: gridDeadline, createdAt: iso(-60),
             sessionId: "sess-deploy", sessionLabel: "prod-release", sessionBranch: "release/v2.4",
             sessionStatus: "blocked"
         ),

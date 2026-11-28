@@ -7,6 +7,7 @@ struct DecisionTicketOption: View {
     let key: String
     let option: String
     let detail: String?
+    let isDefault: Bool
     let submitting: Bool
     var compactTile = false
     let onChoose: () -> Void
@@ -42,6 +43,9 @@ struct DecisionTicketOption: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(option)
+        .accessibilityLabel(Text(verbatim: [key, option, detail].compactMap { $0 }.joined(separator: ". ")))
+        .accessibilityValue(isDefault ? Text("Default") : Text(verbatim: ""))
+        .accessibilityHint(isDefault ? Text("Selected automatically when time runs out") : Text(verbatim: ""))
     }
 
     private var title: some View {

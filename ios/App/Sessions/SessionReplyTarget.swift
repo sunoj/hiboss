@@ -4,7 +4,7 @@
 import Foundation
 import HibossKit
 
-struct SessionReplyTarget: Equatable {
+struct SessionReplyTarget: Equatable, Identifiable {
     let id: MessageID
     let sequence: Int
     let text: String
@@ -15,11 +15,22 @@ struct SessionReplyTarget: Equatable {
             : String(localized: "Replying to: \(text)")
     }
 
+    /// The composer's target. A pinned draft or the boss's explicit choice holds even when that
+    /// decision closes: the target is then nil (controls disabled) rather than silently another one.
+    static func resolve(targets: [SessionReplyTarget], pinned: MessageID?, selected: MessageID?,
+                        primary: MessageID?, direct: Bool) -> SessionReplyTarget? {
+        if let chosen = pinned ?? selected { return targets.first { $0.id == chosen } }
+        return targets.first(where: { $0.id == primary })
+            ?? targets.last(where: { $0.isDecision })
+            ?? (direct ? targets.last : nil)
+    }
+
     @MainActor
     static func eligible(events: [SessionEvent], store: InboxStore,
                          messages: [HistoryMessage] = []) -> [Self] {
         guard store.requiredInputLoaded else { return [] }
-        let live: [Self] = events.compactMap { event in
+        var seen: Set<MessageID> = []
+        let live: [Self] = events.sorted { $0.sequence > $1.sequence }.compactMap { event in
             guard event.kind == "message", event.direction == "agent_to_boss",
                   let raw = event.messageId else { return nil }
             let id = MessageID(rawValue: raw)
@@ -28,13 +39,15 @@ struct SessionReplyTarget: Equatable {
             let answerability = store.answerability(for: id)
             let decision = message.isDecision
             if decision && answerability != .open { return nil }
+            guard seen.insert(id).inserted else { return nil }
             let body = message.body
             let text = decision ? body : String(body.split(separator: "\n", omittingEmptySubsequences: false)
                 .first ?? "")
             return Self(id: id, sequence: event.sequence, text: text, isDecision: decision)
         }
-        let known = Set(live.map(\.id))
-        let snapshot = messages.filter { !known.contains($0.id) && store.answerability(for: $0.id) == .open }
+        let snapshot = messages.filter {
+            $0.isDecision && store.answerability(for: $0.id) == .open && seen.insert($0.id).inserted
+        }
             .map { Self(id: $0.id, sequence: 0, text: $0.body, isDecision: true) }
         return (snapshot + live).sorted { $0.sequence < $1.sequence }
     }

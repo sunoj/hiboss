@@ -35,9 +35,17 @@ struct DecisionTicket: View {
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 22) }
 
     var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            ticket(timing: DecisionTiming(message: message, now: context.date), now: context.date)
+        }
+        .closesOnRouteTakeover { showsDetails = false }
+        .sheet(isPresented: $showsDetails) { DecisionTicketDetails(message: message) }
+    }
+
+    private func ticket(timing: DecisionTiming, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             header
-            DecisionTicketClock(message: message, tint: tint)
+            DecisionTicketClock(timing: timing, now: now, tint: tint)
             let provenance = [projectLine, agent].compactMap { $0 }.joined(separator: " · ")
             if !provenance.isEmpty {
                 Text(verbatim: provenance).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1)
@@ -50,8 +58,9 @@ struct DecisionTicket: View {
             if today != nil, let attachment = message.metadata?.attachment {
                 MessageAttachmentView(attachment: attachment)
             }
-            choices.padding(.top, 4)
-            DecisionTicketDefault(message: message)
+            choices(timing: timing).padding(.top, 4)
+                .disabled(timing.deadline != nil && timing.expiresAt == nil)
+            DecisionTicketDefault(message: message, timing: timing)
             if today?.offline == true {
                 Text("Answers resume when HiBoss reconnects.").font(.footnote).foregroundStyle(Theme.ink2)
             }
@@ -63,7 +72,6 @@ struct DecisionTicket: View {
         .overlay { shape.strokeBorder(tint.opacity(priority.isUrgent ? 0.32 : 0.18)) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("transcript-decision-\(message.id.rawValue)")
-        .sheet(isPresented: $showsDetails) { DecisionTicketDetails(message: message) }
     }
 
     private var question: some View {
@@ -137,7 +145,7 @@ struct DecisionTicket: View {
         }
     }
 
-    @ViewBuilder private var choices: some View {
+    @ViewBuilder private func choices(timing: DecisionTiming) -> some View {
         if let today, let unavailable = today.unavailable {
             Text(verbatim: unavailable).font(.footnote).foregroundStyle(Theme.ink2)
         } else if let today, message.metadata?.form != nil || message.options.isEmpty {
@@ -157,6 +165,7 @@ struct DecisionTicket: View {
                     let choice = option.trimmingCharacters(in: .whitespacesAndNewlines)
                     DecisionTicketOption(key: DecisionTicketOption.key(at: index), option: choice,
                                          detail: message.metadata?.optionDescription(for: option),
+                                         isDefault: timing.isAutoDefault(option),
                                          submitting: store.replying[message.id] == choice,
                                          compactTile: twoAcross) {
                         onChoose(choice)
