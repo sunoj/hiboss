@@ -108,6 +108,9 @@ final class SessionsV4UITests: XCTestCase {
         shot(app, "\(appearance)-thread-image")
         app.terminate()
         app = launch(appearance)
+        let first = app.buttons["home-message-c5"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        first.swipeLeft()
         let decision = app.buttons["home-message-c1"]
         XCTAssertTrue(decision.appears(timeout: 10))
         for _ in 0..<8 where !decision.isHittable { app.swipeUp() }
