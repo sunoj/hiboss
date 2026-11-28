@@ -18,6 +18,7 @@ struct HomeView: View {
     @Binding var showingDecision: Bool
     /// Two columns show the decision beside the cards instead of in a sheet.
     let showsDecisionInline: Bool
+    @State private var drawsRail = false
     @State private var actionNote: String?
     @State private var sessionRoute: SessionRoute?
 
@@ -26,18 +27,12 @@ struct HomeView: View {
                     showingDecision: $showingDecision, sessionRoute: $sessionRoute, isSplit: showsDecisionInline)
             .accessibilityHidden(presentsSheet.wrappedValue)
             .background(Theme.paper)
+            .measuresSideRail($drawsRail)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    TodayConnectionGlyph(inbox: inbox, openSettings: openSettings)
-                    Button { openSettings() } label: {
-                        Image(systemName: "person.crop.circle.fill")
-                            .frame(minWidth: 44, minHeight: 45)
-                            .contentShape(Rectangle())
-                    }
-                        .buttonStyle(.plain)
-                    .accessibilityLabel("Settings")
-                        .accessibilityIdentifier("today-settings")
+                    TodayConnectionGlyph(inbox: inbox, onRail: drawsRail, openSettings: openSettings)
+                    settingsButton
                 }
             }
             .refreshable {
@@ -71,6 +66,23 @@ struct HomeView: View {
             } message: { note in
                 Text(verbatim: note)
             }
+    }
+
+    private var settingsButton: some View {
+        Group {
+            if drawsRail {
+                Button { openSettings() } label: { Image(systemName: "person.crop.circle.fill") }
+            } else {
+                Button { openSettings() } label: {
+                    Image(systemName: "person.crop.circle.fill")
+                        .frame(minWidth: 44, minHeight: 45)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .accessibilityLabel("Settings")
+        .accessibilityIdentifier("today-settings")
     }
 
     private var presentsSheet: Binding<Bool> {

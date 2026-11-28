@@ -35,6 +35,11 @@ final class TodayDeckUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(watching.buttons["today-watching-all"].frame.height, 44)
         for tile in tiles { XCTAssertLessThan(tile.frame.minY, contentBottom) }
         XCTAssertEqual(tiles.first?.frame.minY, tiles.last?.frame.minY)
+        if window.size == CGSize(width: 466, height: 678), let rightTile = tiles.last {
+            let connection = app.buttons["today-connection"]
+            XCTAssertTrue(connection.isHittable)
+            XCTAssertGreaterThan(connection.frame.midX, rightTile.frame.maxX)
+        }
         evidence(app, "today-deck", [question, app.buttons["Coarse grid"], app.buttons["Fine grid"]] + tiles)
 
         question.swipeLeft()

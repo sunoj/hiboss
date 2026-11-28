@@ -62,6 +62,7 @@ struct TodayVerdict: View {
 
 struct TodayConnectionGlyph: View {
     @ObservedObject var inbox: InboxStore
+    let onRail: Bool
     let openSettings: () -> Void
 
     var body: some View {
@@ -79,12 +80,18 @@ struct TodayConnectionGlyph: View {
             image = "wifi.slash"
             tint = MessagePriority.critical.textColor
         }
-        return Button(action: openSettings) {
-            Image(systemName: image).foregroundStyle(tint)
-                .frame(minWidth: 44, minHeight: 45)
-                .contentShape(Rectangle())
+        return Group {
+            if onRail {
+                Button(action: openSettings) { Image(systemName: image).foregroundStyle(tint) }
+            } else {
+                Button(action: openSettings) {
+                    Image(systemName: image).foregroundStyle(tint)
+                        .frame(minWidth: 44, minHeight: 45)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(Text("Connection: \(state.label)"))
         .accessibilityIdentifier("today-connection")
     }

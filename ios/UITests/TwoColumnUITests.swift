@@ -38,7 +38,8 @@ final class TwoColumnUITests: XCTestCase {
         launch()
         let card = app.buttons["home-message-c5"]
         XCTAssertTrue(card.appears(timeout: 10))
-        XCTAssertTrue(element("today-detail-placeholder").exists)
+        XCTAssertTrue(element("transcript-decision-c5").appears(timeout: 5),
+                      "the wide layout selects the first ticket")
         card.tap()
         let question = app.buttons["decision-ticket-open"]
         XCTAssertTrue(question.appears(timeout: 5), "the decision opens in the detail column")
@@ -101,6 +102,7 @@ final class TwoColumnUITests: XCTestCase {
         today.tap()
         let card = app.buttons["home-message-c5"]
         XCTAssertTrue(card.appears(timeout: 5), "tapping Today switches tabs")
+        XCTAssertTrue(element("transcript-decision-c5").exists)
         XCTAssertTrue(card.isHittable)
     }
 
