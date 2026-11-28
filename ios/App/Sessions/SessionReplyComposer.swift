@@ -179,6 +179,9 @@ struct SessionReplyComposer: View {
         if replyDraft.pinned != nil {
             return Text("This draft's target is unavailable. Discard it or choose a newer message.")
         }
+        if selectedReplyID != nil, !targets.isEmpty {
+            return Text("That decision was answered. Choose another to reply to.")
+        }
         return Text("No eligible agent message. Resolved decisions cannot receive replies.")
     }
 

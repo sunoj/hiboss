@@ -41913,6 +41913,21 @@
         "fr": { "stringUnit": { "state": "translated", "value": "Expiré à %1$@. Le choix par défaut était %2$@. Ce n’est pas une approbation." } },
         "ru": { "stringUnit": { "state": "translated", "value": "Срок истёк в %1$@. По умолчанию был вариант %2$@. Это не одобрение." } }
       }
+    },
+    "That decision was answered. Choose another to reply to.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "That decision was answered. Choose another to reply to." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "那个决策已被回答。请选择另一个来回复。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "その決定には回答済みです。返信先を選び直してください。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "그 결정은 이미 답변되었습니다. 답할 다른 항목을 선택하세요." } },
+        "th": { "stringUnit": { "state": "translated", "value": "การตัดสินใจนั้นได้รับคำตอบแล้ว เลือกรายการอื่นเพื่อตอบกลับ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esa decisión ya se respondió. Elige otra a la que responder." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "उस निर्णय का उत्तर दिया जा चुका है। उत्तर देने के लिए कोई दूसरा चुनें।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "تمت الإجابة عن هذا القرار. اختر قرارًا آخر للرد عليه." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Essa decisão já foi respondida. Escolha outra para responder." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Cette décision a reçu une réponse. Choisissez-en une autre." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "На это решение уже ответили. Выберите другое для ответа." } }
+      }
     }
   },
   "version": "1.0"
