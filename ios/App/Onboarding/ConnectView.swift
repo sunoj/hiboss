@@ -7,66 +7,40 @@ import SwiftUI
 
 struct ConnectView: View {
     @ObservedObject var connection: ConnectionStore
-    @State private var connecting = false
-    @State private var error: String?
-    @State private var showingScanner = false
-    @State private var pairing = false
-    @State private var showingCodeEntry = false
-    @State private var codePrefill: PairingPayload?
+    @State var connecting = false
+    @State var error: String?
+    @State var showingScanner = false
+    @State var pairingPayload: PairingPayload?
+    @State var pairingTask: Task<Void, Never>?
+    @State var paired = false
+    @State var showsNotificationContext = false
+    @State var checksNotifications = false
+    @State private var showsBossToken = false
+    var onPairingChanged: (Bool) -> Void = { _ in }
+    @State var showingCodeEntry = false
+    @State var codePrefill: PairingPayload?
     @ObservedObject private var links = PairingLinkInbox.shared
-    @FocusState private var focus: Field?
+    @FocusState var focus: Field?
     @Environment(\.openURL) private var openURL
 
     enum Field { case server, token, deviceLabel }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 0)
-                logo
-                Text("Connect to HiBoss")
-                    .font(.hbH2)
-                    .foregroundStyle(Theme.ink)
-                    .padding(.top, Space.xl)
-                Text("Use a pairing code from your Mac, or enter a server URL and Boss Token.")
-                    .font(.hbSmall)
-                    .foregroundStyle(Theme.ink2)
-                    .padding(.top, Space.xxs)
-
-                credentialFields
-
-                scanButton.padding(.top, Space.m)
-                enterCodeButton.padding(.top, Space.s)
-
-                if let error {
-                    Text(verbatim: error)
-                        .font(.hbCaption)
-                        .foregroundStyle(Theme.negative)
-                        .accessibilityIdentifier("connect-error")
-                        .padding(.top, Space.s)
+        OnboardingLayout {
+            if showsNotificationContext {
+                OnboardingNotificationContext {
+                    finishPairing()
                 }
-
-                connectButton.padding(.top, Space.xl)
-                if connecting {
-                    PendingStateView(
-                        title: pendingTitle,
-                        detail: String(localized:
-            "Still waiting for the server. Your credentials are kept here. Check your connection."
-                        ),
-                        onSettings: openNetworkSettings
-                    ).padding(.top, Space.s)
-                }
-                ConnectAlternatives(onExploreDemo: DemoSession.shared.enter)
-                    .disabled(connecting)
-                    .padding(.top, Space.l)
-                Spacer(minLength: 0)
+            } else if paired {
+                pairedContent
+            } else if pairingPayload != nil {
+                pairingContent
+            } else if showsBossToken {
+                bossTokenContent
+            } else {
+                welcomeContent
             }
-            .padding(.horizontal, Space.xl)
-            .padding(.vertical, Space.xl)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.paper.ignoresSafeArea())
         .sheet(isPresented: $showingScanner) {
             PairingScannerView { payload in
                 showingScanner = false
@@ -87,8 +61,53 @@ struct ConnectView: View {
         .onChange(of: links.refusal) { _, _ in openPendingLink() }
     }
 
-    private var logo: some View {
-        HiBossBrandIcon(size: 52)
+    private var welcomeContent: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HiBossBrandIcon(size: 60)
+            Text(verbatim: "HiBoss").font(.hbH2)
+            Text("Your agents ask, you decide. Pair this iPhone with your HiBoss server to start.")
+                .font(.hbSmall).foregroundStyle(Theme.ink2)
+            if let error { errorMessage(error) }
+            Spacer(minLength: Space.xl)
+            scanButton
+            enterCodeButton
+            Button("Use a Boss Token instead") {
+                error = nil
+                showsBossToken = true
+            }
+            .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
+            .accessibilityIdentifier("connect-use-boss-token")
+            ConnectAlternatives(onExploreDemo: DemoSession.shared.enter)
+        }
+    }
+
+    private var bossTokenContent: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Button {
+                focus = nil
+                error = nil
+                showsBossToken = false
+            } label: {
+                Label("Back", systemImage: "chevron.backward")
+            }
+            .disabled(connecting)
+            Text("Connect to HiBoss").font(.hbH2)
+            credentialFields
+            if let error { errorMessage(error) }
+            connectButton
+            if connecting {
+                PendingStateView(title: String(localized: "Connecting…"), detail: String(localized:
+                    "Still waiting for the server. Your credentials are kept here. Check your connection."
+                ), onSettings: openNetworkSettings)
+            }
+        }
+    }
+
+    func errorMessage(_ error: String) -> some View {
+        Label { Text(verbatim: error) } icon: { Image(systemName: "exclamationmark.circle") }
+            .font(.hbCaption)
+            .foregroundStyle(Theme.negative)
+            .accessibilityIdentifier("connect-error")
     }
 
     private var credentialFields: some View {
@@ -138,7 +157,7 @@ struct ConnectView: View {
         Button(action: connect) {
             HStack(spacing: Space.xs) {
                 if connecting { DelayedProgressView(tint: Theme.onAccent) }
-                Text(verbatim: connecting ? pendingTitle : String(localized: "Connect"))
+                Text(connecting ? LocalizedStringKey("Connecting…") : LocalizedStringKey("Connect"))
                     .font(.hbBodyStrong)
             }
             .frame(maxWidth: .infinity)
@@ -157,11 +176,14 @@ struct ConnectView: View {
     }
 
     private var scanButton: some View {
-        secondaryButton {
+        Button {
+            error = nil
             showingScanner = true
         } label: {
-            Label("Scan a code", systemImage: "qrcode.viewfinder")
+            Label("Scan a pairing code", systemImage: "qrcode.viewfinder")
         }
+        .buttonStyle(FirstRunActionStyle())
+        .accessibilityIdentifier("connect-scan-code")
     }
 
     private var enterCodeButton: some View {
@@ -169,7 +191,7 @@ struct ConnectView: View {
             codePrefill = nil
             showingCodeEntry = true
         } label: {
-            Label("Enter pairing code", systemImage: "keyboard")
+            Label("Enter the code", systemImage: "keyboard")
         }
         .accessibilityIdentifier("connect-enter-code")
     }
@@ -184,7 +206,7 @@ struct ConnectView: View {
         } label: {
             label()
                 .font(.hbBodyStrong)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
@@ -195,7 +217,6 @@ struct ConnectView: View {
         focus = nil
         error = nil
         connecting = true
-        pairing = false
         Task {
             try? await DemoDelay.wait("CONNECT")
             // A demo never contacts a server; the onboarding preview stops at the wait.
@@ -208,40 +229,20 @@ struct ConnectView: View {
         }
     }
 
-    private func pair(_ payload: PairingPayload) {
-        focus = nil
-        error = nil
-        connection.serverAddress = payload.serverURL.absoluteString
-        connecting = true
-        pairing = true
-        Task {
-            try? await DemoDelay.wait("CONNECT")
-            guard !isDemoMode else { connecting = false; return }
-            let result = await connection.pair(payload: payload, deviceLabel: DeviceLabel.current())
-            connecting = false
-            if case let .failure(failure) = result {
-                error = ServerAddressPolicy.describe(failure)
-            }
-        }
-    }
-
-    private var pendingTitle: String {
-        pairing ? String(localized: "Pairing this iPhone…") : String(localized: "Connecting…")
-    }
-
     private func openNetworkSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         openURL(url)
     }
 
     /// A tapped `hiboss://pair` link opens the code sheet prefilled; the boss confirms with Pair.
-    private func openPendingLink() {
-        guard !connecting else { return }
+    func openPendingLink() {
+        guard !connecting, !paired, !showsNotificationContext else { return }
         if let refusal = links.takeRefusal() { error = refusal }
         guard let payload = links.take() else { return }
         focus = nil
         error = nil
         showingScanner = false
+        pairingPayload = nil
         codePrefill = payload
         showingCodeEntry = true
     }

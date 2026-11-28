@@ -17,6 +17,7 @@ struct SettingsView: View {
     var onReconnect: () -> Void = {}
     var onDecisionAlertsChanged: (Bool) -> Void = { _ in }
     @StateObject private var push = PushStatusStore()
+    @State private var deviceCount: Int?
     @State private var confirmsSignOut = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.exitDemo) private var exitDemo
@@ -30,9 +31,9 @@ struct SettingsView: View {
             }
             Section {
                 NavigationLink {
-                    SettingsAboutView()
+                    SettingsAboutView(serverAddress: serverHost ?? "—")
                 } label: {
-                    Text("About")
+                    Label("About", systemImage: "info.circle")
                 }
                 .accessibilityIdentifier("settings-about")
             }
@@ -49,7 +50,11 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .contentMargins(.horizontal, Space.m, for: .scrollContent)
+        .settingsContentWidth()
         .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .background { SettingsSafeAreaProbe() }
+        .task { await updateDeviceCount() }
         .task {
             await push.refresh()
             if case .idle = prefs.state {
@@ -85,17 +90,21 @@ struct SettingsView: View {
         }
     }
 
+    private var serverHost: String? {
+        connection.config?.serverURL.host() ?? (isDemoMode ? DemoDevices.serverURL.host() : nil)
+    }
+
     private var connectionLink: some View {
         NavigationLink {
             SettingsConnectionView(connection: connection, connectionState: connectionState,
                                    onReconnect: onReconnect)
         } label: {
-            SettingsConnectionSummary(
-                server: connection.config?.serverURL.host() ?? (isDemoMode
-                    ? String(localized: "Sample server") : String(localized: "Sign in to connect")),
-                status: connection.isConfigured || isDemoMode
-                    ? connectionState.label : String(localized: "Not connected")
-            )
+            SettingsSummaryRow(title: "Connection", icon: "dot.radiowaves.left.and.right",
+                               detail: serverHost ?? String(localized: "Sign in to connect")) {
+                let status = SettingsConnectionStatus(state: connectionState,
+                                                      configured: connection.isConfigured || isDemoMode)
+                Text(verbatim: status.title).foregroundStyle(status.color)
+            }
         }
         .accessibilityIdentifier("settings-connection")
     }
@@ -104,10 +113,21 @@ struct SettingsView: View {
         NavigationLink {
             SettingsDevicesView(connection: connection, joinRequests: joinRequests)
         } label: {
-            LabeledContent("Devices", value: String(joinRequests.pendingCount))
+            SettingsSummaryRow(title: "Devices", icon: "laptopcomputer.and.iphone") {
+                if joinRequests.pendingCount > 0 {
+                    Text("\(joinRequests.pendingCount) pending").foregroundStyle(Theme.warn)
+                } else if let deviceCount {
+                    Text(deviceCount, format: .number)
+                }
+            }
         }
-        .accessibilityValue(Text("\(joinRequests.pendingCount) pending"))
         .accessibilityIdentifier("settings-devices")
+    }
+
+    private func updateDeviceCount() async {
+        let api: (any BossClientsServing)? = isDemoMode ? DemoBossClientsAPI.shared : connection.makeAPI()
+        guard let clients = try? await api?.listClients() else { return }
+        deviceCount = clients.count(where: { $0.revokedAt == nil })
     }
 
     private var notificationsLink: some View {
@@ -115,18 +135,39 @@ struct SettingsView: View {
             SettingsNotificationsView(store: prefs, push: push, api: connection.makeAPI(),
                                       onDecisionAlertsChanged: onDecisionAlertsChanged)
         } label: {
-            LabeledContent {
+            SettingsSummaryRow(title: "Notifications", icon: "bell", detail: quietHoursSummary) {
                 Text(verbatim: prefs.isDirty ? String(localized: "Unsaved changes") : push.label)
-            } label: {
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text("Notifications")
-                    if prefs.hasLoaded, prefs.quietHours.enabled {
-                        Text("Quiet hours \(prefs.quietHours.start)–\(prefs.quietHours.end)")
-                            .font(.caption).foregroundStyle(Theme.ink2)
-                    }
-                }
             }
         }
         .accessibilityIdentifier("settings-notifications")
+    }
+
+    private var quietHoursSummary: String? {
+        guard prefs.hasLoaded, prefs.quietHours.enabled else { return nil }
+        return String(localized: "Quiet hours \(prefs.quietHours.start)–\(prefs.quietHours.end)")
+    }
+}
+
+private struct SettingsSummaryRow<Value: View>: View {
+    let title: LocalizedStringResource
+    let icon: String
+    var detail: String?
+    @ViewBuilder let value: Value
+
+    var body: some View {
+        HStack(spacing: Space.xs) {
+            Image(systemName: icon)
+                .foregroundStyle(Theme.ink2)
+                .frame(width: AvatarSize.inline)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(verbatim: String(localized: title))
+                if let detail {
+                    Text(verbatim: detail).font(.caption).foregroundStyle(Theme.ink2)
+                }
+            }
+            Spacer(minLength: Space.xs)
+            value.font(.subheadline).foregroundStyle(Theme.ink2)
+        }
     }
 }

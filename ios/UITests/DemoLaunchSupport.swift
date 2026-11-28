@@ -139,7 +139,8 @@ extension XCUIApplication {
         }
         launch()
         // `launch()` has already waited for the app to idle, so a lost environment shows at once.
-        if textFields["server-url-field"].appears(timeout: 0.3) {
+        if launchEnvironment["HIBOSS_DEMO"] == "1", launchEnvironment["HIBOSS_DEMO_ONBOARDING"] != "1",
+           buttons["connect-use-boss-token"].appears(timeout: 0.3) {
             XCTContext.runActivity(named: "relaunch: first launch lost its demo environment") { _ in }
             terminate()
             launch()

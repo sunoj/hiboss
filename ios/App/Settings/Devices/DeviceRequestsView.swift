@@ -1,4 +1,4 @@
-// Settings > Device Requests: machines waiting to join, with pull-to-refresh and review sheets.
+// Settings > Device Requests: machines waiting to join, with pull-to-refresh and review pages.
 // Exports: DeviceRequestsView.
 // Dependencies: SwiftUI, Theme tokens, HibossKit's JoinRequestsModel, and JoinRequestReviewView.
 
@@ -7,7 +7,7 @@ import SwiftUI
 
 struct DeviceRequestsView: View {
     @ObservedObject var model: JoinRequestsModel
-    @State private var target: JoinRequestTarget?
+    @State private var requestID: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -22,10 +22,11 @@ struct DeviceRequestsView: View {
                                  onRetry: { await model.refresh() }, retryTitle: "Try again")
         }
         .navigationTitle("Device Requests")
+        .settingsPage()
         .refreshable { await model.refresh() }
         .task { await model.refresh() }
-        .sheet(item: $target) { target in
-            NavigationStack { JoinRequestReviewView(requestID: target.id, model: model) }
+        .navigationDestination(item: $requestID) { id in
+            JoinRequestReviewView(requestID: id, model: model, isSettingsPage: true)
         }
     }
 
@@ -42,8 +43,12 @@ struct DeviceRequestsView: View {
         } else {
             Section {
                 ForEach(model.requests) { request in
-                    Button { target = JoinRequestTarget(id: request.id) } label: { row(request) }
-                        .foregroundStyle(Theme.ink)
+                    Button {
+                        requestID = request.id
+                    } label: {
+                        row(request)
+                    }
+                    .foregroundStyle(Theme.ink)
                 }
             }
         }

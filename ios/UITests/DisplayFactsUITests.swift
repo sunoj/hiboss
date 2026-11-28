@@ -22,6 +22,7 @@ final class DisplayFactsUITests: XCTestCase {
         let facts = app.buttons["about-display-facts"]
         XCTAssertTrue(facts.appears(timeout: 5))
         facts.tap()
+        XCTAssertTrue(app.buttons["settings-back"].appears(timeout: 5))
         let size = app.frame.size
         let window = "\(Int(size.width)) × \(Int(size.height))"
         let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", window)).firstMatch

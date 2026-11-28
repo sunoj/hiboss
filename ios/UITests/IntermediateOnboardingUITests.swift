@@ -20,10 +20,27 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         launch(["HIBOSS_DEMO_RESTORE_DELAY_MS": "60000"])
         holdAndCapture("restore")
         launch(["HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_CONNECT_DELAY_MS": "60000"])
+        app.buttons["connect-use-boss-token"].tap()
         let connect = app.buttons[variant.contains("zh") ? "连接" : "Connect"].firstMatch
         XCTAssertTrue(connect.appears(timeout: 8))
         connect.tap()
         holdAndCapture("onboarding-connect")
+    }
+
+    func testPairingRedeemsWithoutAnApprovalStepAndCanBeCancelled() {
+        let link = "hiboss://pair?server=https%3A%2F%2Fhiboss.example.com&code=hb_pair_"
+            + String(repeating: "a", count: 64)
+        launch(["HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_PAIRING_SCAN": link,
+                "HIBOSS_DEMO_CONNECT_DELAY_MS": "60000"])
+        let pending = app.staticTexts["connect-pairing-pending"]
+        XCTAssertTrue(pending.appears(timeout: 8))
+        XCTAssertFalse(app.buttons["join-request.approve"].exists)
+        capture("onboarding-pairing")
+        let cancel = app.buttons["connect-cancel-pairing"]
+        reveal(cancel)
+        cancel.tap()
+        XCTAssertTrue(app.buttons["connect-scan-code"].appears(timeout: 5))
+        XCTAssertFalse(pending.exists)
     }
 
     func testOwnedPairingAndRequests() {
@@ -77,7 +94,7 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         holdAndCapture("owned-preferences-save")
         XCTAssertFalse(save.isEnabled, "The capture hook must still hold the write")
         launch(["HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_CAMERA_DELAY_MS": "60000"])
-        let scanner = app.buttons[variant.contains("zh") ? "扫码" : "Scan a code"].firstMatch
+        let scanner = app.buttons["connect-scan-code"].firstMatch
         reveal(scanner)
         scanner.tap()
         holdAndCapture("owned-camera-permission")

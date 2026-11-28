@@ -11,13 +11,19 @@ struct SettingsSigningKeySection: View {
 
     var body: some View {
         Section {
-            if let signer {
+            if let fingerprint {
                 LabeledContent("Fingerprint") {
-                    Text(verbatim: signer.fingerprint).font(.body.monospaced()).textSelection(.enabled)
+                    Text(verbatim: fingerprint).font(.hbMono).textSelection(.enabled)
                 }
                 .accessibilityIdentifier("settings-signing-fingerprint")
-                Button(copied ? LocalizedStringKey("Copied") : LocalizedStringKey("Copy key for agents")) { copy(signer) }
-                    .accessibilityIdentifier("settings-signing-copy")
+                Button(action: copy) {
+                    if copied {
+                        Label("Copied", systemImage: "checkmark")
+                    } else {
+                        Label("Copy key for agents", systemImage: "doc.on.doc")
+                    }
+                }
+                .accessibilityIdentifier("settings-signing-copy")
             } else {
                 Text("This iPhone has no signing key. Pair it with a code to sign its replies.")
                     .foregroundStyle(Theme.ink2)
@@ -29,8 +35,20 @@ struct SettingsSigningKeySection: View {
         }
     }
 
-    private func copy(_ signer: SecureEnclaveMessageSigner) {
-        guard let text = try? signer.keyText(label: UIDevice.current.name) else { return }
+    private var demoFingerprint: String? {
+        #if DEBUG
+        if isDemoMode, ProcessInfo.processInfo.environment["HIBOSS_DEMO_SETTINGS_GEOMETRY"] == "1" {
+            return "7F3A 92C1 0B4E D85A"
+        }
+        #endif
+        return nil
+    }
+
+    private var fingerprint: String? { signer?.fingerprint ?? demoFingerprint }
+
+    private func copy() {
+        let text = signer.flatMap { try? $0.keyText(label: UIDevice.current.name) } ?? demoFingerprint
+        guard let text else { return }
         UIPasteboard.general.string = text
         copied = true
     }

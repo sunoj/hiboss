@@ -21,6 +21,7 @@ final class BrandIconUITests: XCTestCase {
         ])
         app.launchConfiguredDemo()
 
+        app.buttons["connect-use-boss-token"].tap()
         let serverField = app.textFields["server-url-field"]
         XCTAssertTrue(serverField.appears(timeout: 5))
         XCTAssertEqual(serverField.value as? String, "https://hiboss.example")

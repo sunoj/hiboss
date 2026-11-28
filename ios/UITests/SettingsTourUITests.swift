@@ -69,10 +69,10 @@ final class SettingsTourUITests: XCTestCase {
         shot("12-notifications")
         app.swipeUp()
         shot("12-notifications-bottom")
-        open("settings-delivery")
-        shot("12-delivery")
+        open("settings-quiet-hours-link")
+        shot("12-quiet-hours")
         app.swipeUp()
-        shot("12-delivery-bottom")
+        shot("12-quiet-hours-bottom")
         back()
         back()
         open("settings-about")
@@ -84,7 +84,6 @@ final class SettingsTourUITests: XCTestCase {
 
     private func deliveryScreens() {
         open("settings-notifications")
-        open("settings-delivery")
         shot("12-delivery")
         app.swipeUp()
         shot("12-delivery-bottom")
@@ -113,7 +112,7 @@ final class SettingsTourUITests: XCTestCase {
         shot("18-device-review")
         app.swipeUp()
         shot("18-device-review-bottom")
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["settings-back"].firstMatch.tap()
         back()
         back()
         open("settings-sign-out")
@@ -129,7 +128,7 @@ final class SettingsTourUITests: XCTestCase {
     }
 
     private func back() {
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["settings-back"].firstMatch.tap()
         // Settings is a sheet: downward swipes at the top dismiss it rather than reset the page.
     }
 

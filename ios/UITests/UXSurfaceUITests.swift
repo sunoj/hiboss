@@ -38,7 +38,8 @@ final class UXSurfaceUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Device Request"].appears(timeout: 10))
         XCTAssertTrue(app.staticTexts["Name, build-box-2"].appears(timeout: 5))
         XCTAssertEqual(app.staticTexts["join-request.code"].label, "Verification code 4 8 2 9 1 3")
-        XCTAssertTrue(app.buttons["Approve"].exists)
+        XCTAssertTrue(app.buttons["join-request.approve"].exists)
+        XCTAssertTrue(app.buttons["join-request-close"].isHittable)
         shot("en-23-device-notification")
     }
 

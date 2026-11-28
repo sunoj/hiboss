@@ -1,5 +1,5 @@
-// Settings › Connection: one state card (state, meaning, the server's reason and Reconnect), the server address, the signing key.
-// Exports: SettingsConnectionView and SettingsConnectionSummary.
+// Settings › Connection: state, failure reason and Retry, server address, and signing key.
+// Exports the connection page and its root-row summary.
 // Dependencies: SwiftUI, HibossKit ConnectionState, ConnectionStore, Theme.
 
 import HibossKit
@@ -19,38 +19,32 @@ struct SettingsConnectionView: View {
         .formStyle(.grouped)
         .contentMargins(.horizontal, Space.m, for: .scrollContent)
         .navigationTitle("Connection")
-        .navigationBarTitleDisplayMode(.inline)
+        .settingsPage()
     }
 
     private var configured: Bool { connection.isConfigured || isDemoMode }
 
-    /// One card: the state in words, what it means, and on failure the server's reason and one action.
+    private var status: SettingsConnectionStatus {
+        SettingsConnectionStatus(state: connectionState, configured: configured)
+    }
+
     private var stateSection: some View {
         Section {
-            VStack(alignment: .leading, spacing: Space.s) {
-                HStack(spacing: Space.s) {
-                    Circle().fill(stateColor).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
-                    Text(verbatim: configured ? connectionState.label : String(localized: "Not connected"))
-                        .font(.title2.bold())
-                        .accessibilityIdentifier("settings-connection-state")
-                }
-                if connectionState == .connecting {
-                    SettingsWaitView(title: "Connecting to your server…", actionTitle: "Reconnect",
-                                     action: onReconnect)
-                } else {
-                    Text(verbatim: SettingsConnectionSummary.guidance(connectionState, configured: configured))
-                        .font(.subheadline).foregroundStyle(Theme.ink2)
-                }
+            VStack(alignment: .leading, spacing: Space.xs) {
+                SettingsConnectionWord(status: status)
+                    .font(.title2.bold())
+                    .foregroundStyle(status.color)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: status.title))
+                    .accessibilityIdentifier("settings-connection-state")
                 if configured, let detail = connectionState.detail {
-                    Label { Text(verbatim: detail) } icon: { Image(systemName: "exclamationmark.triangle") }
-                        .font(.subheadline).foregroundStyle(Theme.warn)
+                    Label { Text(verbatim: detail) } icon: { Image(systemName: "exclamationmark.circle") }
+                        .font(.subheadline).foregroundStyle(Theme.negative)
                 }
+                Text(verbatim: SettingsConnectionSummary.guidance(connectionState, configured: configured))
+                    .font(.subheadline).foregroundStyle(Theme.ink2)
                 if connection.isConfigured, case .failed = connectionState {
-                    Button("Reconnect", action: onReconnect).hbButton(.primary)
-                }
-                if !configured {
-                    Text("Sign in from the welcome screen to connect this phone.")
-                        .font(.subheadline).foregroundStyle(Theme.ink2)
+                    Button("Retry", action: onReconnect).hbButton(.primary)
                 }
             }
             .padding(.vertical, Space.xs)
@@ -63,43 +57,84 @@ struct SettingsConnectionView: View {
 
     private var serverSection: some View {
         Section("Server") {
-            LabeledContent("Address") {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text("Address")
                 Text(verbatim: connection.config?.serverURL.absoluteString
                      ?? (isDemoMode ? DemoDevices.serverURL.absoluteString : "—"))
+                    .font(.hbMono)
+                    .foregroundStyle(Theme.ink2)
                     .textSelection(.enabled)
             }
         }
     }
+}
 
-    private var stateColor: Color {
+struct SettingsConnectionStatus {
+    let state: ConnectionState
+    let configured: Bool
+
+    var title: String {
+        guard configured else { return String(localized: "Not connected") }
+        switch state {
+        case .connected: return String(localized: "Live")
+        case .connecting: return String(localized: "Connecting")
+        case .disconnected: return String(localized: "Offline")
+        case .failed: return String(localized: "Can’t connect")
+        }
+    }
+
+    var color: Color {
         guard configured else { return Theme.ink3 }
-        switch connectionState {
+        switch state {
         case .connected: return Theme.positive
-        case .failed: return Theme.warn
-        case .connecting, .disconnected: return Theme.ink3
+        case .connecting: return Theme.ink2
+        case .disconnected, .failed: return Theme.negative
+        }
+    }
+
+    var symbol: String {
+        guard configured else { return "wifi.slash" }
+        switch state {
+        case .connected: return "dot.radiowaves.left.and.right"
+        case .connecting: return "circle.dotted"
+        case .disconnected: return "wifi.slash"
+        case .failed: return "exclamationmark.triangle"
         }
     }
 }
 
-struct SettingsConnectionSummary: View {
-    let server: String
-    let status: String
+private struct SettingsConnectionWord: View {
+    let status: SettingsConnectionStatus
+    @State private var showsSpinner = false
 
     var body: some View {
-        LabeledContent {
-            Text(verbatim: status)
-        } label: {
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text("Connection")
-                Text(verbatim: server).font(.caption).foregroundStyle(Theme.ink2)
+        Label {
+            Text(verbatim: status.title)
+        } icon: {
+            if showsSpinner && status.state == .connecting {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: status.symbol)
             }
         }
+        .task(id: status.state == .connecting) {
+            showsSpinner = false
+            guard status.state == .connecting else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(300))
+                showsSpinner = true
+            } catch {}
+        }
     }
+}
 
+enum SettingsConnectionSummary {
     static func guidance(_ state: ConnectionState, configured: Bool) -> String {
         guard configured else { return String(localized: "Sign in to connect this phone.") }
         switch state {
-        case .failed: return String(localized: "Check your connection, then tap Reconnect.")
+        case .failed: return String(localized: "Check your connection, then tap Retry.")
         case .connecting: return String(localized: "Connecting to your server…")
         case .disconnected: return String(localized: "Open HiBoss again to reconnect to your server.")
         case .connected: return String(localized: "This phone is connected to your server.")

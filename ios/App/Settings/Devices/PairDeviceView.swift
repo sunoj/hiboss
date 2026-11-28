@@ -39,7 +39,7 @@ struct PairDeviceView: View {
             }
         }
         .navigationTitle("Pair another device")
-        .navigationBarTitleDisplayMode(.inline)
+        .settingsPage()
         .task { await model.requestCode() }
         .task(id: model.grant?.code) { await model.monitorRedemption() }
         .sensoryFeedback(.success, trigger: copyFeedback.count)

@@ -65,15 +65,9 @@ private struct PushTieringRow: View {
             Toggle("Sound", isOn: soundBinding)
                 .disabled(!rule.deliver)
         } label: {
-            PriorityMenuLabel(priority: priority, summary: summary)
+            PriorityMenuLabel(priority: priority, summary: PushRulePresentation.summary(rule))
         }
         .accessibilityIdentifier("settings-push-\(priority.rawValue)")
-    }
-
-    private var summary: String {
-        let tier = Tier(rule)
-        guard tier != .off else { return String(localized: "Off") }
-        return rule.sound ? String(localized: "\(tier.label) · Sound") : tier.label
     }
 
     private var tierBinding: Binding<Tier> {
@@ -107,9 +101,10 @@ private extension PushRule {
     }
 }
 
-private struct PriorityMenuLabel: View {
+struct PriorityMenuLabel: View {
     let priority: HibossKit.MessagePriority
     let summary: String
+    var showsMenuIndicator = true
 
     var body: some View {
         LabeledContent {
@@ -117,8 +112,10 @@ private struct PriorityMenuLabel: View {
                 Text(verbatim: summary)
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2).foregroundStyle(Theme.ink3)
+                if showsMenuIndicator {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2).foregroundStyle(Theme.ink3)
+                }
             }
         } label: {
             HStack {
@@ -126,5 +123,13 @@ private struct PriorityMenuLabel: View {
                 Text(verbatim: priority.localizedTitle).foregroundStyle(Theme.ink)
             }
         }
+    }
+}
+
+enum PushRulePresentation {
+    static func summary(_ rule: PushRule) -> String {
+        let tier = Tier(rule)
+        guard tier != .off else { return String(localized: "Off") }
+        return rule.sound ? String(localized: "\(tier.label) · Sound") : tier.label
     }
 }

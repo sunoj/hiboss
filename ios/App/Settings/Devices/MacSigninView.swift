@@ -20,10 +20,17 @@ struct MacSigninView: View {
 
     var body: some View {
         content
+            .settingsContentWidth()
             .navigationTitle("Sign in a Mac")
             .navigationBarTitleDisplayMode(.inline)
             // Leaving would drop the code for good, so the approved screen ends only through Done.
-            .navigationBarBackButtonHidden(isShowingCode)
+            .navigationBarBackButtonHidden()
+            .toolbar {
+                if !isShowingCode {
+                    ToolbarItem(placement: .topBarLeading) { SettingsBackButton() }
+                }
+                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
+            }
             .sheet(isPresented: $scanning) {
                 PairingScannerView(
                     title: String(localized: "Scan sign-in code"),

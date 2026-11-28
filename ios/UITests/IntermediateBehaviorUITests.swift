@@ -15,8 +15,8 @@ final class IntermediateBehaviorUITests: IntermediateCaptureCase {
         if !variant.contains("zh") { XCTAssertTrue(status.exists) }
         capture("missing-ready-action")
         app.buttons[variant.contains("zh") ? "设置" : "Settings"].firstMatch.tap()
-        XCTAssertTrue(
-            app.navigationBars[variant.contains("zh") ? "设置" : "Settings"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["settings-close"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["settings-connection"].isHittable)
     }
 
     func testReplyOnlyDisablesItsOwnDecision() {

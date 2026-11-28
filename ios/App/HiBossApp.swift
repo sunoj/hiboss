@@ -43,6 +43,7 @@ struct AppSessionView: View {
 
 struct RootView: View {
     @State private var showsClientNotice = false
+    @State private var finishingPairing = false
     @ObservedObject private var authorization = AccountAuthorization.shared
     @ObservedObject private var demo = DemoSession.shared
     @State private var generation = DemoSession.shared.generation
@@ -108,6 +109,9 @@ struct RootView: View {
                 restoringView
             } else if isDemoMode && ProcessInfo.processInfo.environment["HIBOSS_DEMO_ONBOARDING"] == "1" {
                 ConnectView(connection: connection)
+            } else if !isDemoMode,
+                      finishingPairing || (!connection.isConfigured && !connection.isRestoring) {
+                ConnectView(connection: connection, onPairingChanged: { finishingPairing = $0 })
             } else if isDemoMode || connection.isConfigured {
                 RootTabView(
                     inbox: inbox,
@@ -123,10 +127,8 @@ struct RootView: View {
                     if demo.isActive { DemoExitBar(onExit: exitDemo) }
                 }
                 .environment(\.exitDemo, demo.isActive ? exitDemo : nil)
-            } else if connection.isRestoring {
-                restoringView
             } else {
-                ConnectView(connection: connection)
+                restoringView
             }
         }
     }
@@ -183,10 +185,11 @@ struct RootView: View {
         inbox.start(api: api)
         connectedPanels.start(config: connection.config)
         progress.start(api: api)
+        let shouldPrompt = !finishingPairing && !FirstRunNotificationPermission.wasDeferred
         Task {
             await preferences.load(api: api)
             inbox.setDecisionAlertsEnabled(preferences.decisionAlerts)
-            PushManager.shared.promptIfNeeded()
+            if shouldPrompt { PushManager.shared.promptIfNeeded() }
         }
     }
 }

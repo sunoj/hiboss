@@ -188,12 +188,19 @@ struct RootTabView: View {
                 onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) }
             )
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { showsSettings = false }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showsSettings = false } label: {
+                        Label("Close", systemImage: "xmark")
+                    }
+                    .accessibilityIdentifier("settings-close")
                 }
+                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
             }
         }
-        .hbReadableWidth()
+        .environment(\.settingsConnectionStatus, SettingsConnectionStatus(
+            state: inbox.connectionState, configured: connection.isConfigured || isDemoMode))
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
 
     private var boxTabView: some View {

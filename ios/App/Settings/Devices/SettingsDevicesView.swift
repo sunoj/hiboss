@@ -8,10 +8,12 @@ import SwiftUI
 struct SettingsDevicesView: View {
     @ObservedObject var connection: ConnectionStore
     @ObservedObject var joinRequests: JoinRequestsModel
+    @State private var requestID: String?
 
     var body: some View {
         Form {
             if connection.config != nil || isDemoMode {
+                waitingSection
                 Section {
                     NavigationLink {
                         PairDeviceView(config: connection.config)
@@ -23,6 +25,8 @@ struct SettingsDevicesView: View {
                     } label: {
                         Label("Sign in a Mac", systemImage: "laptopcomputer.and.iphone")
                     }
+                }
+                Section {
                     NavigationLink {
                         DeviceRequestsView(model: joinRequests)
                     } label: {
@@ -54,6 +58,38 @@ struct SettingsDevicesView: View {
         .formStyle(.grouped)
         .contentMargins(.horizontal, Space.m, for: .scrollContent)
         .navigationTitle("Devices")
-        .navigationBarTitleDisplayMode(.inline)
+        .settingsPage()
+        .navigationDestination(item: $requestID) { id in
+            JoinRequestReviewView(requestID: id, model: joinRequests, isSettingsPage: true)
+        }
+    }
+
+    @ViewBuilder
+    private var waitingSection: some View {
+        if !joinRequests.requests.isEmpty {
+            Section("Waiting to join") {
+                ForEach(joinRequests.requests) { request in
+                    Button {
+                        requestID = request.id
+                    } label: {
+                        LabeledContent {
+                            Text("Review").foregroundStyle(Theme.warn)
+                        } label: {
+                            Label {
+                                VStack(alignment: .leading, spacing: Space.xxs) {
+                                    Text(verbatim: request.deviceLabel)
+                                    if let host = request.deviceHost {
+                                        Text(verbatim: host).font(.caption).foregroundStyle(Theme.ink2)
+                                    }
+                                }
+                            } icon: {
+                                Image(systemName: "desktopcomputer.and.arrow.down")
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("settings-review-\(request.id)")
+                }
+            }
+        }
     }
 }
