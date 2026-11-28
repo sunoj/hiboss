@@ -53,7 +53,7 @@ struct HomeContent: View {
             .padding(.bottom, Space.m)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            CompactRefreshNotice(isRefreshing: isRefreshingKnownContent,
+            CompactRefreshNotice(isRefreshing: isRefreshingKnownContent && !connectionLost,
                                  error: nil,
                                  title: attentionStatus ?? String(localized: "Refreshing…"),
                                  onRetry: { await retryCoverage() },
@@ -118,7 +118,8 @@ struct HomeContent: View {
     }
 
     @ViewBuilder private var connectionRow: some View {
-        if blocksCoverage || inbox.connectionState == .connecting, let attentionStatus {
+        if connectionLost || inbox.connectionState == .connecting
+            || (hasCoverageFailure && !isRefreshingKnownContent), let attentionStatus {
             TodayConnectionRow(state: inbox.connectionState, status: attentionStatus,
                                checkedAt: inbox.historyCheckedAt, retry: connectionRetry,
                                offersSettings: !inbox.isReady)
