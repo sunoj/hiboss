@@ -35,7 +35,7 @@ final class BrandIconUITests: XCTestCase {
         token.typeText("manual-fixture")
         let enteredToken = token.value as? String
         XCTAssertEqual(serverField.value as? String, "https://a.example")
-        XCTAssertNotNil(enteredToken)
+        XCTAssertEqual(enteredToken?.count, "manual-fixture".count)
         app.buttons["Back"].tap()
 
         app.buttons["connect-enter-code"].tap()
@@ -45,8 +45,12 @@ final class BrandIconUITests: XCTestCase {
         pairingServer.typeText("https://b.example")
         let pairingCode = app.textFields["pairing-code-field"]
         pairingCode.tap()
-        pairingCode.typeText("hb_pair_" + String(repeating: "a", count: 64))
-        app.buttons["pairing-code-submit"].tap()
+        pairingCode.typeText("hb_pair_" + String(repeating: "a", count: 64) + "\n")
+        let declinePasswordSave = app.buttons["Not Now"].firstMatch
+        if declinePasswordSave.appears(timeout: 2) {
+            declinePasswordSave.tap()
+            if pairingCode.isHittable { pairingCode.typeText("\n") }
+        }
         let cancel = app.buttons["connect-cancel-pairing"]
         XCTAssertTrue(cancel.appears(timeout: 5))
         cancel.tap()
