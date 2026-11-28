@@ -37,6 +37,7 @@ final class SessionThreadsUITests: XCTestCase {
         keep(app, "detail-reactions")
     }
 
+    @MainActor
     func testCachedSessionRefreshKeepsThreadAndChoiceFrames() {
         let app = XCUIApplication()
         // Leave time to dismiss the resync alert and scroll through the cached transcript.
@@ -47,13 +48,13 @@ final class SessionThreadsUITests: XCTestCase {
         let transcript = app.scrollViews["session-transcript"]
         let choices = ["Coarse grid", "Fine grid", "Keep the existing grid"].map { app.buttons[$0] }
         for choice in choices { XCTAssertTrue(choice.appears(timeout: 10)) }
-        let initialFrames = choices.map(\.frame)
+        let initialFrames = choices.map { $0.frame }
         pullToRefresh(app)
         let notice = app.alerts["Transcript reloaded"]
         XCTAssertTrue(notice.appears(timeout: 25), "the stream must request a reload")
         notice.buttons["OK"].tap()
         let refreshing = transcript.staticTexts["list-stale-banner"]
-        XCTAssertEqual(choices.map(\.frame), initialFrames)
+        XCTAssertEqual(choices.map { $0.frame }, initialFrames)
         for _ in 0..<5 {
             if refreshing.exists && refreshing.isHittable { break }
             transcript.swipeUp(velocity: .fast)
@@ -66,10 +67,10 @@ final class SessionThreadsUITests: XCTestCase {
         XCTAssertTrue(refreshing.disappears(timeout: 30))
         keep(app, "session-after-refresh")
         for _ in 0..<5 {
-            if choices.map(\.frame) == initialFrames { break }
+            if choices.map({ $0.frame }) == initialFrames { break }
             transcript.swipeDown(velocity: .fast)
         }
-        XCTAssertEqual(choices.map(\.frame), initialFrames)
+        XCTAssertEqual(choices.map { $0.frame }, initialFrames)
     }
 
     func testNewMessageFollowsLiveAndJumpRestoresFollowing() {
