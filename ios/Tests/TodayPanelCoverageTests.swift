@@ -5,6 +5,16 @@ import XCTest
 @testable import HiBoss
 
 final class TodayPanelCoverageTests: XCTestCase {
+    func testAnInvalidatedQuestionnaireCheckWithdrawsTheAllClear() {
+        // Settled once, nothing ranked, but a wall change re-opened the questionnaire check.
+        XCTAssertFalse(TodayPanelCoverage.showsAllClear(settledNow: false, settledBefore: true, noDecisions: true,
+                                                        questionnairesChecked: false, questionnairesPending: false,
+                                                        connectionLost: false))
+        XCTAssertTrue(TodayPanelCoverage.showsAllClear(settledNow: false, settledBefore: true, noDecisions: true,
+                                                       questionnairesChecked: true, questionnairesPending: false,
+                                                       connectionLost: false))
+    }
+
     func testAnUncoveredPanelWithAPendingQuestionnaireStillBlocksTheAllClear() {
         XCTAssertTrue(TodayPanelCoverage.isPending(panelIDs: ["a", "b"], questionnairePanelIDs: ["b"],
                                                    covered: { $0 == "a" }))

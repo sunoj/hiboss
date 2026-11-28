@@ -76,8 +76,10 @@ struct HomeContent: View {
             now: now, panelNow: { panels.serverNow(for: $0) }
         )
         let onRetry: (() async -> Void)? = inbox.isReady ? { await retryCoverage() } : nil
-        let isAllClear = (today.isAllClear || (hasCompletedCoverage && today.decisions.isEmpty))
-            && attention.questionnaires.isEmpty && !connectionLost
+        let isAllClear = TodayPanelCoverage.showsAllClear(
+            settledNow: today.isAllClear, settledBefore: hasCompletedCoverage, noDecisions: today.decisions.isEmpty,
+            questionnairesChecked: panels.hasCompleteQuestionnaires && panels.questionnaireError == nil,
+            questionnairesPending: !attention.questionnaires.isEmpty, connectionLost: connectionLost)
         return VStack(spacing: Space.l) {
             TodayHeader(snapshot: today, requestCount: attention.count,
                         inputsLoaded: inbox.requiredInputLoaded || !inbox.isReady, isRefreshing: refreshing,
