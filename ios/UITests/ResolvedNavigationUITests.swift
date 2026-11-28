@@ -130,6 +130,7 @@ final class HomeAttentionUITests: XCTestCase {
                                  "HIBOSS_DEMO_REQUESTS_DELAY_MS": "60000"])
         app.launchConfiguredDemo()
         XCTAssertTrue(app.staticTexts["Checking coverage"].appears(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Checking for questions…"].exists, "the row holds the all-clear's place")
         XCTAssertFalse(app.staticTexts["0 need you"].exists)
         XCTAssertFalse(app.staticTexts["0 working"].exists)
         XCTAssertFalse(app.staticTexts["Nothing needs you"].exists)

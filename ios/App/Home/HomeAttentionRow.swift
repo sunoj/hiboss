@@ -32,7 +32,8 @@ struct HomeAttentionSection: View {
             if isAllClear {
                 allClear
             } else if reservesAllClearSpace && snapshot.count == 0 {
-                allClear.hidden().accessibilityHidden(true)
+                // Same frame as "Nothing needs you", visible: an empty block read as a broken screen.
+                allClearRow(checking: true)
             } else {
                 // The first decision is answerable in place; the rest are rows that open the sheet.
                 let items = snapshot.groups.flatMap(\.items)
@@ -98,16 +99,28 @@ struct HomeAttentionSection: View {
         .accessibilityHint("Opens the panel to answer this questionnaire")
     }
 
-    private var allClear: some View {
+    private var allClear: some View { allClearRow(checking: false) }
+
+    /// "Nothing needs you" once coverage is complete; before that, the same frame says it is checking.
+    private func allClearRow(checking: Bool) -> some View {
         HStack(spacing: Space.s) {
-            idleIllustration
+            idleIllustration.opacity(checking ? 0.35 : 1)
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text("Nothing needs you").font(.headline).foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Both titles reserve their room, so checking and settled are one height at every size.
+                ZStack(alignment: .leading) {
+                    Text("Nothing needs you").hidden().accessibilityHidden(true)
+                    Text("Checking for questions…").hidden().accessibilityHidden(true)
+                    Text(checking ? LocalizedStringKey("Checking for questions…") : LocalizedStringKey("Nothing needs you"))
+                }
+                .font(.headline).foregroundStyle(checking ? Theme.ink2 : Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
                 ZStack(alignment: .leading) {
                     Label("Checking coverage", systemImage: "exclamationmark.circle").hidden()
+                        .accessibilityHidden(true)
                     Label("Refreshing…", systemImage: "arrow.triangle.2.circlepath").hidden()
-                    if statusIsFailure {
+                        .accessibilityHidden(true)
+                    // The title already says it is checking; a connection wait is named by the status above.
+                    if checking { ProgressView().controlSize(.mini) } else if statusIsFailure {
                         Label("Checking coverage", systemImage: "exclamationmark.circle")
                             .foregroundStyle(Theme.warn)
                     } else if refreshVisible {
@@ -123,7 +136,7 @@ struct HomeAttentionSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Space.xs)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("today-all-clear")
+        .accessibilityIdentifier(checking ? "today-checking" : "today-all-clear")
     }
 
     private var idleIllustration: some View {

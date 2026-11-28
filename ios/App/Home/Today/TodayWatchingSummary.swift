@@ -25,13 +25,16 @@ struct TodayWatchingSummary: View {
     static let limit = 2
 
     var body: some View {
-        let tiles = model.visibleTiles
+        // Running panels first: two offline or finished cards say nothing about what is live.
+        let tiles = model.visibleTiles.filter { $0.lifecycle.taskState == .running }
+            + model.visibleTiles.filter { $0.lifecycle.taskState != .running }
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Watching").hbSectionHeader()
                 Spacer()
                 NavigationLink(value: WatchingRoute()) {
-                    Text("All \(String(model.tiles.count))").font(.hbSmall)
+                    // The wall it opens shows the filtered panels, so the count matches that.
+                    Text("All \(String(tiles.count))").font(.hbSmall)
                         .frame(minHeight: ControlMetric.minTap)
                 }
                 .accessibilityIdentifier("today-watching-all")

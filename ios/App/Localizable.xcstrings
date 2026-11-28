@@ -41853,6 +41853,36 @@
         "fr": { "stringUnit": { "state": "translated", "value": "Conserver la grille actuelle" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Сохранить текущую сетку" } }
       }
+    },
+    "Checking for questions…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Checking for questions…" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在检查待你回答的问题…" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "質問を確認しています…" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "질문을 확인하는 중…" } },
+        "th": { "stringUnit": { "state": "translated", "value": "กำลังตรวจหาคำถาม…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Buscando preguntas…" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "प्रश्न जाँचे जा रहे हैं…" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Recherche de questions…" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Verificando perguntas…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Проверяем вопросы…" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "جارٍ التحقق من الأسئلة…" } }
+      }
+    },
+    "Display facts": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Display facts" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "显示参数" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ディスプレイ情報" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "디스플레이 정보" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ข้อมูลหน้าจอ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Datos de pantalla" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "डिस्प्ले जानकारी" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "معلومات الشاشة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Dados da tela" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Infos d’affichage" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Параметры экрана" } }
+      }
     }
   },
   "version": "1.0"

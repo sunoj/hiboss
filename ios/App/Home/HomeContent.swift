@@ -76,8 +76,13 @@ struct HomeContent: View {
             now: now, panelNow: { panels.serverNow(for: $0) }
         )
         let onRetry: (() async -> Void)? = inbox.isReady ? { await retryCoverage() } : nil
-        let isAllClear = (today.isAllClear || (hasCompletedCoverage && today.decisions.isEmpty))
-            && attention.questionnaires.isEmpty && !connectionLost
+        let isAllClear = TodayPanelCoverage.showsAllClear(
+            noDecisions: today.decisions.isEmpty,
+            requiredInputsCurrent: inbox.hasLiveRequiredSnapshot,
+            questionnairesCurrent: panels.hasQuestionnaireDisplayCoverage,
+            panelsLoaded: panels.loadState == .loaded,
+            questionnairesPending: !attention.questionnaires.isEmpty,
+            connected: !connectionLost && inbox.connectionState == .connected)
         return VStack(spacing: Space.l) {
             TodayHeader(snapshot: today, requestCount: attention.count,
                         inputsLoaded: inbox.requiredInputLoaded || !inbox.isReady, isRefreshing: refreshing,
@@ -176,7 +181,10 @@ struct HomeContent: View {
             sources.append(String(localized: "Messages"))
         }
         if panels.loadState != .loaded || panels.isRefreshing
-            || panels.tiles.contains(where: { !panels.hasPanelCoverage(for: $0) }) {
+            || TodayPanelCoverage.isPending(
+                panelIDs: panels.tiles.map(\.id),
+                questionnairePanelIDs: Set(panels.pendingQuestionnaires.map(\.panelId)),
+                covered: { id in panels.tiles.first { $0.id == id }.map(panels.hasPanelCoverage(for:)) ?? true }) {
             sources.append(String(localized: "Panels"))
         }
         if !panels.hasCompleteQuestionnaires || panels.questionnaireError != nil {

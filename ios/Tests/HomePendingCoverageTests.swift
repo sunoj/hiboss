@@ -1,5 +1,6 @@
-// Checks Home's conservative coverage gate for missing panel data.
-// Exports HomePendingCoverageTests; empty cached requests cannot authorize all-clear.
+// Checks Home's coverage gate: only a panel holding a pending questionnaire can hold Today; a
+// panel's missing live data alone no longer does (startup sat on "Checking coverage").
+// Exports HomePendingCoverageTests.
 // Dependencies: XCTest, InboxStore, HomeContent and the shared PanelsModel fixtures.
 
 import XCTest
@@ -8,7 +9,7 @@ import XCTest
 
 @MainActor
 final class HomePendingCoverageTests: XCTestCase {
-    func testPanelWithoutCurrentDataKeepsHomePending() async {
+    func testPanelWithoutCurrentDataNoLongerHoldsHomeWithoutAQuestionnaire() async {
         let api = ControlledInputAPI()
         let inbox = InboxStore(decisionAlertsEnabled: false)
         inbox.start(api: api)
@@ -21,11 +22,12 @@ final class HomePendingCoverageTests: XCTestCase {
         panels.clockTask?.cancel()
         panels.lastUpdated.removeAll()
         panels.hasCompleteQuestionnaires = true
+        panels.loadState = .loaded
         XCTAssertFalse(panels.tiles.isEmpty)
         let home = HomeContent(inbox: inbox, panels: panels, actionNote: .constant(nil),
                                decisionID: .constant(nil), showingDecision: .constant(false),
                                sessionRoute: .constant(nil))
-        XCTAssertEqual(home.attentionStatus, "Waiting for: Panels.")
+        XCTAssertNil(home.attentionStatus, "no panel holds a questionnaire, so none can change the verdict")
     }
 
     func testCheckedOfflineAndStaleProducersDoNotKeepHomeCheckingForever() async throws {
@@ -47,7 +49,7 @@ final class HomePendingCoverageTests: XCTestCase {
         let home = HomeContent(inbox: inbox, panels: panels, actionNote: .constant(nil),
                                decisionID: .constant(nil), showingDecision: .constant(false),
                                sessionRoute: .constant(nil))
-        XCTAssertEqual(home.attentionStatus, "Waiting for: Panels.", "An unread projection remains unknown")
+        XCTAssertNil(home.attentionStatus, "A panel without a questionnaire does not hold Today")
         let now = Date()
         for leaseOffset in [-60.0, 60.0] {
             panels.receive(.snapshot(PanelRelaySnapshot(
@@ -63,7 +65,7 @@ final class HomePendingCoverageTests: XCTestCase {
             XCTAssertNil(home.attentionStatus, "A checked producer's age is not an unfinished connection")
         }
         panels.liveSubscriptions.remove(tile.id)
-        XCTAssertEqual(home.attentionStatus, "Waiting for: Panels.", "A lost relay still blocks coverage")
+        XCTAssertNil(home.attentionStatus, "A lost relay alone does not block coverage")
         panels.liveSubscriptions.insert(tile.id)
         panels.hasCompleteQuestionnaires = false
         XCTAssertEqual(home.attentionStatus, "Waiting for: Questionnaires.")
