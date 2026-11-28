@@ -34,13 +34,9 @@ struct SessionReplyComposer: View {
 
     private var target: SessionReplyTarget? {
         guard store.requiredInputLoaded else { return nil }
-        if let pinned = replyDraft.pinned {
-            return targets.first { $0.id == pinned.id }
-        }
-        if let selectedReply { return selectedReply }
-        return targets.first(where: { $0.id == primaryDecision })
-            ?? targets.last(where: { $0.isDecision })
-            ?? (sessionID == SessionGrouping.directSessionID ? targets.last : nil)
+        return SessionReplyTarget.resolve(targets: targets, pinned: replyDraft.pinned?.id,
+                                          selected: selectedReplyID, primary: primaryDecision,
+                                          direct: sessionID == SessionGrouping.directSessionID)
     }
     private var submitting: Bool { target.map { store.replying[$0.id] != nil } ?? false }
     private var locksControls: Bool { target.map { store.replyGate.locksControls(for: $0.id) } ?? false }

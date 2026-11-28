@@ -16,6 +16,16 @@ struct SessionReplyTarget: Equatable, Identifiable {
     }
 
     @MainActor
+    /// The composer's target. A pinned draft or the boss's explicit choice holds even when that
+    /// decision closes: the target is then nil (controls disabled) rather than silently another one.
+    static func resolve(targets: [SessionReplyTarget], pinned: MessageID?, selected: MessageID?,
+                        primary: MessageID?, direct: Bool) -> SessionReplyTarget? {
+        if let chosen = pinned ?? selected { return targets.first { $0.id == chosen } }
+        return targets.first(where: { $0.id == primary })
+            ?? targets.last(where: { $0.isDecision })
+            ?? (direct ? targets.last : nil)
+    }
+
     static func eligible(events: [SessionEvent], store: InboxStore,
                          messages: [HistoryMessage] = []) -> [Self] {
         guard store.requiredInputLoaded else { return [] }
