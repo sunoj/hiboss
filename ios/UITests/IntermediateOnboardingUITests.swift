@@ -42,6 +42,7 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         XCTAssertFalse(pending.exists)
     }
 
+    @MainActor
     func testAdmittedPairingCompletesWithoutCancelOrApproval() {
         let link = "hiboss://pair?server=https%3A%2F%2Fhiboss.example.com&code=hb_pair_"
             + String(repeating: "a", count: 64)
@@ -53,8 +54,15 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         XCTAssertFalse(app.buttons["join-request.approve"].exists)
         capture("onboarding-pairing")
         XCTAssertTrue(app.staticTexts["connect-pairing-complete"].appears(timeout: 25))
-        XCTAssertTrue(app.staticTexts["https://hiboss.example.com"].exists)
-        XCTAssertTrue(app.staticTexts["7f3a-92c1-0b4e-d85a"].exists)
+        assertPairedValue("https://hiboss.example.com")
+        assertPairedValue("7f3a-92c1-0b4e-d85a")
+    }
+
+    @MainActor
+    private func assertPairedValue(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let matchingValue = NSPredicate(format: "label CONTAINS %@ OR value == %@", text, text)
+        let element = app.descendants(matching: .any).matching(matchingValue).firstMatch
+        XCTAssertTrue(element.exists, "Missing paired value \(text)", file: file, line: line)
     }
 
     func testOwnedPairingAndRequests() {
