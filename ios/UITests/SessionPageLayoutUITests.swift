@@ -23,35 +23,28 @@ final class SessionPageLayoutUITests: XCTestCase {
         let app = launch(session: true)
         XCTAssertTrue(app.textFields["session-reply-draft"].appears(timeout: 10))
         capture(app, "session-geometry")
-        let target = app.staticTexts["session-reply-target"]
-        XCTAssertLessThanOrEqual(composerFrame(app).height, 120)
-        XCTAssertLessThanOrEqual(target.frame.height, 44)
+        XCTAssertLessThanOrEqual(composerFrame(app).height, 60)
+        XCTAssertFalse(app.staticTexts["session-reply-target"].exists)
         XCTAssertGreaterThanOrEqual(app.buttons["Attach from Box"].frame.height, 44)
         XCTAssertGreaterThanOrEqual(app.buttons["Send reply"].frame.height, 44)
         XCTAssertGreaterThanOrEqual(visibleTranscriptFrame(app).height / app.frame.height, 0.60)
-        XCTAssertFalse(app.tabBars.firstMatch.isHittable)
-        scrollToFacts(app)
-        let facts = app.descendants(matching: .any)["session-facts"]
-        XCTAssertTrue(facts.isHittable)
-        XCTAssertLessThanOrEqual(facts.frame.height, 64)
-        XCTAssertGreaterThanOrEqual(facts.frame.minY, app.navigationBars.firstMatch.frame.maxY)
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'prod-release'")).count, 1)
-        let card = app.descendants(matching: .any)["transcript-decision-c1"]
-        XCTAssertFalse(card.staticTexts.matching(NSPredicate(format: "label CONTAINS 'release/v2.4'"))
-            .firstMatch.exists)
+        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
+        XCTAssertFalse(app.descendants(matching: .any)["session-facts"].exists)
+        app.openSessionDetails()
+        XCTAssertTrue(app.staticTexts["Mac mini"].appears(timeout: 10))
     }
 
-    func testMessageHistoryRestoresTabsAndReturningHidesThem() {
+    func testMessageHistoryAndThreadKeepTabsVisible() {
         let app = launch(session: true)
-        XCTAssertTrue(app.buttons["Message history"].appears(timeout: 10))
-        XCTAssertFalse(app.tabBars.firstMatch.isHittable)
-        app.buttons["Message history"].tap()
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
+        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
+        app.openSessionHistory()
         XCTAssertTrue(app.navigationBars["Messages"].appears(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Box"].appears(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Box"].isHittable)
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["prod-release"].appears(timeout: 5))
-        XCTAssertFalse(app.tabBars.firstMatch.isHittable)
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
+        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
         XCTAssertTrue(app.textFields["session-reply-draft"].isHittable)
     }
 
@@ -81,14 +74,16 @@ final class SessionPageLayoutUITests: XCTestCase {
     func testEmptyLiveTranscriptStreamFailureOffersRetry() {
         let app = XCUIApplication()
         app.configureDemoLaunch(["HIBOSS_DEMO_SESSION": "1",
-                                 "HIBOSS_DEMO_TRANSCRIPT_EMPTY_FAILURE": "1"])
+                                 "HIBOSS_DEMO_TRANSCRIPT_EMPTY_FAILURE": "1",
+                                 "HIBOSS_DEMO_HISTORY_DELAY_MS": "60000",
+                                 "HIBOSS_DEMO_EMPTY": "1"])
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchConfiguredDemo()
         XCTAssertTrue(app.staticTexts["No events yet"].appears(timeout: 10))
         XCTAssertTrue(app.buttons["Retry"].appears(timeout: 12))
         XCTAssertTrue(app.buttons["Retry"].isHittable)
         capture(app, "empty-stream-failed")
-        app.revealSessionControl(app.buttons["Retry"])
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(app.buttons["Retry"].frame))
         app.buttons["Retry"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["session-bubble-incoming"]
             .appears(timeout: 10))
@@ -154,7 +149,7 @@ final class SessionPageLayoutUITests: XCTestCase {
                 let app = launch(appearance: appearance, variant: variant, session: true)
                 XCTAssertTrue(app.textFields["session-reply-draft"].appears(timeout: 10))
                 capture(app, "\(appearance)-\(variant)-session")
-                scrollToFacts(app)
+                app.openSessionDetails()
                 capture(app, "\(appearance)-\(variant)-session-facts")
                 if variant == "ax", app.buttons["Session facts"].exists {
                     expandFacts(app)
@@ -173,7 +168,7 @@ final class SessionPageLayoutUITests: XCTestCase {
         for appearance in ["Light", "Dark"] {
             let app = launch(appearance: appearance, variant: "ax", session: true)
             XCTAssertTrue(app.textFields["session-reply-draft"].appears(timeout: 10))
-            scrollToFacts(app)
+            app.openSessionDetails()
             expandFacts(app)
             capture(app, "\(appearance)-ax-facts-verified")
             app.terminate()
@@ -186,17 +181,12 @@ final class SessionPageLayoutUITests: XCTestCase {
         XCTAssertTrue(started.appears(timeout: 5))
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             let facts = self.frame(app.descendants(matching: .any)["session-facts"])
-            let card = self.frame(app.descendants(matching: .any)["transcript-decision-c5"])
-            // Accessibility bounds round by fractions of a point, including at shared edges.
-            let tolerance: CGFloat = 0.5
-            return started.isHittable && started.frame.maxY <= facts.maxY + tolerance
-                && card.minY + tolerance >= facts.maxY
+            return started.isHittable && started.frame.maxY <= facts.maxY + 0.5
         }, object: nil)
         let result = XCTWaiter.wait(for: [settled], timeout: 5)
         capture(app, "facts-expansion")
-        let facts = frame(app.descendants(matching: .any)["session-facts"])
-        let card = frame(app.descendants(matching: .any)["transcript-decision-c5"])
-        XCTAssertEqual(result, .completed, "facts: \(facts); started: \(started.frame); card: \(card)")
+        XCTAssertEqual(result, .completed, "started: \(started.frame)")
+        XCTAssertFalse(app.staticTexts["decision-ticket-question"].isHittable)
     }
 
     private func launch(appearance: String = "Light", variant: String = "en",
@@ -222,13 +212,8 @@ final class SessionPageLayoutUITests: XCTestCase {
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.appears(timeout: 10))
         row.tap()
-        XCTAssertTrue(app.buttons[variant == "zh" ? "消息历史" : "Message history"]
-            .appears(timeout: 10))
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
         XCTAssertTrue(app.staticTexts["Loading transcript…"].disappears(timeout: 5))
-    }
-
-    private func scrollToFacts(_ app: XCUIApplication) {
-        for _ in 0..<6 { app.swipeDown() }
     }
 
     private func revealHistoryNote(_ app: XCUIApplication) {

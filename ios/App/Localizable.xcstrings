@@ -41764,6 +41764,96 @@
         "ar": { "stringUnit": { "state": "translated", "value": "العنوان" } }
       }
     },
+    "left": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "left" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "剩余" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "残り" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "남음" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เหลือ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "restantes" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "शेष" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "متبقٍ" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "restantes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "restantes" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "осталось" } }
+      }
+    },
+    "answer by %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "answer by %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请在 %@ 前回答" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "回答期限 %@" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "응답 기한 %@" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ตอบภายใน %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "responde antes de las %@" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "%@ तक जवाब दें" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "أجب بحلول %@" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "responda até %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "répondre avant %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "ответить до %@" } }
+      }
+    },
+    "Custom answer": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Custom answer" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义回答" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "自由回答" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "직접 답변" } },
+        "th": { "stringUnit": { "state": "translated", "value": "คำตอบที่กำหนดเอง" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Respuesta personalizada" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "अपना जवाब" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إجابة مخصصة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Resposta personalizada" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Réponse personnalisée" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Свой ответ" } }
+      }
+    },
+    "If no answer by %@, the agent takes %@. This is not an approval.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "If no answer by %@, the agent takes %@. This is not an approval." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "如果在 %1$@ 前未收到回答，代理将选择 %2$@。这不代表批准。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%1$@ までに回答がなければ、エージェントは %2$@ を選びます。これは承認ではありません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%1$@까지 답변이 없으면 에이전트가 %2$@을 선택합니다. 승인한 것이 아닙니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "หากไม่มีคำตอบภายใน %1$@ เอเจนต์จะเลือก %2$@ การเลือกนี้ไม่ถือเป็นการอนุมัติ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Si no hay respuesta antes de las %1$@, el agente elige %2$@. Esto no supone una aprobación." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "अगर %1$@ तक जवाब नहीं मिला, तो एजेंट %2$@ चुनेगा। यह स्वीकृति नहीं है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إذا لم تصل إجابة بحلول %1$@، فسيختار الوكيل %2$@. لا يُعدّ هذا موافقة." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Se não houver resposta até %1$@, o agente escolhe %2$@. Isso não é uma aprovação." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Sans réponse avant %1$@, l’agent choisit %2$@. Cela ne vaut pas approbation." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Если ответа нет до %1$@, агент выберет %2$@. Это не одобрение." } }
+      }
+    },
+    "No default: if unanswered, it expires at %@.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No default: if unanswered, it expires at %@." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无默认选项：如果没有回答，将在 %@ 过期。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "既定の選択肢はありません。未回答の場合、%@ に期限切れになります。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "기본값 없음: 답변이 없으면 %@에 만료됩니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "ไม่มีตัวเลือกเริ่มต้น หากไม่ตอบ จะหมดอายุเวลา %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sin opción predeterminada. Si no hay respuesta, vence a las %@." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "कोई डिफ़ॉल्ट विकल्प नहीं है। जवाब न मिलने पर %@ पर समय सीमा समाप्त होगी।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا يوجد خيار افتراضي. ينتهي الطلب عند %@ إن لم يُجب عنه." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Sem opção padrão. Sem resposta, expira às %@." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Aucun choix par défaut. Sans réponse, la demande expire à %@." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Варианта по умолчанию нет. Без ответа срок истечёт в %@." } }
+      }
+    },
+    "Keep the existing grid": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep the existing grid" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "保留现有网格" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "既存のグリッドを維持" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "기존 그리드 유지" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ใช้ตารางเดิม" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mantener la cuadrícula actual" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "मौजूदा ग्रिड रखें" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الإبقاء على الشبكة الحالية" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Manter a grade atual" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Conserver la grille actuelle" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сохранить текущую сетку" } }
+      }
+    },
     "Checking for questions…": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Checking for questions…" } },
@@ -41792,6 +41882,51 @@
         "pt-BR": { "stringUnit": { "state": "translated", "value": "Dados da tela" } },
         "fr": { "stringUnit": { "state": "translated", "value": "Infos d’affichage" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Параметры экрана" } }
+      }
+    },
+    "No default: the decision expired at %@.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No default: the decision expired at %@." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有默认选项：该决策已于 %@ 过期。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "既定の選択肢がないため、%@に回答期限が切れました。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "기본 옵션 없음: 결정이 %@에 만료되었습니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "ไม่มีตัวเลือกเริ่มต้น: การตัดสินใจหมดเวลาเมื่อ %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sin opción predeterminada: la decisión caducó a las %@." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "कोई डिफ़ॉल्ट नहीं: निर्णय की समय-सीमा %@ पर समाप्त हो गई।" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Sans choix par défaut, la décision a expiré à %@." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Sem opção padrão: a decisão expirou às %@." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Варианта по умолчанию нет: срок принятия решения истёк в %@." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا خيار افتراضيًا: انتهت مهلة القرار عند %@." } }
+      }
+    },
+    "Expired at %@. The default was %@. This is not an approval.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Expired at %1$@. The default was %2$@. This is not an approval." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已于 %1$@ 过期。默认选项是 %2$@。这不代表批准。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%1$@ に期限切れ。既定は %2$@ でした。これは承認ではありません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%1$@에 만료됨. 기본값은 %2$@였습니다. 이는 승인이 아닙니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "หมดเวลาเมื่อ %1$@ ค่าเริ่มต้นคือ %2$@ นี่ไม่ใช่การอนุมัติ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Venció a las %1$@. La opción predeterminada era %2$@. Esto no es una aprobación." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "%1$@ पर समय समाप्त। डिफ़ॉल्ट %2$@ था। यह स्वीकृति नहीं है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "انتهت المهلة في %1$@. كان الخيار الافتراضي %2$@. هذا ليس موافقة." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Expirou às %1$@. O padrão era %2$@. Isto não é uma aprovação." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Expiré à %1$@. Le choix par défaut était %2$@. Ce n’est pas une approbation." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Срок истёк в %1$@. По умолчанию был вариант %2$@. Это не одобрение." } }
+      }
+    },
+    "That decision was answered. Choose another to reply to.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "That decision was answered. Choose another to reply to." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "那个决策已被回答。请选择另一个来回复。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "その決定には回答済みです。返信先を選び直してください。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "그 결정은 이미 답변되었습니다. 답할 다른 항목을 선택하세요." } },
+        "th": { "stringUnit": { "state": "translated", "value": "การตัดสินใจนั้นได้รับคำตอบแล้ว เลือกรายการอื่นเพื่อตอบกลับ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esa decisión ya se respondió. Elige otra a la que responder." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "उस निर्णय का उत्तर दिया जा चुका है। उत्तर देने के लिए कोई दूसरा चुनें।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "تمت الإجابة عن هذا القرار. اختر قرارًا آخر للرد عليه." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Essa decisão já foi respondida. Escolha outra para responder." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Cette décision a reçu une réponse. Choisissez-en une autre." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "На это решение уже ответили. Выберите другое для ответа." } }
       }
     }
   },

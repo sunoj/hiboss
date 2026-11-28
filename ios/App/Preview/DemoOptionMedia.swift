@@ -8,6 +8,14 @@ import HibossKit
 enum DemoOptionMedia {
     static let coarse = demoCopy("Coarse grid", zh: "粗网格")
     static let fine = demoCopy("Fine grid", zh: "细网格")
+    static var gridOptions: [String] {
+        let grids = [coarse, fine]
+        if ProcessInfo.processInfo.environment["HIBOSS_DEMO_SESSION"] == "1" {
+            return grids + [String(localized: "Keep the existing grid")]
+        }
+        return grids
+    }
+
     static let descriptions = [
         OptionDescription(label: coarse, text: demoCopy(
             "Larger blocks emphasize each announcement.", zh: "更大的色块能突出每条公告。")),

@@ -19,6 +19,8 @@ extension XCUIApplication {
         "HIBOSS_DEMO_NOTIFICATION_OPEN",
         "HIBOSS_DEMO_NOTIFICATION_PREVIEW",
         "HIBOSS_DEMO_SESSION",
+        "HIBOSS_DEMO_SESSION_TAKEOVER_DELAY_MS",
+        "HIBOSS_DEMO_GRID_DEADLINE_SECONDS",
         "HIBOSS_DEMO_THREADS",
         "HIBOSS_DEMO_SESSION_READS",
         "HIBOSS_DEMO_PEERS",
@@ -154,6 +156,22 @@ extension XCUIApplication {
         guard row.appears(timeout: 5) else { return }
         for _ in 0..<6 where !row.isHittable { swipeUp() }
         row.tap()
+    }
+
+    func openSessionDetails() {
+        let title = buttons["session-title"]
+        XCTAssertTrue(title.appears(timeout: 10))
+        title.tap()
+    }
+
+    func openSessionHistory() {
+        openSessionDetails()
+        let history = buttons["Message history"]
+        XCTAssertTrue(history.appears(timeout: 5))
+        if !history.isHittable {
+            for _ in 0..<6 where !history.isHittable { swipeUp() }
+        }
+        history.tap()
     }
 
     /// Sessions › History › All messages: the full message list (it replaced the Messages segment).

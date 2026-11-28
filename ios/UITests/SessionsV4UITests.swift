@@ -44,7 +44,7 @@ final class SessionsV4UITests: XCTestCase {
         let open = app.buttons["Open session"]
         for _ in 0..<8 where !open.isHittable { app.swipeUp() }
         open.tap()
-        let target = app.staticTexts["session-reply-target"]
+        let target = app.textFields["session-reply-draft"]
         XCTAssertTrue(target.appears(timeout: 10))
         XCTAssertEqual(target.label, "Checking…")
         XCTAssertFalse(app.textFields["session-reply-draft"].isEnabled)
@@ -53,7 +53,7 @@ final class SessionsV4UITests: XCTestCase {
         let enabled = NSPredicate(format: "isEnabled == true")
         XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: enabled,
             evaluatedWith: app.textFields["session-reply-draft"])], timeout: 25), .completed)
-        XCTAssertTrue(target.label.hasPrefix("Reply:"))
+        XCTAssertTrue(app.textFields["session-reply-draft"].label.hasPrefix("Reply:"))
     }
 
     func testTodayShowsLoadingBeforeRequiredInputsLoad() {
@@ -77,9 +77,10 @@ final class SessionsV4UITests: XCTestCase {
         XCTAssertTrue(row.contains("left"), "the open decision's deadline reads as a countdown: \(row)")
         shot(app, "\(appearance)-sessions")
         app.buttons["activity-session-sess-deploy"].tap()
-        for _ in 0..<8 where !app.staticTexts["Mac mini"].isHittable { app.swipeDown() }
+        app.openSessionDetails()
         XCTAssertTrue(app.staticTexts["Mac mini"].appears(timeout: 10))
         XCTAssertTrue(app.staticTexts["Preparing the release"].exists)
+        app.buttons["Done"].tap()
         app.expandPinnedDecision("c1")
         let open = app.descendants(matching: .any)["transcript-decision-c1"]
         for _ in 0..<8 where !open.buttons["Approve"].isHittable { app.swipeUp() }
@@ -93,7 +94,7 @@ final class SessionsV4UITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["reply-confirmation"].disappears(timeout: 5))
         XCTAssertTrue(resolved.isHittable)
         shot(app, "\(appearance)-thread-resolved")
-        app.buttons["Message history"].tap()
+        app.openSessionHistory()
         XCTAssertTrue(app.navigationBars["Messages"].appears(timeout: 5))
         app.tabBars.buttons["Box"].tap()
         XCTAssertTrue(app.buttons["box-item-demo-agent-text"].appears(timeout: 10))
@@ -135,11 +136,14 @@ final class SessionsV4UITests: XCTestCase {
         let app = launch(extra: ["HIBOSS_DEMO_SESSION": "1"])
         let field = app.textFields["session-reply-draft"].firstMatch
         XCTAssertTrue(field.appears(timeout: 10))
+        let displayedTarget = field.label
+        XCTAssertTrue(displayedTarget.contains("Which release banner grid"))
         app.buttons["Attach from Box"].tap()
         let item = app.buttons["box-item-demo-agent-text"]
         XCTAssertTrue(item.appears(timeout: 10))
         item.tap()
         XCTAssertTrue((field.value as? String)?.contains("box:demo-agent-text") == true)
+        XCTAssertEqual(field.label, displayedTarget, "Attaching must retain the displayed decision")
         app.buttons["Send reply"].tap()
         XCTAssertTrue(app.staticTexts["reply-confirmation"].appears(timeout: 10))
         XCTAssertFalse((field.value as? String)?.contains("box:demo-agent-text") == true)
@@ -166,10 +170,16 @@ final class SessionsV4UITests: XCTestCase {
 
     func testFastTranscriptLoadLeavesLoadingState() {
         let app = launch(extra: ["HIBOSS_DEMO_SESSION": "1"])
-        XCTAssertTrue(app.buttons["Message history"].appears(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Refreshing. Showing earlier results."].disappears(timeout: 5))
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
+        let connection = app.buttons["session-connection"]
+        let connected = NSPredicate(format: "label == %@", "Connection: Live")
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: connected, evaluatedWith: connection)],
+                                      timeout: 5), .completed)
         app.expandPinnedDecision("c1")
         XCTAssertTrue(app.buttons["Approve"].exists)
+        let transcript = app.scrollViews["session-transcript"]
+        for _ in 0..<5 { transcript.swipeUp(velocity: .fast) }
+        XCTAssertTrue(transcript.staticTexts["list-stale-banner"].disappears(timeout: 5))
     }
 
     func testThreadRemainsUsableAtAccessibilityTextSize() {
@@ -180,11 +190,19 @@ final class SessionsV4UITests: XCTestCase {
         XCTAssertTrue(field.appears(timeout: 10))
         XCTAssertTrue(field.isHittable)
         XCTAssertLessThanOrEqual(field.frame.maxX, app.frame.maxX)
-        XCTAssertTrue(app.buttons["Message history"].isHittable)
-        app.expandPinnedDecision("c1")
-        XCTAssertTrue(app.buttons["Approve"].exists)
+        XCTAssertTrue(app.buttons["session-title"].isHittable)
+        let coarse = app.buttons["Coarse grid"]
+        XCTAssertTrue(coarse.appears(timeout: 5))
+        XCTAssertEqual(coarse.label, "A. Coarse grid. Larger blocks emphasize each announcement.")
+        XCTAssertEqual(coarse.value as? String, "Default")
+        for name in ["Coarse grid", "Fine grid", "Keep the existing grid"] {
+            let tile = app.buttons[name]
+            app.revealSessionControl(tile)
+            XCTAssertTrue(app.windows.firstMatch.frame.contains(tile.frame))
+            XCTAssertTrue(tile.isHittable)
+        }
+        app.openSessionDetails()
         let facts = app.buttons["Session facts"]
-        for _ in 0..<8 where !facts.isHittable { app.swipeDown() }
         XCTAssertTrue(facts.isHittable)
     }
 
@@ -200,7 +218,7 @@ final class SessionsV4UITests: XCTestCase {
 
     func testSessionPanelKeepsQuestionnaireReachable() {
         let app = launch(extra: ["HIBOSS_DEMO_SESSION": "1", "HIBOSS_DEMO_NATIVE_PANEL": "1"])
-        XCTAssertTrue(app.navigationBars["prod-release"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
         let panel = app.descendants(matching: .any)
             .matching(identifier: "session-panel-demo-panel").firstMatch
         let composer = app.descendants(matching: .any)["session-reply-composer"]
@@ -250,7 +268,7 @@ final class SessionsV4UITests: XCTestCase {
         let open = app.buttons["Open session"]
         for _ in 0..<8 where !open.isHittable { app.swipeUp() }
         open.tap()
-        XCTAssertTrue(app.navigationBars["prod-release"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
         XCTAssertTrue(app.buttons["Attach from Box"].exists)
     }
 

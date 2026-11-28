@@ -64,7 +64,7 @@ final class TwoColumnUITests: XCTestCase {
         let open = app.buttons["Open session"]
         XCTAssertTrue(open.appears(timeout: 5))
         open.tap()
-        XCTAssertTrue(app.buttons["Message history"].appears(timeout: 5), "the feed opens in the column")
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5), "the feed opens in the column")
         shot("two-column-today-session")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(sessionsTab.frame), "the Sessions tab lies on screen")
         sessionsTab.tap()
@@ -80,15 +80,16 @@ final class TwoColumnUITests: XCTestCase {
         let payments = app.buttons["activity-session-sess-pay"]
         XCTAssertTrue(deploy.appears(timeout: 5))
         deploy.tap()
-        XCTAssertTrue(app.navigationBars["prod-release"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
         XCTAssertTrue(deploy.isSelected, "the list marks the session on the right")
         XCTAssertTrue(payments.isHittable, "the list stays beside the feed")
         assertTabsSwitchToToday()
         sessionsTab.tap()
-        XCTAssertTrue(app.navigationBars["prod-release"].appears(timeout: 5), "the tab keeps its feed")
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5), "the tab keeps its feed")
         payments.tap()
         XCTAssertTrue(app.navigationBars["payments-hotfix"].appears(timeout: 5))
-        XCTAssertFalse(app.navigationBars["prod-release"].exists, "a new selection replaces the feed")
+        XCTAssertTrue(app.buttons["session-title"].label.contains("payments"),
+                      "a new selection replaces the title and feed")
     }
 
     /// A hidden tab bar can still report a hittable button, so switch tabs and check what shows.
@@ -104,12 +105,12 @@ final class TwoColumnUITests: XCTestCase {
 
     func testSessionDeepLinkLandsInTheDetailColumnAndSurvivesRotation() {
         launch(["HIBOSS_DEMO_SESSION": "1"])
-        XCTAssertTrue(app.navigationBars["prod-release"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
         XCTAssertTrue(app.buttons["activity-session-sess-deploy"].appears(timeout: 5))
         XCTAssertTrue(app.buttons["activity-session-sess-deploy"].isSelected)
 
         XCUIDevice.shared.orientation = .portrait
-        let back = app.navigationBars["prod-release"].buttons["Sessions"]
+        let back = app.navigationBars.firstMatch.buttons["Sessions"]
         XCTAssertTrue(back.appears(timeout: 5), "one column pushes the same feed")
         let row = app.buttons["activity-session-sess-deploy"]
         XCTAssertFalse(row.exists && row.isHittable, "the list is behind the pushed feed")
@@ -146,7 +147,7 @@ final class TwoColumnUITests: XCTestCase {
             shot("two-column-\(appearance)-today")
             sessionsTab.tap()
             app.buttons["activity-session-sess-deploy"].tap()
-            XCTAssertTrue(app.navigationBars["prod-release"].appears(timeout: 5))
+            XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
             shot("two-column-\(appearance)-sessions")
             app.terminate()
         }

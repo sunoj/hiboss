@@ -117,7 +117,7 @@ final class TodayV4UITests: XCTestCase {
         XCTAssertTrue(app.buttons["activity-session-sess-deploy"].appears(timeout: 5))
         shot(app, "\(appearance)-sessions")
         app.buttons["activity-session-sess-deploy"].tap()
-        XCTAssertTrue(app.navigationBars["prod-release"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
         shot(app, "\(appearance)-session-thread")
         app.navigationBars.buttons["BackButton"].tap()
         XCTAssertTrue(app.tabBars.buttons["Box"].appears(timeout: 5))
@@ -173,8 +173,7 @@ final class TodayV4UITests: XCTestCase {
         XCTAssertTrue(app.buttons["activity-session-sess-deploy"].appears(timeout: 10))
         polishShot(app, "\(appearance)-sessions")
         app.buttons["activity-session-sess-deploy"].tap()
-        XCTAssertTrue(app.buttons["Message history"].appears(timeout: 10))
-        for _ in 0..<6 { app.swipeDown() }
+        app.openSessionDetails()
         polishShot(app, "\(appearance)-session-facts")
         app.buttons["Message history"].tap()
         XCTAssertTrue(app.navigationBars["Messages"].appears(timeout: 5))
@@ -197,8 +196,7 @@ final class TodayV4UITests: XCTestCase {
     private func captureRecordedPeers(_ appearance: String) {
         let app = launch(appearance, extra: ["HIBOSS_DEMO_PEERS": "1", "HIBOSS_DEMO_SESSION": "1"])
         defer { app.terminate() }
-        XCTAssertTrue(app.buttons["Message history"].appears(timeout: 10))
-        for _ in 0..<6 { app.swipeDown() }
+        app.openSessionDetails()
         let peers = app.descendants(matching: .any).matching(identifier: "project-peers").firstMatch
         XCTAssertTrue(peers.appears(timeout: 5))
         peers.tap()

@@ -1,0 +1,114 @@
+// A reusable open-decision ticket with deadline, equal keyed actions, and on-demand evidence.
+// Dependencies: SwiftUI, HibossKit, DecisionTiming, and the shared priority palette.
+
+import HibossKit
+import SwiftUI
+
+struct DecisionTicket: View {
+    let message: HistoryMessage
+    let projectLine: String?
+    var agent: String?
+    @ObservedObject var store: InboxStore
+    let onChoose: (String) -> Void
+    @State private var showsDetails = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openConnectionSettings) private var openSettings
+
+    private var priority: MessagePriority { MessagePriority(raw: message.priority) }
+    private var tint: Color { priority.textColor }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 22) }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            ticket(timing: DecisionTiming(message: message, now: context.date), now: context.date)
+        }
+        .closesOnRouteTakeover { showsDetails = false }
+        .sheet(isPresented: $showsDetails) { DecisionTicketDetails(message: message) }
+    }
+
+    private func ticket(timing: DecisionTiming, now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            header
+            DecisionTicketClock(timing: timing, now: now, tint: tint)
+            let provenance = [projectLine, agent].compactMap { $0 }.joined(separator: " · ")
+            if !provenance.isEmpty {
+                Text(verbatim: provenance).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1)
+            }
+            Text(verbatim: message.messageText.title)
+                .font(.headline).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("decision-ticket-question")
+            choices(timing: timing).padding(.top, 4)
+                .disabled(timing.deadline != nil && timing.expiresAt == nil)
+            DecisionTicketDefault(message: message, timing: timing)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ground, in: shape)
+        .overlay { shape.strokeBorder(tint.opacity(priority.isUrgent ? 0.32 : 0.18)) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("transcript-decision-\(message.id.rawValue)")
+    }
+
+    private var ground: Color {
+        guard colorScheme == .dark else {
+            return priority.isUrgent ? tint.opacity(0.09) : Theme.surface
+        }
+        switch priority {
+        case .critical: return Color(red: 34 / 255, green: 14 / 255, blue: 13 / 255)
+        case .high: return Color(red: 33 / 255, green: 22 / 255, blue: 10 / 255)
+        case .normal, .low: return Color(white: 0.08)
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            Label {
+                Text(String(localized: priority.localizedTitle)).textCase(.uppercase).tracking(0.8)
+            } icon: {
+                Image(systemName: glyph)
+            }
+            .font(.caption.weight(.bold)).foregroundStyle(tint)
+            Spacer()
+            Button("Details") { showsDetails = true }
+                .font(.footnote.weight(.semibold))
+                .buttonStyle(.plain).foregroundStyle(Theme.link)
+        }
+        .frame(minHeight: 24)
+    }
+
+    private var glyph: String {
+        switch priority {
+        case .critical: "exclamationmark.octagon"
+        case .high: "arrow.up.circle"
+        case .normal: "circle"
+        case .low: "arrow.down.circle"
+        }
+    }
+
+    @ViewBuilder private func choices(timing: DecisionTiming) -> some View {
+        if let form = message.metadata?.form {
+            AskFormView(form: form, isSubmitting: store.replying[message.id] != nil) { answers, summary in
+                if case .sent = await store.reply(summary, answers: answers, to: message.id) { return true }
+                return false
+            }
+        } else {
+            DecisionTicketOptionStack {
+                ForEach(Array(message.options.enumerated()), id: \.offset) { index, option in
+                    DecisionTicketOption(key: DecisionTicketOption.key(at: index), option: option,
+                                         detail: message.metadata?.optionDescription(for: option),
+                                         isDefault: timing.isAutoDefault(option),
+                                         submitting: store.replying[message.id] ==
+                                            option.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                        onChoose(option)
+                    }
+                }
+            }
+            .disabled(store.replying[message.id] != nil && store.replyGate.locksControls(for: message.id))
+        }
+        if store.replyGate.verificationTimedOut.contains(message.id) {
+            Text("This is taking longer than expected.").font(.footnote).foregroundStyle(Theme.ink2)
+        } else if store.replying[message.id] != nil && !store.replyGate.verifying.contains(message.id) {
+            ReplyPendingNote(onSettings: openSettings)
+        }
+    }
+}

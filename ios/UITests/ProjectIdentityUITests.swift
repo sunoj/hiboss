@@ -18,20 +18,13 @@ final class ProjectIdentityUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["activity-session-sess-deploy"].tap()
+        app.openSessionDetails()
         let peers = app.descendants(matching: .any).matching(identifier: "project-peers").firstMatch
-        for _ in 0..<8 where !peers.exists || !peers.isHittable { app.swipeDown() }
+        for _ in 0..<8 where !peers.isHittable { app.swipeUp() }
         XCTAssertTrue(peers.appears(timeout: 10), app.debugDescription)
         peers.tap()
         let all = app.buttons["project-peers-show-all"]
-        let transcript = app.scrollViews["session-transcript"]
-        let composer = app.descendants(matching: .any)["session-reply-composer"]
-        // Hittability can include content behind the composer; scroll the entire button clear.
-        // A swipe's momentum carries the button past the short visible band at this text size,
-        // so step with drags that stop where they end.
-        let anchor = transcript.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        for _ in 0..<12 where !all.isHittable || all.frame.maxY > composer.frame.minY - 8 {
-            anchor.press(forDuration: 0.1, thenDragTo: anchor.withOffset(CGVector(dx: 0, dy: -120)))
-        }
+        for _ in 0..<8 where !all.isHittable { app.swipeUp() }
         XCTAssertTrue(all.isHittable)
         all.tap()
         XCTAssertTrue(app.navigationBars["最近活跃的会话"].appears(timeout: 5))
@@ -39,20 +32,17 @@ final class ProjectIdentityUITests: XCTestCase {
         shot(app, "zh-large-peers")
     }
 
-    /// The peers card ends the session header; the conversation starts a section gap below it.
-    func testSessionHeaderLeavesASectionGapBeforeTheConversation() {
+    func testPeersAreAvailableFromSessionTitle() {
         let app = XCUIApplication()
         app.configureDemoLaunch(["HIBOSS_DEMO_PEERS": "1", "HIBOSS_DEMO_SESSION": "1"])
         app.launchArguments += ["-AppleLanguages", "(en)"]
         app.launchConfiguredDemo()
         let peers = app.staticTexts["project-peers"]
-        let conversation = app.staticTexts["Conversation"]
-        for _ in 0..<8 where !peers.exists || !peers.isHittable { app.swipeDown() }
-        XCTAssertTrue(peers.appears(timeout: 10), app.debugDescription)
-        XCTAssertTrue(conversation.exists)
-        // The label sits in a card with 16 pt padding; a 20 pt gap separates the card from the heading.
-        let gap = conversation.frame.minY - peers.frame.maxY
-        XCTAssertGreaterThanOrEqual(gap, 16 + 20 - 1, "the Conversation heading must not touch the card")
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
+        XCTAssertFalse(peers.exists)
+        XCTAssertFalse(app.staticTexts["Conversation"].exists)
+        app.openSessionDetails()
+        XCTAssertTrue(peers.appears(timeout: 10))
     }
 
     private func verifySessionTitle(_ app: XCUIApplication, label: String) {
@@ -89,9 +79,10 @@ final class ProjectIdentityUITests: XCTestCase {
         app = launch(appearance)
         app.tabBars.buttons["Sessions"].tap()
         app.buttons["activity-session-sess-deploy"].tap()
-        XCTAssertTrue(app.staticTexts["prod-release · otter"].appears(timeout: 10))
+        app.openSessionDetails()
+        XCTAssertTrue(app.staticTexts["otter"].appears(timeout: 10))
         let peers = app.descendants(matching: .any).matching(identifier: "project-peers").firstMatch
-        for _ in 0..<8 where !peers.exists || !peers.isHittable { app.swipeDown() }
+        for _ in 0..<8 where !peers.isHittable { app.swipeUp() }
         XCTAssertTrue(peers.appears(timeout: 10), app.debugDescription)
         peers.tap()
         XCTAssertTrue(app.descendants(matching: .any)["project-peer-peer-1"]

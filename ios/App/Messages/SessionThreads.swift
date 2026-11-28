@@ -14,15 +14,17 @@ struct SessionThreads {
     let needsYou: [MessageThread]
     let conversation: [Card]
 
-    init(messages: [HistoryMessage], isOpen: (MessageID) -> Bool) {
+    init(messages: [HistoryMessage], keepsTimedOutTickets: Bool = false, isOpen: (MessageID) -> Bool) {
         let threads = MessageThread.fold(messages).sorted {
             let left = $0.message.createdDate ?? .distantPast
             let right = $1.message.createdDate ?? .distantPast
             return left == right ? $0.id.rawValue < $1.id.rawValue : left < right
         }
+        // A retained server input can display its expired ticket while the next snapshot is pending.
+        let ticketTime: Date = keepsTimedOutTickets ? .distantPast : .now
         needsYou = threads.filter {
-            $0.message.isDecision && $0.replies.isEmpty
-                && ($0.outcome == .open || $0.message.options.isEmpty) && isOpen($0.id)
+            $0.message.isDecision && !$0.message.hasClosedDecisionStatus && $0.replies.isEmpty
+                && ($0.outcome(at: ticketTime) == .open || $0.message.options.isEmpty) && isOpen($0.id)
         }.sorted {
             let left = $0.message.expirationDate ?? .distantFuture
             let right = $1.message.expirationDate ?? .distantFuture
