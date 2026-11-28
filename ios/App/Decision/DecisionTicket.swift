@@ -58,7 +58,8 @@ struct DecisionTicket: View {
             if today != nil, let attachment = message.metadata?.attachment {
                 MessageAttachmentView(attachment: attachment)
             }
-            if today != nil, let media = message.metadata?.optionMedia, !media.isEmpty {
+            // Every answer surface shows option images before its choices (Today and the session thread).
+            if let media = message.metadata?.optionMedia, !media.isEmpty {
                 OptionMediaComparison(options: message.options, media: media, metadata: message.metadata,
                                       compact: today?.showsContext != true)
             }
