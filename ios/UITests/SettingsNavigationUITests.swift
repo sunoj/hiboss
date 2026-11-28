@@ -74,12 +74,13 @@ final class SettingsNavigationUITests: XCTestCase {
         shot("p5a-settings-connection")
         copy.tap()
         XCTAssertEqual(copy.label, "Copied")
-        XCTAssertTrue(fingerprint.label.contains("7f3a-92c1-0b4e-d85a"))
+        let shownFingerprint = fingerprint.label + (fingerprint.value as? String ?? "")
+        XCTAssertTrue(shownFingerprint.contains("aYvq-Y9xE-o0Rm-P_FC"))
         let publicKey = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
             + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
-        let json = """
-            {"boss_id":"demo-boss","client_kind":"ios","key_id":"7f3a92c10b4ed85a","public_key":"\(publicKey)"}
-            """
+        let keyID = "aYvqY9xEo0RmP_FCmuoQhC3ye2uZHvJYZrLGwCzcxb4"
+        let json = #"{"boss_id":"demo-boss","client_kind":"ios","key_id":""# + keyID
+            + #"","public_key":""# + publicKey + #""}"#
         let encoded = Data(json.utf8).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")

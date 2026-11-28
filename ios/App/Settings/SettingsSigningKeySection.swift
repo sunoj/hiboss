@@ -44,7 +44,7 @@ struct SettingsSigningKeySection: View {
     private var demoKey: (fingerprint: String, text: String)? {
         #if DEBUG
         if isDemoMode, ProcessInfo.processInfo.environment["HIBOSS_DEMO_SETTINGS_GEOMETRY"] == "1" {
-            let keyID = "7f3a92c10b4ed85a"
+            let keyID = "aYvqY9xEo0RmP_FCmuoQhC3ye2uZHvJYZrLGwCzcxb4"
             let publicKey = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
                 + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
             let fields = ["boss_id": "demo-boss", "client_kind": "ios", "key_id": keyID, "public_key": publicKey]
@@ -54,7 +54,7 @@ struct SettingsSigningKeySection: View {
                 .replacingOccurrences(of: "+", with: "-")
                 .replacingOccurrences(of: "/", with: "_")
                 .replacingOccurrences(of: "=", with: "")
-            return ("7f3a-92c1-0b4e-d85a", "hiboss-boss-key:" + encoded)
+            return ("aYvq-Y9xE-o0Rm-P_FC", "hiboss-boss-key:" + encoded)
         }
         #endif
         return nil
