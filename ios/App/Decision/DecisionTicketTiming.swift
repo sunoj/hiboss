@@ -46,7 +46,9 @@ struct DecisionTicketDefault: View {
                     if timing.expiresAt != nil {
                         Text("If no answer by \(time), the agent takes \(choice). This is not an approval.")
                     } else {
-                        Text("The agent took \(choice). This is not an approval.")
+                        // Facts only: another device may have answered before the deadline, and the
+                        // outcome shows once the server confirms it.
+                        Text("Expired at \(time). The default was \(choice). This is not an approval.")
                     }
                 } else if timing.expiresAt != nil {
                     Text("No default: if unanswered, it expires at \(time).")

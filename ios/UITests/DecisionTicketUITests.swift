@@ -83,7 +83,10 @@ final class DecisionTicketUITests: XCTestCase {
                                       timeout: 20), .completed)
         XCTAssertFalse(ticket.staticTexts["left"].exists)
         XCTAssertFalse(ticket.buttons["Coarse grid"].isEnabled)
-        XCTAssertEqual(consequence.label, "The agent took A, “Coarse grid”. This is not an approval.")
+        // No outcome is claimed before the server confirms one (another device may have answered).
+        XCTAssertTrue(consequence.label.hasPrefix("Expired at"), consequence.label)
+        XCTAssertTrue(consequence.label.contains("The default was A, “Coarse grid”."), consequence.label)
+        XCTAssertFalse(consequence.label.contains("took"), consequence.label)
     }
 
     func testRouteTakeoverClosesTicketDetails() {
