@@ -41763,6 +41763,21 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Адрес" } },
         "ar": { "stringUnit": { "state": "translated", "value": "العنوان" } }
       }
+    },
+    "Display facts": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Display facts" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "显示参数" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ディスプレイ情報" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "디스플레이 정보" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ข้อมูลหน้าจอ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Datos de pantalla" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "डिस्प्ले जानकारी" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "معلومات الشاشة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Dados da tela" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Infos d’affichage" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Параметры экрана" } }
+      }
     }
   },
   "version": "1.0"

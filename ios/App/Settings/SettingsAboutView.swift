@@ -1,4 +1,4 @@
-// Installed app identity in a native Settings detail Form.
+// Installed app identity in a native Settings detail Form, with the display facts page.
 // Exports: SettingsAboutView. Reads version and build from the app bundle.
 // Dependencies: SwiftUI, Foundation Bundle.
 
@@ -13,6 +13,10 @@ struct SettingsAboutView: View {
                     forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
                 LabeledContent("Build", value: Bundle.main.object(
                     forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—")
+            }
+            Section {
+                NavigationLink("Display facts") { DisplayFactsView() }
+                    .accessibilityIdentifier("about-display-facts")
             }
         }
         .formStyle(.grouped)
