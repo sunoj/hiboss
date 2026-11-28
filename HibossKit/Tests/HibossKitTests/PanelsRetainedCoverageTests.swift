@@ -43,4 +43,29 @@ final class PanelsRetainedCoverageTests: XCTestCase {
         await api.releaseQuestions()
         await reload.value
     }
+
+    func testAFailedThenRetriedCheckIsNotRetainedWhilePanelsStillLoad() async {
+        let api = ControlledQuestionnaireAPI()
+        let model = PanelsModel(api: api, demoMode: false, autoload: false)
+        model.clockTask?.cancel()
+        await model.load()
+        await api.holdMetadata()
+        await api.failQuestions()
+        let reload = Task { await model.load() }
+        await api.waitForMetadata()
+        for _ in 0..<100 { await Task.yield() }
+        XCTAssertNotNil(model.questionnaireError)
+        XCTAssertFalse(model.retainedQuestionnaireCoverage, "a failed check ends retention")
+        await api.holdQuestions(returning: [])
+        let retry = Task { await model.refreshPendingQuestionnaires() }
+        await api.waitForQuestions()
+        XCTAssertFalse(model.hasQuestionnaireDisplayCoverage, "a retry after a failure is not a current check")
+        await api.releaseQuestions()
+        await retry.value
+        XCTAssertTrue(model.isFetching)
+        XCTAssertFalse(model.retainedQuestionnaireCoverage)
+        XCTAssertEqual(model.hasQuestionnaireDisplayCoverage, model.hasCompleteQuestionnaires)
+        await api.releaseMetadata()
+        await reload.value
+    }
 }

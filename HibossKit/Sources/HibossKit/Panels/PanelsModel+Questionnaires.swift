@@ -80,7 +80,9 @@ extension PanelsModel {
 
     private func finishQuestionnaireFetch() {
         isLoadingQuestions = false
-        if !isFetching { retainedRefreshCoverage = false; retainedQuestionnaireCoverage = false }
+        if !isFetching { retainedRefreshCoverage = false }
+        // The re-read ended: from here only a complete check counts, even while panels still load.
+        retainedQuestionnaireCoverage = false
         activeQuestionnaireGeneration = nil
         if needsReconcile, !isFetching { needsReconcile = false; reconcileSoon() }
     }
