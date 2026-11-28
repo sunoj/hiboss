@@ -19,7 +19,7 @@ final class StableSettingsRenderTests: XCTestCase {
         let screens: [(String, AnyView)] = [
             ("notifications", AnyView(SettingsNotificationsView(store: store, push: push, api: nil,
                                                                onDecisionAlertsChanged: { _ in }))),
-            ("delivery", AnyView(SettingsDeliveryView(store: store, api: nil))),
+            ("quiet-hours", AnyView(SettingsQuietHoursView(store: store, api: nil))),
         ]
         for (name, screen) in screens {
             let scene = try await hostWindowScene()

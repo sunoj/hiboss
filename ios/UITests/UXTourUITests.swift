@@ -78,7 +78,7 @@ final class UXTourUITests: XCTestCase {
     func testTourOnboarding() {
         for (name, arguments) in [("en", [String]()), ("xxl", Self.largeText)] {
             launchFresh(["HIBOSS_DEMO_ONBOARDING": "1"], arguments: arguments)
-            XCTAssertTrue(app.textFields["server-url-field"].appears(timeout: 8))
+            XCTAssertTrue(app.buttons["connect-use-boss-token"].appears(timeout: 8))
             settle()
             shot("\(appearancePrefix)\(name)-00-onboarding")
             app.terminate()
@@ -98,7 +98,7 @@ final class UXTourUITests: XCTestCase {
             request.tap()
             settle()
             shot("\(appearancePrefix)en-18-device-review")
-            app.buttons["Close"].firstMatch.tap()
+            app.buttons["settings-back"].firstMatch.tap()
             settle()
         }
         app.navigationBars.buttons.firstMatch.tap()

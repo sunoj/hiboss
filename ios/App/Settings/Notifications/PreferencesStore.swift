@@ -128,7 +128,7 @@ final class PreferencesStore: ObservableObject {
         prefs.push = push
     }
 
-    private static func defaultPushRule(for priority: HibossKit.MessagePriority) -> PushRule {
+    static func defaultPushRule(for priority: HibossKit.MessagePriority) -> PushRule {
         switch priority {
         case .critical:
             PushRule(deliver: true, sound: true, level: .timeSensitive)

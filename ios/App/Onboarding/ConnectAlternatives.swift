@@ -11,13 +11,6 @@ struct ConnectAlternatives: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            if let guide = Self.selfHostGuide {
-                Link(destination: guide) {
-                    Label("Don't have a server? Set one up", systemImage: "arrow.up.right.square")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .accessibilityIdentifier("connect-self-host")
-            }
             Button(action: onExploreDemo) {
                 Label("Explore the demo", systemImage: "play.rectangle")
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -28,6 +21,13 @@ struct ConnectAlternatives: View {
                 .foregroundStyle(Theme.ink3)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
+            if let guide = Self.selfHostGuide {
+                Link(destination: guide) {
+                    Label("Don't have a server? Set one up", systemImage: "arrow.up.right.square")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .accessibilityIdentifier("connect-self-host")
+            }
         }
         .font(.hbCallout)
         .buttonStyle(.borderless)

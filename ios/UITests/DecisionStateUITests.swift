@@ -128,7 +128,7 @@ final class DecisionStateUITests: XCTestCase {
         if cancel.exists { cancel.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap() }
         XCTAssertTrue(app.staticTexts["Sign out of HiBoss?"].disappears(timeout: 5))
         XCTAssertTrue(app.buttons["settings-sign-out"].appears(timeout: 5), "cancel keeps the session")
-        XCTAssertFalse(app.textFields["server-url-field"].exists)
+        XCTAssertFalse(app.buttons["connect-use-boss-token"].exists)
     }
 
     func testFailedRefreshKeepsRowsAndSaysTheyAreStale() {

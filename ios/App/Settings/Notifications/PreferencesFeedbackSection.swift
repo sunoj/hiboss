@@ -1,5 +1,5 @@
-// Preference load/save feedback and a reachable save action shared by notification pages.
-// Exports: PreferencesFeedbackSection, PreferencesSaveButton; both preserve the existing draft.
+// Preference load/save feedback shared by notification pages.
+// Exports: PreferencesFeedbackSection preserves the existing draft.
 // Dependencies: SwiftUI, HibossKit, PreferencesStore, SettingsWaitView, Theme.
 
 import HibossKit
@@ -12,12 +12,14 @@ struct PreferencesFeedbackSection: View {
 
     var body: some View {
         Section {
-            if store.hasLoaded {
+            if store.isSaving {
+                SettingsWaitView(title: "Saving changes…", actionTitle: "Go Back", showsContext: false) {
+                    dismiss()
+                }
+            } else if store.hasLoaded {
                 CompactRefreshNotice(isRefreshing: store.isRefreshing, error: cachedError,
                                      title: String(localized: "Loading preferences…"), source: .preferences,
                                      onRetry: retry, retryIdentifier: "settings-preferences-retry")
-            } else if store.isSaving {
-                EmptyView()
             } else if store.state == .loading || store.state == .idle {
                 SettingsWaitView(title: "Loading preferences…", actionTitle: "Go Back") { dismiss() }
             } else if case let .failed(message) = store.state {
@@ -53,28 +55,5 @@ struct PreferencesFeedbackSection: View {
     private func retry() async {
         if store.isDirty { await store.save() }
         else { await store.load(api: api) }
-    }
-}
-
-struct PreferencesSaveButton: View {
-    @ObservedObject var store: PreferencesStore
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        if store.isDirty || store.isSaving {
-            VStack(spacing: Space.s) {
-                if store.isSaving {
-                    SettingsWaitView(title: "Saving changes…", actionTitle: "Go Back", showsContext: false) {
-                        dismiss()
-                    }
-                }
-                Button("Save Changes") { Task { await store.save() } }
-                    .hbButton(.primary)
-                    .disabled(store.isSaving)
-                    .accessibilityIdentifier("settings-preferences-save")
-            }
-            .padding(Space.m)
-            .background(Theme.paper)
-        }
     }
 }

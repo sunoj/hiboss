@@ -23,41 +23,53 @@ struct PairingCodeEntryView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Server URL", text: $server,
-                              prompt: Text(verbatim: "https://hiboss.you.workers.dev"))
-                        .keyboardType(.URL)
-                        .focused($focus, equals: .server)
-                        .accessibilityIdentifier("pairing-server-field")
-                    TextField("Pairing code", text: $code, prompt: Text(verbatim: "hb_pair_…"))
-                        .font(.hbMono)
-                        .focused($focus, equals: .code)
-                        .accessibilityIdentifier("pairing-code-field")
-                } footer: {
-                    Text(verbatim: error ?? String(localized:
-                        "On a device that is already signed in, choose Pair another device. Enter the server and the one-time code it shows."
-                    ))
-                    .foregroundStyle(error == nil ? Theme.ink2 : Theme.negative)
-                    .accessibilityIdentifier("pairing-code-footer")
+            OnboardingLayout {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text("Pair this iPhone").font(.hbH2)
+                    Text("""
+                        On a device that is already signed in, choose Pair another device. \
+                        Enter the server and the one-time code it shows.
+                        """)
+                        .font(.hbSmall).foregroundStyle(Theme.ink2)
+                    fields
+                    if let error {
+                        Text(verbatim: error)
+                            .font(.hbCaption).foregroundStyle(Theme.negative)
+                            .accessibilityIdentifier("pairing-code-footer")
+                    }
+                    Button("Pair", action: submit)
+                        .buttonStyle(FirstRunActionStyle())
+                        .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("pairing-code-submit")
                 }
             }
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .onSubmit(submit)
-            .navigationTitle("Enter pairing code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Pair", action: submit)
-                        .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        .accessibilityIdentifier("pairing-code-submit")
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { dismiss() } label: { Label("Cancel", systemImage: "chevron.backward") }
                 }
             }
             .onAppear { if server.isEmpty { focus = .server } }
+        }
+    }
+
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text("Server URL").hbLabel().foregroundStyle(Theme.ink2)
+            TextField("Server URL", text: $server, prompt: Text(verbatim: "https://hiboss.you.workers.dev"))
+                .keyboardType(.URL)
+                .focused($focus, equals: .server)
+                .accessibilityIdentifier("pairing-server-field")
+                .hbCard(padding: Space.s)
+            Text("Pairing code").hbLabel().foregroundStyle(Theme.ink2)
+            TextField("Pairing code", text: $code, prompt: Text(verbatim: "hb_pair_…"))
+                .font(.hbMono)
+                .focused($focus, equals: .code)
+                .accessibilityIdentifier("pairing-code-field")
+                .hbCard(padding: Space.s)
         }
     }
 

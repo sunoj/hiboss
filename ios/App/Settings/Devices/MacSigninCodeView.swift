@@ -22,7 +22,7 @@ struct MacSigninCodeView: View {
                 }
                 Section {
                     Button(action: onDone) {
-                        Text("Done").frame(maxWidth: .infinity, minHeight: 44)
+                        Label("Done", systemImage: "checkmark").frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .accessibilityIdentifier("mac-signin.done")
                 }

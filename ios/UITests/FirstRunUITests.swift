@@ -26,13 +26,17 @@ final class FirstRunUITests: XCTestCase {
         captureDemoScreenshot(app, name: "first-run-demo-sessions", test: self)
 
         exit.tap()
-        XCTAssertTrue(app.textFields["server-url-field"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["connect-use-boss-token"].appears(timeout: 10))
         assertNoDemoContent()
 
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.textFields["server-url-field"].appears(timeout: 10))
+        let tokenPath = app.buttons["connect-use-boss-token"]
+        XCTAssertTrue(tokenPath.appears(timeout: 10))
         assertNoDemoContent()
+        tokenPath.tap()
+        XCTAssertTrue(app.textFields["server-url-field"].appears(timeout: 5))
+        XCTAssertTrue(app.secureTextFields["boss-token-field"].exists)
     }
 
     func testDemoLastsAcrossRelaunchUntilExit() {
@@ -45,7 +49,7 @@ final class FirstRunUITests: XCTestCase {
         let exit = app.buttons["demo-exit"]
         XCTAssertTrue(exit.appears(timeout: 10))
         exit.tap()
-        XCTAssertTrue(app.textFields["server-url-field"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["connect-use-boss-token"].appears(timeout: 10))
     }
 
     func testTypedPairingCodeIsValidatedBeforeAnyRequest() {
@@ -110,7 +114,7 @@ final class FirstRunUITests: XCTestCase {
         continueAfterFailure = false
         app.launchConfiguredDemo()
         if app.buttons["demo-exit"].appears(timeout: 3) { app.buttons["demo-exit"].tap() }
-        XCTAssertTrue(app.textFields["server-url-field"].appears(timeout: 10),
+        XCTAssertTrue(app.buttons["connect-use-boss-token"].appears(timeout: 10),
                       "This test needs a simulator without a saved HiBoss account")
         XCTAssertTrue(app.buttons["connect-explore-demo"].appears(timeout: 5))
     }

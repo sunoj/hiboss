@@ -31,6 +31,82 @@ final class SettingsNavigationUITests: XCTestCase {
         XCTAssertNotEqual(control.value as? String, previous, "the switch must change before saving")
     }
 
+    func testSettingsStaysInsideTheSafeAreaAndShowsPairingIdentity() {
+        launch(["HIBOSS_DEMO_SETTINGS_GEOMETRY": "1"])
+        let close = app.buttons["settings-close"]
+        XCTAssertTrue(close.appears(timeout: 5))
+        XCTAssertTrue(close.isHittable)
+        XCTAssertTrue(app.frame.contains(close.frame))
+        assertSettingsCellsInsideSafeArea()
+        shot("p5a-settings-root")
+        close.tap()
+        XCTAssertTrue(close.disappears(timeout: 5))
+
+        app.buttons["today-settings"].tap()
+        app.buttons["settings-connection"].tap()
+        assertConnectionIdentityAndCopiedKey()
+
+        app.buttons["settings-back"].tap()
+        app.buttons["settings-devices"].tap()
+        let review = app.buttons["settings-review-jr-build"]
+        XCTAssertTrue(review.appears(timeout: 5))
+        assertSettingsCellsInsideSafeArea()
+        shot("p5a-settings-devices")
+        review.tap()
+        let code = app.staticTexts["join-request.code"]
+        XCTAssertTrue(code.appears(timeout: 5))
+        XCTAssertEqual(code.label, "Verification code 4 8 2 9 1 3")
+        assertSettingsCellsInsideSafeArea()
+        shot("p5a-settings-device-review")
+    }
+
+    private func assertConnectionIdentityAndCopiedKey() {
+        let state = app.descendants(matching: .any)["settings-connection-state"].firstMatch
+        XCTAssertTrue(state.appears(timeout: 5))
+        let live = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Live'"), object: state)
+        XCTAssertEqual(XCTWaiter.wait(for: [live], timeout: 5), .completed)
+        let fingerprint = app.descendants(matching: .any)["settings-signing-fingerprint"].firstMatch
+        XCTAssertTrue(fingerprint.isHittable)
+        let copy = app.buttons["settings-signing-copy"]
+        XCTAssertTrue(copy.isHittable)
+        XCTAssertEqual(copy.label, "Copy key for agents")
+        assertSettingsCellsInsideSafeArea()
+        shot("p5a-settings-connection")
+        copy.tap()
+        XCTAssertEqual(copy.label, "Copied")
+        let shownFingerprint = fingerprint.label + (fingerprint.value as? String ?? "")
+        XCTAssertTrue(shownFingerprint.contains("aYvq-Y9xE-o0Rm-P_FC"))
+        let publicKey = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
+            + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+        let keyID = "aYvqY9xEo0RmP_FCmuoQhC3ye2uZHvJYZrLGwCzcxb4"
+        let json = #"{"boss_id":"demo-boss","client_kind":"ios","key_id":""# + keyID
+            + #"","public_key":""# + publicKey + #""}"#
+        let encoded = Data(json.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        XCTAssertEqual(copy.value as? String, "hiboss-boss-key:" + encoded)
+    }
+
+    private func assertSettingsCellsInsideSafeArea() {
+        let boundary = app.descendants(matching: .any)["settings-window-boundary"].firstMatch
+        XCTAssertTrue(boundary.appears(timeout: 5))
+        guard let measuredEdge = Double(boundary.label) else {
+            XCTFail("Missing trailing safe-area boundary")
+            return
+        }
+        let edge = CGFloat(measuredEdge)
+        if ProcessInfo.processInfo.environment["HIBOSS_P5A_EXPECT_RAIL"] == "1" {
+            XCTAssertGreaterThan(app.frame.maxX - edge, 0, "The folded Duo must have a trailing rail")
+        }
+        let cells = app.cells.allElementsBoundByIndex
+        XCTAssertFalse(cells.isEmpty)
+        for cell in cells {
+            XCTAssertFalse(cell.frame.isEmpty, cell.debugDescription)
+            XCTAssertLessThanOrEqual(cell.frame.maxX, edge + 1, cell.debugDescription)
+        }
+    }
+
     func testRootHasFiveRowsAndSignOutWithinReach() {
         launch()
         XCTAssertEqual(app.cells.count, 5)
@@ -42,7 +118,7 @@ final class SettingsNavigationUITests: XCTestCase {
 
     func testFailedSaveKeepsInputAndNavigationKeepsTheDraft() {
         launch(["HIBOSS_DEMO_PREFERENCES_FAIL": "1"])
-        app.buttons["settings-notifications"].tap()
+        openQuietHours()
         let mute = app.switches["settings-quiet-hours"]
         XCTAssertTrue(mute.appears(timeout: 5))
         for _ in 0..<3 where !mute.isHittable { app.swipeUp() }
@@ -53,15 +129,16 @@ final class SettingsNavigationUITests: XCTestCase {
         for _ in 0..<4 where !retry.isHittable { app.swipeUp() }
         XCTAssertTrue(retry.appears(timeout: 5))
         shot("en-state-save-failed")
-        app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["settings-notifications"].tap()
+        app.buttons["settings-back"].tap()
+        XCTAssertTrue(app.buttons["settings-preferences-save"].isEnabled)
+        app.buttons["settings-quiet-hours-link"].tap()
         XCTAssertEqual(app.switches["settings-quiet-hours"].value as? String, "0")
         XCTAssertTrue(app.buttons["settings-preferences-save"].isEnabled)
     }
 
     func testLongSaveDisablesOnlySaveAndAllowsAnotherEdit() {
         launch(["HIBOSS_DEMO_PREFERENCES_SAVE_DELAY_MS": "12000"])
-        app.buttons["settings-notifications"].tap()
+        openQuietHours()
         let mute = app.switches["settings-quiet-hours"]
         XCTAssertTrue(mute.appears(timeout: 5))
         for _ in 0..<3 where !mute.isHittable { app.swipeUp() }
@@ -119,7 +196,7 @@ final class SettingsNavigationUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["join-request.code"].appears(timeout: 5))
         app.buttons["join-request.approve"].tap()
         XCTAssertTrue(app.staticTexts["join-request.code"].exists)
-        XCTAssertTrue(app.buttons["Close"].isEnabled)
+        XCTAssertTrue(app.buttons["settings-back"].isEnabled)
         XCTAssertTrue(app.buttons["join-request.approve"].isEnabled)
         shot("en-state-approval-failed")
     }
@@ -147,7 +224,7 @@ final class SettingsNavigationUITests: XCTestCase {
         app.buttons["join-request.approve"].tap()
         XCTAssertFalse(app.buttons["join-request.approve"].isEnabled)
         XCTAssertTrue(app.staticTexts["join-request.code"].exists)
-        XCTAssertTrue(app.buttons["Close"].isEnabled)
+        XCTAssertTrue(app.buttons["settings-back"].isEnabled)
         shot("en-state-approval-pending")
     }
 
@@ -167,27 +244,34 @@ final class SettingsNavigationUITests: XCTestCase {
         shot("en-state-mac-approval-failed")
     }
 
-    func testPriorityDeliveryCanBeChangedAndSavedFromDetails() {
+    func testPriorityDeliveryCanBeChangedAndSavedFromNotifications() {
         launch()
         app.buttons["settings-notifications"].tap()
-        let details = app.buttons["settings-delivery"]
-        for _ in 0..<5 where !details.isHittable { app.swipeUp() }
-        details.tap()
-        app.buttons["settings-push-critical"].tap()
+        let critical = app.buttons["settings-push-critical"]
+        for _ in 0..<5 where !critical.isHittable { app.swipeUp() }
+        critical.tap()
         XCTAssertTrue(app.buttons["Off"].appears(timeout: 5))
         app.buttons["Off"].tap()
         XCTAssertTrue(app.buttons["settings-preferences-save"].appears(timeout: 5))
         app.buttons["settings-preferences-save"].tap()
         XCTAssertTrue(app.buttons["settings-preferences-save"].disappears(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        app.swipeDown()
-        app.swipeDown()
-        let summary = app.staticTexts["Phone alerts, High and Normal"]
-        XCTAssertTrue(summary.appears(timeout: 5))
-        for _ in 0..<5 where !details.isHittable { app.swipeUp() }
-        details.tap()
-        XCTAssertTrue(app.buttons["settings-push-critical"].label.contains("Off"))
+        app.buttons["settings-back"].tap()
+        app.buttons["settings-notifications"].tap()
+        for _ in 0..<5 where !critical.isHittable { app.swipeUp() }
+        XCTAssertTrue(critical.label.contains("Off"))
+        for priority in ["high", "normal"] {
+            let control = app.buttons["settings-push-\(priority)"]
+            XCTAssertTrue(control.exists)
+            XCTAssertFalse(control.label.contains("Off"))
+        }
         XCTAssertFalse(app.buttons["settings-channel-low"].exists)
+    }
+
+    private func openQuietHours() {
+        app.buttons["settings-notifications"].tap()
+        let quietHours = app.buttons["settings-quiet-hours-link"]
+        for _ in 0..<5 where !quietHours.isHittable { app.swipeUp() }
+        quietHours.tap()
     }
 
     private func shot(_ name: String) {

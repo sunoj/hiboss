@@ -20,10 +20,49 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         launch(["HIBOSS_DEMO_RESTORE_DELAY_MS": "60000"])
         holdAndCapture("restore")
         launch(["HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_CONNECT_DELAY_MS": "60000"])
+        app.buttons["connect-use-boss-token"].tap()
         let connect = app.buttons[variant.contains("zh") ? "连接" : "Connect"].firstMatch
         XCTAssertTrue(connect.appears(timeout: 8))
         connect.tap()
         holdAndCapture("onboarding-connect")
+    }
+
+    func testPairingCanBeCancelledBeforeRedemption() {
+        let link = "hiboss://pair?server=https%3A%2F%2Fhiboss.example.com&code=hb_pair_"
+            + String(repeating: "a", count: 64)
+        launch(["HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_PAIRING_SCAN": link,
+                "HIBOSS_DEMO_CONNECT_DELAY_MS": "60000"])
+        let pending = app.staticTexts["connect-pairing-pending"]
+        XCTAssertTrue(pending.appears(timeout: 8))
+        XCTAssertFalse(app.buttons["join-request.approve"].exists)
+        let cancel = app.buttons["connect-cancel-pairing"]
+        reveal(cancel)
+        cancel.tap()
+        XCTAssertTrue(app.buttons["connect-scan-code"].appears(timeout: 5))
+        XCTAssertFalse(pending.exists)
+    }
+
+    @MainActor
+    func testAdmittedPairingCompletesWithoutCancelOrApproval() {
+        let link = "hiboss://pair?server=https%3A%2F%2Fhiboss.example.com&code=hb_pair_"
+            + String(repeating: "a", count: 64)
+        launch(["HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_PAIRING_SCAN": link,
+                "HIBOSS_DEMO_PAIR_REDEMPTION_DELAY_MS": "20000"])
+        let pending = app.staticTexts["connect-pairing-pending"]
+        XCTAssertTrue(pending.appears(timeout: 8))
+        XCTAssertTrue(app.buttons["connect-cancel-pairing"].disappears(timeout: 3))
+        XCTAssertFalse(app.buttons["join-request.approve"].exists)
+        capture("onboarding-pairing")
+        XCTAssertTrue(app.staticTexts["connect-pairing-complete"].appears(timeout: 25))
+        assertPairedValue("https://hiboss.example.com")
+        assertPairedValue("7f3a-92c1-0b4e-d85a")
+    }
+
+    @MainActor
+    private func assertPairedValue(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let matchingValue = NSPredicate(format: "label CONTAINS %@ OR value == %@", text, text)
+        let element = app.descendants(matching: .any).matching(matchingValue).firstMatch
+        XCTAssertTrue(element.exists, "Missing paired value \(text)", file: file, line: line)
     }
 
     func testOwnedPairingAndRequests() {
@@ -68,16 +107,17 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         XCTAssertTrue(loading.exists, "The capture hook must still hold the read after the slow screenshot")
         launch(["HIBOSS_DEMO_PREFERENCES_SAVE_DELAY_MS": "60000"])
         openSettings(page: "settings-notifications")
-        let toggle = app.switches[variant.contains("zh") ? "私密通知" : "Private Notifications"].firstMatch
+        let toggle = app.switches["settings-private-notifications"].firstMatch
         reveal(toggle)
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         let save = app.buttons["settings-preferences-save"].firstMatch
-        reveal(save)
+        XCTAssertTrue(save.appears(timeout: 5))
+        XCTAssertTrue(save.isHittable)
         save.tap()
         holdAndCapture("owned-preferences-save")
         XCTAssertFalse(save.isEnabled, "The capture hook must still hold the write")
         launch(["HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_CAMERA_DELAY_MS": "60000"])
-        let scanner = app.buttons[variant.contains("zh") ? "扫码" : "Scan a code"].firstMatch
+        let scanner = app.buttons["connect-scan-code"].firstMatch
         reveal(scanner)
         scanner.tap()
         holdAndCapture("owned-camera-permission")

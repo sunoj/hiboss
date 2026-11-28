@@ -5,23 +5,32 @@
 import SwiftUI
 
 struct SettingsAboutView: View {
+    let serverAddress: String
+
     var body: some View {
         Form {
             Section {
-                LabeledContent("App", value: "HiBoss")
+                VStack(spacing: Space.xs) {
+                    HiBossBrandIcon(size: 56)
+                    Text(verbatim: "HiBoss").font(.headline)
+                }
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+            }
+            Section {
                 LabeledContent("Version", value: Bundle.main.object(
                     forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
                 LabeledContent("Build", value: Bundle.main.object(
                     forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—")
+                LabeledContent("Server") { Text(verbatim: serverAddress) }
             }
             Section {
-                NavigationLink("Display facts") { DisplayFactsView() }
+                NavigationLink("Display facts") { DisplayFactsView().settingsPage() }
                     .accessibilityIdentifier("about-display-facts")
             }
         }
         .formStyle(.grouped)
-        .contentMargins(.horizontal, Space.m, for: .scrollContent)
         .navigationTitle("About")
-        .navigationBarTitleDisplayMode(.inline)
+        .settingsPage()
     }
 }

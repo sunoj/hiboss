@@ -16,7 +16,10 @@ struct SettingsPermissionSection: View {
                     .foregroundStyle(Theme.ink2)
                     .accessibilityIdentifier("settings-push-unavailable")
             } else {
-                permissionRows
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    permissionRows
+                }
+                .buttonStyle(.borderless)
             }
         } header: {
             Text("This phone")

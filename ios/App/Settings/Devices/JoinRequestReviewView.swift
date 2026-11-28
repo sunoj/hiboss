@@ -9,19 +9,30 @@ struct JoinRequestReviewView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var review: JoinRequestReview
     @State private var confirmsReject = false
+    let isSettingsPage: Bool
 
-    init(requestID: String, model: JoinRequestsModel) {
+    init(requestID: String, model: JoinRequestsModel, isSettingsPage: Bool = false) {
+        self.isSettingsPage = isSettingsPage
         _review = StateObject(wrappedValue: JoinRequestReview(requestID: requestID, model: model))
     }
 
     var body: some View {
         content
+            .settingsContentWidth()
+            .background { SettingsSafeAreaProbe() }
             .navigationTitle("Device Request")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { isFinished ? Text("Done") : Text("Close") }
+                ToolbarItem(placement: .topBarLeading) {
+                    if isSettingsPage {
+                        SettingsBackButton()
+                    } else {
+                        Button { dismiss() } label: { Label("Close", systemImage: "xmark") }
+                            .accessibilityIdentifier("join-request-close")
+                    }
                 }
+                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
             }
             .task { await review.load() }
     }
@@ -49,13 +60,6 @@ struct JoinRequestReviewView: View {
         }
     }
 
-    private var isFinished: Bool {
-        switch review.phase {
-        case .approved, .rejected: true
-        default: false
-        }
-    }
-
     private func requestForm(_ request: JoinRequest) -> some View {
         Form {
             codeSection(request)
@@ -75,7 +79,7 @@ struct JoinRequestReviewView: View {
                     LabeledContent { Text(verbatim: profile.profile) } label: { Text(verbatim: profile.name) }
                 }
             }
-            decisionSection(request)
+            decisionFeedback
         }
         .confirmationDialog("Reject \(request.deviceLabel)?", isPresented: $confirmsReject,
                             titleVisibility: .visible) {
@@ -87,48 +91,60 @@ struct JoinRequestReviewView: View {
 
     private func codeSection(_ request: JoinRequest) -> some View {
         Section {
-            if let code = request.displayCode {
-                Text(verbatim: code)
-                    .font(.hbCode)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .accessibilityLabel(
-                        Text("Verification code \(code.map(String.init).joined(separator: " "))"))
-                    .accessibilityIdentifier("join-request.code")
-            } else {
-                Label("This request has no verification code, so it can’t be approved here.",
-                      systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(Theme.ink2)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                if let code = request.displayCode {
+                    Text(verbatim: formattedCode(code))
+                        .font(.hbCode)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(
+                            Text("Verification code \(code.map(String.init).joined(separator: " "))"))
+                        .accessibilityIdentifier("join-request.code")
+                } else {
+                    Label("This request has no verification code, so it can’t be approved here.",
+                          systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(Theme.ink2)
+                }
+                if request.canApprove {
+                    Text("Approve only if the new machine shows this code")
+                        .font(.caption).foregroundStyle(Theme.ink2)
+                }
+                decisionButtons(request)
             }
         } header: {
             Text("Verification code")
-        } footer: {
-            if request.canApprove { Text("Approve only if the new machine shows this code") }
         }
     }
 
-    private func decisionSection(_ request: JoinRequest) -> some View {
-        Section {
-            Button {
-                Task { await review.approve() }
-            } label: {
-                HStack {
-                    Text("Approve")
-                    Spacer()
-                }
-            }
-            .disabled(!request.canApprove || review.isDeciding)
-            .accessibilityIdentifier("join-request.approve")
+    private func formattedCode(_ code: String) -> String {
+        guard code.count == 6, code.allSatisfy(\.isNumber) else { return code }
+        return code.prefix(3) + " " + code.suffix(3)
+    }
+
+    private func decisionButtons(_ request: JoinRequest) -> some View {
+        HStack(spacing: Space.s) {
             Button("Reject…", role: .destructive) { confirmsReject = true }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
                 .disabled(review.isDeciding)
-        } footer: {
-            if review.isDeciding {
-                SettingsWaitView(title: "Sending your decision…") { dismiss() }
-            }
-            if let failure = review.failureMessage {
-                Label { Text(verbatim: failure) } icon: { Image(systemName: "xmark.octagon") }
-                    .foregroundStyle(Theme.negative)
+            Button("Approve") { Task { await review.approve() } }
+                .hbButton(.primary)
+                .disabled(!request.canApprove || review.isDeciding)
+                .accessibilityIdentifier("join-request.approve")
+        }
+    }
+
+    @ViewBuilder
+    private var decisionFeedback: some View {
+        if review.isDeciding || review.failureMessage != nil {
+            Section {
+                if review.isDeciding {
+                    SettingsWaitView(title: "Sending your decision…") { dismiss() }
+                }
+                if let failure = review.failureMessage {
+                    Label { Text(verbatim: failure) } icon: { Image(systemName: "xmark.octagon") }
+                        .foregroundStyle(Theme.negative)
+                }
             }
         }
     }
@@ -136,18 +152,23 @@ struct JoinRequestReviewView: View {
     private func outcome(request: JoinRequest, approval: JoinApproval?) -> some View {
         Form {
             Section {
-                VStack(spacing: 8) {
-                    Image(systemName: approval == nil ? "xmark.circle" : "checkmark.circle.fill")
-                        .font(.largeTitle)
-                        .foregroundStyle(approval == nil ? Theme.ink2 : Theme.positive)
-                    (approval == nil ? Text("\(request.deviceLabel) was rejected")
-                        : Text("\(request.deviceLabel) can now join"))
-                        .font(.hbH2)
-                        .multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    if approval != nil {
+                        Label("Approved", systemImage: "checkmark")
+                            .font(.hbH2)
+                            .foregroundStyle(Theme.positive)
+                    }
+                    if approval == nil {
+                        Text("\(request.deviceLabel) was rejected")
+                            .font(.hbH2)
+                    } else {
+                        Text("\(request.deviceLabel) can now join")
+                            .font(.hbSmall)
+                            .foregroundStyle(Theme.ink2)
+                    }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .accessibilityElement(children: .combine)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, Space.xs)
             }
             if let approval, !approval.agents.isEmpty {
                 Section("Agents") {
