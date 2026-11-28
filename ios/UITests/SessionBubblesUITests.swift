@@ -16,7 +16,7 @@ final class SessionBubblesUITests: XCTestCase {
 
     func testSessionDetailShowsBubblesAndSystemLines() {
         XCTAssertTrue(
-            app.navigationBars["prod-release"].appears(timeout: 10),
+            app.buttons["session-title"].appears(timeout: 10),
             "demo session route should open the prod-release transcript"
         )
         for _ in 0..<4 { app.swipeUp() }
@@ -50,7 +50,8 @@ final class SessionBubblesUITests: XCTestCase {
         let card = app.descendants(matching: .any)["transcript-decision-c1"]
         for _ in 0..<4 where !card.exists { app.swipeUp() }
         XCTAssertTrue(card.appears(timeout: 10), "the pending migration decision renders as a decision card")
-        XCTAssertTrue(app.descendants(matching: .any)["decision-timing-c1"].exists, "same timing line as Home")
+        XCTAssertTrue(app.descendants(matching: .any)["decision-timing-c1"].exists,
+                      "timeout consequence is shown under the choices")
         let approve = card.buttons["Approve"]
         XCTAssertTrue(approve.appears(timeout: 5), "options are answerable from the transcript")
         app.revealSessionControl(approve)
@@ -78,13 +79,17 @@ final class SessionBubblesUITests: XCTestCase {
         XCTAssertEqual(card.textViews.count, 0)
         let question = card.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Run migration?'"))
         XCTAssertEqual(question.count, 1, "the card contains the question once")
-        let changes = card.staticTexts["The migration cannot be undone once it starts."]
+        let changes = app.staticTexts["The migration cannot be undone once it starts."]
         let approve = card.buttons["Approve"]
         let timing = card.descendants(matching: .any)["decision-timing-c1"]
-        XCTAssertTrue(changes.exists)
-        XCTAssertLessThan(question.firstMatch.frame.maxY, changes.frame.minY)
-        XCTAssertLessThan(changes.frame.maxY, approve.frame.minY)
+        XCTAssertFalse(changes.exists)
+        XCTAssertLessThan(question.firstMatch.frame.maxY, approve.frame.minY)
         XCTAssertLessThanOrEqual(approve.frame.maxY, timing.frame.minY)
+        let details = card.buttons["Details"]
+        app.revealSessionControl(details)
+        details.tap()
+        XCTAssertTrue(changes.appears(timeout: 5))
+        app.buttons["Done"].tap()
         XCTAssertEqual(card.descendants(matching: .any)
             .matching(identifier: "session-bubble-incoming").count, 0)
         XCTAssertTrue(app.textFields["session-reply-draft"].isHittable)
@@ -98,10 +103,10 @@ final class SessionBubblesUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                                "-AppleInterfaceStyle", appearance]
         app.launchConfiguredDemo()
-        let label = app.staticTexts["session-reply-target"]
+        let label = app.textFields["session-reply-draft"]
         XCTAssertTrue(label.appears(timeout: 10))
-        XCTAssertEqual(label.label, "Reply: Production deploy will DROP 3 history tables "
-                       + "(orders_2023 +2), irreversible. Run migration?")
+        XCTAssertEqual(label.label, "Reply: Which release banner grid should ship — "
+                       + "coarse blocks or a fine weave?")
         keepReplyScreenshot("en-\(appearance.lowercased())-custom-answer")
         app.terminate()
         app.configureDemoLaunch(["HIBOSS_DEMO_SESSION": "1", "HIBOSS_DEMO_EMPTY": "1"])
@@ -159,8 +164,12 @@ final class SessionBubblesUITests: XCTestCase {
                                  "HIBOSS_DEMO_TRANSCRIPT_NEWER_DELAY_MS": "15000"])
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchConfiguredDemo()
+        let mode = app.buttons["session-composer-mode"]
+        XCTAssertTrue(mode.appears(timeout: 10))
+        mode.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Run migration?'")).firstMatch.tap()
         app.expandPinnedDecision("c1")
-        let label = app.staticTexts["session-reply-target"]
+        let label = app.textFields["session-reply-draft"]
         XCTAssertTrue(label.appears(timeout: 10))
         let original = label.label
         XCTAssertTrue(original.hasPrefix("Reply:"))
@@ -188,7 +197,7 @@ final class SessionBubblesUITests: XCTestCase {
         app.configureDemoLaunch(["HIBOSS_DEMO_SESSION": "1"])
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launchConfiguredDemo()
-        let label = app.staticTexts["session-reply-target"]
+        let label = app.textFields["session-reply-draft"]
         XCTAssertTrue(label.appears(timeout: 10))
         XCTAssertTrue(label.label.hasPrefix("回复："))
         app.terminate()

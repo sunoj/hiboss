@@ -1,0 +1,80 @@
+// Candidate projection and draft state shared by the session composer and its tests.
+// Dependencies: HibossKit history and live transcript models, and InboxStore answerability.
+
+import Foundation
+import HibossKit
+
+struct SessionReplyTarget: Equatable {
+    let id: MessageID
+    let sequence: Int
+    let text: String
+    let isDecision: Bool
+
+    var label: String {
+        isDecision ? String(localized: "Custom answer to: \(text)")
+            : String(localized: "Replying to: \(text)")
+    }
+
+    @MainActor
+    static func eligible(events: [SessionEvent], store: InboxStore,
+                         messages: [HistoryMessage] = []) -> [Self] {
+        guard store.requiredInputLoaded else { return [] }
+        let live: [Self] = events.compactMap { event in
+            guard event.kind == "message", event.direction == "agent_to_boss",
+                  let raw = event.messageId else { return nil }
+            let id = MessageID(rawValue: raw)
+            let message = store.requiredInputs.first { $0.id == id } ?? store.message(for: id)
+                ?? historyMessage(for: event, id: id)
+            let answerability = store.answerability(for: id)
+            let decision = message.isDecision
+            if decision && answerability != .open { return nil }
+            let body = message.body
+            let text = decision ? body : String(body.split(separator: "\n", omittingEmptySubsequences: false)
+                .first ?? "")
+            return Self(id: id, sequence: event.sequence, text: text, isDecision: decision)
+        }
+        let known = Set(live.map(\.id))
+        let snapshot = messages.filter { !known.contains($0.id) && store.answerability(for: $0.id) == .open }
+            .map { Self(id: $0.id, sequence: 0, text: $0.body, isDecision: true) }
+        return (snapshot + live).sorted { $0.sequence < $1.sequence }
+    }
+
+    private static func historyMessage(for event: SessionEvent, id: MessageID) -> HistoryMessage {
+        let payload = event.payload?.objectValue
+        let options: [String]
+        if case let .array(values)? = payload?["options"] { options = values.compactMap(\.stringValue) }
+        else { options = [] }
+        return HistoryMessage(
+            id: id, body: event.displayBody, direction: event.direction ?? "agent_to_boss",
+            status: "delivered", priority: "normal", mode: payload?["mode"]?.stringValue,
+            type: payload?["type"]?.stringValue, metadata: MessageMetadata(options: options),
+            createdAt: event.createdAt
+        )
+    }
+}
+
+struct SessionReplyDraft {
+    private(set) var text = ""
+    private(set) var pinned: SessionReplyTarget?
+
+    func target(in targets: [SessionReplyTarget]) -> SessionReplyTarget? {
+        guard let pinned else { return targets.last }
+        return targets.contains { $0.id == pinned.id } ? pinned : nil
+    }
+
+    func newer(in targets: [SessionReplyTarget]) -> SessionReplyTarget? {
+        guard let pinned, let newest = targets.last,
+              newest.id != pinned.id, newest.sequence > pinned.sequence else { return nil }
+        return newest
+    }
+
+    mutating func update(_ text: String, targets: [SessionReplyTarget]) {
+        if self.text.isEmpty && !text.isEmpty { pinned = targets.last }
+        self.text = text
+        if text.isEmpty { pinned = nil }
+    }
+
+    mutating func select(_ target: SessionReplyTarget) {
+        pinned = text.isEmpty ? nil : target
+    }
+}

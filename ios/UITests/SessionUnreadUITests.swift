@@ -14,7 +14,7 @@ final class SessionUnreadUITests: XCTestCase {
         XCTAssertTrue(row.label.contains("Unread"))
         let frame = row.frame
         row.tap()
-        XCTAssertTrue(app.buttons["Message history"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(row.appears(timeout: 5))
         XCTAssertFalse(row.label.contains("Unread"))

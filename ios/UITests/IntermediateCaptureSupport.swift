@@ -40,7 +40,7 @@ class IntermediateCaptureCase: XCTestCase {
         app.launchConfiguredDemo()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
         if extra["HIBOSS_DEMO_SESSION"] == "1" {
-            XCTAssertTrue(app.navigationBars["prod-release"].appears(timeout: 8))
+            XCTAssertTrue(app.buttons["session-title"].appears(timeout: 8))
         }
         if extra["HIBOSS_TAB"] == "progress" {
             let title = variant.contains("zh") ? "进展" : "Progress"

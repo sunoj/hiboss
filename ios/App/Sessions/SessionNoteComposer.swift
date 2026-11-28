@@ -1,14 +1,14 @@
-// Inline note drafts with photo selection and retry-safe submission. Beside a side rail the
+// Inline note drafts with photo selection and retry-safe submission. The
 // character count shows only near the limit. Uses PhotosUI, HibossKit and image preparation.
 import HibossKit
 import PhotosUI
 import SwiftUI
 
-struct SessionNoteComposer: View {
+struct SessionNoteComposer<ModePicker: View>: View {
     let sessionID: String
     let api: any SessionNotesServing
-    let drawsRail: Bool
     let onSent: (SessionNote) -> Void
+    @ViewBuilder let modePicker: () -> ModePicker
     @State private var bodyText = ""
     @FocusState private var editing: Bool
     @State private var sending = false
@@ -17,37 +17,46 @@ struct SessionNoteComposer: View {
     @State private var selection: [PhotosPickerItem] = []
     @State private var images: [SessionNoteUpload] = []
     @State private var loading = false
-    /// Beside a rail, the count appears from 90% of the 4000-character limit.
-    static let countShownFrom = 3600
+    /// The count appears from 90% of the 4000-character limit.
+    private static var countShownFrom: Int { 3600 }
     private var trimmed: String { bodyText.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             thumbnails
             if let error { Text(verbatim: error).font(.caption).foregroundStyle(Theme.ink2) }
-            HStack(alignment: .bottom, spacing: Space.xs) {
+            HStack(alignment: .center, spacing: 4) {
+                modePicker()
                 PhotosPicker(selection: $selection,
                              maxSelectionCount: max(1, 4 - images.count), matching: .images) {
-                    Image(systemName: "photo")
-                        .frame(width: ControlMetric.minTap, height: ControlMetric.minTap)
+                    Image(systemName: "plus")
+                        .frame(width: 36, height: 36)
+                        .background(.primary.opacity(0.08), in: Circle())
+                        .frame(width: 44, height: 48)
+                        .contentShape(Rectangle())
                 }.accessibilityLabel("Add images").disabled(sending || loading || images.count == 4)
                 draftField
                 Button(action: send) {
                     Group {
                         if sending { ProgressView() }
-                        else { Image(systemName: "arrow.up.circle.fill").font(.title) }
+                        else { Image(systemName: "arrow.up") }
                     }
-                    .frame(width: ControlMetric.minTap)
-                    .frame(minHeight: ControlMetric.minTap, maxHeight: .infinity)
-                }.accessibilityLabel("Send note")
+                    .frame(width: 36, height: 36)
+                    .background(.primary.opacity(0.08), in: Circle())
+                    .frame(width: 44, height: 48)
+                    .contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityLabel("Send note")
                     .disabled(sending || loading || (trimmed.isEmpty && images.isEmpty))
                     .accessibilityIdentifier("send-session-note")
-            }.fixedSize(horizontal: false, vertical: true)
-            if !drawsRail || bodyText.unicodeScalars.count >= Self.countShownFrom {
+            }
+            .background(Theme.surface, in: Capsule())
+            .overlay { Capsule().strokeBorder(.primary.opacity(0.09)) }
+            .fixedSize(horizontal: false, vertical: true)
+            if bodyText.unicodeScalars.count >= Self.countShownFrom {
                 Text(verbatim: "\(bodyText.unicodeScalars.count) / 4000")
                     .font(.caption2).foregroundStyle(Theme.ink2)
             }
-        }.padding(.vertical, Space.xs).background(.bar)
+        }
             .onChange(of: selection) { _, items in
                 if !items.isEmpty { Task { await loadImages(items) } }
             }
@@ -80,10 +89,9 @@ struct SessionNoteComposer: View {
     private var draftField: some View {
         TextField("", text: $bodyText,
                   prompt: Text("Write a note…").foregroundStyle(Theme.ink2), axis: .vertical)
-            .lineLimit(1...5).textFieldStyle(.plain)
+            .lineLimit(editing ? 1...5 : 1...1).textFieldStyle(.plain)
             .padding(.horizontal, Space.s).padding(.vertical, Space.xs)
-            .frame(minHeight: ControlMetric.minTap)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.medium))
+            .frame(minHeight: 48)
             .accessibilityIdentifier("session-note-body").disabled(sending).focused($editing)
             .onChange(of: bodyText) { _, value in
                 if value.unicodeScalars.count > 4000 {

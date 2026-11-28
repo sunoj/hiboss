@@ -12,18 +12,9 @@ struct SessionPinnedDecisions<Card: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            HStack(spacing: Space.xs) {
-                Circle().fill(Theme.warn).frame(width: Space.xs, height: Space.xs).accessibilityHidden(true)
-                Text("Needs you").font(.headline).accessibilityAddTraits(.isHeader)
-                if threads.count > 1 {
-                    Text(verbatim: String(threads.count)).font(.headline).foregroundStyle(Theme.ink3)
-                }
-            }
             ForEach(Array(threads.enumerated()), id: \.element.id) { index, thread in
                 if index == 0 || expanded.contains(thread.id) {
                     card(thread)
-                        .overlay(RoundedRectangle(cornerRadius: Radius.large, style: .continuous)
-                            .strokeBorder(Theme.warn, lineWidth: 1.5).allowsHitTesting(false))
                 } else {
                     collapsedRow(thread)
                 }
@@ -38,7 +29,7 @@ struct SessionPinnedDecisions<Card: View>: View {
         } label: {
             HStack(spacing: Space.s) {
                 Text(verbatim: thread.message.messageText.title)
-                    .font(.hbSmall.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2)
+                    .font(.hbSmall.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let deadline = thread.message.expirationDate {
                     CountdownText(deadline: deadline, tint: Theme.warn).font(.footnote).fixedSize()

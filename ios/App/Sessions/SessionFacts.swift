@@ -6,6 +6,7 @@ import HibossKit
 import SwiftUI
 
 extension ProjectSession {
+    var agentDisplayName: String? { SessionAgentDisplay.name(agentName) }
     var inventoryStartedDate: Date? { startedAt.flatMap(ISOTimestamp.date(from:)) }
     var inventoryLastSeenDate: Date? { lastSeenAt.flatMap(ISOTimestamp.date(from:)) }
 }
@@ -82,10 +83,10 @@ struct SessionFactsHeader: View {
     }
 
     @ViewBuilder private var identity: some View {
-        if let agent = clean(session.agentName) {
+        if let agent = clean(session.agentDisplayName) {
             Text(verbatim: agent).fixedSize(horizontal: false, vertical: true)
         }
-        if let host = clean(session.host) {
+        if let host = clean(session.host) ?? SessionAgentDisplay.host(session.agentName) {
             Label { Text(verbatim: host) } icon: { Image(systemName: "desktopcomputer") }
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -106,5 +107,15 @@ struct SessionFactsHeader: View {
         guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines),
               !value.isEmpty else { return nil }
         return value
+    }
+}
+
+enum SessionAgentDisplay {
+    static func name(_ identity: String?) -> String? {
+        identity?.split(separator: "@", maxSplits: 1).first.map(String.init)
+    }
+
+    static func host(_ identity: String?) -> String? {
+        identity?.split(separator: "@", maxSplits: 1).dropFirst().first.map(String.init)
     }
 }

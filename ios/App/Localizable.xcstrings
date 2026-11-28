@@ -41763,6 +41763,96 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Адрес" } },
         "ar": { "stringUnit": { "state": "translated", "value": "العنوان" } }
       }
+    },
+    "left": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "left" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "剩余" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "残り" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "남음" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เหลือ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "restantes" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "शेष" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "متبقٍ" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "restantes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "restantes" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "осталось" } }
+      }
+    },
+    "answer by %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "answer by %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请在 %@ 前回答" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "回答期限 %@" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "응답 기한 %@" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ตอบภายใน %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "responde antes de las %@" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "%@ तक जवाब दें" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "أجب بحلول %@" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "responda até %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "répondre avant %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "ответить до %@" } }
+      }
+    },
+    "Custom answer": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Custom answer" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义回答" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "自由回答" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "직접 답변" } },
+        "th": { "stringUnit": { "state": "translated", "value": "คำตอบที่กำหนดเอง" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Respuesta personalizada" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "अपना जवाब" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إجابة مخصصة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Resposta personalizada" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Réponse personnalisée" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Свой ответ" } }
+      }
+    },
+    "If no answer by %@, the agent takes %@. This is not an approval.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "If no answer by %@, the agent takes %@. This is not an approval." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "如果在 %1$@ 前未收到回答，代理将选择 %2$@。这不代表批准。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%1$@ までに回答がなければ、エージェントは %2$@ を選びます。これは承認ではありません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%1$@까지 답변이 없으면 에이전트가 %2$@을 선택합니다. 승인한 것이 아닙니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "หากไม่มีคำตอบภายใน %1$@ เอเจนต์จะเลือก %2$@ การเลือกนี้ไม่ถือเป็นการอนุมัติ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Si no hay respuesta antes de las %1$@, el agente elige %2$@. Esto no supone una aprobación." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "अगर %1$@ तक जवाब नहीं मिला, तो एजेंट %2$@ चुनेगा। यह स्वीकृति नहीं है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إذا لم تصل إجابة بحلول %1$@، فسيختار الوكيل %2$@. لا يُعدّ هذا موافقة." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Se não houver resposta até %1$@, o agente escolhe %2$@. Isso não é uma aprovação." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Sans réponse avant %1$@, l’agent choisit %2$@. Cela ne vaut pas approbation." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Если ответа нет до %1$@, агент выберет %2$@. Это не одобрение." } }
+      }
+    },
+    "No default: if unanswered, it expires at %@.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No default: if unanswered, it expires at %@." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无默认选项：如果没有回答，将在 %@ 过期。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "既定の選択肢はありません。未回答の場合、%@ に期限切れになります。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "기본값 없음: 답변이 없으면 %@에 만료됩니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "ไม่มีตัวเลือกเริ่มต้น หากไม่ตอบ จะหมดอายุเวลา %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sin opción predeterminada. Si no hay respuesta, vence a las %@." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "कोई डिफ़ॉल्ट विकल्प नहीं है। जवाब न मिलने पर %@ पर समय सीमा समाप्त होगी।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا يوجد خيار افتراضي. ينتهي الطلب عند %@ إن لم يُجب عنه." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Sem opção padrão. Sem resposta, expira às %@." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Aucun choix par défaut. Sans réponse, la demande expire à %@." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Варианта по умолчанию нет. Без ответа срок истечёт в %@." } }
+      }
+    },
+    "Keep the existing grid": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Keep the existing grid" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "保留现有网格" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "既存のグリッドを維持" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "기존 그리드 유지" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ใช้ตารางเดิม" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mantener la cuadrícula actual" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "मौजूदा ग्रिड रखें" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الإبقاء على الشبكة الحالية" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Manter a grade atual" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Conserver la grille actuelle" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сохранить текущую сетку" } }
+      }
     }
   },
   "version": "1.0"

@@ -1,6 +1,6 @@
 // Session transcript: live events or cached history, with scroll lock and in-place decisions.
 // Exports: SessionMessagesView bound to SessionStreamStore, InboxStore and SessionRoute.
-// Dependencies: SwiftUI, UIKit haptics, HibossKit SessionStreamStore, system semantic styles.
+// Dependencies: SwiftUI, HibossKit SessionStreamStore, and native navigation.
 
 import HibossKit
 import SwiftUI
@@ -14,10 +14,12 @@ struct SessionMessagesView: View {
     @StateObject private var facts = SessionFactsStore()
     @StateObject private var stream: SessionStreamStore
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.keepsTabBar) private var keepsTabBar
     private var hasLoaded: Bool { stream.didLoad || stream.usesHistory }
     @State private var actionNote: String?
     @State private var showsHistory = false
+    @State private var wantsHistory = false
+    @State private var showsDetails = false
+    @Environment(\.colorScheme) private var colorScheme
     @State private var notes: [SessionNote] = []
     @State private var canCreateNotes = false
     @State private var notesError: String?
@@ -35,27 +37,38 @@ struct SessionMessagesView: View {
     }
 
     private var connectedTranscript: some View {
-        VStack(spacing: 0) {
-            content
+        let messages = SessionThreadMessages.messages(sessionID: route.id, history: store.history,
+                                                      events: transcriptEvents,
+                                                      requiredInputs: store.requiredInputs)
+        let layout = SessionThreads(messages: messages, isOpen: { store.answerability(for: $0) == .open })
+        let primaryDecision = layout.needsYou.first?.id
+        return VStack(spacing: 0) {
+            SessionThreadStatus(session: facts.session, agent: sessionAgent,
+                                hasDecision: primaryDecision != nil)
+                .padding(.horizontal, Space.m)
+            content(layout: layout)
             if showsJumpToLive, !drawsRail { jumpToLiveButton }
+            composer(messages: messages, primaryDecision: primaryDecision)
         }
-        .safeAreaInset(edge: .bottom) {
-            SessionReplyComposer(targets: SessionReplyTarget.eligible(events: transcriptEvents, store: store),
-                                 store: store, sessionID: route.id, canCreateNotes: canCreateNotes,
-                                 drawsRail: drawsRail,
-                                 onNoteSent: { note in
-                                     notes.removeAll { $0.id == note.id }
-                                     notes.append(note)
-                                     sentNoteID = note.id
-                                     Task { await refreshNotes() }
-                                 })
-        }
-        .hbReadableWidth()
+        .frame(maxWidth: ReadableWidth.maximum)
+        .frame(maxWidth: .infinity)
+        .background(ground.ignoresSafeArea())
         .measuresSideRail($drawsRail)
-        .navigationTitle(Text(verbatim: facts.session?.namedLabel ?? route.label))
+        .navigationTitle(Text(verbatim: threadTitle))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(showsHistory || keepsTabBar ? .visible : .hidden, for: .tabBar)
-        .toolbar { historyToolbar }
+        .toolbar(.visible, for: .tabBar)
+        .toolbar { threadToolbar }
+        .sheet(isPresented: $showsDetails, onDismiss: {
+            if wantsHistory {
+                wantsHistory = false
+                showsHistory = true
+            }
+        }) {
+            SessionThreadDetails(title: threadTitle, facts: facts, store: store, sessionID: route.id) {
+                wantsHistory = true
+                showsDetails = false
+            }
+        }
         .navigationDestination(isPresented: $showsHistory) {
             MessagesView(store: store, sessionID: route.id).navigationTitle("Messages")
                 .toolbar(.visible, for: .tabBar)
@@ -101,18 +114,48 @@ struct SessionMessagesView: View {
         }
     }
 
-    /// Separate items, so a vertical rail (the Duo) stacks them instead of squeezing one row.
-    @ToolbarContentBuilder private var historyToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button { showsHistory = true } label: { Image(systemName: "clock.arrow.circlepath") }
-                .accessibilityLabel("Message history")
+    private var ground: Color { colorScheme == .dark ? .black : Theme.paper }
+
+    private var threadTitle: String {
+        guard let session = facts.session else { return route.label }
+        guard let project = session.projectRef?.slug ?? session.projectSlug,
+              let branch = session.branch, !branch.isEmpty else { return session.displayLabel }
+        return "\(project) / \(branch)"
+    }
+
+    @ToolbarContentBuilder private var threadToolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Button { showsDetails = true } label: {
+                HStack(spacing: 4) {
+                    Text(verbatim: threadTitle).font(.headline).lineLimit(1)
+                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                }
+                .foregroundStyle(Theme.ink)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("session-title")
         }
-        if !stream.usesHistory, stream.connectionState != .connected {
-            ToolbarItem(placement: .topBarTrailing) { ConnectionDot(state: stream.connectionState) }
+        ToolbarItem(placement: .topBarTrailing) {
+            SessionConnectionSymbol(state: stream.usesHistory ? .disconnected : stream.connectionState) {
+                Task { await stream.refresh() }
+            }
         }
         if showsJumpToLive, drawsRail {
             ToolbarItem(placement: .topBarTrailing) { jumpToLiveButton }
         }
+    }
+
+    private func composer(messages: [HistoryMessage], primaryDecision: MessageID?) -> some View {
+        SessionReplyComposer(targets: SessionReplyTarget.eligible(events: transcriptEvents, store: store,
+                                                                  messages: messages),
+                             primaryDecision: primaryDecision, store: store, sessionID: route.id,
+                             canCreateNotes: canCreateNotes,
+                             onNoteSent: { note in
+                                 notes.removeAll { $0.id == note.id }
+                                 notes.append(note)
+                                 sentNoteID = note.id
+                                 Task { await refreshNotes() }
+                             })
     }
 
     private var showsJumpToLive: Bool { !stream.isFollowingLive && !stream.usesHistory }
@@ -152,37 +195,40 @@ struct SessionMessagesView: View {
         }
     }
 
-    private var content: some View {
-        ListStateView(
-            isLoading: !stream.usesHistory && (!hasLoaded || stream.isLoading),
-            error: stream.loadError ?? (stream.usesHistory ? nil : stream.connectionState.detail),
-            isEmpty: transcriptEvents.isEmpty && notes.isEmpty && !stream.usesHistory,
-            emptyIcon: "text.alignleft", emptyTitle: String(localized: "No events yet"),
-            emptyDetail: String(localized: "This session has no transcript events yet."),
-            loadingTitle: String(localized: "Loading transcript…"),
-            hasLoaded: hasLoaded,
-            reconnecting: !stream.usesHistory && stream.connectionState != .connected,
-            onRetry: { await stream.refresh() }
-        ) { transcript }
+    @ViewBuilder private func content(layout: SessionThreads) -> some View {
+        if layout.needsYou.isEmpty && transcriptEvents.isEmpty && notes.isEmpty && !stream.usesHistory {
+            ListStateView(
+                isLoading: !hasLoaded || stream.isLoading,
+                error: stream.loadError ?? stream.connectionState.detail,
+                isEmpty: true, emptyIcon: "text.alignleft",
+                emptyTitle: String(localized: "No events yet"),
+                emptyDetail: String(localized: "This session has no transcript events yet."),
+                loadingTitle: String(localized: "Loading transcript…"),
+                hasLoaded: hasLoaded,
+                reconnecting: stream.connectionState != .connected,
+                onRetry: { await stream.refresh() }
+            ) { EmptyView() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            transcript(layout: layout)
+        }
     }
 
-    private var transcript: some View {
+    private func transcript(layout: SessionThreads) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    transcriptContext
+                    SessionConversation(presentation: layout, store: store, sessionAgent: sessionAgent,
+                                        onChoose: handleReply,
+                                        notes: notes, notesAPI: store.api as? any SessionNotesServing)
+                        .id("conversation-start")
                     if let notesError {
                         Text(verbatim: notesError).font(.footnote).foregroundStyle(Theme.ink2)
                         RetryButton { await refreshNotes() }
                     }
                     if stream.hasEarlier {
-                        earlierEvents
+                        SessionEarlierEvents(stream: stream)
                     }
-                    SessionConversation(messages: SessionThreadMessages.messages(
-                        sessionID: route.id, history: store.history, events: transcriptEvents),
-                        store: store, sessionAgent: sessionAgent, onChoose: handleReply,
-                        notes: notes, notesAPI: store.api as? any SessionNotesServing)
-                        .id("conversation-start")
                     ForEach(SessionTranscriptLayout.items(from: transcriptEvents.filter {
                         $0.kind != "message"
                     })) { item in
@@ -191,20 +237,13 @@ struct SessionMessagesView: View {
                             .id(item.id)
                     }
                     if let panels { SessionPanelCards(sessionID: route.id, model: panels) }
-                    if stream.usesHistory {
-                        Text(verbatim: historyNote).font(.footnote).foregroundStyle(Theme.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Space.xs)
-                            .accessibilityIdentifier("session-history-note")
-                        if route.id != SessionGrouping.directSessionID {
-                            RetryButton { await stream.refresh() }
-                        }
-                    }
-                    Color.clear.frame(height: 1).id("live-end")
+                    SessionTranscriptStatus(stream: stream,
+                                            isDirect: route.id == SessionGrouping.directSessionID)
                 }
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.xs)
             }
+            .frame(maxHeight: .infinity)
             .accessibilityIdentifier("session-transcript")
             .coordinateSpace(name: "transcript")
             .simultaneousGesture(readerGesture)
@@ -215,7 +254,7 @@ struct SessionMessagesView: View {
                 scrollToLive(proxy)
             }
             .onChange(of: stream.events) { previous, _ in
-                if !previous.isEmpty, stream.isFollowingLive { scrollToLive(proxy) }
+                if !previous.isEmpty, stream.isFollowingLive, layout.needsYou.isEmpty { scrollToLive(proxy) }
             }
         }
     }
@@ -224,29 +263,6 @@ struct SessionMessagesView: View {
         DragGesture(minimumDistance: 8).onChanged { value in
             if value.translation.height > 12 { stream.readerScrolledAway() }
         }
-    }
-
-    @ViewBuilder private var transcriptContext: some View {
-        if let error = facts.error {
-            Text(verbatim: error).font(.footnote).foregroundStyle(Theme.ink2)
-            RetryButton { await facts.load(id: route.id, api: store.api as? any SessionsServing) }
-        }
-        if let current = facts.session, !stream.usesHistory {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                SessionFactsHeader(session: current)
-                TimelineView(.periodic(from: .now, by: 60)) { context in
-                    ProjectPeersView(peers: RecentProjectPeers.all(current: current, sessions: facts.sessions,
-                                                                   messages: store.history, now: context.date))
-                }
-            }
-            .padding(.bottom, Space.l) // the gap between cards, so the conversation reads as its own section
-        }
-    }
-
-    private var historyNote: String {
-        route.id == SessionGrouping.directSessionID
-            ? String(localized: "Showing messages sent without a session.")
-            : String(localized: "This session is no longer available. Showing its saved messages.")
     }
 
     private var transcriptEvents: [SessionEvent] {
@@ -260,19 +276,6 @@ struct SessionMessagesView: View {
             .first { $0.id == route.id }?.agentName
     }
 
-    private var earlierEvents: some View {
-        VStack(alignment: .leading) {
-            if stream.isBackfilling {
-                PendingStateView(title: String(localized: "Loading earlier events…"),
-                                 onRetry: { await stream.refresh() })
-            } else {
-                Button("Load earlier events") { Task { await stream.loadEarlier() } }
-                    .buttonStyle(.bordered).frame(minHeight: ControlMetric.minTap)
-            }
-        }.padding(.vertical, Space.xs)
-            .onAppear { Task { await stream.loadEarlier() } }
-    }
-
     private var jumpToLiveButton: some View {
         JumpToLiveButton(pending: stream.pendingWhileLocked, onRail: drawsRail) {
             stream.jumpToLive()
@@ -284,7 +287,6 @@ struct SessionMessagesView: View {
         proxy.scrollTo("conversation-start", anchor: .top)
     }
 
-    /// Same reply path and feedback as the Home card, so an answer means the same everywhere.
     private func handleReply(_ choice: String, to id: MessageID) {
         Task {
             if let note = await store.replyWithFeedback(choice, to: id) { actionNote = note }

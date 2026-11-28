@@ -1,5 +1,5 @@
-// The folded Duo's session page: the transcript keeps most of the height; jump-to-live and the
-// note-target picker sit on the side rail. Exports DuoRailActionsUITests (skipped off the Duo).
+// The folded Duo's session page keeps a compact composer, with jump-to-live on the side rail.
+// Exports DuoRailActionsUITests (skipped off the Duo).
 // Dependencies: XCTest and DemoLaunchSupport with the sess-deploy and threads demo fixtures.
 
 import XCTest
@@ -34,34 +34,38 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["0 / 4000"].exists, "the counter shows only near the limit")
     }
 
-    /// Scrolled up to the session facts, the rail button returns to the live conversation: its start
-    /// (the open decisions) moves up to the top, the facts header scrolling away under the title.
+    /// The rail button restores live following and brings the pinned question back into view.
     func testJumpToLiveOnTheRailScrollsToTheNewestItem() throws {
         let app = try launch(["HIBOSS_DEMO_SESSION": "1"])
-        let facts = app.descendants(matching: .any)["session-facts"]
-        let start = app.staticTexts["Needs you"]
+        let start = app.staticTexts["decision-ticket-question"]
         XCTAssertTrue(start.appears(timeout: 10))
-        for _ in 0..<8 { app.swipeDown() }
-        let before = "facts \(facts.frame), start \(start.frame)"
-        let startY = start.frame.minY
-        XCTAssertTrue(facts.isHittable, before)
+        let initialY = start.frame.minY
+        app.swipeUp(velocity: .fast)
+        app.swipeUp(velocity: .fast)
+        let transcript = app.scrollViews["session-transcript"]
+        let middle = transcript.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.15, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 40)))
+        XCTAssertFalse(start.isHittable)
         let jump = app.buttons["jump-to-live"]
         XCTAssertTrue(jump.appears(timeout: 5))
+        let connection = app.descendants(matching: .any)["session-connection"]
+        XCTAssertTrue(connection.exists)
+        assertOnRail(connection, app)
         assertOnRail(jump, app)
         XCTAssertTrue(jump.label.hasPrefix("Jump to live"), jump.label)
         jump.tap()
         XCTAssertTrue(jump.disappears(timeout: 5))
-        let after = "\(before) → facts \(facts.frame), start \(start.frame)"
-        XCTAssertTrue(start.isHittable, after)
-        XCTAssertLessThan(start.frame.minY, startY - 60, after)
-        XCTAssertLessThan(start.frame.minY, 140, after)
+        XCTAssertTrue(start.isHittable)
+        XCTAssertEqual(start.frame.minY, initialY, accuracy: 8, "The rail returns to the question at the top")
     }
 
-    func testNoteTargetPickerOnTheRailSwitchesTheTarget() throws {
+    func testNoteTargetPickerInTheComposerSwitchesTheTarget() throws {
         let app = try launch(["HIBOSS_DEMO_SESSION": "1"])
         let mode = app.buttons["session-composer-mode"]
         XCTAssertTrue(mode.appears(timeout: 15))
-        assertOnRail(mode, app)
+        let composer = app.descendants(matching: .any)["session-reply-composer"]
+        XCTAssertTrue(composer.frame.contains(mode.frame))
+        XCTAssertTrue(mode.isHittable)
         XCTAssertEqual(mode.label, "Choose reply target")
         chooseNoteMode(app)
         XCTAssertEqual(mode.label, "Leave a note for session")
@@ -86,7 +90,7 @@ final class DuoRailActionsUITests: XCTestCase {
         app.configureDemoLaunch(environment)
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchConfiguredDemo()
-        XCTAssertTrue(app.buttons["Message history"].appears(timeout: 15))
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 15))
         return app
     }
 
@@ -98,17 +102,8 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertTrue(app.textFields["session-note-body"].appears(timeout: 5))
     }
 
-    /// The rail is the strip right of the content column, where the history button stacks too.
-    /// XCUI reports system rail items smaller than their glass slot (history: 28×36), so the
-    /// tap target is checked as at least the history button's and a slot pitch of 44 pt or more.
     private func assertOnRail(_ control: XCUIElement, _ app: XCUIApplication) {
-        let history = app.buttons["Message history"].frame
-        XCTAssertEqual(control.frame.midX, history.midX, accuracy: 8, "\(control.frame) in the rail column")
-        XCTAssertFalse(control.frame.intersects(history), "\(control.frame) stacks apart from \(history)")
-        let frames = "\(control.frame); history \(history)"
-        XCTAssertGreaterThanOrEqual(control.frame.width, history.width, frames)
-        XCTAssertGreaterThanOrEqual(control.frame.height, history.height, frames)
-        XCTAssertGreaterThanOrEqual(abs(control.frame.midY - history.midY), 44, frames)
+        XCTAssertGreaterThan(control.frame.midX, app.frame.maxX - 96)
         XCTAssertTrue(control.isHittable)
     }
 

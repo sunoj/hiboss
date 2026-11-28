@@ -51,12 +51,14 @@ final class SessionThreadsUITests: XCTestCase {
         XCTAssertTrue(notice.appears(timeout: 25), "the stream must request a reload")
         notice.buttons["OK"].tap()
         let refreshing = app.staticTexts["list-stale-banner"]
-        XCTAssertTrue(refreshing.appears(timeout: 5), "the reload must fetch cached content")
-        XCTAssertTrue(choice.isEnabled)
         XCTAssertEqual(choice.frame, frame)
+        for _ in 0..<5 where !refreshing.isHittable { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(refreshing.isHittable, "refresh feedback appears at the end of the transcript")
+        XCTAssertTrue(choice.isEnabled)
         XCTAssertFalse(app.descendants(matching: .any)["pending-rows"].exists)
         keep(app, "session-mid-refresh")
         XCTAssertTrue(refreshing.disappears(timeout: 15))
+        for _ in 0..<5 where choice.frame.minY != frame.minY { app.swipeDown(velocity: .fast) }
         XCTAssertEqual(choice.frame, frame)
     }
 
@@ -81,7 +83,7 @@ final class SessionThreadsUITests: XCTestCase {
 
     private func captureConversation(_ appearance: String, largeText: Bool = false) {
         let pending = launch(appearance, largeText: largeText, empty: false)
-        XCTAssertTrue(pending.staticTexts["Needs you"].appears(timeout: 10))
+        XCTAssertTrue(pending.staticTexts["decision-ticket-question"].appears(timeout: 10))
         keep(pending, "\(appearance)-needs-you")
         pending.terminate()
         let app = launch(appearance, largeText: largeText)

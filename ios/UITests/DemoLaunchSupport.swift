@@ -156,6 +156,22 @@ extension XCUIApplication {
         row.tap()
     }
 
+    func openSessionDetails() {
+        let title = buttons["session-title"]
+        XCTAssertTrue(title.appears(timeout: 10))
+        title.tap()
+    }
+
+    func openSessionHistory() {
+        openSessionDetails()
+        let history = buttons["Message history"]
+        XCTAssertTrue(history.appears(timeout: 5))
+        if !history.isHittable {
+            for _ in 0..<6 where !history.isHittable { swipeUp() }
+        }
+        history.tap()
+    }
+
     /// Sessions › History › All messages: the full message list (it replaced the Messages segment).
     func openAllMessages() {
         let history = buttons["sessions-history"].firstMatch

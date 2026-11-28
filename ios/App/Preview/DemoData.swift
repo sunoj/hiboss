@@ -102,7 +102,7 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
 }
 
 /// Sample history grouped into three sessions plus a direct message.
-private enum DemoFixtures {
+enum DemoFixtures {
     static func iso(_ offset: TimeInterval) -> String {
         let stable = ProcessInfo.processInfo.environment["HIBOSS_DEMO_STABLE_DEADLINES"] == "1"
         let reference = stable && offset > 0 ? Date().addingTimeInterval(20 * 60) : Date()
@@ -121,35 +121,6 @@ private enum DemoFixtures {
                 to: data[1], choice: keepKey, source: "api", automatic: true, at: iso(-6_600))
         ]
 
-    static func answered(_ parent: HistoryMessage) -> HistoryMessage {
-        HistoryMessage(
-            id: parent.id, body: parent.body, agentName: parent.agentName,
-            direction: parent.direction, status: "replied", priority: parent.priority,
-            channel: parent.channel, mode: parent.mode, type: parent.type,
-            replyTo: parent.replyTo, metadata: parent.metadata, expiresAt: parent.expiresAt,
-            createdAt: parent.createdAt, sessionId: parent.sessionId,
-            targetSessionId: parent.targetSessionId, sessionLabel: parent.sessionLabel,
-            sessionBranch: parent.sessionBranch, sessionStatus: parent.sessionStatus
-        )
-    }
-
-    /// `automatic` is the historical timeout shape: `auto_default: true` with source `api`.
-    static func bossReply(
-        to parent: HistoryMessage, choice: String, source: String, automatic: Bool = false,
-        at created: String = Date().ISO8601Format()
-    ) -> HistoryMessage {
-        HistoryMessage(
-            id: MessageID(rawValue: "r-\(parent.id.rawValue)"), body: choice, agentName: parent.agentName,
-            direction: "boss_to_agent", status: "sent", priority: "normal",
-            channel: "api", mode: "async", replyTo: parent.id.rawValue,
-            metadata: MessageMetadata(options: [], source: source, isAutoDefault: automatic),
-            createdAt: created,
-            sessionId: parent.sessionId, targetSessionId: parent.sessionId ?? parent.targetSessionId,
-            sessionLabel: parent.sessionLabel, sessionBranch: parent.sessionBranch,
-            sessionStatus: parent.sessionStatus
-        )
-    }
-
     // Option labels double as reply bodies, so each is defined once per language.
     private static let ship = demoCopy("Ship", zh: "发布")
     private static let hold = demoCopy("Hold", zh: "暂缓")
@@ -165,7 +136,7 @@ private enum DemoFixtures {
             agentName: "worker-design", direction: "agent_to_boss", status: "delivered",
             priority: "high", channel: "telegram", mode: "blocking", type: "approval_request",
             metadata: MessageMetadata(
-                options: [DemoOptionMedia.coarse, DemoOptionMedia.fine],
+                options: DemoOptionMedia.gridOptions,
                 optionMedia: DemoOptionMedia.images,
                 optionDescriptions: DemoOptionMedia.descriptions,
                 defaultOption: DemoOptionMedia.coarse,

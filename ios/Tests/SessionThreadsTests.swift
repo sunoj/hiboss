@@ -78,6 +78,22 @@ final class SessionThreadsTests: XCTestCase {
         XCTAssertEqual(MessageThread.fold(joined).first?.entries.map(\.id.rawValue), ["entry"])
     }
 
+    func testRequiredInputPinsDecisionWhenTranscriptOnlyHasItsBody() {
+        let live = message("live", at: 0, options: ["A", "B", "C"])
+        let pending = message("pending", at: 10, options: ["Yes"])
+        let foreign = HistoryMessage(id: "foreign", body: "Other session", direction: "agent_to_boss",
+                                     status: "delivered", priority: "high", createdAt: base.ISO8601Format(),
+                                     sessionId: "other")
+        let event = SessionEvent(id: "event", sessionId: "session", sequence: 1, kind: "message",
+                                 direction: "agent_to_boss", actorName: "agent", messageId: "live",
+                                 payload: .object(["body": .string(live.body)]), createdAt: live.createdAt)
+        let joined = SessionThreadMessages.messages(sessionID: "session", history: [], events: [event],
+                                                    requiredInputs: [live, pending, foreign])
+        let layout = SessionThreads(messages: joined, isOpen: { _ in true })
+        XCTAssertEqual(layout.needsYou.map(\.message), [live, pending])
+        XCTAssertTrue(layout.conversation.isEmpty)
+    }
+
     func testUnscopedRepliesStayWithTheirLoadedSessionRoot() {
         let root = message("root", at: 0)
         let reply = HistoryMessage(id: "reply", body: "Yes", direction: "boss_to_agent",
