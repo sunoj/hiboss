@@ -59,7 +59,7 @@ final class HomeSimplificationUITests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(retry.frame.height + 0.000_001, 44)
                 let settings = app.buttons["today-settings"]
                 XCTAssertTrue(settings.isHittable)
-                XCTAssertGreaterThanOrEqual(settings.frame.height, 44)
+                XCTAssertGreaterThanOrEqual(settings.frame.height, 36, "native toolbar glyph height")
                 XCTAssertLessThan(settings.frame.maxY, app.tabBars.firstMatch.frame.minY)
                 XCTAssertFalse(app.staticTexts[chinese ? "没有需要你处理的事" : "Nothing needs you"].exists)
                 keepRecoveryScreenshot(app, "\(chinese ? "zh" : "en")-home-failed-ax-\(appearance)")

@@ -91,10 +91,13 @@ final class HomeAttentionUITests: XCTestCase {
         ]
         app.launchConfiguredDemo()
         XCTAssertTrue(app.staticTexts["4 need you"].appears(timeout: 10))
+        let tabBar = app.tabBars.firstMatch
         for id in ["c5", "c1"] {
             let ticket = app.buttons["home-message-\(id)"]
-            for _ in 0..<5 where !ticket.isHittable { app.swipeUp() }
+            XCTAssertTrue(ticket.appears(timeout: 5))
+            for _ in 0..<5 where ticket.frame.midY >= tabBar.frame.minY { app.swipeUp() }
             XCTAssertTrue(ticket.isHittable)
+            XCTAssertLessThan(ticket.frame.midY, tabBar.frame.minY)
             ticket.swipeLeft()
         }
         let option = app.buttons["Fail over to the backup gateway"]
@@ -102,7 +105,6 @@ final class HomeAttentionUITests: XCTestCase {
         // `isHittable` already holds for a sliver above the floating tab bar, and XCTest then
         // taps that sliver's corner, outside the capsule: drag the option fully clear of the
         // bar in short steps that end held, so no momentum is left when it is tapped.
-        let tabBar = app.tabBars.firstMatch
         for _ in 0..<6 where option.frame.maxY > tabBar.frame.minY {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(
                 forDuration: 0.1,

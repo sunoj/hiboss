@@ -83,10 +83,13 @@ final class HomeDecisionDetailUITests: XCTestCase {
     /// Both the ticket and the detail keep the complete question at Accessibility XXXL.
     func testFullQuestionAtAccessibilitySizeOnHomeAndDetail() {
         launch(arguments: Self.accessibilityXXXL)
-        advanceDeck(from: ["c5"])
+        let first = app.buttons["home-message-c5"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        revealQuestion(first)
+        first.swipeLeft()
         let row = app.buttons["home-message-c1"]
-        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.appears(timeout: 10))
+        revealQuestion(row)
         XCTAssertTrue(row.label.contains(Self.c1Question))
         keepScreenshot("accessibility-home-question")
         // The ticket wraps its question at accessibility sizes.
@@ -190,6 +193,13 @@ final class HomeDecisionDetailUITests: XCTestCase {
             for _ in 0..<5 where !card.isHittable { app.swipeUp() }
             card.swipeLeft()
         }
+    }
+
+    private func revealQuestion(_ question: XCUIElement) {
+        let tabBarTop = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<4 where question.frame.midY >= tabBarTop { app.swipeUp() }
+        XCTAssertTrue(question.isHittable)
+        XCTAssertLessThan(question.frame.midY, tabBarTop)
     }
 
     private func keepScreenshot(_ name: String) {
