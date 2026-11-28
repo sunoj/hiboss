@@ -2,6 +2,7 @@
 // Exports: FirstRunTests.
 // Dependencies: XCTest, HibossKit storage contracts, and the HiBoss app target.
 
+import Combine
 import Foundation
 import HibossKit
 import XCTest
@@ -26,6 +27,81 @@ final class FirstRunTests: XCTestCase {
         XCTAssertEqual(error as? ServerAddressError, .requiresHTTPS)
         XCTAssertTrue(error.localizedDescription.contains("HTTPS"))
         XCTAssertEqual(tokens.writes, 0)
+    }
+
+    func testCancelledPairingVerifiesTheManualTokenOnlyAtItsOriginalServer() async throws {
+        let suite = "FirstRunTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            AccountAuthorization.shared.connect(nil)
+        }
+        let requests = VerificationRequests()
+        let store = ConnectionStore(
+            defaults: defaults, keychain: MigrationTokenStore(nil), sharedDefaults: nil,
+            signerStore: FirstRunSignerStore(), pairingRedeemer: UnexpectedPairingRedemption(),
+            clientsAPI: { VerificationAPI(config: $0, requests: requests) }
+        )
+        let onboarding = ConnectOnboardingState()
+        let manualServer = try XCTUnwrap(URL(string: "https://a.example"))
+        let payload = try pairingPayloadForServerB()
+
+        onboarding.showBossToken()
+        store.serverAddress = manualServer.absoluteString
+        store.bossToken = "manual-fixture"
+        onboarding.hideBossToken()
+        onboarding.pair(payload, using: store)
+        XCTAssertEqual(onboarding.pairingPayload, payload)
+        XCTAssertTrue(onboarding.cancelPairing())
+        XCTAssertNil(onboarding.pairingPayload)
+        onboarding.showBossToken()
+        XCTAssertTrue(onboarding.showsBossToken)
+
+        let tokenWasCleared = store.bossToken.isEmpty
+        let result = await store.connect()
+        let verificationURLs = await requests.urls
+        XCTAssertEqual(verificationURLs, tokenWasCleared ? [] : [manualServer])
+        if !tokenWasCleared { try result.get() }
+    }
+
+    func testRedemptionResponseAfterPairingProgressPersistsTheCredential() async throws {
+        let suite = "FirstRunTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            AccountAuthorization.shared.connect(nil)
+        }
+        let tokens = MigrationTokenStore(nil)
+        let admitted = expectation(description: "redemption admitted")
+        let redemption = HeldPairingRedemption(admitted: admitted)
+        let store = ConnectionStore(defaults: defaults, keychain: tokens, sharedDefaults: nil,
+                                    signerStore: FirstRunSignerStore(), pairingRedeemer: redemption)
+        let onboarding = ConnectOnboardingState()
+        let payload = try pairingPayloadForServerB()
+        let paired = expectation(description: "pairing completed")
+        let observation = onboarding.$paired.dropFirst().sink { if $0 { paired.fulfill() } }
+        defer { observation.cancel() }
+
+        onboarding.pair(payload, using: store)
+        await fulfillment(of: [admitted], timeout: 5)
+        XCTAssertEqual(onboarding.pairingPayload, payload)
+        XCTAssertTrue(onboarding.connecting)
+        XCTAssertFalse(onboarding.paired)
+        XCTAssertFalse(onboarding.canCancelPairing)
+        XCTAssertNil(tokens.value)
+
+        await redemption.release()
+        await fulfillment(of: [paired], timeout: 5)
+        let restored = ConnectionStore(defaults: defaults, keychain: tokens, sharedDefaults: nil,
+                                       signerStore: FirstRunSignerStore())
+        await restored.restore()
+        XCTAssertEqual(restored.config?.serverURL, payload.serverURL)
+        XCTAssertEqual(restored.config?.bossToken, "paired-fixture")
+    }
+
+    private func pairingPayloadForServerB() throws -> PairingPayload {
+        try PairingPayload.make(server: "https://b.example",
+                                code: "hb_pair_" + String(repeating: "a", count: 64)).get()
     }
 
     func testAdmittedPairingPersistsTheCredentialEvenIfItsCallerIsCancelled() async throws {
@@ -179,5 +255,42 @@ private actor HeldPairingRedemption: ConnectionPairingRedeeming {
     func release() {
         response?.resume()
         response = nil
+    }
+}
+
+private struct UnexpectedPairingRedemption: ConnectionPairingRedeeming {
+    func redeem(payload: PairingPayload, deviceLabel: String) async throws -> PairingRedemption {
+        XCTFail("Cancelling before redemption must never submit the code")
+        throw CancellationError()
+    }
+}
+
+private actor VerificationRequests {
+    private(set) var urls: [URL] = []
+
+    func record(_ url: URL) {
+        urls.append(url)
+    }
+}
+
+private struct VerificationAPI: BossClientsServing {
+    let config: ConnectionConfig
+    let requests: VerificationRequests
+
+    func verifyConnection() async throws {
+        await requests.record(config.serverURL)
+    }
+
+    func createClient(kind: BossClientKind, label: String) async throws -> BossClientGrant {
+        throw URLError(.unsupportedURL)
+    }
+
+    func listClients() async throws -> [BossClient] {
+        XCTFail("Manual verification should not list devices")
+        return []
+    }
+
+    func revokeClient(id: BossClientID) async throws {
+        XCTFail("Manual verification should not revoke a device")
     }
 }

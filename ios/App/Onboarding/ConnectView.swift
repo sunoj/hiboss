@@ -7,15 +7,10 @@ import SwiftUI
 
 struct ConnectView: View {
     @ObservedObject var connection: ConnectionStore
-    @State var connecting = false
-    @State var error: String?
+    @StateObject var onboarding = ConnectOnboardingState()
     @State var showingScanner = false
-    @State var pairingPayload: PairingPayload?
-    @State var pairingTask: Task<Void, Never>?
-    @State var paired = false
     @State var showsNotificationContext = false
     @State var checksNotifications = false
-    @State private var showsBossToken = false
     var onPairingChanged: (Bool) -> Void = { _ in }
     @State var showingCodeEntry = false
     @State var codePrefill: PairingPayload?
@@ -31,11 +26,11 @@ struct ConnectView: View {
                 OnboardingNotificationContext {
                     finishPairing()
                 }
-            } else if paired {
+            } else if onboarding.paired {
                 pairedContent
-            } else if pairingPayload != nil {
+            } else if onboarding.pairingPayload != nil {
                 pairingContent
-            } else if showsBossToken {
+            } else if onboarding.showsBossToken {
                 bossTokenContent
             } else {
                 welcomeContent
@@ -67,13 +62,12 @@ struct ConnectView: View {
             Text(verbatim: "HiBoss").font(.hbH2)
             Text("Your agents ask, you decide. Pair this iPhone with your HiBoss server to start.")
                 .font(.hbSmall).foregroundStyle(Theme.ink2)
-            if let error { errorMessage(error) }
+            if let error = onboarding.error { errorMessage(error) }
             Spacer(minLength: Space.xl)
             scanButton
             enterCodeButton
             Button("Use a Boss Token instead") {
-                error = nil
-                showsBossToken = true
+                onboarding.showBossToken()
             }
             .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
             .accessibilityIdentifier("connect-use-boss-token")
@@ -85,17 +79,16 @@ struct ConnectView: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Button {
                 focus = nil
-                error = nil
-                showsBossToken = false
+                onboarding.hideBossToken()
             } label: {
                 Label("Back", systemImage: "chevron.backward")
             }
-            .disabled(connecting)
+            .disabled(onboarding.connecting)
             Text("Connect to HiBoss").font(.hbH2)
             credentialFields
-            if let error { errorMessage(error) }
+            if let error = onboarding.error { errorMessage(error) }
             connectButton
-            if connecting {
+            if onboarding.connecting {
                 PendingStateView(title: String(localized: "Connecting…"), detail: String(localized:
                     "Still waiting for the server. Your credentials are kept here. Check your connection."
                 ), onSettings: openNetworkSettings)
@@ -120,7 +113,7 @@ struct ConnectView: View {
                   placeholder: UIDevice.current.name, field: .deviceLabel, secure: false)
         }
         .padding(.top, Space.xl)
-        .disabled(connecting)
+        .disabled(onboarding.connecting)
     }
 
     private var manualServerAddress: Binding<String> {
@@ -165,15 +158,17 @@ struct ConnectView: View {
     private var connectButton: some View {
         Button(action: connect) {
             HStack(spacing: Space.xs) {
-                if connecting { DelayedProgressView(tint: Theme.onAccent) }
-                Text(connecting ? LocalizedStringKey("Connecting…") : LocalizedStringKey("Connect"))
+                if onboarding.connecting { DelayedProgressView(tint: Theme.onAccent) }
+                Text(
+                    onboarding.connecting ? LocalizedStringKey("Connecting…") : LocalizedStringKey("Connect")
+                )
                     .font(.hbBodyStrong)
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: ControlMetric.fullWidth)
         }
         .prominentAction()
-        .disabled(connecting)
+        .disabled(onboarding.connecting)
     }
 
     private func fieldIdentifier(_ field: Field) -> String {
@@ -186,7 +181,7 @@ struct ConnectView: View {
 
     private var scanButton: some View {
         Button {
-            error = nil
+            onboarding.error = nil
             showingScanner = true
         } label: {
             Label("Scan a pairing code", systemImage: "qrcode.viewfinder")
@@ -210,7 +205,7 @@ struct ConnectView: View {
     ) -> some View {
         Button {
             focus = nil
-            error = nil
+            onboarding.error = nil
             action()
         } label: {
             label()
@@ -219,21 +214,21 @@ struct ConnectView: View {
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
-        .disabled(connecting)
+        .disabled(onboarding.connecting)
     }
 
     private func connect() {
         focus = nil
-        error = nil
-        connecting = true
+        onboarding.error = nil
+        onboarding.connecting = true
         Task {
             try? await DemoDelay.wait("CONNECT")
             // A demo never contacts a server; the onboarding preview stops at the wait.
-            guard !isDemoMode else { connecting = false; return }
+            guard !isDemoMode else { onboarding.connecting = false; return }
             let result = await connection.connect()
-            connecting = false
+            onboarding.connecting = false
             if case let .failure(failure) = result {
-                error = ServerAddressPolicy.describe(failure)
+                onboarding.error = ServerAddressPolicy.describe(failure)
             }
         }
     }
@@ -245,13 +240,13 @@ struct ConnectView: View {
 
     /// A tapped `hiboss://pair` link opens the code sheet prefilled; the boss confirms with Pair.
     func openPendingLink() {
-        guard !connecting, !paired, !showsNotificationContext else { return }
-        if let refusal = links.takeRefusal() { error = refusal }
+        guard !onboarding.connecting, !onboarding.paired, !showsNotificationContext else { return }
+        if let refusal = links.takeRefusal() { onboarding.error = refusal }
         guard let payload = links.take() else { return }
         focus = nil
-        error = nil
+        onboarding.error = nil
         showingScanner = false
-        pairingPayload = nil
+        onboarding.pairingPayload = nil
         codePrefill = payload
         showingCodeEntry = true
     }

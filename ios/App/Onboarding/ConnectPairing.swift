@@ -7,7 +7,7 @@ import SwiftUI
 extension ConnectView {
     var pairingContent: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            if let error, let pairingPayload {
+            if let error = onboarding.error, let pairingPayload = onboarding.pairingPayload {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.title2).foregroundStyle(Theme.warn)
                 Text("Couldn’t pair").font(.hbH2)
@@ -22,15 +22,15 @@ extension ConnectView {
                 Button("Try again") { pair(pairingPayload) }
                     .buttonStyle(FirstRunActionStyle())
                 Button("Scan a new code") {
-                    self.pairingPayload = nil
-                    self.error = nil
+                    onboarding.pairingPayload = nil
+                    onboarding.error = nil
                     showingScanner = true
                 }
                 .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
                 Button("Enter the code") {
                     codePrefill = pairingPayload
-                    self.pairingPayload = nil
-                    self.error = nil
+                    onboarding.pairingPayload = nil
+                    onboarding.error = nil
                     showingCodeEntry = true
                 }
                 .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
@@ -41,7 +41,7 @@ extension ConnectView {
                 Text("Redeeming the pairing code with your HiBoss server.")
                     .font(.hbSmall).foregroundStyle(Theme.ink2)
                 Spacer(minLength: Space.xl)
-                if pairingTask != nil {
+                if onboarding.canCancelPairing {
                     Button("Cancel pairing", action: cancelPairing)
                         .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
                         .buttonStyle(.bordered)
@@ -76,43 +76,16 @@ extension ConnectView {
     }
 
     func pair(_ payload: PairingPayload) {
-        guard !connecting else { return }
+        guard !onboarding.connecting else { return }
         focus = nil
-        error = nil
-        connecting = true
-        pairingPayload = payload
-        onPairingChanged(true)
-        pairingTask = Task {
-            do {
-                try await DemoDelay.wait("CONNECT")
-                try Task.checkCancellation()
-            } catch { return }
-            guard !isDemoMode || DemoPairingRedemption.isEnabled else {
-                cancelPairing()
-                return
-            }
-            // Discard the cancellation handle before handing the code to the redeemer.
-            pairingTask = nil
-            let result = await connection.pair(payload: payload, deviceLabel: DeviceLabel.current())
-            connecting = false
-            switch result {
-            case .success:
-                paired = true
-            case let .failure(failure):
-                error = ServerAddressPolicy.describe(failure)
-                onPairingChanged(false)
-            }
-        }
+        onboarding.pair(payload, using: connection, onPairingChanged: onPairingChanged,
+                        onCancel: openPendingLink)
     }
 
     private func cancelPairing() {
-        guard let pairingTask else { return }
-        pairingTask.cancel()
-        self.pairingTask = nil
-        pairingPayload = nil
-        connecting = false
-        onPairingChanged(false)
-        openPendingLink()
+        if onboarding.cancelPairing(onPairingChanged: onPairingChanged) {
+            openPendingLink()
+        }
     }
 
     private func continueAfterPairing() {
@@ -130,5 +103,73 @@ extension ConnectView {
 
     func finishPairing() {
         onPairingChanged(false)
+    }
+}
+
+// Owns onboarding state shared by the manual form and pairing progress screen.
+@MainActor
+final class ConnectOnboardingState: ObservableObject {
+    @Published var connecting = false
+    @Published var error: String?
+    @Published var pairingPayload: PairingPayload?
+    @Published private(set) var paired = false
+    @Published private(set) var showsBossToken = false
+    @Published private var pairingTask: Task<Void, Never>?
+
+    var canCancelPairing: Bool { pairingTask != nil }
+
+    func showBossToken() {
+        error = nil
+        showsBossToken = true
+    }
+
+    func hideBossToken() {
+        error = nil
+        showsBossToken = false
+    }
+
+    func pair(
+        _ payload: PairingPayload,
+        using connection: ConnectionStore,
+        onPairingChanged: @escaping (Bool) -> Void = { _ in },
+        onCancel: @escaping () -> Void = {}
+    ) {
+        guard !connecting else { return }
+        error = nil
+        connecting = true
+        pairingPayload = payload
+        onPairingChanged(true)
+        pairingTask = Task {
+            do {
+                try await DemoDelay.wait("CONNECT")
+                try Task.checkCancellation()
+            } catch { return }
+            guard !isDemoMode || DemoPairingRedemption.isEnabled else {
+                if cancelPairing(onPairingChanged: onPairingChanged) { onCancel() }
+                return
+            }
+            // Discard the cancellation handle before handing the code to the redeemer.
+            pairingTask = nil
+            let result = await connection.pair(payload: payload, deviceLabel: DeviceLabel.current())
+            connecting = false
+            switch result {
+            case .success:
+                paired = true
+            case let .failure(failure):
+                error = ServerAddressPolicy.describe(failure)
+                onPairingChanged(false)
+            }
+        }
+    }
+
+    @discardableResult
+    func cancelPairing(onPairingChanged: (Bool) -> Void = { _ in }) -> Bool {
+        guard let pairingTask else { return false }
+        pairingTask.cancel()
+        self.pairingTask = nil
+        pairingPayload = nil
+        connecting = false
+        onPairingChanged(false)
+        return true
     }
 }
