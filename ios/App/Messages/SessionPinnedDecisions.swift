@@ -7,6 +7,7 @@ import SwiftUI
 
 struct SessionPinnedDecisions<Card: View>: View {
     let threads: [MessageThread]
+    let onExpand: (MessageID) -> Void
     @ViewBuilder let card: (MessageThread) -> Card
     @State private var expanded: Set<MessageID> = []
 
@@ -26,6 +27,7 @@ struct SessionPinnedDecisions<Card: View>: View {
     private func collapsedRow(_ thread: MessageThread) -> some View {
         Button {
             withAnimation(.snappy) { _ = expanded.insert(thread.id) }
+            onExpand(thread.id)
         } label: {
             HStack(spacing: Space.s) {
                 Text(verbatim: thread.message.messageText.title)

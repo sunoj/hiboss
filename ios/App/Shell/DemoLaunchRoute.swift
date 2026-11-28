@@ -52,4 +52,15 @@ extension AppRouter {
             open(messageID: id.rawValue)
         }
     }
+
+    /// Sends the dismissal signal without switching tabs, so a test can observe the presenter.
+    func scheduleDemoSessionTakeover() {
+        let override = ProcessInfo.processInfo.environment["HIBOSS_DEMO_SESSION_TAKEOVER_DELAY_MS"]
+        guard let delay = override.flatMap(Int.init), delay > 0 else { return }
+        Task {
+            do { try await Task.sleep(for: .milliseconds(delay)) }
+            catch { return }
+            takeover.send()
+        }
+    }
 }

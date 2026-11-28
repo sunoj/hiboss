@@ -94,6 +94,60 @@ final class SessionThreadsTests: XCTestCase {
         XCTAssertTrue(layout.conversation.isEmpty)
     }
 
+    @MainActor
+    func testClosedHistoryWinsOverRetainedRequiredInputs() {
+        for status in ["replied", "resolved", "withdrawn"] {
+            for options in [[], ["Yes"]] {
+                let closed = HistoryMessage(id: "closed", body: "Choose?", direction: "agent_to_boss",
+                                            status: status, priority: "normal", mode: "blocking",
+                                            metadata: MessageMetadata(options: options),
+                                            createdAt: base.ISO8601Format(), sessionId: "session")
+                let open = message("closed", at: 0, options: ["Yes"])
+                let store = InboxStore(decisionAlertsEnabled: false)
+                store.history = [closed]
+                store.requiredInputs = [open]
+                store.requiredInputLoaded = true
+                let joined = SessionThreadMessages.messages(sessionID: "session", history: [closed],
+                                                            events: [], requiredInputs: [open])
+                XCTAssertEqual(joined, [closed], status)
+                XCTAssertEqual(store.answerability(for: closed.id), .closed, status)
+                XCTAssertTrue(SessionThreads(messages: joined, isOpen: { _ in true }).needsYou.isEmpty)
+                XCTAssertTrue(SessionReplyTarget.eligible(events: [], store: store, messages: joined).isEmpty)
+            }
+        }
+    }
+
+    func testExplicitlyScopedFollowupDoesNotImportAnotherSessionsRoot() {
+        let root = message("root", at: 0, options: ["Yes"])
+        let entry = HistoryMessage(id: "foreign", body: "Other session", direction: "agent_to_boss",
+                                   status: "delivered", priority: "normal", replyTo: "root",
+                                   createdAt: base.ISO8601Format(), sessionId: "other")
+        let history = [entry, root]
+        XCTAssertEqual(SessionThreadMessages.messages(sessionID: "other", history: history, events: []),
+                       [entry])
+        XCTAssertEqual(SessionThreadMessages.messages(sessionID: "session", history: history, events: []),
+                       [root])
+    }
+
+    @MainActor
+    func testDuplicateLiveEventsOfferOneReplyTargetAtLatestSequence() {
+        let ask = message("ask", at: 0, options: ["Yes"])
+        let store = InboxStore(decisionAlertsEnabled: false)
+        store.requiredInputLoaded = true
+        store.requiredInputs = [ask, ask]
+        let events = [3, 1].map { sequence in
+            SessionEvent(id: "event-\(sequence)", sessionId: "session", sequence: sequence, kind: "message",
+                         direction: "agent_to_boss", actorName: "agent", messageId: "ask",
+                         payload: .object(["body": .string(ask.body)]), createdAt: ask.createdAt)
+        }
+        let joined = SessionThreadMessages.messages(sessionID: "session", history: [], events: events,
+                                                    requiredInputs: store.requiredInputs)
+        XCTAssertEqual(joined, [ask])
+        let targets = SessionReplyTarget.eligible(events: events, store: store, messages: joined)
+        XCTAssertEqual(targets.map(\.id), [ask.id])
+        XCTAssertEqual(targets.map(\.sequence), [3])
+    }
+
     func testUnscopedRepliesStayWithTheirLoadedSessionRoot() {
         let root = message("root", at: 0)
         let reply = HistoryMessage(id: "reply", body: "Yes", direction: "boss_to_agent",
