@@ -16,7 +16,6 @@ struct HomeContent: View {
     @Environment(\.openConnectionSettings) private var openSettings
     @State private var hasCompletedCoverage = false
     let isSplit: Bool
-    @State private var dismissed: Set<MessageID> = []
     @State private var isWidePortrait = false
     @State private var showsReceipt = false
 
@@ -72,22 +71,16 @@ struct HomeContent: View {
             panelsLoaded: panels.loadState == .loaded,
             questionnairesPending: !attention.questionnaires.isEmpty,
             connected: !connectionLost && inbox.connectionState == .connected)
-        let missed = inbox.missedTodayDecisions(now: now).filter { !dismissed.contains($0.id) }
         let firstRun = allClear && inbox.didLoad && inbox.history.isEmpty
             && panels.tiles.isEmpty && inventory.isEmpty
         let results = !today.working.isEmpty || !today.delivered.isEmpty
         return VStack(spacing: 20) {
             VStack(alignment: .leading, spacing: 10) {
                 TodayHeader(requestCount: attention.count, working: today.working.count,
-                            missed: missed.count, allClear: allClear, firstRun: firstRun,
+                            allClear: allClear, firstRun: firstRun,
                             checking: !blocksCoverage && attention.count == 0 && expired.isEmpty && !allClear)
                 connectionRow
                 if firstRun { TodayWelcome(onSettings: openSettings) }
-                ForEach(missed) { message in
-                    TodayMissedDecision(message: message, settlement: inbox.settlement(for: message.id),
-                                        dismiss: { _ = dismissed.insert(message.id) },
-                                        openSession: { sessionRoute = SessionRoute(message: message) })
-                }
                 decisions(attention, expired: expired, allClear: allClear, firstRun: firstRun)
             }
             .padding(.horizontal, Space.m)

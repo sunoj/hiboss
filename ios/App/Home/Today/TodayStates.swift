@@ -1,5 +1,5 @@
-// In-flow Today status, welcome, and missed decision cards.
-// Dependencies: SwiftUI, UIKit clipboard, and the existing decision settlement model.
+// In-flow Today status and welcome cards.
+// Dependencies: SwiftUI, HibossKit connection state, and UIKit clipboard.
 
 import HibossKit
 import SwiftUI
@@ -111,43 +111,6 @@ struct TodayConnectionRow: View {
         .padding(.horizontal, 16)
         .frame(minHeight: 44)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-struct TodayMissedDecision: View {
-    let message: HistoryMessage
-    let settlement: DecisionSettlement?
-    let dismiss: () -> Void
-    let openSession: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22)
-        let tint = MessagePriority.critical.textColor
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label("Critical · Missed", systemImage: "exclamationmark.octagon")
-                    .font(.caption.bold()).textCase(.uppercase).foregroundStyle(tint)
-                Spacer()
-                Button(action: dismiss) {
-                    Text("Dismiss").font(.subheadline).frame(minHeight: 45)
-                        .contentShape(Rectangle())
-                }
-            }
-            Text(verbatim: message.messageText.title).font(.headline)
-            if let deadline = message.expirationDate {
-                Text("Deadline \(deadline.formatted(date: .omitted, time: .shortened)) passed.").font(.subheadline)
-            }
-            if let settlement, settlement.isAutoDefault {
-                Text("The agent took “\(settlement.answer)”. This is not an approval.").font(.subheadline)
-            }
-            Button("Reply in session", action: openSession)
-                .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.opacity(0.1), in: shape)
-        .overlay { shape.strokeBorder(tint.opacity(0.5), style: StrokeStyle(dash: [4, 3])) }
-        .accessibilityIdentifier("today-missed-\(message.id.rawValue)")
     }
 }
 

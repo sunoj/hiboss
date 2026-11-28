@@ -46,7 +46,6 @@ extension InboxStore {
         requiredCoverageTask = nil
         requiredStaleTask?.cancel()
         requiredStaleTask = nil
-        confirmedTimeouts = []
         requiredInputs = []
         requiredInputReady = false
         requiredNeedsReadyRead = false

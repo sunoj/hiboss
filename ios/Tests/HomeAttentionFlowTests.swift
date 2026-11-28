@@ -194,31 +194,16 @@ final class HomeAttentionFlowTests: XCTestCase {
         XCTAssertTrue(store.todaySnapshot(now: afterDeadline).decisions.isEmpty)
         XCTAssertEqual(store.expiredTodayTickets(now: afterDeadline).map(\.id), [decision.id])
         XCTAssertEqual(store.answerability(for: decision.id, now: afterDeadline), .closed)
-        XCTAssertTrue(store.missedTodayDecisions(now: afterDeadline).isEmpty)
 
         api.messages = []
         await store.refresh()
         XCTAssertTrue(store.expiredTodayTickets(now: afterDeadline).isEmpty)
         XCTAssertNil(store.message(for: decision.id))
-        XCTAssertTrue(store.missedTodayDecisions(now: afterDeadline).isEmpty)
         store.retainOpenMessage(decision)
         XCTAssertNil(store.message(for: decision.id, includingOpened: false))
 
         store.history = [deadlineDecision(status: "expired")]
         XCTAssertTrue(store.expiredTodayTickets(now: afterDeadline).isEmpty)
-        XCTAssertEqual(store.missedTodayDecisions(now: afterDeadline).map(\.id), [decision.id])
-        store.withdrawn.insert(decision.id)
-        XCTAssertTrue(store.missedTodayDecisions(now: afterDeadline).isEmpty)
-    }
-
-    func testServerDefaultMovesCriticalTicketToMissedBeforeHistoryCatchesUp() {
-        let store = InboxStore(decisionAlertsEnabled: false)
-        let decision = deadlineDecision(status: "delivered")
-        store.requiredInputs = [decision]
-        store.handle(.resolved(.init(id: decision.id, status: .replied, answer: "Hold", source: "system")))
-        let afterDeadline = now.addingTimeInterval(1)
-        XCTAssertTrue(store.expiredTodayTickets(now: afterDeadline).isEmpty)
-        XCTAssertEqual(store.missedTodayDecisions(now: afterDeadline).map(\.id), [decision.id])
     }
 
     private func deadlineDecision(status: String) -> HistoryMessage {

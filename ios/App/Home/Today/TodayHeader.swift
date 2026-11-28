@@ -6,7 +6,6 @@ import SwiftUI
 struct TodayHeader: View {
     let requestCount: Int
     let working: Int
-    let missed: Int
     let allClear: Bool
     let firstRun: Bool
     let checking: Bool
@@ -24,12 +23,8 @@ struct TodayHeader: View {
                     Text("Checking…")
                 }
                 if !firstRun {
-                    if missed > 0 {
-                        if requestCount > 0 || allClear || checking { Text(verbatim: "·") }
-                        Text("\(String(missed)) missed")
-                    }
                     if working > 0 || requestCount > 0 || allClear {
-                        if requestCount > 0 || allClear || checking || missed > 0 { Text(verbatim: "·") }
+                        if requestCount > 0 || allClear || checking { Text(verbatim: "·") }
                         Text("\(String(working)) working")
                     }
                 }

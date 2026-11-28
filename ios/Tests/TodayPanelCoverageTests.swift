@@ -54,6 +54,45 @@ final class TodayPanelCoverageTests: XCTestCase {
         XCTAssertTrue(allClear())
     }
 
+    @MainActor
+    func testDroppedCriticalDecisionAllowsAllClearWithOrWithoutTypedTimeout() {
+        let afterDeadline = Date()
+        let decision = HistoryMessage(
+            id: "dropped-critical", body: "Proceed?", direction: "agent_to_boss",
+            status: "delivered", priority: "critical", mode: "blocking",
+            metadata: MessageMetadata(options: ["Proceed"]),
+            expiresAt: afterDeadline.addingTimeInterval(-60).ISO8601Format(),
+            createdAt: afterDeadline.addingTimeInterval(-120).ISO8601Format()
+        )
+
+        for receivesTimeout in [false, true] {
+            let store = InboxStore(decisionAlertsEnabled: false)
+            store.connectionState = .connected
+            store.requiredInputLoaded = true
+            store.requiredInputReady = true
+            store.history = [decision]
+            store.requiredInputs = [decision]
+            XCTAssertEqual(store.expiredTodayTickets(now: afterDeadline).map(\.id), [decision.id])
+
+            store.applyResolution(decision.id)
+            if receivesTimeout {
+                store.handle(.resolved(.init(id: decision.id, status: .expired)))
+                XCTAssertTrue(store.withdrawn.contains(decision.id))
+            }
+
+            let today = store.todaySnapshot(now: afterDeadline)
+            let expired = store.expiredTodayTickets(now: afterDeadline)
+            XCTAssertTrue(today.decisions.isEmpty)
+            XCTAssertTrue(expired.isEmpty)
+            XCTAssertTrue(TodayPanelCoverage.showsAllClear(
+                noDecisions: today.decisions.isEmpty && expired.isEmpty,
+                requiredInputsCurrent: store.hasLiveRequiredSnapshot, questionnairesCurrent: true,
+                panelsLoaded: true, questionnairesPending: false, connected: store.connectionState == .connected
+            ), "Typed timeout received: \(receivesTimeout)")
+            XCTAssertEqual(store.history.map(\.id), [decision.id])
+        }
+    }
+
     func testAnUncoveredPanelWithAPendingQuestionnaireStillBlocksTheAllClear() {
         XCTAssertTrue(TodayPanelCoverage.isPending(panelIDs: ["a", "b"], questionnairePanelIDs: ["b"],
                                                    covered: { $0 == "a" }))

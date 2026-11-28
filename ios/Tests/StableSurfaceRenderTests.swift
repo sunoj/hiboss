@@ -11,7 +11,7 @@ import XCTest
 @MainActor
 final class StableSurfaceRenderTests: XCTestCase {
     func testWorkingCountUsesSecondaryInk() throws {
-        let header = TodayHeader(requestCount: 0, working: 1, missed: 0, allClear: true,
+        let header = TodayHeader(requestCount: 0, working: 1, allClear: true,
                                  firstRun: false, checking: false)
         let renderer = ImageRenderer(content: header.environment(\.colorScheme, .light))
         renderer.proposedSize = ProposedViewSize(width: 390, height: nil)
@@ -49,9 +49,9 @@ final class StableSurfaceRenderTests: XCTestCase {
     }
 
     func testTodaySummaryHasOneLineInANarrowWindow() async {
-        let loaded = TodayHeader(requestCount: 3, working: 4, missed: 0, allClear: false,
+        let loaded = TodayHeader(requestCount: 3, working: 4, allClear: false,
                                  firstRun: false, checking: false)
-        let checking = TodayHeader(requestCount: 0, working: 4, missed: 0, allClear: false,
+        let checking = TodayHeader(requestCount: 0, working: 4, allClear: false,
                                    firstRun: false, checking: true)
         let settled = await height(loaded, width: 220)
         let pending = await height(checking, width: 220)
