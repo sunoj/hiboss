@@ -7,7 +7,7 @@ import HibossKit
 import SwiftUI
 
 struct TodayDecisionColumn: View {
-    let inbox: InboxStore
+    @ObservedObject var inbox: InboxStore
     let decisionID: MessageID?
     let sessionAPI: (any SessionStreamServing)?
     let panels: PanelsModel
@@ -16,7 +16,7 @@ struct TodayDecisionColumn: View {
         NavigationStack {
             Group {
                 if let decisionID {
-                    MessageDetailView(store: inbox, messageID: decisionID)
+                    MessageDetailView(store: inbox, messageID: decisionID, showsTodayTicket: true)
                 } else {
                     ContentUnavailableView(
                         "Select a decision", systemImage: "checklist",
@@ -31,6 +31,31 @@ struct TodayDecisionColumn: View {
         .environment(\.keepsTabBar, true)
         // A new decision starts a fresh stack rather than inheriting the last one's pushed session.
         .id(decisionID)
+    }
+}
+
+struct TodayColumnTicket: View {
+    @ObservedObject var store: InboxStore
+    let message: HistoryMessage
+    let reportError: (String?) -> Void
+    @State private var showsDetails = false
+
+    var body: some View {
+        DecisionTicket(message: message, projectLine: message.sessionLabel, agent: message.displayName,
+                       store: store, onChoose: { choice in
+                           Task { reportError(await store.replyWithFeedback(choice, to: message.id)) }
+                       }, today: .init(showsContext: true, offline: store.connectionState != .connected,
+                                       open: { showsDetails = true }))
+            .sheet(isPresented: $showsDetails) {
+                NavigationStack {
+                    MessageDetailView(store: store, messageID: message.id)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showsDetails = false }
+                            }
+                        }
+                }
+            }
     }
 }
 

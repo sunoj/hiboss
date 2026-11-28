@@ -134,7 +134,7 @@ enum DemoFixtures {
         HistoryMessage(
             id: "c5", body: demoCopy("Which release banner grid should ship — coarse blocks or a fine weave?", zh: "发布横幅该用哪种网格：粗块还是细密编织？"),
             agentName: "worker-design", direction: "agent_to_boss", status: "delivered",
-            priority: "high", channel: "telegram", mode: "blocking", type: "approval_request",
+            priority: "critical", channel: "telegram", mode: "blocking", type: "approval_request",
             metadata: MessageMetadata(
                 options: DemoOptionMedia.gridOptions,
                 optionMedia: DemoOptionMedia.images,

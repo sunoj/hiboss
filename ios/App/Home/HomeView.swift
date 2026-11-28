@@ -23,13 +23,13 @@ struct HomeView: View {
 
     var body: some View {
         HomeContent(inbox: inbox, panels: panels, actionNote: $actionNote, decisionID: $decisionID,
-                    showingDecision: $showingDecision, sessionRoute: $sessionRoute)
+                    showingDecision: $showingDecision, sessionRoute: $sessionRoute, isSplit: showsDecisionInline)
             .accessibilityHidden(presentsSheet.wrappedValue)
             .background(Theme.paper)
-            .navigationTitle("Today")
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    TodayConnectionGlyph(inbox: inbox, openSettings: openSettings)
                     Button { openSettings() } label: { Image(systemName: "person.crop.circle.fill") }
                         .accessibilityLabel("Settings")
                         .accessibilityIdentifier("today-settings")

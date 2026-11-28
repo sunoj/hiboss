@@ -19,16 +19,15 @@ final class HomePanelLayoutUITests: IntermediateCaptureCase {
         capture("home-metric-failure")
     }
 
-    func testRecoveryButtonsUseTheSameNativeHeight() {
+    func testRetryHasANativeHeightAndSettingsStaysInToolbar() {
         launchFailedHome()
         let retry = app.buttons["pending-retry"].firstMatch
         XCTAssertTrue(retry.appears(timeout: 12))
-        let settings = app.scrollViews.buttons.matching(
-            NSPredicate(format: "label == %@ AND identifier != %@", "Settings", "today-settings")
-        ).firstMatch
+        let settings = app.buttons["today-settings"].firstMatch
         XCTAssertTrue(settings.appears(timeout: 5))
-        XCTAssertEqual(retry.frame.height, settings.frame.height, accuracy: 1)
-        XCTAssertGreaterThanOrEqual(settings.frame.height, 44)
+        XCTAssertTrue(settings.isHittable)
+        XCTAssertGreaterThanOrEqual(retry.frame.height, 44)
+        XCTAssertFalse(app.scrollViews.buttons["Settings"].exists)
     }
 
     func testCachedPanelDoesNotRepeatTheConnectionError() {

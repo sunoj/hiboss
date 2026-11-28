@@ -14,6 +14,7 @@ final class TodayWatchingUITests: XCTestCase {
         let all = app.buttons["today-watching-all"].firstMatch
         XCTAssertTrue(all.appears(timeout: 10))
         for _ in 0..<8 where !all.isHittable { app.swipeUp() }
+        XCTAssertTrue(all.label.hasPrefix("All "))
         all.tap()
         XCTAssertTrue(app.navigationBars["Watching"].appears(timeout: 5))
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Release checklist")).firstMatch

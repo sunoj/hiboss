@@ -10,15 +10,9 @@ import XCTest
 
 @MainActor
 final class StableSurfaceRenderTests: XCTestCase {
-    func testWorkingCountRendersTheLiveColor() throws {
-        let now = Date()
-        let message = HistoryMessage(id: "work", body: "Working", direction: "agent_to_boss",
-                                     status: "delivered", priority: "normal", mode: "async",
-                                     createdAt: now.ISO8601Format(), sessionId: "work",
-                                     sessionStatus: "working")
-        let snapshot = TodaySnapshot(history: [message], health: .loading,
-                                     coverageComplete: false, now: now)
-        let header = TodayHeader(snapshot: snapshot, requestCount: 0, now: now, onSettings: {})
+    func testWorkingCountUsesSecondaryInk() throws {
+        let header = TodayHeader(requestCount: 0, working: 1, missed: 0, allClear: true,
+                                 firstRun: false, checking: false)
         let renderer = ImageRenderer(content: header.environment(\.colorScheme, .light))
         renderer.proposedSize = ProposedViewSize(width: 390, height: nil)
         let image = try XCTUnwrap(renderer.cgImage)
@@ -26,14 +20,13 @@ final class StableSurfaceRenderTests: XCTestCase {
         let blue = stride(from: 0, to: pixels.count, by: 4).filter {
             Int(pixels[$0 + 2]) > Int(pixels[$0]) + 30 && Int(pixels[$0 + 2]) > Int(pixels[$0 + 1]) + 30
         }.count
-        XCTAssertGreaterThan(blue, 5, "The working count must render in the Live colour")
+        XCTAssertEqual(blue, 0, "The working count shares the neutral summary line")
     }
 
     func testHomeCachedStatusDoesNotMoveAllClear() async {
-        let snapshot = HomeAttentionSnapshot(messages: [], withdrawn: [], questionnaires: [], now: .now)
-        let settled = section(snapshot, status: nil)
-        let refreshing = section(snapshot, status: "Reconnecting", failure: false)
-        let failed = section(snapshot, status: "Offline", failure: true)
+        let settled = verdict(status: nil)
+        let refreshing = verdict(status: "Reconnecting")
+        let failed = verdict(status: "Offline")
         let baseline = await height(settled)
         let held = await height(refreshing)
         let error = await height(failed)
@@ -55,24 +48,19 @@ final class StableSurfaceRenderTests: XCTestCase {
         XCTAssertEqual(failed, settled)
     }
 
-    func testHomeHealthChipKeepsItsWidth() async {
-        let health = TodaySnapshot(history: [], requiredInputs: [], health: .live(checkedAt: .now),
-                                   coverageComplete: true, now: .now)
-        let settled = await height(TodayHeader(snapshot: health, requestCount: 1, now: .now,
-                                               onSettings: {}), width: 220)
-        let pending = await height(TodayHeader(snapshot: health, requestCount: 1, isRefreshing: true,
-                                               now: .now, onSettings: {}), width: 220)
+    func testTodaySummaryHasOneLineInANarrowWindow() async {
+        let loaded = TodayHeader(requestCount: 3, working: 4, missed: 0, allClear: false,
+                                 firstRun: false, checking: false)
+        let checking = TodayHeader(requestCount: 0, working: 4, missed: 0, allClear: false,
+                                   firstRun: false, checking: true)
+        let settled = await height(loaded, width: 220)
+        let pending = await height(checking, width: 220)
         XCTAssertEqual(pending, settled, accuracy: 1)
     }
 
     func testRefreshDoesNotImmediatelyChangeTheHomeStatusLabel() throws {
-        let now = Date()
-        let snapshot = TodaySnapshot(history: [], requiredInputs: [], health: .live(checkedAt: now),
-                                     coverageComplete: true, now: now)
-        let settled = ImageRenderer(content: TodayHeader(snapshot: snapshot, requestCount: 0,
-                                                        now: now, onSettings: {}))
-        let refreshing = ImageRenderer(content: TodayHeader(snapshot: snapshot, requestCount: 0,
-                                                           isRefreshing: true, now: now, onSettings: {}))
+        let settled = ImageRenderer(content: verdict(status: nil))
+        let refreshing = ImageRenderer(content: verdict(status: "Refreshing…"))
         settled.proposedSize = ProposedViewSize(width: 390, height: nil)
         refreshing.proposedSize = settled.proposedSize
         XCTAssertEqual(try XCTUnwrap(settled.uiImage?.pngData()),
@@ -142,22 +130,18 @@ final class StableSurfaceRenderTests: XCTestCase {
         XCTAssertEqual(probe.missing, 0, "Two same-turn mutations were coalesced in this rendered case")
     }
 
-    func testCheckingRowHasTheAllClearHeight() async {
-        let snapshot = HomeAttentionSnapshot(messages: [], withdrawn: [], questionnaires: [], now: .now)
-        for size in [DynamicTypeSize.large, .accessibility3] {
-            let settled = await height(section(snapshot, status: nil).environment(\.dynamicTypeSize, size))
-            let checking = await height(section(snapshot, status: nil, checking: true)
-                .environment(\.dynamicTypeSize, size))
-            XCTAssertEqual(checking, settled, accuracy: 1, "\(size)")
-        }
+    func testCheckingReservesTheTicketAndAllClearFitsACompactRow() async {
+        let settled = await height(verdict(status: nil).environment(\.dynamicTypeSize, .large))
+        let checking = await height(verdict(status: nil, checking: true).environment(\.dynamicTypeSize, .large))
+        XCTAssertEqual(settled, 84, accuracy: 1)
+        XCTAssertEqual(checking, 280, accuracy: 1)
+        let largeChecking = await height(verdict(status: nil, checking: true)
+            .environment(\.dynamicTypeSize, .accessibility3))
+        XCTAssertGreaterThanOrEqual(largeChecking, 64)
     }
 
-    private func section(_ snapshot: HomeAttentionSnapshot, status: String?, failure: Bool = false,
-                         checking: Bool = false) -> some View {
-        HomeAttentionSection(snapshot: snapshot, hasPanels: false, isAllClear: !checking,
-                             reservesAllClearSpace: checking, status: status,
-                             statusIsFailure: failure, onChoose: { _, _ in }, onOpenPanel: { _ in },
-                             onOpenSession: { _ in }, onOpenDecision: { _ in })
+    private func verdict(status: String?, checking: Bool = false) -> some View {
+        TodayVerdict(allClear: !checking, compact: false, wide: false, status: status)
     }
 
     private func height<V: View>(_ view: V, width: CGFloat = 390) async -> CGFloat {

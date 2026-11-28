@@ -13,8 +13,8 @@ final class TodayStartupUITests: XCTestCase {
         ])
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchConfiguredDemo()
-        XCTAssertTrue(app.staticTexts["Checking coverage"].appears(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Checking for questions…"].exists, "the row holds the all-clear's place")
+        XCTAssertTrue(app.buttons["today-connection"].appears(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Checking for questions…"].exists, "the card holds the decision slot")
         XCTAssertFalse(app.staticTexts["Nothing needs you"].exists)
         XCTAssertFalse(app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Live'")).firstMatch.exists)

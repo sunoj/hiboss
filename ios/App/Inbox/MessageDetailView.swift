@@ -9,6 +9,7 @@ import UIKit
 struct MessageDetailView: View {
     @ObservedObject var store: InboxStore
     let messageID: MessageID
+    var showsTodayTicket = false
     var onOpenSession: ((SessionRoute) -> Void)? = nil
     @StateObject private var facts = SessionFactsStore()
     private var replyDraft: String {
@@ -46,8 +47,14 @@ struct MessageDetailView: View {
         if let message {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    DecisionProvenance(message: message, session: facts.session)
-                    question(for: message)
+                    let openTicket = showsTodayTicket && store.answerability(for: message.id) == .open
+                        && message.metadata?.form == nil && !message.options.isEmpty
+                    if openTicket {
+                        TodayColumnTicket(store: store, message: message, reportError: { actionNote = $0 })
+                    } else {
+                        DecisionProvenance(message: message, session: facts.session)
+                        question(for: message)
+                    }
                     DecisionContextCard(message: message)
                     if !(message.metadata?.reactionGroups.isEmpty ?? true) {
                         MessageReactions(message: message)
@@ -57,7 +64,11 @@ struct MessageDetailView: View {
                             .foregroundStyle(Theme.warn)
                             .font(.hbCallout)
                     }
-                    decisionSection(for: message)
+                    if openTicket {
+                        replyField(for: message).disabled(store.connectionState != .connected)
+                    } else {
+                        decisionSection(for: message)
+                    }
                     sessionLink(for: message)
                     MessageDetailsCard(message: message)
                 }

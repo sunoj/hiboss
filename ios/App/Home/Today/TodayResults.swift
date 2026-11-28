@@ -8,18 +8,30 @@ import SwiftUI
 struct TodayResults: View {
     @Environment(\.projectSessions) private var inventory
     let snapshot: TodaySnapshot
+    let limit: Int
+    @State private var expanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xl) {
             if !snapshot.working.isEmpty {
-                section(Text("Working now")) {
-                    ForEach(Array(snapshot.working.enumerated()), id: \.element.id) { index, session in
+                section(Text("Working"), count: snapshot.working.count) {
+                    ForEach(Array(snapshot.working.prefix(expanded ? .max : limit).enumerated()), id: \.element.id) { index, session in
                         if index > 0 { rowDivider }
                         NavigationLink(value: SessionRoute(id: session.id, label: session.projectLabel)) {
                             sessionRow(session)
                         }
                         .buttonStyle(TodayRowButtonStyle())
                         .accessibilityIdentifier("today-working-\(session.id)")
+                    }
+                    if !expanded && snapshot.working.count > limit {
+                        rowDivider
+                        Button { expanded = true } label: {
+                            Text("Show \(String(snapshot.working.count - limit)) more")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .padding(.horizontal, 16)
+                        }
+                        .buttonStyle(.plain).foregroundStyle(Theme.link)
                     }
                 }
             }
@@ -42,11 +54,14 @@ struct TodayResults: View {
 
     /// A secondary list under Today's primary section: a footnote header and one grouped card.
     private func section<Content: View>(
-        _ title: Text, @ViewBuilder content: () -> Content
+        _ title: Text, count: Int? = nil, @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            title.font(.hbFootnote).foregroundStyle(Theme.ink2).accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, Space.s)
+            HStack {
+                title.hbSectionHeader()
+                Spacer()
+                if let count { Text(verbatim: count.formatted()).font(.footnote).foregroundStyle(Theme.ink3) }
+            }
             VStack(spacing: 0) { content() }
                 .background(Theme.surface, in: groupedShape)
                 .clipShape(groupedShape)
@@ -59,25 +74,31 @@ struct TodayResults: View {
 
     /// Content first: the latest status leads, one meta line carries who and when.
     private func sessionRow(_ session: TodaySession) -> some View {
-        let inventoryRow = inventory.first { $0.id == session.id }
-        let identity = TodayRowIdentity.make(
-            label: inventoryRow?.label, fallback: session.projectLabel, nickname: inventoryRow?.nickname,
-            branch: session.branch, host: inventoryRow?.host, agent: session.agentName)
-        return HStack(alignment: .top, spacing: Space.s) {
-            TodayRowAvatar(project: inventoryRow?.avatarProject ?? .fallback(session.projectLabel),
-                           agent: session.agentName, lookupName: session.agentName)
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(verbatim: session.statusText.isEmpty ? identity.project : session.statusText)
-                    .font(.hbSmall).foregroundStyle(Theme.ink).lineLimit(1)
-                metaLine(identity, date: session.lastActivityDate, working: true)
+        let project = inventory.first { $0.id == session.id }?.label ?? session.projectLabel
+        let branch = session.branch.flatMap { $0 == project ? nil : $0 }
+        let title = [project, branch].compactMap { $0 }.joined(separator: " / ")
+        return HStack(spacing: 12) {
+            Circle().fill(Theme.live).frame(width: 8, height: 8).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                if !session.statusText.isEmpty {
+                    Text(verbatim: session.statusText).font(.footnote).foregroundStyle(Theme.ink2)
+                        .lineLimit(1)
+                }
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 4)
             SessionReadIndicator(sessionID: session.id, needsYou: session.needsYou,
                                  window: session.decisionWindow)
-            disclosure.padding(.top, Space.xxs)
+            if let date = session.lastActivityDate {
+                TimelineView(.periodic(from: .now, by: 15)) { context in
+                    Text(verbatim: RelativeTime.short(from: date, now: context.date))
+                        .font(.footnote.monospacedDigit()).foregroundStyle(Theme.ink3)
+                }
+                .fixedSize()
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap, alignment: .leading)
-        .padding(Space.s)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 58)
     }
 
     private func deliveredRow(_ message: HistoryMessage) -> some View {
@@ -123,17 +144,14 @@ struct TodayResults: View {
                     .lineLimit(1).truncationMode(.middle)
                     .accessibilityIdentifier("today-delivered-filename")
             }
-            metaLine(identity, date: message.createdDate, working: false)
+            metaLine(identity, date: message.createdDate)
         }
     }
 
     /// One line: project in emphasis, then nickname, branch and device, then the time,
     /// which never truncates; the identity gives way first.
-    private func metaLine(_ identity: TodayRowIdentity, date: Date?, working: Bool) -> some View {
+    private func metaLine(_ identity: TodayRowIdentity, date: Date?) -> some View {
         HStack(spacing: Space.xxs) {
-            if working {
-                Circle().fill(Theme.positive).frame(width: 7, height: 7).accessibilityHidden(true)
-            }
             (Text(verbatim: identity.project).fontWeight(.semibold).foregroundColor(Theme.ink2)
                 + Text(verbatim: identity.detail.isEmpty ? "" : " · " + identity.detail.joined(separator: " · ")))
                 .lineLimit(1).truncationMode(.tail)

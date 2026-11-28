@@ -21,15 +21,15 @@ final class IntermediateBehaviorUITests: IntermediateCaptureCase {
 
     func testReplyOnlyDisablesItsOwnDecision() {
         launch(["HIBOSS_DEMO_REPLY_DELAY_MS": "60000"])
-        // Only the focus card answers in place; the other decisions are rows that stay usable.
+        // Pending submission locks the active ticket's answers while Details remains reachable.
         let coarse = app.buttons[coarseGrid].firstMatch
         XCTAssertTrue(coarse.appears(timeout: 8))
         coarse.tap()
         XCTAssertFalse(coarse.isEnabled)
         XCTAssertFalse(app.buttons[fineGrid].firstMatch.isEnabled)
-        let row = app.buttons["home-message-c1"]
-        reveal(row)
-        XCTAssertTrue(row.isEnabled)
+        app.buttons["home-message-c5"].swipeLeft()
+        XCTAssertTrue(app.buttons["home-message-c1"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons[reject].isEnabled)
     }
 
     func testTypedReplyKeepsDraftAfterFailure() {
@@ -51,10 +51,10 @@ final class IntermediateBehaviorUITests: IntermediateCaptureCase {
 
     func testRefreshKeepsHomeAndListContent() {
         launch(["HIBOSS_DEMO_REFRESH_DELAY_MS": "60000"])
-        XCTAssertTrue(app.buttons["home-message-c1"].appears(timeout: 8))
+        XCTAssertTrue(app.buttons["home-message-c5"].appears(timeout: 8))
         pause(6)
         pullToRefresh(app)
-        XCTAssertTrue(app.buttons["home-message-c1"].exists)
+        XCTAssertTrue(app.buttons["home-message-c5"].exists)
         holdAndCapture("home-refresh")
         app.tabBars.buttons.element(boundBy: 1).tap()
         XCTAssertTrue(app.cells.firstMatch.exists)
@@ -68,6 +68,9 @@ final class IntermediateBehaviorUITests: IntermediateCaptureCase {
 
     func testImageRetryRestartsProgressAndKeepsZoomReachable() {
         launch(["HIBOSS_DEMO_OPTION_MEDIA": "pending", "HIBOSS_DEMO_MEDIA_DELAY_MS": "60000"])
+        let details = app.buttons["Details"].firstMatch
+        XCTAssertTrue(details.appears(timeout: 10))
+        details.tap()
         let retry = app.buttons["option-media-retry-Coastal view"].firstMatch
         XCTAssertTrue(retry.appears(timeout: 12))
         retry.tap()

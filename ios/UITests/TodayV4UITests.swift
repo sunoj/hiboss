@@ -27,7 +27,7 @@ final class TodayV4UITests: XCTestCase {
         shot(app, "Light-slow-panels")
     }
 
-    func testPanelCompletionKeepsLoadedWorkingRowsInPlace() {
+    func testPanelCompletionKeepsWorkingRowsAndCollapsesCheckingSlot() {
         let app = launch("Light", extra: ["HIBOSS_DEMO_EMPTY": "1",
                                           "HIBOSS_DEMO_PANELS_DELAY_MS": "15000"])
         defer { app.terminate() }
@@ -36,7 +36,7 @@ final class TodayV4UITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Nothing needs you"].exists)
         let before = row.frame
         XCTAssertTrue(app.staticTexts["Nothing needs you"].appears(timeout: 20))
-        XCTAssertEqual(row.frame.minY, before.minY, accuracy: 1)
+        XCTAssertEqual(before.minY - row.frame.minY, 196, accuracy: 1)
         XCTAssertEqual(row.frame.height, before.height, accuracy: 1)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "pending-rows").firstMatch.exists)
     }

@@ -100,13 +100,16 @@ final class OptionMediaUITests: XCTestCase {
         assertZoom(option: "Mountain view")
     }
 
-    func testPendingHomeAndDetailStillShowImages() {
+    func testPendingTodayTicketOpensDetailWithBothOptionImages() {
         launch(state: "pending", route: [:])
-        assertImages()
-        assertZoom(option: "Coastal view")
-        app.buttons["home-message-media-decision"].tap()
+        let question = app.buttons["home-message-media-decision"]
+        XCTAssertTrue(question.appears(timeout: 10))
+        XCTAssertTrue(app.buttons["Coastal view"].isHittable)
+        XCTAssertTrue(app.buttons["Mountain view"].isHittable)
+        app.buttons["Details"].tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 8))
         assertImages()
+        assertZoom(option: "Coastal view")
         assertZoom(option: "Mountain view")
     }
 

@@ -10,7 +10,7 @@ struct RootTabView: View {
     @ObservedObject var connection: ConnectionStore
     @ObservedObject var preferences: PreferencesStore
     @ObservedObject var progress: ProgressFeedStore
-    let panels: PanelsModel
+    @ObservedObject var panels: PanelsModel
     @StateObject private var joinRequests: JoinRequestsModel
     @State private var joinRequestTarget: JoinRequestTarget?
     @ObservedObject private var router = AppRouter.shared
@@ -39,6 +39,7 @@ struct RootTabView: View {
     @State private var activityPath = NavigationPath()
     @State private var decisionID: MessageID?
     @State private var showingDecision = false
+    @State private var todayBadgeDate = Date.distantPast
     @State private var columnDecision: MessageID?
     /// The list column's width when the window shows two columns; nil for one.
     @State private var listWidth: CGFloat?
@@ -63,11 +64,20 @@ struct RootTabView: View {
     }
 
     private var tabs: some View {
-        TabView(selection: $tab) {
-            homeTabView
+        let now = max(todayBadgeDate, .now)
+        let nextDeadline = panels.todayDeadlines(inbox).filter { $0 > now }.min()
+        return TabView(selection: $tab) {
+            homeTabView(now: now)
             activityTabView
             boxTabView
             progressTabView
+        }
+        .task(id: nextDeadline) {
+            guard let nextDeadline else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, nextDeadline.timeIntervalSinceNow)))
+            } catch { return }
+            todayBadgeDate = .now
         }
         .environment(\.openConnectionSettings, {
             panels.closeDetail()
@@ -132,8 +142,10 @@ struct RootTabView: View {
         .onAppear { applyDemoRoute() }
     }
 
-    private var homeTabView: some View {
-        TwoColumnSplit(listWidth: listWidth) {
+    private func homeTabView(now: Date) -> some View {
+        let attention = panels.todayAttention(inbox.todaySnapshot(now: now), now: now)
+        let selected = columnDecision ?? attention.deckItems.first?.id
+        return TwoColumnSplit(listWidth: listWidth) {
             NavigationStack(path: $homePath) {
                 HomeView(
                     inbox: inbox,
@@ -153,14 +165,15 @@ struct RootTabView: View {
                     }
                 }
             }
-            .environment(\.selectedDecision, listWidth != nil ? columnDecision : nil)
+            .environment(\.selectedDecision, listWidth != nil ? selected : nil)
         } detail: {
-            TodayDecisionColumn(inbox: inbox, decisionID: columnDecision, sessionAPI: sessionStreamAPI,
+            TodayDecisionColumn(inbox: inbox, decisionID: selected, sessionAPI: sessionStreamAPI,
                                 panels: panels)
         }
         .handsOffDecision(isSplit: listWidth != nil, decisionID: $decisionID,
                           showingDecision: $showingDecision, columnDecision: $columnDecision)
         .tabItem { Label("Today", systemImage: "house") }
+        .badge(attention.count)
         .tag(Self.homeTab)
     }
 
