@@ -49,7 +49,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .contentMargins(.horizontal, Space.m, for: .scrollContent)
         .settingsContentWidth()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)

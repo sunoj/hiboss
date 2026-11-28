@@ -56,7 +56,6 @@ struct SettingsDevicesView: View {
             }
         }
         .formStyle(.grouped)
-        .contentMargins(.horizontal, Space.m, for: .scrollContent)
         .navigationTitle("Devices")
         .settingsPage()
         .navigationDestination(item: $requestID) { id in

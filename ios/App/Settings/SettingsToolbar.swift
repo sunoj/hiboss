@@ -56,26 +56,73 @@ private struct SettingsPage: ViewModifier {
 
 private struct SettingsContentWidth: ViewModifier {
     @Environment(\.layoutDirection) private var direction
+    @State private var insets = SettingsSideInsets()
 
     func body(content: Content) -> some View {
-        GeometryReader { geometry in
-            content
-                .frame(maxWidth: ReadableWidth.maximum)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(direction == .leftToRight ? .trailing : .leading, railOverlap(in: geometry))
-        }
+        content
+            // Form paints grouped cards within its scroll content margins.
+            .contentMargins(.leading, Space.m + (direction == .leftToRight ? insets.left : insets.right),
+                            for: .scrollContent)
+            .contentMargins(.trailing, Space.m + (direction == .leftToRight ? insets.right : insets.left),
+                            for: .scrollContent)
+            .frame(maxWidth: ReadableWidth.maximum)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { SettingsWindowInsets { insets = $0 } }
+    }
+}
+
+private struct SettingsSideInsets: Equatable {
+    var left: CGFloat = 0
+    var right: CGFloat = 0
+}
+
+private struct SettingsWindowInsets: UIViewRepresentable {
+    let onChange: (SettingsSideInsets) -> Void
+
+    func makeUIView(context: Context) -> MeasurementView {
+        let view = MeasurementView()
+        view.isUserInteractionEnabled = false
+        return view
     }
 
-    private func railOverlap(in geometry: GeometryProxy) -> CGFloat {
-        guard let window = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow)
-        else { return 0 }
-        let insets = window.safeAreaInsets
-        guard insets.right > 0, ColumnLayout.drawsRail(leading: insets.left, trailing: insets.right)
-        else { return 0 }
-        // A sheet can stretch across the rail even when its window reports a trailing safe area.
-        let safeTrailingEdge = window.bounds.maxX - insets.right
-        return max(0, geometry.frame(in: .global).maxX - safeTrailingEdge)
+    func updateUIView(_ view: MeasurementView, context: Context) {
+        view.onChange = onChange
+        view.setNeedsLayout()
+    }
+
+    final class MeasurementView: UIView {
+        var onChange: ((SettingsSideInsets) -> Void)?
+        private var reported = SettingsSideInsets()
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            setNeedsLayout()
+        }
+
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            setNeedsLayout()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            DispatchQueue.main.async { [weak self] in self?.reportInsets() }
+        }
+
+        private func reportInsets() {
+            guard let safe = window?.safeAreaInsets,
+                  ColumnLayout.drawsRail(leading: safe.left, trailing: safe.right) else {
+                report(SettingsSideInsets())
+                return
+            }
+            report(SettingsSideInsets(left: safe.left, right: safe.right))
+        }
+
+        private func report(_ insets: SettingsSideInsets) {
+            guard let onChange, insets != reported else { return }
+            reported = insets
+            onChange(insets)
+        }
     }
 }
 

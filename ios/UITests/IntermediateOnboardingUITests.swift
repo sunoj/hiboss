@@ -85,11 +85,12 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         XCTAssertTrue(loading.exists, "The capture hook must still hold the read after the slow screenshot")
         launch(["HIBOSS_DEMO_PREFERENCES_SAVE_DELAY_MS": "60000"])
         openSettings(page: "settings-notifications")
-        let toggle = app.switches[variant.contains("zh") ? "私密通知" : "Private Notifications"].firstMatch
+        let toggle = app.switches["settings-private-notifications"].firstMatch
         reveal(toggle)
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         let save = app.buttons["settings-preferences-save"].firstMatch
-        reveal(save)
+        XCTAssertTrue(save.appears(timeout: 5))
+        XCTAssertTrue(save.isHittable)
         save.tap()
         holdAndCapture("owned-preferences-save")
         XCTAssertFalse(save.isEnabled, "The capture hook must still hold the write")

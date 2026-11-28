@@ -17,7 +17,6 @@ struct SettingsConnectionView: View {
             SettingsSigningKeySection(signer: connection.messageSigner)
         }
         .formStyle(.grouped)
-        .contentMargins(.horizontal, Space.m, for: .scrollContent)
         .navigationTitle("Connection")
         .settingsPage()
     }

@@ -37,7 +37,6 @@ struct SettingsNotificationsView: View {
             PreferencesFeedbackSection(store: store, api: api)
         }
         .formStyle(.grouped)
-        .contentMargins(.horizontal, Space.m, for: .scrollContent)
         .navigationTitle("Notifications")
         .settingsPage(preferences: store)
     }
@@ -79,7 +78,6 @@ struct SettingsQuietHoursView: View {
             PreferencesFeedbackSection(store: store, api: api)
         }
         .formStyle(.grouped)
-        .contentMargins(.horizontal, Space.m, for: .scrollContent)
         .navigationTitle("Quiet Hours")
         .settingsPage(preferences: store)
     }

@@ -30,7 +30,6 @@ struct SettingsAboutView: View {
             }
         }
         .formStyle(.grouped)
-        .contentMargins(.horizontal, Space.m, for: .scrollContent)
         .navigationTitle("About")
         .settingsPage()
     }
