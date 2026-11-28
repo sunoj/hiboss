@@ -43,7 +43,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertTrue(timing("c5").appears(timeout: 5))
         XCTAssertTrue(timing("c5").label.contains("这不代表批准"), timing("c5").label)
         XCTAssertTrue(timing("c5").label.contains("粗网格"))
-        XCTAssertNotEqual(app.buttons["粗网格"].value as? String, "默认")
+        XCTAssertEqual(app.buttons["粗网格"].value as? String, "默认")
         XCTAssertNotEqual(app.buttons["细网格"].value as? String, "默认")
         assertSideBySide("粗网格", "细网格")
 
