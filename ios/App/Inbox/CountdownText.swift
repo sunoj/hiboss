@@ -18,13 +18,17 @@ struct CountdownText: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let remaining = deadline.timeIntervalSince(context.date)
-            Text(verbatim: remaining <= 0 ? String(localized: "Expired")
-                 : bare ? format(remaining) : String(localized: "\(format(remaining)) left"))
-                .monospacedDigit()
-                .fontWeight(ticketStyle || (remaining > 0 && remaining <= warnWindow) ? .semibold : .regular)
-                .foregroundStyle(color(for: remaining))
+            text(at: context.date)
         }
+    }
+
+    func text(at date: Date) -> some View {
+        let remaining = deadline.timeIntervalSince(date)
+        return Text(verbatim: remaining <= 0 ? String(localized: "Expired")
+                    : bare ? format(remaining) : String(localized: "\(format(remaining)) left"))
+            .monospacedDigit()
+            .fontWeight(ticketStyle || (remaining > 0 && remaining <= warnWindow) ? .semibold : .regular)
+            .foregroundStyle(color(for: remaining))
     }
 
     private func color(for remaining: TimeInterval) -> Color {

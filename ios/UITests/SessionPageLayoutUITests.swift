@@ -75,6 +75,7 @@ final class SessionPageLayoutUITests: XCTestCase {
         let app = XCUIApplication()
         app.configureDemoLaunch(["HIBOSS_DEMO_SESSION": "1",
                                  "HIBOSS_DEMO_TRANSCRIPT_EMPTY_FAILURE": "1",
+                                 "HIBOSS_DEMO_HISTORY_DELAY_MS": "60000",
                                  "HIBOSS_DEMO_EMPTY": "1"])
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchConfiguredDemo()
@@ -82,7 +83,7 @@ final class SessionPageLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Retry"].appears(timeout: 12))
         XCTAssertTrue(app.buttons["Retry"].isHittable)
         capture(app, "empty-stream-failed")
-        app.revealSessionControl(app.buttons["Retry"])
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(app.buttons["Retry"].frame))
         app.buttons["Retry"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["session-bubble-incoming"]
             .appears(timeout: 10))

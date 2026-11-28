@@ -136,11 +136,14 @@ final class SessionsV4UITests: XCTestCase {
         let app = launch(extra: ["HIBOSS_DEMO_SESSION": "1"])
         let field = app.textFields["session-reply-draft"].firstMatch
         XCTAssertTrue(field.appears(timeout: 10))
+        let displayedTarget = field.label
+        XCTAssertTrue(displayedTarget.contains("Which release banner grid"))
         app.buttons["Attach from Box"].tap()
         let item = app.buttons["box-item-demo-agent-text"]
         XCTAssertTrue(item.appears(timeout: 10))
         item.tap()
         XCTAssertTrue((field.value as? String)?.contains("box:demo-agent-text") == true)
+        XCTAssertEqual(field.label, displayedTarget, "Attaching must retain the displayed decision")
         app.buttons["Send reply"].tap()
         XCTAssertTrue(app.staticTexts["reply-confirmation"].appears(timeout: 10))
         XCTAssertFalse((field.value as? String)?.contains("box:demo-agent-text") == true)
@@ -168,9 +171,15 @@ final class SessionsV4UITests: XCTestCase {
     func testFastTranscriptLoadLeavesLoadingState() {
         let app = launch(extra: ["HIBOSS_DEMO_SESSION": "1"])
         XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Refreshing. Showing earlier results."].disappears(timeout: 5))
+        let connection = app.buttons["session-connection"]
+        let connected = NSPredicate(format: "label == %@", "Connection: Live")
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: connected, evaluatedWith: connection)],
+                                      timeout: 5), .completed)
         app.expandPinnedDecision("c1")
         XCTAssertTrue(app.buttons["Approve"].exists)
+        let transcript = app.scrollViews["session-transcript"]
+        for _ in 0..<5 { transcript.swipeUp(velocity: .fast) }
+        XCTAssertTrue(transcript.staticTexts["list-stale-banner"].disappears(timeout: 5))
     }
 
     func testThreadRemainsUsableAtAccessibilityTextSize() {
@@ -182,8 +191,16 @@ final class SessionsV4UITests: XCTestCase {
         XCTAssertTrue(field.isHittable)
         XCTAssertLessThanOrEqual(field.frame.maxX, app.frame.maxX)
         XCTAssertTrue(app.buttons["session-title"].isHittable)
-        app.expandPinnedDecision("c1")
-        XCTAssertTrue(app.buttons["Approve"].exists)
+        let coarse = app.buttons["Coarse grid"]
+        XCTAssertTrue(coarse.appears(timeout: 5))
+        XCTAssertEqual(coarse.label, "A. Coarse grid. Larger blocks emphasize each announcement.")
+        XCTAssertEqual(coarse.value as? String, "Default")
+        for name in ["Coarse grid", "Fine grid", "Keep the existing grid"] {
+            let tile = app.buttons[name]
+            app.revealSessionControl(tile)
+            XCTAssertTrue(app.windows.firstMatch.frame.contains(tile.frame))
+            XCTAssertTrue(tile.isHittable)
+        }
         app.openSessionDetails()
         let facts = app.buttons["Session facts"]
         XCTAssertTrue(facts.isHittable)

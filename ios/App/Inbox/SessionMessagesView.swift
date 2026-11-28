@@ -19,6 +19,7 @@ struct SessionMessagesView: View {
     @State private var showsHistory = false
     @State private var wantsHistory = false
     @State private var showsDetails = false
+    @State private var selectedReplyID: MessageID?
     @Environment(\.colorScheme) private var colorScheme
     @State private var notes: [SessionNote] = []
     @State private var canCreateNotes = false
@@ -35,13 +36,14 @@ struct SessionMessagesView: View {
         self.store = store
         _stream = StateObject(wrappedValue: SessionStreamStore(sessionID: route.id))
     }
-
     private var connectedTranscript: some View {
         let messages = SessionThreadMessages.messages(sessionID: route.id, history: store.history,
                                                       events: transcriptEvents,
                                                       requiredInputs: store.requiredInputs)
-        let layout = SessionThreads(messages: messages, isOpen: { store.answerability(for: $0) == .open })
-        let primaryDecision = layout.needsYou.first?.id
+        let layout = SessionThreads(messages: messages, keepsTimedOutTickets: true) {
+            store.answerability(for: $0, now: .distantPast) == .open
+        }
+        let primaryDecision = layout.needsYou.first { store.answerability(for: $0.id) == .open }?.id
         return VStack(spacing: 0) {
             SessionThreadStatus(session: facts.session, agent: sessionAgent,
                                 hasDecision: primaryDecision != nil)
@@ -58,6 +60,10 @@ struct SessionMessagesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .tabBar)
         .toolbar { threadToolbar }
+        .closesOnRouteTakeover {
+            wantsHistory = false
+            showsDetails = false
+        }
         .sheet(isPresented: $showsDetails, onDismiss: {
             if wantsHistory {
                 wantsHistory = false
@@ -113,7 +119,6 @@ struct SessionMessagesView: View {
             if let panels { await panels.load() }
         }
     }
-
     private var ground: Color { colorScheme == .dark ? .black : Theme.paper }
 
     private var threadTitle: String {
@@ -155,9 +160,8 @@ struct SessionMessagesView: View {
                                  notes.append(note)
                                  sentNoteID = note.id
                                  Task { await refreshNotes() }
-                             })
+                             }, selectedReplyID: $selectedReplyID)
     }
-
     private var showsJumpToLive: Bool { !stream.isFollowingLive && !stream.usesHistory }
 
     private func refreshNotes() async {
@@ -196,7 +200,8 @@ struct SessionMessagesView: View {
     }
 
     @ViewBuilder private func content(layout: SessionThreads) -> some View {
-        if layout.needsYou.isEmpty && transcriptEvents.isEmpty && notes.isEmpty && !stream.usesHistory {
+        if layout.needsYou.isEmpty && layout.conversation.isEmpty
+            && transcriptEvents.isEmpty && notes.isEmpty && !stream.usesHistory {
             ListStateView(
                 isLoading: !hasLoaded || stream.isLoading,
                 error: stream.loadError ?? stream.connectionState.detail,
@@ -219,7 +224,7 @@ struct SessionMessagesView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     SessionConversation(presentation: layout, store: store, sessionAgent: sessionAgent,
-                                        onChoose: handleReply,
+                                        onChoose: handleReply, onExpand: { selectedReplyID = $0 },
                                         notes: notes, notesAPI: store.api as? any SessionNotesServing)
                         .id("conversation-start")
                     if let notesError {

@@ -50,8 +50,8 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertTrue(jump.appears(timeout: 5))
         let connection = app.descendants(matching: .any)["session-connection"]
         XCTAssertTrue(connection.exists)
-        assertOnRail(connection, app)
-        assertOnRail(jump, app)
+        assertOnRail(connection, separatedFrom: jump, in: app)
+        assertOnRail(jump, separatedFrom: connection, in: app)
         XCTAssertTrue(jump.label.hasPrefix("Jump to live"), jump.label)
         jump.tap()
         XCTAssertTrue(jump.disappears(timeout: 5))
@@ -102,8 +102,17 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertTrue(app.textFields["session-note-body"].appears(timeout: 5))
     }
 
-    private func assertOnRail(_ control: XCUIElement, _ app: XCUIApplication) {
-        XCTAssertGreaterThan(control.frame.midX, app.frame.maxX - 96)
+    private func assertOnRail(_ control: XCUIElement, separatedFrom peer: XCUIElement,
+                              in app: XCUIApplication) {
+        let frame = control.frame
+        let frames = "\(frame); peer \(peer.frame)"
+        XCTAssertGreaterThan(frame.midX, app.frame.maxX - 96)
+        XCTAssertEqual(frame.midX, peer.frame.midX, accuracy: 8, frames)
+        // XCUI exposes a smaller frame than the system's glass slot.
+        XCTAssertGreaterThanOrEqual(frame.width, 28, frames)
+        XCTAssertGreaterThanOrEqual(frame.height, 36, frames)
+        XCTAssertFalse(frame.intersects(peer.frame), frames)
+        XCTAssertGreaterThanOrEqual(abs(frame.midY - peer.frame.midY), 44, frames)
         XCTAssertTrue(control.isHittable)
     }
 

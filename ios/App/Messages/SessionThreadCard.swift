@@ -9,13 +9,16 @@ struct SessionConversation: View {
     @ObservedObject var store: InboxStore
     let sessionAgent: String?
     let onChoose: (String, MessageID) -> Void
+    let onExpand: (MessageID) -> Void
     var notes: [SessionNote] = []
     var notesAPI: (any SessionNotesServing)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             if !presentation.needsYou.isEmpty {
-                SessionPinnedDecisions(threads: presentation.needsYou) { pendingThread($0) }
+                SessionPinnedDecisions(threads: presentation.needsYou, onExpand: onExpand) {
+                    pendingThread($0)
+                }
             }
             let rows = presentation.rows(notes: notesAPI == nil ? [] : notes)
             if !rows.isEmpty {

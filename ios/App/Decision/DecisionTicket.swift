@@ -19,9 +19,17 @@ struct DecisionTicket: View {
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 22) }
 
     var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            ticket(timing: DecisionTiming(message: message, now: context.date), now: context.date)
+        }
+        .closesOnRouteTakeover { showsDetails = false }
+        .sheet(isPresented: $showsDetails) { DecisionTicketDetails(message: message) }
+    }
+
+    private func ticket(timing: DecisionTiming, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             header
-            DecisionTicketClock(message: message, tint: tint)
+            DecisionTicketClock(timing: timing, now: now, tint: tint)
             let provenance = [projectLine, agent].compactMap { $0 }.joined(separator: " · ")
             if !provenance.isEmpty {
                 Text(verbatim: provenance).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1)
@@ -29,8 +37,9 @@ struct DecisionTicket: View {
             Text(verbatim: message.messageText.title)
                 .font(.headline).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("decision-ticket-question")
-            choices.padding(.top, 4)
-            DecisionTicketDefault(message: message)
+            choices(timing: timing).padding(.top, 4)
+                .disabled(timing.deadline != nil && timing.expiresAt == nil)
+            DecisionTicketDefault(message: message, timing: timing)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -38,7 +47,6 @@ struct DecisionTicket: View {
         .overlay { shape.strokeBorder(tint.opacity(priority.isUrgent ? 0.32 : 0.18)) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("transcript-decision-\(message.id.rawValue)")
-        .sheet(isPresented: $showsDetails) { DecisionTicketDetails(message: message) }
     }
 
     private var ground: Color {
@@ -77,7 +85,7 @@ struct DecisionTicket: View {
         }
     }
 
-    @ViewBuilder private var choices: some View {
+    @ViewBuilder private func choices(timing: DecisionTiming) -> some View {
         if let form = message.metadata?.form {
             AskFormView(form: form, isSubmitting: store.replying[message.id] != nil) { answers, summary in
                 if case .sent = await store.reply(summary, answers: answers, to: message.id) { return true }
@@ -88,6 +96,7 @@ struct DecisionTicket: View {
                 ForEach(Array(message.options.enumerated()), id: \.offset) { index, option in
                     DecisionTicketOption(key: DecisionTicketOption.key(at: index), option: option,
                                          detail: message.metadata?.optionDescription(for: option),
+                                         isDefault: timing.isAutoDefault(option),
                                          submitting: store.replying[message.id] ==
                                             option.trimmingCharacters(in: .whitespacesAndNewlines)) {
                         onChoose(option)

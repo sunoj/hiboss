@@ -44,6 +44,11 @@ extension HistoryMessage {
 
     var isResolved: Bool { status == "replied" || status == "expired" }
 
+    var hasClosedDecisionStatus: Bool {
+        guard isDecision else { return false }
+        return isResolved || status == "resolved" || status == "withdrawn" || metadata?.isExpired == true
+    }
+
     /// A live decision awaiting the boss, using HibossKit's decision shape.
     var isPendingDecision: Bool {
         guard isDecision, !isResolved else { return false }

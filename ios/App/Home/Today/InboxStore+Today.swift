@@ -10,10 +10,11 @@ extension InboxStore {
     /// message's entry in the server's open list goes through the shared ranking rule, which
     /// classifies each message on its own, so the answer equals membership in `decisions`.
     func answerability(for id: MessageID, now: Date = .now) -> DecisionAnswerability {
-        let resolved = settlement(for: id) != nil ? withdrawn.union([id]) : withdrawn
+        if withdrawn.contains(id) || message(for: id)?.hasClosedDecisionStatus == true
+            || settlement(for: id) != nil { return .closed }
         let candidate = requiredInputs.last { $0.id == id }.map { [$0] } ?? []
-        let open = resolved.contains(id) ? [] : AttentionModel.items(from: candidate, now: now).map(\.id)
-        return DecisionAnswerability(id: id, openIDs: Set(open), loaded: requiredInputLoaded, withdrawn: resolved)
+        let open = AttentionModel.items(from: candidate, now: now).map(\.id)
+        return DecisionAnswerability(id: id, openIDs: Set(open), loaded: requiredInputLoaded)
     }
 
     func todaySnapshot(now: Date, coverageComplete: Bool? = nil) -> TodaySnapshot {

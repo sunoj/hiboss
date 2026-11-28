@@ -41883,6 +41883,36 @@
         "fr": { "stringUnit": { "state": "translated", "value": "Infos d’affichage" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Параметры экрана" } }
       }
+    },
+    "The agent took %@. This is not an approval.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The agent took %@. This is not an approval." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "代理选择了 %@。这不代表批准。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "エージェントは%@を選びました。これは承認ではありません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "에이전트가 %@을(를) 선택했습니다. 이는 승인이 아닙니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "เอเจนต์เลือก %@ แล้ว นี่ไม่ใช่การอนุมัติ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "El agente eligió %@. Esto no constituye una aprobación." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "एजेंट ने %@ चुना। यह मंज़ूरी नहीं है।" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "L’agent a choisi %@. Cela ne vaut pas approbation." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "O agente escolheu %@. Isso não constitui uma aprovação." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Агент выбрал %@. Это не означает одобрения." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "اختار الوكيل %@. هذا لا يُعدّ موافقة." } }
+      }
+    },
+    "No default: the decision expired at %@.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No default: the decision expired at %@." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有默认选项：该决策已于 %@ 过期。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "既定の選択肢がないため、%@に回答期限が切れました。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "기본 옵션 없음: 결정이 %@에 만료되었습니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "ไม่มีตัวเลือกเริ่มต้น: การตัดสินใจหมดเวลาเมื่อ %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sin opción predeterminada: la decisión caducó a las %@." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "कोई डिफ़ॉल्ट नहीं: निर्णय की समय-सीमा %@ पर समाप्त हो गई।" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Sans choix par défaut, la décision a expiré à %@." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Sem opção padrão: a decisão expirou às %@." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Варианта по умолчанию нет: срок принятия решения истёк в %@." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا خيار افتراضيًا: انتهت مهلة القرار عند %@." } }
+      }
     }
   },
   "version": "1.0"
