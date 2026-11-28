@@ -116,13 +116,11 @@ struct HomeAttentionSection: View {
                 .fixedSize(horizontal: false, vertical: true)
                 ZStack(alignment: .leading) {
                     Label("Checking coverage", systemImage: "exclamationmark.circle").hidden()
+                        .accessibilityHidden(true)
                     Label("Refreshing…", systemImage: "arrow.triangle.2.circlepath").hidden()
-                    if checking {
-                        HStack(spacing: Space.xs) {
-                            ProgressView().controlSize(.mini)
-                            Text("Checking coverage")
-                        }.foregroundStyle(Theme.ink3)
-                    } else if statusIsFailure {
+                        .accessibilityHidden(true)
+                    // The title already says it is checking; a connection wait is named by the status above.
+                    if checking { ProgressView().controlSize(.mini) } else if statusIsFailure {
                         Label("Checking coverage", systemImage: "exclamationmark.circle")
                             .foregroundStyle(Theme.warn)
                     } else if refreshVisible {
