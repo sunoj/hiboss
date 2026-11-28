@@ -176,7 +176,10 @@ struct HomeContent: View {
             sources.append(String(localized: "Messages"))
         }
         if panels.loadState != .loaded || panels.isRefreshing
-            || panels.tiles.contains(where: { !panels.hasPanelCoverage(for: $0) }) {
+            || TodayPanelCoverage.isPending(
+                panelIDs: panels.tiles.map(\.id),
+                questionnairePanelIDs: Set(panels.pendingQuestionnaires.map(\.panelId)),
+                covered: { id in panels.tiles.first { $0.id == id }.map(panels.hasPanelCoverage(for:)) ?? true }) {
             sources.append(String(localized: "Panels"))
         }
         if !panels.hasCompleteQuestionnaires || panels.questionnaireError != nil {
