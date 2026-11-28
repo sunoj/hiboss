@@ -84,6 +84,7 @@ struct TodayConnectionGlyph: View {
                 .frame(minWidth: 44, minHeight: 45)
                 .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(Text("Connection: \(state.label)"))
         .accessibilityIdentifier("today-connection")
     }

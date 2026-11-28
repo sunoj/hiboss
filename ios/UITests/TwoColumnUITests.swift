@@ -36,12 +36,13 @@ final class TwoColumnUITests: XCTestCase {
 
     func testTodayShowsTheSelectedDecisionBesideTheCardsAcrossRotation() {
         launch()
-        XCTAssertTrue(element("transcript-decision-c5").appears(timeout: 10))
         let card = app.buttons["home-message-c5"]
-        XCTAssertTrue(card.appears(timeout: 5))
+        XCTAssertTrue(card.appears(timeout: 10))
+        XCTAssertTrue(element("today-detail-placeholder").exists)
         card.tap()
         let question = app.buttons["decision-ticket-open"]
         XCTAssertTrue(question.appears(timeout: 5), "the decision opens in the detail column")
+        XCTAssertTrue(element("transcript-decision-c5").exists)
         XCTAssertFalse(element("today-detail-placeholder").exists)
         XCTAssertTrue(card.isSelected, "the cards mark the decision on the right")
         XCTAssertTrue(card.isHittable, "the cards stay beside the detail, not under a sheet")
@@ -98,9 +99,9 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertTrue(today.exists, "the tabs stay beside the feed")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(today.frame), "the Today tab lies on screen")
         today.tap()
-        XCTAssertTrue(element("transcript-decision-c5").appears(timeout: 5),
-                      "tapping Today switches tabs")
-        XCTAssertTrue(app.buttons["home-message-c5"].isHittable)
+        let card = app.buttons["home-message-c5"]
+        XCTAssertTrue(card.appears(timeout: 5), "tapping Today switches tabs")
+        XCTAssertTrue(card.isHittable)
     }
 
     func testSessionDeepLinkLandsInTheDetailColumnAndSurvivesRotation() {

@@ -24,10 +24,15 @@ final class TodayDeckUITests: XCTestCase {
             XCTAssertLessThanOrEqual(element.frame.maxY, contentBottom)
         }
 
+        let details = app.buttons["Details"]
+        XCTAssertTrue(details.isHittable)
+        XCTAssertGreaterThanOrEqual(details.frame.height, 44)
+
         let watching = app.descendants(matching: .any)["today-watching"].firstMatch
         XCTAssertTrue(watching.appears(timeout: 10))
         let tiles = watching.buttons.allElementsBoundByIndex.filter { $0.identifier != "today-watching-all" }
         XCTAssertEqual(tiles.count, 2)
+        XCTAssertGreaterThanOrEqual(watching.buttons["today-watching-all"].frame.height, 44)
         for tile in tiles { XCTAssertLessThan(tile.frame.minY, contentBottom) }
         XCTAssertEqual(tiles.first?.frame.minY, tiles.last?.frame.minY)
         evidence(app, "today-deck", [question, app.buttons["Coarse grid"], app.buttons["Fine grid"]] + tiles)

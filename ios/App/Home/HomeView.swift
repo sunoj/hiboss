@@ -35,7 +35,8 @@ struct HomeView: View {
                             .frame(minWidth: 44, minHeight: 45)
                             .contentShape(Rectangle())
                     }
-                        .accessibilityLabel("Settings")
+                        .buttonStyle(.plain)
+                    .accessibilityLabel("Settings")
                         .accessibilityIdentifier("today-settings")
                 }
             }
