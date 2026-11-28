@@ -81,6 +81,8 @@ struct TodayConnectionGlyph: View {
         }
         return Button(action: openSettings) {
             Image(systemName: image).foregroundStyle(tint)
+                .frame(minWidth: 44, minHeight: 45)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(Text("Connection: \(state.label)"))
         .accessibilityIdentifier("today-connection")
@@ -117,7 +119,7 @@ struct TodayConnectionRow: View {
                 .accessibilityHint(Text(verbatim: status))
                 .accessibilityIdentifier("home-connection-status")
             Spacer(minLength: 0)
-            if let retry { RetryButton(compact: true, action: retry) }
+            if let retry { RetryButton(compact: true, minimumHeight: 45, action: retry) }
             if offersSettings {
                 Button(action: openSettings) {
                     Text("Settings")
@@ -146,7 +148,10 @@ struct TodayMissedDecision: View {
                 Label("Critical · Missed", systemImage: "exclamationmark.octagon")
                     .font(.caption.bold()).textCase(.uppercase).foregroundStyle(tint)
                 Spacer()
-                Button("Dismiss", action: dismiss).font(.subheadline)
+                Button(action: dismiss) {
+                    Text("Dismiss").font(.subheadline).frame(minHeight: 45)
+                        .contentShape(Rectangle())
+                }
             }
             Text(verbatim: message.messageText.title).font(.headline)
             if let deadline = message.expirationDate {

@@ -30,7 +30,11 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     TodayConnectionGlyph(inbox: inbox, openSettings: openSettings)
-                    Button { openSettings() } label: { Image(systemName: "person.crop.circle.fill") }
+                    Button { openSettings() } label: {
+                        Image(systemName: "person.crop.circle.fill")
+                            .frame(minWidth: 44, minHeight: 45)
+                            .contentShape(Rectangle())
+                    }
                         .accessibilityLabel("Settings")
                         .accessibilityIdentifier("today-settings")
                 }

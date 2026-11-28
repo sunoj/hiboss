@@ -129,14 +129,23 @@ final class MessageAttachmentUITests: XCTestCase {
 
     func testHomeFullBodyIncludesAttachment() {
         launch([:])
-        let decision = app.buttons["home-message-attachment-decision"]
-        XCTAssertTrue(decision.appears(timeout: 10))
+        let ticket = app.descendants(matching: .any)["transcript-decision-attachment-decision"].firstMatch
+        let decision = ticket.buttons["home-message-attachment-decision"]
+        XCTAssertTrue(decision.appears(timeout: 10), "Today presents the attachment decision ticket")
         XCTAssertTrue(decision.isHittable)
+        XCTAssertEqual(ticket.buttons.matching(identifier: "message-attachment-open").count, 1)
         decision.tap()
         let question = app.staticTexts["message-question"]
         XCTAssertTrue(question.appears(timeout: 5))
         XCTAssertEqual(question.label, "Approve the release banner?")
-        assertViewer(app.buttons["message-attachment-open"])
+        let attachment = app.buttons["message-attachment-open"]
+        XCTAssertTrue(attachment.appears(timeout: 10))
+        XCTAssertEqual(app.buttons.matching(identifier: "message-attachment-open").count, 1)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "today-decision-detail-attachment"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        assertViewer(attachment)
         XCTAssertTrue(question.isHittable)
         app.navigationBars.buttons["Done"].tap()
         XCTAssertTrue(decision.appears(timeout: 5))

@@ -43,7 +43,7 @@ struct DecisionTicket: View {
     }
 
     private func ticket(timing: DecisionTiming, now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: today == nil ? 8 : 6) {
             header
             DecisionTicketClock(timing: timing, now: now, tint: tint)
             let provenance = [projectLine, agent].compactMap { $0 }.joined(separator: " · ")
@@ -127,11 +127,14 @@ struct DecisionTicket: View {
                 Text(verbatim: position).font(.footnote).foregroundStyle(Theme.ink2)
                     .accessibilityIdentifier("today-ticket-position")
             }
-            Button("Details") {
+            Button {
                 if let today { today.open() } else { showsDetails = true }
+            } label: {
+                Text("Details").font(.footnote.weight(.semibold))
+                    .frame(minHeight: today == nil ? 24 : 45)
+                    .contentShape(Rectangle())
             }
-                .font(.footnote.weight(.semibold))
-                .buttonStyle(.plain).foregroundStyle(Theme.link)
+            .buttonStyle(.plain).foregroundStyle(Theme.link)
         }
         .frame(minHeight: 24)
     }

@@ -36,7 +36,8 @@ struct TodayWatchingSummary: View {
                 NavigationLink(value: WatchingRoute()) {
                     // The wall it opens shows the filtered panels, so the count matches that.
                     Text("All \(String(tiles.count))").font(.hbSmall)
-                        .frame(minHeight: 26)
+                        .frame(minHeight: 45)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("today-watching-all")
             }

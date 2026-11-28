@@ -113,6 +113,7 @@ struct DelayedProgressView: View {
 struct RetryButton: View {
     var title: LocalizedStringKey = "Retry"
     var compact = false
+    var minimumHeight: CGFloat = 44
     let action: () async -> Void
     @State private var retrying = false
 
@@ -129,7 +130,8 @@ struct RetryButton: View {
             retrying = true
             Task { await action(); retrying = false }
         } label: {
-            Text(title).padding(.horizontal, 20).frame(minHeight: 44)
+            Text(title).padding(.horizontal, 20).frame(minHeight: minimumHeight)
+                .contentShape(Rectangle())
                 .overlay(alignment: .trailing) {
                     if retrying { DelayedProgressView() }
                 }

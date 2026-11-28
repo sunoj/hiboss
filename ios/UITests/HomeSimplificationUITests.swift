@@ -56,10 +56,10 @@ final class HomeSimplificationUITests: XCTestCase {
                 XCTAssertEqual(status.label, chinese ? "无法连接 HiBoss" : "Can’t reach HiBoss")
                 let retry = app.buttons["pending-retry"]
                 XCTAssertTrue(retry.isHittable)
-                XCTAssertGreaterThanOrEqual(retry.frame.height + 0.000_001, 44)
+                XCTAssertGreaterThanOrEqual(retry.frame.height, 44)
                 let settings = app.buttons["today-settings"]
                 XCTAssertTrue(settings.isHittable)
-                XCTAssertGreaterThanOrEqual(settings.frame.height, 36, "native toolbar glyph height")
+                XCTAssertGreaterThanOrEqual(settings.frame.height, 44)
                 XCTAssertLessThan(settings.frame.maxY, app.tabBars.firstMatch.frame.minY)
                 XCTAssertFalse(app.staticTexts[chinese ? "没有需要你处理的事" : "Nothing needs you"].exists)
                 keepRecoveryScreenshot(app, "\(chinese ? "zh" : "en")-home-failed-ax-\(appearance)")
