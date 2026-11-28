@@ -142,9 +142,20 @@ final class StableSurfaceRenderTests: XCTestCase {
         XCTAssertEqual(probe.missing, 0, "Two same-turn mutations were coalesced in this rendered case")
     }
 
-    private func section(_ snapshot: HomeAttentionSnapshot, status: String?, failure: Bool = false)
-        -> some View {
-        HomeAttentionSection(snapshot: snapshot, hasPanels: false, isAllClear: true, status: status,
+    func testCheckingRowHasTheAllClearHeight() async {
+        let snapshot = HomeAttentionSnapshot(messages: [], withdrawn: [], questionnaires: [], now: .now)
+        for size in [DynamicTypeSize.large, .accessibility3] {
+            let settled = await height(section(snapshot, status: nil).environment(\.dynamicTypeSize, size))
+            let checking = await height(section(snapshot, status: nil, checking: true)
+                .environment(\.dynamicTypeSize, size))
+            XCTAssertEqual(checking, settled, accuracy: 1, "\(size)")
+        }
+    }
+
+    private func section(_ snapshot: HomeAttentionSnapshot, status: String?, failure: Bool = false,
+                         checking: Bool = false) -> some View {
+        HomeAttentionSection(snapshot: snapshot, hasPanels: false, isAllClear: !checking,
+                             reservesAllClearSpace: checking, status: status,
                              statusIsFailure: failure, onChoose: { _, _ in }, onOpenPanel: { _ in },
                              onOpenSession: { _ in }, onOpenDecision: { _ in })
     }

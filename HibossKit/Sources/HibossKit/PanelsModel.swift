@@ -45,11 +45,17 @@ public final class PanelsModel: ObservableObject {
     @Published public internal(set) var preferenceError: String?
     @Published public internal(set) var pendingPreferenceIDs: Set<String> = []
     @Published public internal(set) var pendingQuestionnaires: [PendingQuestionnaire] = []
-    @Published public internal(set) var questionnaireError: String?
+    /// A failed check is never re-shown as current: it also ends any retained refresh coverage.
+    @Published public internal(set) var questionnaireError: String? {
+        didSet { if questionnaireError != nil { retainedQuestionnaireCoverage = false } }
+    }
     @Published public internal(set) var isLoadingQuestions = false
     @Published public internal(set) var hasCompleteQuestionnaires = false
     @Published public internal(set) var didLoadQuestionnaires = false
     @Published var retainedRefreshCoverage = false
+    /// A refresh's own invalidation keeps the last complete questionnaire check on display until it
+    /// lands; a wall change (a real signal that questions changed) clears it.
+    @Published var retainedQuestionnaireCoverage = false
     var loadOperation = 0
     var questionnaireOperation = 0
     var questionnaireGeneration: UInt64 = 0

@@ -128,6 +128,7 @@ extension PanelsModel {
     private func finishLoad() {
         isFetching = false
         retainedRefreshCoverage = false
+        if !isLoadingQuestions { retainedQuestionnaireCoverage = false }
         reportPanelCoverage()
         lastReconciled = Date()
         if needsReconcile { needsReconcile = false; reconcileSoon() }
