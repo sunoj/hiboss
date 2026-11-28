@@ -39,27 +39,37 @@ final class SessionThreadsUITests: XCTestCase {
 
     func testCachedSessionRefreshKeepsThreadAndChoiceFrames() {
         let app = XCUIApplication()
+        // Leave time to dismiss the resync alert and scroll through the cached transcript.
         app.configureDemoLaunch(["HIBOSS_DEMO_SESSION": "1",
                                  "HIBOSS_DEMO_TRANSCRIPT_RESYNC_DELAY_MS": "15000",
-                                 "HIBOSS_DEMO_TRANSCRIPT_REFRESH_DELAY_MS": "10000"])
+                                 "HIBOSS_DEMO_TRANSCRIPT_REFRESH_DELAY_MS": "25000"])
         app.launchConfiguredDemo()
-        let choice = app.buttons["Coarse grid"]
-        XCTAssertTrue(choice.appears(timeout: 10))
+        let transcript = app.scrollViews["session-transcript"]
+        let choices = ["Coarse grid", "Fine grid", "Keep the existing grid"].map { app.buttons[$0] }
+        for choice in choices { XCTAssertTrue(choice.appears(timeout: 10)) }
+        let initialFrames = choices.map(\.frame)
         pullToRefresh(app)
-        let frame = choice.frame
         let notice = app.alerts["Transcript reloaded"]
         XCTAssertTrue(notice.appears(timeout: 25), "the stream must request a reload")
         notice.buttons["OK"].tap()
-        let refreshing = app.staticTexts["list-stale-banner"]
-        XCTAssertEqual(choice.frame, frame)
-        for _ in 0..<5 where !refreshing.isHittable { app.swipeUp(velocity: .fast) }
+        let refreshing = transcript.staticTexts["list-stale-banner"]
+        XCTAssertEqual(choices.map(\.frame), initialFrames)
+        for _ in 0..<5 {
+            if refreshing.exists && refreshing.isHittable { break }
+            transcript.swipeUp(velocity: .fast)
+        }
         XCTAssertTrue(refreshing.isHittable, "refresh feedback appears at the end of the transcript")
-        XCTAssertTrue(choice.isEnabled)
+        XCTAssertTrue(transcript.frame.contains(refreshing.frame))
+        for choice in choices { XCTAssertTrue(choice.isEnabled) }
         XCTAssertFalse(app.descendants(matching: .any)["pending-rows"].exists)
         keep(app, "session-mid-refresh")
-        XCTAssertTrue(refreshing.disappears(timeout: 15))
-        for _ in 0..<5 where choice.frame.minY != frame.minY { app.swipeDown(velocity: .fast) }
-        XCTAssertEqual(choice.frame, frame)
+        XCTAssertTrue(refreshing.disappears(timeout: 30))
+        keep(app, "session-after-refresh")
+        for _ in 0..<5 {
+            if choices.map(\.frame) == initialFrames { break }
+            transcript.swipeDown(velocity: .fast)
+        }
+        XCTAssertEqual(choices.map(\.frame), initialFrames)
     }
 
     func testNewMessageFollowsLiveAndJumpRestoresFollowing() {
@@ -94,14 +104,14 @@ final class SessionThreadsUITests: XCTestCase {
         let followup = root.descendants(matching: .any)["followup-thread-followup"]
         XCTAssertTrue(followup.exists)
         XCTAssertFalse(followup.staticTexts["orchestrator-01"].exists)
-        let reaction = app.staticTexts["reaction-thread-followup-👍"]
-        for _ in 0..<4 where !reaction.isHittable { app.swipeUp() }
+        let reaction = followup.staticTexts["reaction-thread-followup-👍"]
+        app.revealSessionControl(reaction)
         XCTAssertTrue(reaction.isHittable)
         XCTAssertEqual(reaction.label, "👍, 2 reactions")
         keep(app, "\(appearance)-\(largeText ? "large" : "standard")-conversation")
         let merged = app.descendants(matching: .any)["thread-update-first"]
         let lastUpdate = merged.staticTexts["The staging checks are green too."]
-        for _ in 0..<6 where !lastUpdate.isHittable { app.swipeUp() }
+        app.revealSessionControl(lastUpdate)
         XCTAssertTrue(merged.staticTexts["Release notes are ready."].exists)
         XCTAssertTrue(lastUpdate.isHittable)
         XCTAssertEqual(merged.staticTexts.matching(identifier: "orchestrator-01").count, 1)
