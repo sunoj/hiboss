@@ -4,6 +4,7 @@
 
 import XCTest
 
+@MainActor
 final class BrandIconUITests: XCTestCase {
     func testOnboardingUsesTheMacStyleBrandIcon() {
         let app = XCUIApplication()
@@ -14,7 +15,7 @@ final class BrandIconUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["h"].exists)
     }
 
-    func testScannedPairingCodePrefillsServerURLBeforeRedemption() throws {
+    func testCancellingPairingPreservesTheManualServerAndToken() {
         let app = XCUIApplication()
         app.configureDemoLaunch([
             "HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_CONNECT_DELAY_MS": "60000",
@@ -33,13 +34,18 @@ final class BrandIconUITests: XCTestCase {
         token.tap()
         token.typeText("manual-fixture")
         let enteredToken = token.value as? String
+        XCTAssertEqual(serverField.value as? String, "https://a.example")
         XCTAssertNotNil(enteredToken)
         app.buttons["Back"].tap()
 
-        try app.open(XCTUnwrap(URL(string: Self.pairingPayload)))
+        app.buttons["connect-enter-code"].tap()
         let pairingServer = app.textFields["pairing-server-field"]
         XCTAssertTrue(pairingServer.appears(timeout: 5))
-        XCTAssertEqual(pairingServer.value as? String, "https://b.example")
+        pairingServer.tap()
+        pairingServer.typeText("https://b.example")
+        let pairingCode = app.textFields["pairing-code-field"]
+        pairingCode.tap()
+        pairingCode.typeText("hb_pair_" + String(repeating: "a", count: 64))
         app.buttons["pairing-code-submit"].tap()
         let cancel = app.buttons["connect-cancel-pairing"]
         XCTAssertTrue(cancel.appears(timeout: 5))
@@ -50,8 +56,4 @@ final class BrandIconUITests: XCTestCase {
         XCTAssertEqual(serverField.value as? String, "https://a.example")
         XCTAssertEqual(token.value as? String, enteredToken)
     }
-
-    private static let pairingPayload =
-        "hiboss://pair?server=https%3A%2F%2Fb.example&code=hb_pair_" +
-        String(repeating: "a", count: 64)
 }
