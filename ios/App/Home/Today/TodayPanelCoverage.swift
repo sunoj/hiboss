@@ -7,13 +7,12 @@
 import Foundation
 
 enum TodayPanelCoverage {
-    /// "Nothing needs you": settled now, or settled once and still empty — but never while a
-    /// questionnaire check is outstanding, since a new blocking questionnaire is only seen once fetched.
-    static func showsAllClear(settledNow: Bool, settledBefore: Bool, noDecisions: Bool,
-                              questionnairesChecked: Bool, questionnairesPending: Bool,
-                              connectionLost: Bool) -> Bool {
-        (settledNow || (settledBefore && noDecisions && questionnairesChecked))
-            && !questionnairesPending && !connectionLost
+    /// "Nothing needs you" only while both sources of questions are current and empty: the
+    /// required-input stream (decisions) and the questionnaire check. No "settled once" shortcut:
+    /// it hid reconnect and invalidation gaps; the checking row of the same height covers them.
+    static func showsAllClear(noDecisions: Bool, requiredInputsCurrent: Bool, questionnairesCurrent: Bool,
+                              questionnairesPending: Bool, connectionLost: Bool) -> Bool {
+        noDecisions && requiredInputsCurrent && questionnairesCurrent && !questionnairesPending && !connectionLost
     }
 
     /// True while a panel that holds a pending questionnaire has not reported its live state yet.

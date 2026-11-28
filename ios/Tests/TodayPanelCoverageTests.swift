@@ -5,14 +5,15 @@ import XCTest
 @testable import HiBoss
 
 final class TodayPanelCoverageTests: XCTestCase {
-    func testAnInvalidatedQuestionnaireCheckWithdrawsTheAllClear() {
-        // Settled once, nothing ranked, but a wall change re-opened the questionnaire check.
-        XCTAssertFalse(TodayPanelCoverage.showsAllClear(settledNow: false, settledBefore: true, noDecisions: true,
-                                                        questionnairesChecked: false, questionnairesPending: false,
-                                                        connectionLost: false))
-        XCTAssertTrue(TodayPanelCoverage.showsAllClear(settledNow: false, settledBefore: true, noDecisions: true,
-                                                       questionnairesChecked: true, questionnairesPending: false,
-                                                       connectionLost: false))
+    func testTheAllClearNeedsBothSourcesOfQuestionsCurrent() {
+        func shows(_ inputs: Bool, _ questionnaires: Bool) -> Bool {
+            TodayPanelCoverage.showsAllClear(noDecisions: true, requiredInputsCurrent: inputs,
+                                             questionnairesCurrent: questionnaires, questionnairesPending: false,
+                                             connectionLost: false)
+        }
+        XCTAssertTrue(shows(true, true))
+        XCTAssertFalse(shows(false, true), "required-input stream reconnecting: a decision may be in flight")
+        XCTAssertFalse(shows(true, false), "a wall change re-opened the questionnaire check")
     }
 
     func testAnUncoveredPanelWithAPendingQuestionnaireStillBlocksTheAllClear() {
