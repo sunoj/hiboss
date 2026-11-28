@@ -80,9 +80,8 @@ struct HomeContent: View {
             noDecisions: today.decisions.isEmpty,
             requiredInputsCurrent: inbox.requiredInputReady && inbox.hasCompleteRequiredInputs
                 && inbox.requiredInputError == nil,
-            // Panel metadata first: without it a questionnaire's expiry is judged by the device clock.
-            questionnairesCurrent: panels.hasCompleteQuestionnaires && panels.questionnaireError == nil
-                && panels.loadState == .loaded,
+            questionnairesCurrent: panels.hasCompleteQuestionnaires && panels.questionnaireError == nil,
+            panelsLoaded: panels.loadState == .loaded,
             questionnairesPending: !attention.questionnaires.isEmpty, connectionLost: connectionLost)
         return VStack(spacing: Space.l) {
             TodayHeader(snapshot: today, requestCount: attention.count,

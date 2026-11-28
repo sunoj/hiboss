@@ -10,9 +10,11 @@ enum TodayPanelCoverage {
     /// "Nothing needs you" only while both sources of questions are current and empty: the
     /// required-input stream (decisions) and the questionnaire check. No "settled once" shortcut:
     /// it hid reconnect and invalidation gaps; the checking row of the same height covers them.
+    /// Panel metadata comes first: without it a questionnaire's expiry is judged by the device clock.
     static func showsAllClear(noDecisions: Bool, requiredInputsCurrent: Bool, questionnairesCurrent: Bool,
-                              questionnairesPending: Bool, connectionLost: Bool) -> Bool {
-        noDecisions && requiredInputsCurrent && questionnairesCurrent && !questionnairesPending && !connectionLost
+                              panelsLoaded: Bool, questionnairesPending: Bool, connectionLost: Bool) -> Bool {
+        noDecisions && requiredInputsCurrent && questionnairesCurrent && panelsLoaded
+            && !questionnairesPending && !connectionLost
     }
 
     /// True while a panel that holds a pending questionnaire has not reported its live state yet.

@@ -6,14 +6,15 @@ import XCTest
 
 final class TodayPanelCoverageTests: XCTestCase {
     func testTheAllClearNeedsBothSourcesOfQuestionsCurrent() {
-        func shows(_ inputs: Bool, _ questionnaires: Bool) -> Bool {
+        func shows(_ inputs: Bool, _ questionnaires: Bool, panels: Bool = true) -> Bool {
             TodayPanelCoverage.showsAllClear(noDecisions: true, requiredInputsCurrent: inputs,
-                                             questionnairesCurrent: questionnaires, questionnairesPending: false,
-                                             connectionLost: false)
+                                             questionnairesCurrent: questionnaires, panelsLoaded: panels,
+                                             questionnairesPending: false, connectionLost: false)
         }
         XCTAssertTrue(shows(true, true))
         XCTAssertFalse(shows(false, true), "required-input stream reconnecting: a decision may be in flight")
         XCTAssertFalse(shows(true, false), "a wall change re-opened the questionnaire check")
+        XCTAssertFalse(shows(true, true, panels: false), "questionnaire expiry needs the panel's server clock")
     }
 
     func testAnUncoveredPanelWithAPendingQuestionnaireStillBlocksTheAllClear() {
