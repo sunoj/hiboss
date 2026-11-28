@@ -12,6 +12,9 @@ extension InboxStore {
 
     /// Removes a closed ask from the open list, including from a snapshot fetch in flight.
     func applyResolution(_ id: MessageID) {
+        if let message = requiredInputs.last(where: { $0.id == id }) {
+            retainExpiredRequiredInput(message)
+        }
         requiredInputs.removeAll { $0.id == id }
         if requiredInputRefreshing {
             requiredFetchResolutions.insert(id)

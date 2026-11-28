@@ -41945,7 +41945,9 @@
         "fr": { "stringUnit": { "state": "translated", "value": "Cette décision a reçu une réponse. Choisissez-en une autre." } },
         "ru": { "stringUnit": { "state": "translated", "value": "На это решение уже ответили. Выберите другое для ответа." } }
       }
-    }
+    },
+    "1 questionnaire below": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "1 questionnaire below"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "下方有 1 份问卷"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "下方有 1 份問卷"}}, "ja": {"stringUnit": {"state": "translated", "value": "下にアンケートが1件"}}, "ko": {"stringUnit": {"state": "translated", "value": "아래에 설문 1개"}}, "de": {"stringUnit": {"state": "translated", "value": "1 Fragebogen unten"}}, "es": {"stringUnit": {"state": "translated", "value": "1 cuestionario debajo"}}, "ar": {"stringUnit": {"state": "translated", "value": "استبيان واحد أدناه"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "1 questionário abaixo"}}, "fr": {"stringUnit": {"state": "translated", "value": "1 questionnaire ci-dessous"}}, "ru": {"stringUnit": {"state": "translated", "value": "1 анкета ниже"}}} },
+    "%@ questionnaires below": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "%@ questionnaires below"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "下方有 %@ 份问卷"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "下方有 %@ 份問卷"}}, "ja": {"stringUnit": {"state": "translated", "value": "下にアンケートが%@件"}}, "ko": {"stringUnit": {"state": "translated", "value": "아래에 설문 %@개"}}, "de": {"stringUnit": {"state": "translated", "value": "%@ Fragebögen unten"}}, "es": {"stringUnit": {"state": "translated", "value": "%@ cuestionarios debajo"}}, "ar": {"stringUnit": {"state": "translated", "value": "عدد الاستبيانات أدناه: %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ questionários abaixo"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ questionnaires ci-dessous"}}, "ru": {"stringUnit": {"state": "translated", "value": "Анкет ниже: %@"}}} }
   },
   "version": "1.0"
 }

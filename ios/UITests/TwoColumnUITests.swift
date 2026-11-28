@@ -35,15 +35,22 @@ final class TwoColumnUITests: XCTestCase {
     }
 
     func testTodayShowsTheSelectedDecisionBesideTheCardsAcrossRotation() {
-        launch()
-        let card = app.buttons["home-message-c5"]
+        launch(["HIBOSS_DEMO_OPTION_MEDIA": "1"])
+        let card = app.buttons["home-message-c1"]
         XCTAssertTrue(card.appears(timeout: 10))
         XCTAssertTrue(element("transcript-decision-c5").appears(timeout: 5),
                       "the wide layout selects the first ticket")
+        XCTAssertFalse(card.isSelected)
+        for option in ["Coarse grid", "Fine grid"] {
+            let thumbnail = app.buttons["Open image for \(option)"]
+            XCTAssertTrue(thumbnail.appears(timeout: 5))
+            XCTAssertLessThanOrEqual(thumbnail.frame.maxY, app.buttons[option].frame.minY)
+        }
         card.tap()
+        XCTAssertTrue(element("transcript-decision-c1").appears(timeout: 5))
+        XCTAssertFalse(element("transcript-decision-c5").exists)
         let question = app.buttons["decision-ticket-open"]
         XCTAssertTrue(question.appears(timeout: 5), "the decision opens in the detail column")
-        XCTAssertTrue(element("transcript-decision-c5").exists)
         XCTAssertFalse(element("today-detail-placeholder").exists)
         XCTAssertTrue(card.isSelected, "the cards mark the decision on the right")
         XCTAssertTrue(card.isHittable, "the cards stay beside the detail, not under a sheet")
@@ -55,6 +62,7 @@ final class TwoColumnUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(element("today-detail-placeholder").disappears(timeout: 5))
         XCTAssertTrue(question.appears(timeout: 5), "rotating back keeps it in the column")
+        XCTAssertTrue(element("transcript-decision-c1").exists)
         XCTAssertTrue(card.isHittable)
     }
 

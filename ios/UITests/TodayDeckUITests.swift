@@ -48,7 +48,7 @@ final class TodayDeckUITests: XCTestCase {
         evidence(app, "today-second-ticket", [app.buttons["home-message-c1"]])
     }
 
-    func testCheckingUsesTicketHeightAndAllClearSharesItsTop() {
+    func testCheckingAndAllClearShareTopAndHeight() {
         let app = launch(["HIBOSS_DEMO_EMPTY": "1", "HIBOSS_DEMO_PANELS_DELAY_MS": "15000"])
         let checking = app.descendants(matching: .any)["today-checking"].firstMatch
         XCTAssertTrue(checking.appears(timeout: 8))
@@ -57,9 +57,68 @@ final class TodayDeckUITests: XCTestCase {
         let clear = app.descendants(matching: .any)["today-all-clear"].firstMatch
         XCTAssertTrue(clear.appears(timeout: 20))
         XCTAssertEqual(before.minY, clear.frame.minY, accuracy: 1)
-        XCTAssertEqual(before.height, 280, accuracy: 1)
+        XCTAssertEqual(before.height, clear.frame.height, accuracy: 1)
         XCTAssertEqual(clear.frame.height, 84, accuracy: 1)
         evidence(app, "today-all-clear", [clear])
+    }
+
+    func testDeckPositionAndSwipeCountExcludeTheQuestionnaireInTheBadge() {
+        let app = launch([
+            "HIBOSS_DEMO_RETIRED_ID": "c2,c3",
+            "HIBOSS_DEMO_STABLE_DEADLINES": "1",
+            "HIBOSS_DEMO_NATIVE_PANEL": "1"
+        ])
+        let questionnaires = app.staticTexts["today-ticket-questionnaire-summary"]
+        XCTAssertTrue(questionnaires.appears(timeout: 10))
+        XCTAssertEqual(questionnaires.label, "1 questionnaire below")
+        XCTAssertEqual(app.staticTexts["today-ticket-position"].label, "1 of 2")
+        XCTAssertTrue(app.staticTexts["Swipe for 1 more:"].exists)
+        XCTAssertTrue(app.staticTexts["3 need you"].exists)
+        let today = app.tabBars.buttons["Today"].firstMatch
+        if app.windows.firstMatch.frame.size != CGSize(width: 466, height: 678) {
+            XCTAssertTrue(today.exists)
+            let three = ".*\\b3\\b.*"
+            let badge = NSPredicate(format: "value MATCHES %@ OR label MATCHES %@", three, three)
+            XCTAssertTrue(badge.evaluate(with: today), "Today tab badge should include the questionnaire")
+        }
+        XCTAssertTrue(app.staticTexts["Release checklist"].exists)
+    }
+
+    func testSwipeDuringReplyKeepsOtherChoicesLockedAndShowsReceipt() {
+        let app = launch([
+            "HIBOSS_DEMO_STABLE_DEADLINES": "1",
+            "HIBOSS_DEMO_REPLY_DELAY_MS": "10000"
+        ])
+        let first = app.buttons["Coarse grid"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        first.tap()
+        app.buttons["home-message-c5"].swipeLeft()
+        let second = app.buttons["Approve"]
+        XCTAssertTrue(second.appears(timeout: 5))
+        XCTAssertFalse(second.isEnabled)
+        let receipt = app.descendants(matching: .any)["today-ticket-receipt"].firstMatch
+        XCTAssertTrue(receipt.appears(timeout: 12))
+        XCTAssertTrue(receipt.staticTexts["Coarse grid"].exists)
+        let canAnswer = NSPredicate { _, _ in second.exists && second.isEnabled }
+        let enabled = XCTNSPredicateExpectation(predicate: canAnswer, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
+    }
+
+    func testDeadlineLeavesAReadOnlyTicketUntilServerReconciliation() {
+        let app = launch([
+            "HIBOSS_DEMO_RETIRED_ID": "c1,c2,c3",
+            "HIBOSS_DEMO_GRID_DEADLINE_SECONDS": "12"
+        ])
+        let choice = app.buttons["Fine grid"]
+        XCTAssertTrue(choice.appears(timeout: 8))
+        XCTAssertTrue(choice.isEnabled)
+        let expired = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Expired at", "The default was")
+        ).firstMatch
+        XCTAssertTrue(expired.appears(timeout: 16))
+        XCTAssertTrue(choice.exists)
+        XCTAssertFalse(choice.isEnabled)
+        XCTAssertFalse(app.staticTexts["Nothing needs you"].exists)
     }
 
     private func launch(_ environment: [String: String]) -> XCUIApplication {

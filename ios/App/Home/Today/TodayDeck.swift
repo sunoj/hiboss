@@ -8,6 +8,7 @@ import UIKit
 struct TodayDeck: View {
     let items: [AttentionItem]
     @ObservedObject var inbox: InboxStore
+    let questionnaireCount: Int
     let offline: Bool
     let wide: Bool
     let open: (MessageID) -> Void
@@ -19,7 +20,6 @@ struct TodayDeck: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var selectedID: MessageID?
     @State private var receipt: Receipt?
-    @State private var pending: Set<MessageID> = []
     @State private var optionsLocked = false
     @State private var ticketHeight: CGFloat = 0
     @State private var drag: CGFloat = 0
@@ -39,7 +39,7 @@ struct TodayDeck: View {
                 slot
                     .background(alignment: .bottom) { peeks(peekCount) }
                     .padding(.bottom, CGFloat(peekCount * 12))
-                if items.count > 1, receipt == nil { swipeSummary }
+                if receipt == nil { deckSummary }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -55,6 +55,7 @@ struct TodayDeck: View {
             .padding(16)
             .frame(maxWidth: .infinity, minHeight: receipt.height, alignment: .topLeading)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22))
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("today-ticket-receipt")
         } else if items.indices.contains(index) {
             ticket(items[index])
@@ -128,7 +129,7 @@ struct TodayDeck: View {
                                            questionIdentifier: "home-message-\(item.id.rawValue)",
                                            minimumHeight: textSize.isAccessibilitySize ? 0 : (wide ? 311 : 280),
                                            showsContext: wide,
-                                           locked: optionsLocked || pending.contains(item.id), offline: offline,
+                                           locked: optionsLocked, offline: offline,
                                            unavailable: inbox.answerability(for: item.id).label,
                                            open: { open(item.id) },
                                            openSession: sessionAction(for: message),
@@ -156,6 +157,33 @@ struct TodayDeck: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var deckSummary: some View {
+        if questionnaireCount > 0 {
+            let questionnaires = Text(verbatim: questionnaireCount == 1
+                ? String(localized: "1 questionnaire below")
+                : String(localized: "\(String(questionnaireCount)) questionnaires below"))
+                .accessibilityIdentifier("today-ticket-questionnaire-summary")
+            if items.count > 1 {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 5) {
+                        swipeSummary.fixedSize()
+                        Text(verbatim: "·")
+                        questionnaires.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        swipeSummary
+                        questionnaires
+                    }
+                }
+                .font(.footnote).foregroundStyle(Theme.ink2)
+            } else {
+                questionnaires.font(.footnote).foregroundStyle(Theme.ink2)
+            }
+        } else if items.count > 1 {
+            swipeSummary
+        }
     }
 
     private var swipeSummary: some View {
@@ -188,31 +216,30 @@ struct TodayDeck: View {
     }
 
     private func choose(_ choice: String, item: AttentionItem) {
-        guard !optionsLocked, !offline, items.indices.contains(index), items[index].id == item.id,
-              pending.insert(item.id).inserted else { return }
+        guard !optionsLocked, !offline,
+              items.indices.contains(index), items[index].id == item.id else { return }
+        optionsLocked = true
         selectedID = item.id
         let successor = items.dropFirst(index + 1).first?.id ?? items.first?.id
         let height = ticketHeight
         Task {
-            defer { pending.remove(item.id) }
+            defer { optionsLocked = false }
             if let error = await inbox.replyWithFeedback(choice, to: item.id) {
                 reportError(error)
                 return
             }
-            guard selectedID == item.id, let settlement = inbox.settlement(for: item.id),
+            guard let settlement = inbox.settlement(for: item.id),
                   !settlement.isAutoDefault,
                   settlement.answer == choice.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-            optionsLocked = true
             showsReceipt = true
             receipt = Receipt(choice: choice, question: item.message.messageText.title, height: height)
             try? await Task.sleep(for: .seconds(1.2))
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                selectedID = successor
+                if selectedID == item.id { selectedID = successor }
                 receipt = nil
                 showsReceipt = false
             }
             try? await Task.sleep(for: .seconds(0.5))
-            optionsLocked = false
         }
     }
 }

@@ -7,56 +7,28 @@ import UIKit
 
 struct TodayVerdict: View {
     let allClear: Bool
-    let compact: Bool
-    let wide: Bool
     let status: String?
-    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .headline) private var rowHeight: CGFloat = 84
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                if allClear {
-                    Image(systemName: "checkmark.circle").foregroundStyle(Theme.positive)
-                    Text("Nothing needs you")
-                } else {
-                    Image(systemName: "circle.dotted").foregroundStyle(Theme.ink2)
-                        .accessibilityLabel(Text(verbatim: status ?? ""))
-                        .accessibilityIdentifier("home-connection-status")
-                    Text("Checking for questions…")
-                }
+        HStack(spacing: 10) {
+            if allClear {
+                Image(systemName: "checkmark.circle").foregroundStyle(Theme.positive)
+                Text("Nothing needs you")
+            } else {
+                Image(systemName: "circle.dotted").foregroundStyle(Theme.ink2)
+                    .accessibilityLabel(Text(verbatim: status ?? ""))
+                    .accessibilityIdentifier("home-connection-status")
+                Text("Checking for questions…")
             }
-            .font(.headline)
-            if !allClear && !compact { skeleton.accessibilityHidden(true) }
         }
+        .font(.headline)
         .padding(16)
-        .frame(maxWidth: .infinity, minHeight: minimumHeight, alignment: allClear ? .leading : .topLeading)
+        .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(allClear ? "today-all-clear" : "today-checking")
         .accessibilityHint(Text(verbatim: status ?? ""))
-    }
-
-    private var minimumHeight: CGFloat {
-        if allClear { return 84 }
-        return compact || textSize.isAccessibilitySize ? 64 : (wide ? 311 : 280)
-    }
-
-    private var skeleton: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            bar(40).frame(maxWidth: 120)
-            bar(12).frame(maxWidth: 160)
-            bar(16)
-            bar(16).frame(maxWidth: 205)
-            HStack(spacing: 8) {
-                bar(64)
-                bar(64)
-            }
-            bar(12).frame(maxWidth: 254)
-        }
-    }
-
-    private func bar(_ height: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 8).fill(Theme.surface2).frame(height: height)
     }
 }
 

@@ -19,9 +19,9 @@ final class IntermediateBehaviorUITests: IntermediateCaptureCase {
             app.navigationBars[variant.contains("zh") ? "设置" : "Settings"].appears(timeout: 5))
     }
 
-    func testReplyOnlyDisablesItsOwnDecision() {
+    func testPendingReplyLocksChoicesAcrossTheDeck() {
         launch(["HIBOSS_DEMO_REPLY_DELAY_MS": "60000"])
-        // Pending submission locks the active ticket's answers while Details remains reachable.
+        // Every ticket stays readable while the pending reply locks the deck's choices.
         let coarse = app.buttons[coarseGrid].firstMatch
         XCTAssertTrue(coarse.appears(timeout: 8))
         coarse.tap()
@@ -29,7 +29,7 @@ final class IntermediateBehaviorUITests: IntermediateCaptureCase {
         XCTAssertFalse(app.buttons[fineGrid].firstMatch.isEnabled)
         app.buttons["home-message-c5"].swipeLeft()
         XCTAssertTrue(app.buttons["home-message-c1"].appears(timeout: 5))
-        XCTAssertTrue(app.buttons[reject].isEnabled)
+        XCTAssertFalse(app.buttons[reject].isEnabled)
     }
 
     func testTypedReplyKeepsDraftAfterFailure() {

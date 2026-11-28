@@ -58,6 +58,10 @@ struct DecisionTicket: View {
             if today != nil, let attachment = message.metadata?.attachment {
                 MessageAttachmentView(attachment: attachment)
             }
+            if today != nil, let media = message.metadata?.optionMedia, !media.isEmpty {
+                OptionMediaComparison(options: message.options, media: media, metadata: message.metadata,
+                                      compact: today?.showsContext != true)
+            }
             choices(timing: timing).padding(.top, 4)
                 .disabled(timing.deadline != nil && timing.expiresAt == nil)
             DecisionTicketDefault(message: message, timing: timing)
@@ -149,7 +153,7 @@ struct DecisionTicket: View {
     }
 
     @ViewBuilder private func choices(timing: DecisionTiming) -> some View {
-        if let today, let unavailable = today.unavailable {
+        if let today, let unavailable = today.unavailable, timing.deadline == nil || timing.expiresAt != nil {
             Text(verbatim: unavailable).font(.footnote).foregroundStyle(Theme.ink2)
         } else if let today, message.metadata?.form != nil || message.options.isEmpty {
             Button(action: today.open) {

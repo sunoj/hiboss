@@ -104,8 +104,15 @@ final class OptionMediaUITests: XCTestCase {
         launch(state: "pending", route: [:])
         let question = app.buttons["home-message-media-decision"]
         XCTAssertTrue(question.appears(timeout: 10))
-        XCTAssertTrue(app.buttons["Coastal view"].isHittable)
-        XCTAssertTrue(app.buttons["Mountain view"].isHittable)
+        assertImages()
+        for option in ["Coastal view", "Mountain view"] {
+            let thumbnail = app.buttons["Open image for \(option)"]
+            let choice = app.buttons[option]
+            XCTAssertTrue(thumbnail.isHittable)
+            XCTAssertTrue(choice.isHittable)
+            XCTAssertLessThanOrEqual(thumbnail.frame.maxY, choice.frame.minY)
+        }
+        shot("pending-today")
         app.buttons["Details"].tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 8))
         assertImages()

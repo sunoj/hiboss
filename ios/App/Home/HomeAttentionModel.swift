@@ -64,8 +64,10 @@ extension PanelsModel {
 
 extension HomeAttentionSnapshot {
     /// The deck orders by priority, then by the deadline. Preserve stable ranking for ties.
-    var deckItems: [AttentionItem] {
-        groups.flatMap(\.items).sorted {
+    var deckItems: [AttentionItem] { deckItems(including: []) }
+
+    func deckItems(including expired: [AttentionItem]) -> [AttentionItem] {
+        (groups.flatMap(\.items) + expired).sorted {
             let left = MessagePriority(raw: $0.message.priority).rank
             let right = MessagePriority(raw: $1.message.priority).rank
             if left != right { return left > right }

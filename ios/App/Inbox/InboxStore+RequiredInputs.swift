@@ -46,6 +46,8 @@ extension InboxStore {
         requiredCoverageTask = nil
         requiredStaleTask?.cancel()
         requiredStaleTask = nil
+        retainedExpiredInputs = [:]
+        confirmedTimeouts = []
         requiredInputs = []
         requiredInputReady = false
         requiredNeedsReadyRead = false
@@ -138,7 +140,9 @@ extension InboxStore {
     }
 
     private func installRequiredSnapshot(_ messages: [HistoryMessage], startedReady: Bool) {
-        requiredInputs = reconcileRequiredSnapshot(messages)
+        let updated = reconcileRequiredSnapshot(messages)
+        retainExpiredRequiredInputs(beforeReplacingWith: updated)
+        requiredInputs = updated
         requiredRetryAttempt = 0
         requiredInputError = nil
         requiredInputLoaded = true

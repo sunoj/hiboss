@@ -67,9 +67,10 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
     func fetchRequiredInputs() async throws -> [HistoryMessage] {
         if Date().timeIntervalSince(started) > 5 { try await DemoDelay.wait("REFRESH") }
         try await DemoDelay.wait("REQUESTS")
-        let retired = ProcessInfo.processInfo.environment["HIBOSS_DEMO_RETIRED_ID"]
+        let retired = ProcessInfo.processInfo.environment["HIBOSS_DEMO_RETIRED_ID"] ?? ""
+        let retiredIDs = Set(retired.split(separator: ",").map(String.init))
         return messages.filter {
-            $0.id.rawValue != retired
+            !retiredIDs.contains($0.id.rawValue)
                 && ($0.isPendingDecision || AttentionModel.needsTextReply($0, now: .now))
         }
     }

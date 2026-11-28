@@ -14,6 +14,8 @@ enum ReplyResult: Equatable { case sent, alreadyResolved, failed, busy }
 final class InboxStore: ObservableObject {
     @Published var history: [HistoryMessage] = []
     @Published var requiredInputs: [HistoryMessage] = []
+    var retainedExpiredInputs: [MessageID: HistoryMessage] = [:]
+    @Published var confirmedTimeouts: Set<MessageID> = []
     @Published var requiredInputError: String?
     /// A completed result stays rendered until replacement or an account/authorization boundary.
     @Published var requiredInputLoaded = false
@@ -216,7 +218,11 @@ final class InboxStore: ObservableObject {
         case .message:
             requestHistorySync(debounced: true)
         case let .resolved(resolution):
-            withdrawn.insert(resolution.id)
+            if resolution.status == .expired || resolution.isAutoDefault {
+                confirmedTimeouts.insert(resolution.id)
+            } else {
+                withdrawn.insert(resolution.id)
+            }
             settledIDs.insert(resolution.id)
             if let settled = DecisionSettlement(resolution: resolution) {
                 localResolutions[resolution.id] = settled

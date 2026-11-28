@@ -63,15 +63,16 @@ struct HomeContent: View {
 
     private func todayContent(now: Date) -> some View {
         let today = inbox.todaySnapshot(now: now, coverageComplete: attentionStatus == nil)
+        let expired = inbox.expiredTodayTickets(now: now)
         let attention = panels.todayAttention(today, now: now)
         let allClear = TodayPanelCoverage.showsAllClear(
-            noDecisions: today.decisions.isEmpty,
+            noDecisions: today.decisions.isEmpty && expired.isEmpty,
             requiredInputsCurrent: inbox.hasLiveRequiredSnapshot,
             questionnairesCurrent: panels.hasQuestionnaireDisplayCoverage,
             panelsLoaded: panels.loadState == .loaded,
             questionnairesPending: !attention.questionnaires.isEmpty,
             connected: !connectionLost && inbox.connectionState == .connected)
-        let missed = missedDecisions(now: now)
+        let missed = inbox.missedTodayDecisions(now: now).filter { !dismissed.contains($0.id) }
         let firstRun = allClear && inbox.didLoad && inbox.history.isEmpty
             && panels.tiles.isEmpty && inventory.isEmpty
         let results = !today.working.isEmpty || !today.delivered.isEmpty
@@ -79,7 +80,7 @@ struct HomeContent: View {
             VStack(alignment: .leading, spacing: 10) {
                 TodayHeader(requestCount: attention.count, working: today.working.count,
                             missed: missed.count, allClear: allClear, firstRun: firstRun,
-                            checking: !blocksCoverage && attention.count == 0 && !allClear)
+                            checking: !blocksCoverage && attention.count == 0 && expired.isEmpty && !allClear)
                 connectionRow
                 if firstRun { TodayWelcome(onSettings: openSettings) }
                 ForEach(missed) { message in
@@ -87,7 +88,7 @@ struct HomeContent: View {
                                         dismiss: { _ = dismissed.insert(message.id) },
                                         openSession: { sessionRoute = SessionRoute(message: message) })
                 }
-                decisions(attention, allClear: allClear, firstRun: firstRun)
+                decisions(attention, expired: expired, allClear: allClear, firstRun: firstRun)
             }
             .padding(.horizontal, Space.m)
             if !panels.tiles.isEmpty { TodayWatchingSummary(model: panels) }
@@ -96,20 +97,22 @@ struct HomeContent: View {
     }
 
     @ViewBuilder
-    private func decisions(_ attention: HomeAttentionSnapshot, allClear: Bool, firstRun: Bool) -> some View {
-        let items = attention.deckItems
+    private func decisions(_ attention: HomeAttentionSnapshot, expired: [AttentionItem],
+                           allClear: Bool, firstRun: Bool) -> some View {
+        let items = attention.deckItems(including: expired)
         if !firstRun {
             if isSplit, !items.isEmpty {
                 Text("Your call").hbSectionHeader()
                 TodayDecisionRows(items: items, onOpenDecision: openDecision)
             } else if !isSplit {
-                TodayDeck(items: items, inbox: inbox, offline: inbox.connectionState != .connected,
-                          wide: isWidePortrait, open: openDecision, openSession: { sessionRoute = $0 },
-                          reportError: { actionNote = $0 }, showsReceipt: $showsReceipt)
+                TodayDeck(items: items, inbox: inbox, questionnaireCount: attention.questionnaires.count,
+                          offline: inbox.connectionState != .connected, wide: isWidePortrait,
+                          open: openDecision,
+                          openSession: { sessionRoute = $0 }, reportError: { actionNote = $0 },
+                          showsReceipt: $showsReceipt)
             }
-            if !showsReceipt, allClear || (attention.count == 0 && !blocksCoverage) {
-                TodayVerdict(allClear: allClear, compact: isSplit, wide: isWidePortrait,
-                             status: attentionStatus)
+            if !showsReceipt, allClear || (attention.count == 0 && expired.isEmpty && !blocksCoverage) {
+                TodayVerdict(allClear: allClear, status: attentionStatus)
             }
             ForEach(attention.questionnaires) { request in
                 TodayQuestionnaireRow(request: request, open: { openPanel(request.panelId) })
@@ -129,17 +132,6 @@ struct HomeContent: View {
     private var connectionRetry: (() async -> Void)? {
         guard inbox.isReady, inbox.connectionState != .disconnected, inbox.connectionState != .connecting else { return nil }
         return { await retryCoverage() }
-    }
-
-    private func missedDecisions(now: Date) -> [HistoryMessage] {
-        var seen: Set<MessageID> = []
-        return (inbox.requiredInputs + inbox.history).filter { message in
-            guard message.isDecision, MessagePriority(raw: message.priority) == .critical,
-                  let deadline = message.expirationDate, deadline <= now,
-                  !dismissed.contains(message.id), seen.insert(message.id).inserted else { return false }
-            if let settlement = inbox.settlement(for: message.id) { return settlement.isAutoDefault }
-            return message.metadata?.isExpired == true || message.status == "expired"
-        }
     }
 
     private func openDecision(_ id: MessageID) {

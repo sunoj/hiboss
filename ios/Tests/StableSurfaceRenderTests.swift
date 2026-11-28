@@ -59,12 +59,19 @@ final class StableSurfaceRenderTests: XCTestCase {
     }
 
     func testRefreshDoesNotImmediatelyChangeTheHomeStatusLabel() throws {
-        let settled = ImageRenderer(content: verdict(status: nil))
-        let refreshing = ImageRenderer(content: verdict(status: "Refreshing…"))
-        settled.proposedSize = ProposedViewSize(width: 390, height: nil)
-        refreshing.proposedSize = settled.proposedSize
-        XCTAssertEqual(try XCTUnwrap(settled.uiImage?.pngData()),
-                       try XCTUnwrap(refreshing.uiImage?.pngData()))
+        let settled = try renderRefreshNotice(isRefreshing: false)
+        let refreshing = try renderRefreshNotice(isRefreshing: true)
+        let failed = try renderRefreshNotice(isRefreshing: false, error: "Couldn't refresh.")
+        XCTAssertEqual(settled, refreshing)
+        XCTAssertNotEqual(settled, failed, "The rendered notice must react to a visible status")
+    }
+
+    private func renderRefreshNotice(isRefreshing: Bool, error: String? = nil) throws -> Data {
+        let notice = CompactRefreshNotice(isRefreshing: isRefreshing, error: error,
+                                          title: "Checking messages…", revealsWhenSlow: true)
+        let renderer = ImageRenderer(content: notice)
+        renderer.proposedSize = ProposedViewSize(width: 390, height: nil)
+        return try XCTUnwrap(renderer.uiImage?.pngData())
     }
 
     func testOpenDetailSurvivesEvictionFromTheBoundedHistory() async throws {
@@ -130,13 +137,14 @@ final class StableSurfaceRenderTests: XCTestCase {
         XCTAssertEqual(probe.missing, 0, "Two same-turn mutations were coalesced in this rendered case")
     }
 
-    func testCheckingReservesTheTicketAndAllClearFitsACompactRow() throws {
+    func testCheckingAndAllClearFitTheSameCompactRow() throws {
         let settled = try renderedVerdictHeight(checking: false, textSize: .large)
         let checking = try renderedVerdictHeight(checking: true, textSize: .large)
         XCTAssertEqual(settled, 84, accuracy: 1)
-        XCTAssertEqual(checking, 280, accuracy: 1)
+        XCTAssertEqual(checking, settled, accuracy: 1)
         let largeChecking = try renderedVerdictHeight(checking: true, textSize: .accessibility3)
-        XCTAssertGreaterThanOrEqual(largeChecking, 64)
+        let largeSettled = try renderedVerdictHeight(checking: false, textSize: .accessibility3)
+        XCTAssertEqual(largeChecking, largeSettled, accuracy: 1)
     }
 
     private func renderedVerdictHeight(checking: Bool, textSize: DynamicTypeSize) throws -> CGFloat {
@@ -147,7 +155,7 @@ final class StableSurfaceRenderTests: XCTestCase {
     }
 
     private func verdict(status: String?, checking: Bool = false) -> some View {
-        TodayVerdict(allClear: !checking, compact: false, wide: false, status: status)
+        TodayVerdict(allClear: !checking, status: status)
     }
 
     private func height<V: View>(_ view: V, width: CGFloat = 390) async -> CGFloat {

@@ -21,7 +21,7 @@ extension InboxStore {
 
     func message(for id: MessageID) -> HistoryMessage? {
         history.first { $0.id == id } ?? requiredInputs.first { $0.id == id }
-            ?? openedMessages[id]?.message
+            ?? openedMessages[id]?.message ?? retainedExpiredInputs[id]
     }
 
     func reply(to id: MessageID) -> HistoryMessage? {

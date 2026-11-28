@@ -47,9 +47,12 @@ struct MessageDetailView: View {
         if let message {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    let openTicket = showsTodayTicket && store.answerability(for: message.id) == .open
+                    let open = showsTodayTicket && store.answerability(for: message.id) == .open
+                    let expired = showsTodayTicket && !open
+                        && store.expiredTodayTickets(now: .now).contains { $0.id == message.id }
+                    let openTicket = open
                         && message.metadata?.form == nil && !message.options.isEmpty
-                    if openTicket {
+                    if openTicket || expired {
                         TodayColumnTicket(store: store, message: message, reportError: { actionNote = $0 })
                     } else {
                         DecisionProvenance(message: message, session: facts.session)
@@ -66,7 +69,7 @@ struct MessageDetailView: View {
                     }
                     if openTicket {
                         replyField(for: message).disabled(store.connectionState != .connected)
-                    } else {
+                    } else if !expired {
                         decisionSection(for: message)
                     }
                     sessionLink(for: message)
