@@ -28,6 +28,37 @@ final class FirstRunTests: XCTestCase {
         XCTAssertEqual(tokens.writes, 0)
     }
 
+    func testAdmittedPairingPersistsTheCredentialEvenIfItsCallerIsCancelled() async throws {
+        let suite = "FirstRunTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            AccountAuthorization.shared.connect(nil)
+        }
+        let tokens = MigrationTokenStore(nil)
+        let admitted = expectation(description: "redemption admitted")
+        let redeemer = HeldPairingRedemption(admitted: admitted)
+        let store = ConnectionStore(defaults: defaults, keychain: tokens, sharedDefaults: nil,
+                                    signerStore: FirstRunSignerStore(), pairingRedeemer: redeemer)
+        let payload = try PairingPayload.make(server: "https://b.example",
+                                              code: "hb_pair_" + String(repeating: "a", count: 64)).get()
+        store.serverAddress = "https://a.example"
+        store.bossToken = "manual-fixture"
+        let pairing = Task { await store.pair(payload: payload, deviceLabel: "Test iPhone") }
+        await fulfillment(of: [admitted], timeout: 5)
+        XCTAssertEqual(store.serverAddress, "https://a.example")
+        XCTAssertEqual(store.bossToken, "manual-fixture")
+        XCTAssertNil(tokens.value)
+        pairing.cancel()
+        await redeemer.release()
+        try await pairing.value.get()
+        XCTAssertEqual(tokens.value, "paired-fixture")
+        XCTAssertEqual(store.config?.bossToken, tokens.value)
+        XCTAssertEqual(store.messageSigner?.keyID, "fixture")
+        XCTAssertEqual(store.serverAddress, "https://b.example")
+        XCTAssertEqual(defaults.string(forKey: AppConstants.Storage.serverURL), store.serverAddress)
+    }
+
     func testHTTPSAndLoopbackAddressesPassTheRule() {
         XCTAssertNil(ServerAddressPolicy.check("https://hiboss.example.com"))
         XCTAssertNil(ServerAddressPolicy.check("hiboss.example.com"))
@@ -125,4 +156,28 @@ private struct FirstRunSignerStore: MessageSignerStoring {
     func read() throws -> SecureEnclaveMessageSigner? { nil }
     func write(_ signer: SecureEnclaveMessageSigner) throws {}
     func delete() throws {}
+}
+
+// Simulates a response already accepted by the server when the caller cancels.
+private actor HeldPairingRedemption: ConnectionPairingRedeeming {
+    let admitted: XCTestExpectation
+    private var response: CheckedContinuation<Void, Never>?
+
+    init(admitted: XCTestExpectation) { self.admitted = admitted }
+
+    func redeem(payload: PairingPayload, deviceLabel: String) async throws -> PairingRedemption {
+        await withCheckedContinuation {
+            response = $0
+            admitted.fulfill()
+        }
+        let signer = try JSONDecoder().decode(SecureEnclaveMessageSigner.self, from: Data("""
+            {"keyRepresentation":"","keyID":"fixture","bossID":"fixture","clientKind":"ios"}
+            """.utf8))
+        return PairingRedemption(token: "paired-fixture", signer: signer)
+    }
+
+    func release() {
+        response?.resume()
+        response = nil
+    }
 }

@@ -20,7 +20,7 @@ struct HiBossApp: App {
 
 /// One signed-in, signed-out or demo session; rebuilt from scratch when a demo starts or ends.
 struct AppSessionView: View {
-    @StateObject private var connection = ConnectionStore()
+    @StateObject private var connection = DemoPairingRedemption.makeConnection() ?? ConnectionStore()
     @StateObject private var inbox = InboxStore()
     @StateObject private var preferences = PreferencesStore()
     @StateObject private var progress = ProgressFeedStore()

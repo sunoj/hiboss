@@ -182,7 +182,6 @@ final class ConnectionStore: ObservableObject {
                 payload: payload,
                 deviceLabel: deviceLabel
             )
-            try Task.checkCancellation()
             guard case let .success(candidate) = makeConnectionConfig(
                 serverAddress: payload.serverURL.absoluteString,
                 bossToken: redemption.token

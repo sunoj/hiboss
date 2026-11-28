@@ -27,7 +27,7 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         holdAndCapture("onboarding-connect")
     }
 
-    func testPairingRedeemsWithoutAnApprovalStepAndCanBeCancelled() {
+    func testPairingCanBeCancelledBeforeRedemption() {
         let link = "hiboss://pair?server=https%3A%2F%2Fhiboss.example.com&code=hb_pair_"
             + String(repeating: "a", count: 64)
         launch(["HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_PAIRING_SCAN": link,
@@ -35,12 +35,26 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         let pending = app.staticTexts["connect-pairing-pending"]
         XCTAssertTrue(pending.appears(timeout: 8))
         XCTAssertFalse(app.buttons["join-request.approve"].exists)
-        capture("onboarding-pairing")
         let cancel = app.buttons["connect-cancel-pairing"]
         reveal(cancel)
         cancel.tap()
         XCTAssertTrue(app.buttons["connect-scan-code"].appears(timeout: 5))
         XCTAssertFalse(pending.exists)
+    }
+
+    func testAdmittedPairingCompletesWithoutCancelOrApproval() {
+        let link = "hiboss://pair?server=https%3A%2F%2Fhiboss.example.com&code=hb_pair_"
+            + String(repeating: "a", count: 64)
+        launch(["HIBOSS_DEMO_ONBOARDING": "1", "HIBOSS_DEMO_PAIRING_SCAN": link,
+                "HIBOSS_DEMO_PAIR_REDEMPTION_DELAY_MS": "20000"])
+        let pending = app.staticTexts["connect-pairing-pending"]
+        XCTAssertTrue(pending.appears(timeout: 8))
+        XCTAssertTrue(app.buttons["connect-cancel-pairing"].disappears(timeout: 3))
+        XCTAssertFalse(app.buttons["join-request.approve"].exists)
+        capture("onboarding-pairing")
+        XCTAssertTrue(app.staticTexts["connect-pairing-complete"].appears(timeout: 25))
+        XCTAssertTrue(app.staticTexts["https://hiboss.example.com"].exists)
+        XCTAssertTrue(app.staticTexts["7f3a-92c1-0b4e-d85a"].exists)
     }
 
     func testOwnedPairingAndRequests() {

@@ -8,6 +8,9 @@ import UIKit
 struct SettingsSigningKeySection: View {
     let signer: SecureEnclaveMessageSigner?
     @State private var copied = false
+    #if DEBUG
+    @State private var demoPasteboardText = ""
+    #endif
 
     var body: some View {
         Section {
@@ -24,6 +27,9 @@ struct SettingsSigningKeySection: View {
                     }
                 }
                 .accessibilityIdentifier("settings-signing-copy")
+                #if DEBUG
+                .accessibilityValue(Text(verbatim: demoPasteboardText))
+                #endif
             } else {
                 Text("This iPhone has no signing key. Pair it with a code to sign its replies.")
                     .foregroundStyle(Theme.ink2)
@@ -35,21 +41,34 @@ struct SettingsSigningKeySection: View {
         }
     }
 
-    private var demoFingerprint: String? {
+    private var demoKey: (fingerprint: String, text: String)? {
         #if DEBUG
         if isDemoMode, ProcessInfo.processInfo.environment["HIBOSS_DEMO_SETTINGS_GEOMETRY"] == "1" {
-            return "7F3A 92C1 0B4E D85A"
+            let keyID = "7f3a92c10b4ed85a"
+            let publicKey = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
+                + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+            let fields = ["boss_id": "demo-boss", "client_kind": "ios", "key_id": keyID, "public_key": publicKey]
+            guard let json = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys])
+            else { return nil }
+            let encoded = json.base64EncodedString()
+                .replacingOccurrences(of: "+", with: "-")
+                .replacingOccurrences(of: "/", with: "_")
+                .replacingOccurrences(of: "=", with: "")
+            return ("7f3a-92c1-0b4e-d85a", "hiboss-boss-key:" + encoded)
         }
         #endif
         return nil
     }
 
-    private var fingerprint: String? { signer?.fingerprint ?? demoFingerprint }
+    private var fingerprint: String? { signer?.fingerprint ?? demoKey?.fingerprint }
 
     private func copy() {
-        let text = signer.flatMap { try? $0.keyText(label: UIDevice.current.name) } ?? demoFingerprint
+        let text = signer.flatMap { try? $0.keyText(label: UIDevice.current.name) } ?? demoKey?.text
         guard let text else { return }
         UIPasteboard.general.string = text
+        #if DEBUG
+        if demoKey != nil { demoPasteboardText = UIPasteboard.general.string ?? "" }
+        #endif
         copied = true
     }
 }

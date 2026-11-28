@@ -44,19 +44,7 @@ final class SettingsNavigationUITests: XCTestCase {
 
         app.buttons["today-settings"].tap()
         app.buttons["settings-connection"].tap()
-        let state = app.descendants(matching: .any)["settings-connection-state"].firstMatch
-        XCTAssertTrue(state.appears(timeout: 5))
-        let live = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Live'"), object: state)
-        XCTAssertEqual(XCTWaiter.wait(for: [live], timeout: 5), .completed)
-        let fingerprint = app.descendants(matching: .any)["settings-signing-fingerprint"].firstMatch
-        XCTAssertTrue(fingerprint.isHittable)
-        let copy = app.buttons["settings-signing-copy"]
-        XCTAssertTrue(copy.isHittable)
-        XCTAssertEqual(copy.label, "Copy key for agents")
-        assertSettingsCellsInsideSafeArea()
-        shot("p5a-settings-connection")
-        copy.tap()
-        XCTAssertEqual(copy.label, "Copied")
+        assertConnectionIdentityAndCopiedKey()
 
         app.buttons["settings-back"].tap()
         app.buttons["settings-devices"].tap()
@@ -72,6 +60,33 @@ final class SettingsNavigationUITests: XCTestCase {
         shot("p5a-settings-device-review")
     }
 
+    private func assertConnectionIdentityAndCopiedKey() {
+        let state = app.descendants(matching: .any)["settings-connection-state"].firstMatch
+        XCTAssertTrue(state.appears(timeout: 5))
+        let live = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Live'"), object: state)
+        XCTAssertEqual(XCTWaiter.wait(for: [live], timeout: 5), .completed)
+        let fingerprint = app.descendants(matching: .any)["settings-signing-fingerprint"].firstMatch
+        XCTAssertTrue(fingerprint.isHittable)
+        let copy = app.buttons["settings-signing-copy"]
+        XCTAssertTrue(copy.isHittable)
+        XCTAssertEqual(copy.label, "Copy key for agents")
+        assertSettingsCellsInsideSafeArea()
+        shot("p5a-settings-connection")
+        copy.tap()
+        XCTAssertEqual(copy.label, "Copied")
+        XCTAssertTrue(fingerprint.label.contains("7f3a-92c1-0b4e-d85a"))
+        let publicKey = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
+            + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+        let json = """
+            {"boss_id":"demo-boss","client_kind":"ios","key_id":"7f3a92c10b4ed85a","public_key":"\(publicKey)"}
+            """
+        let encoded = Data(json.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        XCTAssertEqual(copy.value as? String, "hiboss-boss-key:" + encoded)
+    }
+
     private func assertSettingsCellsInsideSafeArea() {
         let boundary = app.descendants(matching: .any)["settings-window-boundary"].firstMatch
         XCTAssertTrue(boundary.appears(timeout: 5))
@@ -83,9 +98,10 @@ final class SettingsNavigationUITests: XCTestCase {
         if ProcessInfo.processInfo.environment["HIBOSS_P5A_EXPECT_RAIL"] == "1" {
             XCTAssertGreaterThan(app.frame.maxX - edge, 0, "The folded Duo must have a trailing rail")
         }
-        let cells = app.cells.allElementsBoundByIndex.filter { $0.isHittable }
+        let cells = app.cells.allElementsBoundByIndex
         XCTAssertFalse(cells.isEmpty)
         for cell in cells {
+            XCTAssertFalse(cell.frame.isEmpty, cell.debugDescription)
             XCTAssertLessThanOrEqual(cell.frame.maxX, edge + 1, cell.debugDescription)
         }
     }

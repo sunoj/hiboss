@@ -112,7 +112,7 @@ struct ConnectView: View {
 
     private var credentialFields: some View {
         VStack(spacing: Space.m) {
-            field(title: String(localized: "SERVER URL"), text: $connection.serverAddress,
+            field(title: String(localized: "SERVER URL"), text: manualServerAddress,
                   placeholder: "https://hiboss.you.workers.dev", field: .server, secure: false)
             field(title: String(localized: "BOSS TOKEN"), text: $connection.bossToken,
                   placeholder: "hb_…", field: .token, secure: true)
@@ -120,6 +120,15 @@ struct ConnectView: View {
                   placeholder: UIDevice.current.name, field: .deviceLabel, secure: false)
         }
         .padding(.top, Space.xl)
+        .disabled(connecting)
+    }
+
+    private var manualServerAddress: Binding<String> {
+        Binding(get: { connection.serverAddress }, set: { address in
+            guard address != connection.serverAddress else { return }
+            connection.bossToken = ""
+            connection.serverAddress = address
+        })
     }
 
     private func field(
