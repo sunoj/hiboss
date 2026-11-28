@@ -51,7 +51,7 @@ struct DisplayFactsView: View {
                 }
             }
             Section {
-                Button(copied ? "Copied" : "Copy") {
+                Button(copied ? LocalizedStringKey("Copied") : LocalizedStringKey("Copy")) {
                     UIPasteboard.general.string = report
                     copied = true
                 }
