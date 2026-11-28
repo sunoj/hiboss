@@ -118,7 +118,13 @@ struct TodayConnectionRow: View {
                 .accessibilityIdentifier("home-connection-status")
             Spacer(minLength: 0)
             if let retry { RetryButton(compact: true, action: retry) }
-            if offersSettings { Button("Settings", action: openSettings).frame(minHeight: 44) }
+            if offersSettings {
+                Button(action: openSettings) {
+                    Text("Settings")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+            }
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 44)

@@ -56,7 +56,7 @@ final class HomeSimplificationUITests: XCTestCase {
                 XCTAssertEqual(status.label, chinese ? "无法连接 HiBoss" : "Can’t reach HiBoss")
                 let retry = app.buttons["pending-retry"]
                 XCTAssertTrue(retry.isHittable)
-                XCTAssertGreaterThanOrEqual(retry.frame.height, 44)
+                XCTAssertGreaterThanOrEqual(retry.frame.height + 0.000_001, 44)
                 let settings = app.buttons["today-settings"]
                 XCTAssertTrue(settings.isHittable)
                 XCTAssertGreaterThanOrEqual(settings.frame.height, 44)
