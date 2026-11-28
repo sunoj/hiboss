@@ -248,12 +248,16 @@ private struct TodayDeckPan: UIGestureRecognizerRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
-            let velocity = pan.velocity(in: pan.view?.window)
-            return abs(velocity.x) > abs(velocity.y)
+            let translation = pan.translation(in: pan.view?.window)
+            return abs(translation.x) > abs(translation.y)
         }
 
         func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+        ) -> Bool { other is UITapGestureRecognizer || other is UILongPressGestureRecognizer }
+
+        func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
-        ) -> Bool { true }
+        ) -> Bool { other.view is UIScrollView }
     }
 }
