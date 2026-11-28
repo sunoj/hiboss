@@ -26,4 +26,21 @@ final class PanelsRetainedCoverageTests: XCTestCase {
         XCTAssertNotNil(model.questionnaireError)
         XCTAssertFalse(model.hasDisplayCoverage)
     }
+
+    func testRoutineReloadKeepsTheQuestionnaireCheckButAWallChangeRevokesIt() async {
+        let api = ControlledQuestionnaireAPI()
+        let model = PanelsModel(api: api, demoMode: false, autoload: false)
+        model.clockTask?.cancel()
+        await model.load()
+        XCTAssertTrue(model.hasQuestionnaireDisplayCoverage)
+        await api.holdQuestions(returning: [])
+        let reload = Task { await model.load() }
+        await api.waitForQuestions()
+        XCTAssertFalse(model.hasCompleteQuestionnaires)
+        XCTAssertTrue(model.hasQuestionnaireDisplayCoverage, "a routine reload re-reads a current check")
+        model.reconcileSoon()
+        XCTAssertFalse(model.hasQuestionnaireDisplayCoverage, "a wall change means questions may have changed")
+        await api.releaseQuestions()
+        await reload.value
+    }
 }

@@ -50,6 +50,9 @@ public final class PanelsModel: ObservableObject {
     @Published public internal(set) var hasCompleteQuestionnaires = false
     @Published public internal(set) var didLoadQuestionnaires = false
     @Published var retainedRefreshCoverage = false
+    /// A refresh's own invalidation keeps the last complete questionnaire check on display until it
+    /// lands; a wall change (a real signal that questions changed) clears it.
+    @Published var retainedQuestionnaireCoverage = false
     var loadOperation = 0
     var questionnaireOperation = 0
     var questionnaireGeneration: UInt64 = 0

@@ -47,6 +47,12 @@ extension PanelsModel {
             && failureMessage == nil && tiles.allSatisfy { hasPanelCoverage(for: $0) })
     }
 
+    /// The questionnaire check is current, or a routine refresh is re-reading a check that was.
+    public var hasQuestionnaireDisplayCoverage: Bool {
+        questionnaireError == nil && (hasCompleteQuestionnaires
+            || (retainedQuestionnaireCoverage && (isFetching || isLoadingQuestions) && failureMessage == nil))
+    }
+
     func reportPanelCoverage() {
         let complete = loadState == .loaded && !isFetching
             && tiles.allSatisfy { hasPanelCoverage(for: $0) }

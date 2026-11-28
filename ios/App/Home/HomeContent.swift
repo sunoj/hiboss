@@ -80,7 +80,7 @@ struct HomeContent: View {
             noDecisions: today.decisions.isEmpty,
             requiredInputsCurrent: inbox.requiredInputReady && inbox.hasCompleteRequiredInputs
                 && inbox.requiredInputError == nil,
-            questionnairesCurrent: panels.hasCompleteQuestionnaires && panels.questionnaireError == nil,
+            questionnairesCurrent: panels.hasQuestionnaireDisplayCoverage,
             panelsLoaded: panels.loadState == .loaded,
             questionnairesPending: !attention.questionnaires.isEmpty, connectionLost: connectionLost)
         return VStack(spacing: Space.l) {

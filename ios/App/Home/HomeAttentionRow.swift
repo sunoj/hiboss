@@ -108,8 +108,8 @@ struct HomeAttentionSection: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 // Both titles reserve their room, so checking and settled are one height at every size.
                 ZStack(alignment: .leading) {
-                    Text("Nothing needs you").hidden()
-                    Text("Checking for questions…").hidden()
+                    Text("Nothing needs you").hidden().accessibilityHidden(true)
+                    Text("Checking for questions…").hidden().accessibilityHidden(true)
                     Text(checking ? LocalizedStringKey("Checking for questions…") : LocalizedStringKey("Nothing needs you"))
                 }
                 .font(.headline).foregroundStyle(checking ? Theme.ink2 : Theme.ink)

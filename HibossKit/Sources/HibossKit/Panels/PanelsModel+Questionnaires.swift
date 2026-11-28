@@ -80,7 +80,7 @@ extension PanelsModel {
 
     private func finishQuestionnaireFetch() {
         isLoadingQuestions = false
-        if !isFetching { retainedRefreshCoverage = false }
+        if !isFetching { retainedRefreshCoverage = false; retainedQuestionnaireCoverage = false }
         activeQuestionnaireGeneration = nil
         if needsReconcile, !isFetching { needsReconcile = false; reconcileSoon() }
     }
@@ -90,6 +90,8 @@ extension PanelsModel {
         #if os(macOS)
         retainedRefreshCoverage = preservingCached && (hasCompleteCoverage || retainedRefreshCoverage)
         #endif
+        retainedQuestionnaireCoverage = preservingCached
+            && (hasCompleteQuestionnaires || retainedQuestionnaireCoverage)
         hasCompleteQuestionnaires = false
     }
 }
