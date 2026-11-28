@@ -33,27 +33,12 @@ extension InboxStore {
         )
     }
 
-    func retainExpiredRequiredInput(_ message: HistoryMessage, now: Date = .now) {
-        guard message.isDecision, message.expirationDate.map({ $0 <= now }) == true,
-              !withdrawn.contains(message.id), !message.hasClosedDecisionStatus else { return }
-        retainedExpiredInputs[message.id] = message
-    }
-
-    func retainExpiredRequiredInputs(beforeReplacingWith updated: [HistoryMessage], now: Date = .now) {
-        let remaining = Set(updated.map(\.id))
-        for message in requiredInputs where !remaining.contains(message.id) {
-            retainExpiredRequiredInput(message, now: now)
-        }
-    }
-
     func expiredTodayTickets(now: Date) -> [AttentionItem] {
-        var candidates = retainedExpiredInputs
-        for message in requiredInputs { candidates[message.id] = message }
-        return candidates.values.compactMap { message in
+        requiredInputs.compactMap { message -> AttentionItem? in
             guard message.isDecision, let deadline = message.expirationDate, deadline <= now,
                   !withdrawn.contains(message.id), !confirmedTimeouts.contains(message.id),
                   !message.hasClosedDecisionStatus,
-                  self.message(for: message.id)?.hasClosedDecisionStatus != true,
+                  self.message(for: message.id, includingOpened: false)?.hasClosedDecisionStatus != true,
                   settlement(for: message.id) == nil else { return nil }
             return AttentionModel.items(from: [message], now: deadline.addingTimeInterval(-1)).first
         }.sorted {
@@ -66,7 +51,7 @@ extension InboxStore {
 
     func missedTodayDecisions(now: Date) -> [HistoryMessage] {
         var seen: Set<MessageID> = []
-        return (history + requiredInputs + Array(retainedExpiredInputs.values)).filter { message in
+        return (history + requiredInputs).filter { message in
             guard message.isDecision, MessagePriority(raw: message.priority) == .critical,
                   let deadline = message.expirationDate, deadline <= now,
                   !withdrawn.contains(message.id), message.status != "withdrawn",

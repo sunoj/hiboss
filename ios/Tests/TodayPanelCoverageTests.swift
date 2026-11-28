@@ -3,6 +3,7 @@
 
 import XCTest
 @testable import HiBoss
+import HibossKit
 
 final class TodayPanelCoverageTests: XCTestCase {
     func testTheAllClearNeedsBothSourcesOfQuestionsCurrent() {
@@ -18,6 +19,39 @@ final class TodayPanelCoverageTests: XCTestCase {
         XCTAssertFalse(TodayPanelCoverage.showsAllClear(
             noDecisions: true, requiredInputsCurrent: true, questionnairesCurrent: true, panelsLoaded: true,
             questionnairesPending: false, connected: false), "connecting: nothing is current yet")
+    }
+
+    @MainActor
+    func testReconnectSnapshotOmittingExpiredDecisionAllowsAllClear() async {
+        let now = Date()
+        let decision = HistoryMessage(
+            id: "expired-on-reconnect", body: "Proceed?", direction: "agent_to_boss",
+            status: "delivered", priority: "critical", mode: "blocking",
+            metadata: MessageMetadata(options: ["Proceed"]),
+            expiresAt: now.addingTimeInterval(-60).ISO8601Format(),
+            createdAt: now.addingTimeInterval(-120).ISO8601Format()
+        )
+        let api = TextReplyAPI(messages: [decision])
+        let store = InboxStore(decisionAlertsEnabled: false)
+        store.start(api: api)
+        defer { store.stop() }
+        await waitUntil { store.hasLiveRequiredSnapshot }
+        func allClear() -> Bool {
+            TodayPanelCoverage.showsAllClear(
+                noDecisions: store.todaySnapshot(now: now).decisions.isEmpty
+                    && store.expiredTodayTickets(now: now).isEmpty,
+                requiredInputsCurrent: store.hasLiveRequiredSnapshot, questionnairesCurrent: true,
+                panelsLoaded: true, questionnairesPending: false, connected: store.connectionState == .connected)
+        }
+        XCTAssertEqual(store.expiredTodayTickets(now: now).map(\.id), [decision.id])
+        XCTAssertFalse(allClear())
+
+        api.messages = []
+        store.retryRequiredInputConnection()
+        await waitUntil { store.hasLiveRequiredSnapshot && store.requiredInputs.isEmpty }
+        XCTAssertTrue(store.hasLiveRequiredSnapshot)
+        XCTAssertTrue(store.expiredTodayTickets(now: now).isEmpty)
+        XCTAssertTrue(allClear())
     }
 
     func testAnUncoveredPanelWithAPendingQuestionnaireStillBlocksTheAllClear() {

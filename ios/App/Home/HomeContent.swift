@@ -99,7 +99,7 @@ struct HomeContent: View {
     @ViewBuilder
     private func decisions(_ attention: HomeAttentionSnapshot, expired: [AttentionItem],
                            allClear: Bool, firstRun: Bool) -> some View {
-        let items = attention.deckItems(including: expired)
+        let items = attention.deckItems
         if !firstRun {
             if isSplit, !items.isEmpty {
                 Text("Your call").hbSectionHeader()
@@ -111,6 +111,7 @@ struct HomeContent: View {
                           openSession: { sessionRoute = $0 }, reportError: { actionNote = $0 },
                           showsReceipt: $showsReceipt)
             }
+            ForEach(expired) { TodayExpiredDecisionRow(item: $0) }
             if !showsReceipt, allClear || (attention.count == 0 && expired.isEmpty && !blocksCoverage) {
                 TodayVerdict(allClear: allClear, status: attentionStatus)
             }

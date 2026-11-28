@@ -92,7 +92,7 @@ struct HomeView: View {
     private var decisionSheet: some View {
         NavigationStack {
             if let decisionID {
-                MessageDetailView(store: inbox, messageID: decisionID, onOpenSession: {
+                MessageDetailView(store: inbox, messageID: decisionID, fromToday: true, onOpenSession: {
                     showingDecision = false
                     sessionRoute = $0
                 })

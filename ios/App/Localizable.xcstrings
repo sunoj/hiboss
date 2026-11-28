@@ -41947,7 +41947,22 @@
       }
     },
     "1 questionnaire below": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "1 questionnaire below"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "下方有 1 份问卷"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "下方有 1 份問卷"}}, "ja": {"stringUnit": {"state": "translated", "value": "下にアンケートが1件"}}, "ko": {"stringUnit": {"state": "translated", "value": "아래에 설문 1개"}}, "de": {"stringUnit": {"state": "translated", "value": "1 Fragebogen unten"}}, "es": {"stringUnit": {"state": "translated", "value": "1 cuestionario debajo"}}, "ar": {"stringUnit": {"state": "translated", "value": "استبيان واحد أدناه"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "1 questionário abaixo"}}, "fr": {"stringUnit": {"state": "translated", "value": "1 questionnaire ci-dessous"}}, "ru": {"stringUnit": {"state": "translated", "value": "1 анкета ниже"}}} },
-    "%@ questionnaires below": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "%@ questionnaires below"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "下方有 %@ 份问卷"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "下方有 %@ 份問卷"}}, "ja": {"stringUnit": {"state": "translated", "value": "下にアンケートが%@件"}}, "ko": {"stringUnit": {"state": "translated", "value": "아래에 설문 %@개"}}, "de": {"stringUnit": {"state": "translated", "value": "%@ Fragebögen unten"}}, "es": {"stringUnit": {"state": "translated", "value": "%@ cuestionarios debajo"}}, "ar": {"stringUnit": {"state": "translated", "value": "عدد الاستبيانات أدناه: %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ questionários abaixo"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ questionnaires ci-dessous"}}, "ru": {"stringUnit": {"state": "translated", "value": "Анкет ниже: %@"}}} }
+    "%@ questionnaires below": { "localizations": {"en": {"stringUnit": {"state": "translated", "value": "%@ questionnaires below"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "下方有 %@ 份问卷"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "下方有 %@ 份問卷"}}, "ja": {"stringUnit": {"state": "translated", "value": "下にアンケートが%@件"}}, "ko": {"stringUnit": {"state": "translated", "value": "아래에 설문 %@개"}}, "de": {"stringUnit": {"state": "translated", "value": "%@ Fragebögen unten"}}, "es": {"stringUnit": {"state": "translated", "value": "%@ cuestionarios debajo"}}, "ar": {"stringUnit": {"state": "translated", "value": "عدد الاستبيانات أدناه: %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ questionários abaixo"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ questionnaires ci-dessous"}}, "ru": {"stringUnit": {"state": "translated", "value": "Анкет ниже: %@"}}} },
+    "Expired at %@ · waiting for the outcome": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Expired at %@ · waiting for the outcome"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已于 %@ 过期 · 等待结果"}},
+        "zh-Hant": {"stringUnit": {"state": "translated", "value": "已於 %@ 逾期 · 等待結果"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "%@ に期限切れ · 結果を待っています"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "%@에 만료됨 · 결과 대기 중"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Um %@ abgelaufen · Ergebnis steht noch aus"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Venció a las %@ · esperando el resultado"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "انتهت المهلة عند %@ · بانتظار النتيجة"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Expirou às %@ · aguardando o resultado"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Expiré à %@ · en attente du résultat"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Срок истёк в %@ · ожидаем результат"}}
+      }
+    }
   },
   "version": "1.0"
 }

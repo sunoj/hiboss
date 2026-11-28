@@ -69,9 +69,11 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
         try await DemoDelay.wait("REQUESTS")
         let retired = ProcessInfo.processInfo.environment["HIBOSS_DEMO_RETIRED_ID"] ?? ""
         let retiredIDs = Set(retired.split(separator: ",").map(String.init))
+        let keepsGridOpen = ProcessInfo.processInfo.environment["HIBOSS_DEMO_GRID_DEADLINE_SECONDS"]?.isEmpty == false
         return messages.filter {
             !retiredIDs.contains($0.id.rawValue)
-                && ($0.isPendingDecision || AttentionModel.needsTextReply($0, now: .now))
+                && ($0.isPendingDecision || AttentionModel.needsTextReply($0, now: .now)
+                    || (keepsGridOpen && $0.id == "c5" && !$0.hasClosedDecisionStatus))
         }
     }
 

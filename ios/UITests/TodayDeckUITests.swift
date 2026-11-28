@@ -104,7 +104,7 @@ final class TodayDeckUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
     }
 
-    func testDeadlineLeavesAReadOnlyTicketUntilServerReconciliation() {
+    func testDeadlineLeavesAReadOnlyRowUntilServerReconciliation() {
         let app = launch([
             "HIBOSS_DEMO_RETIRED_ID": "c1,c2,c3",
             "HIBOSS_DEMO_GRID_DEADLINE_SECONDS": "12"
@@ -112,13 +112,98 @@ final class TodayDeckUITests: XCTestCase {
         let choice = app.buttons["Fine grid"]
         XCTAssertTrue(choice.appears(timeout: 8))
         XCTAssertTrue(choice.isEnabled)
-        let expired = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Expired at", "The default was")
-        ).firstMatch
+        let expired = app.staticTexts["today-expired-c5"]
         XCTAssertTrue(expired.appears(timeout: 16))
-        XCTAssertTrue(choice.exists)
-        XCTAssertFalse(choice.isEnabled)
+        XCTAssertTrue(expired.label.hasPrefix("Expired at"))
+        XCTAssertTrue(expired.label.hasSuffix("waiting for the outcome"))
+        XCTAssertFalse(choice.exists)
+        XCTAssertFalse(app.buttons["home-message-c5"].exists)
+        XCTAssertFalse(app.buttons["Details"].exists)
         XCTAssertFalse(app.staticTexts["Nothing needs you"].exists)
+    }
+
+    func testAnswerLeavesOneDeckCardAndAnExpiredRow() {
+        let app = launch([
+            "HIBOSS_DEMO_RETIRED_ID": "c3",
+            "HIBOSS_DEMO_STABLE_DEADLINES": "1",
+            "HIBOSS_DEMO_GRID_DEADLINE_SECONDS": "12"
+        ])
+        let position = app.staticTexts["today-ticket-position"]
+        XCTAssertTrue(position.appears(timeout: 8))
+        XCTAssertEqual(position.label, "1 of 3")
+        let expired = app.staticTexts["today-expired-c5"]
+        XCTAssertTrue(expired.appears(timeout: 16))
+        XCTAssertEqual(position.label, "1 of 2")
+
+        let choice = app.buttons["Approve"]
+        XCTAssertTrue(choice.isHittable)
+        choice.tap()
+        let remaining = app.staticTexts.matching(identifier: "today-ticket-position")
+            .matching(NSPredicate(format: "label == %@", "1 of 1")).firstMatch
+        XCTAssertTrue(remaining.appears(timeout: 8))
+        XCTAssertFalse(app.descendants(matching: .any)["today-ticket-swipe-summary"].exists)
+        XCTAssertTrue(app.staticTexts["1 need you"].exists)
+        let today = app.tabBars.buttons["Today"].firstMatch
+        if today.exists {
+            let one = ".*\\b1\\b.*"
+            let badge = NSPredicate(format: "value MATCHES %@ OR label MATCHES %@", one, one)
+            XCTAssertTrue(badge.evaluate(with: today), "Today tab badge should count one actionable decision")
+        }
+        XCTAssertTrue(expired.exists)
+        XCTAssertFalse(app.buttons["home-message-c5"].exists)
+    }
+
+    func testMediaTicketFitsQuestionImagesAndEveryChoiceWithoutScrolling() {
+        let app = launch([
+            "HIBOSS_DEMO_RETIRED_ID": "c3",
+            "HIBOSS_DEMO_STABLE_DEADLINES": "1",
+            "HIBOSS_DEMO_OPTION_MEDIA": "1"
+        ])
+        let question = app.buttons["home-message-c5"]
+        XCTAssertTrue(question.appears(timeout: 10))
+        let images = ["Coarse grid", "Fine grid"].map { app.buttons["Open image for \($0)"] }
+        let choices = ["Coarse grid", "Fine grid"].map { app.buttons[$0] }
+        let window = app.windows.firstMatch.frame
+        let bar = app.tabBars.firstMatch
+        let contentBottom = bar.exists ? bar.frame.minY : window.maxY
+        let contentTop = app.navigationBars.firstMatch.exists
+            ? app.navigationBars.firstMatch.frame.maxY : window.minY
+        let elements = [question] + images + choices
+        for element in elements {
+            XCTAssertTrue(element.isHittable, element.identifier)
+            XCTAssertTrue(window.contains(element.frame), element.identifier)
+            XCTAssertGreaterThanOrEqual(element.frame.minY, contentTop, element.identifier)
+            XCTAssertLessThanOrEqual(element.frame.maxY, contentBottom, element.identifier)
+        }
+        for (image, choice) in zip(images, choices) {
+            XCTAssertLessThanOrEqual(question.frame.maxY, image.frame.minY)
+            XCTAssertLessThanOrEqual(image.frame.maxY, choice.frame.minY)
+        }
+        evidence(app, "today-deck-media", elements)
+    }
+
+    func testFailedReplyUnlocksChoicesOnAnotherCard() {
+        let app = launch([
+            "HIBOSS_DEMO_STABLE_DEADLINES": "1",
+            "HIBOSS_DEMO_REPLY_DELAY_MS": "10000",
+            "HIBOSS_DEMO_REPLY_FAILS": "1"
+        ])
+        let first = app.buttons["Coarse grid"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        first.tap()
+        app.buttons["home-message-c5"].swipeLeft()
+        let second = app.buttons["Approve"]
+        XCTAssertTrue(second.appears(timeout: 5))
+        XCTAssertFalse(second.isEnabled)
+
+        let alert = app.alerts["Heads up"]
+        XCTAssertTrue(alert.appears(timeout: 12))
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(second.isEnabled)
+        XCTAssertFalse(app.descendants(matching: .any)["today-ticket-receipt"].exists)
+        app.buttons["home-message-c1"].swipeRight()
+        XCTAssertTrue(first.appears(timeout: 5))
+        XCTAssertTrue(first.isEnabled)
     }
 
     private func launch(_ environment: [String: String]) -> XCUIApplication {

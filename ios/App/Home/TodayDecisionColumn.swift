@@ -16,7 +16,7 @@ struct TodayDecisionColumn: View {
         NavigationStack {
             Group {
                 if let decisionID {
-                    MessageDetailView(store: inbox, messageID: decisionID, showsTodayTicket: true)
+                    MessageDetailView(store: inbox, messageID: decisionID, showsTodayTicket: true, fromToday: true)
                 } else {
                     ContentUnavailableView(
                         "Select a decision", systemImage: "checklist",
