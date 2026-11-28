@@ -9,12 +9,15 @@ final class TodayPanelCoverageTests: XCTestCase {
         func shows(_ inputs: Bool, _ questionnaires: Bool, panels: Bool = true) -> Bool {
             TodayPanelCoverage.showsAllClear(noDecisions: true, requiredInputsCurrent: inputs,
                                              questionnairesCurrent: questionnaires, panelsLoaded: panels,
-                                             questionnairesPending: false, connectionLost: false)
+                                             questionnairesPending: false, connected: true)
         }
         XCTAssertTrue(shows(true, true))
         XCTAssertFalse(shows(false, true), "required-input stream reconnecting: a decision may be in flight")
         XCTAssertFalse(shows(true, false), "a wall change re-opened the questionnaire check")
         XCTAssertFalse(shows(true, true, panels: false), "questionnaire expiry needs the panel's server clock")
+        XCTAssertFalse(TodayPanelCoverage.showsAllClear(
+            noDecisions: true, requiredInputsCurrent: true, questionnairesCurrent: true, panelsLoaded: true,
+            questionnairesPending: false, connected: false), "connecting: nothing is current yet")
     }
 
     func testAnUncoveredPanelWithAPendingQuestionnaireStillBlocksTheAllClear() {

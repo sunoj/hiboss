@@ -12,9 +12,9 @@ enum TodayPanelCoverage {
     /// it hid reconnect and invalidation gaps; the checking row of the same height covers them.
     /// Panel metadata comes first: without it a questionnaire's expiry is judged by the device clock.
     static func showsAllClear(noDecisions: Bool, requiredInputsCurrent: Bool, questionnairesCurrent: Bool,
-                              panelsLoaded: Bool, questionnairesPending: Bool, connectionLost: Bool) -> Bool {
+                              panelsLoaded: Bool, questionnairesPending: Bool, connected: Bool) -> Bool {
         noDecisions && requiredInputsCurrent && questionnairesCurrent && panelsLoaded
-            && !questionnairesPending && !connectionLost
+            && !questionnairesPending && connected
     }
 
     /// True while a panel that holds a pending questionnaire has not reported its live state yet.

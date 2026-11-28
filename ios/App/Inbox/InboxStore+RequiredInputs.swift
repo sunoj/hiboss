@@ -7,8 +7,12 @@ import HibossKit
 
 @MainActor
 extension InboxStore {
-    var hasCompleteRequiredInputs: Bool {
-        requiredInputReady && requiredInputLoaded && !requiredNeedsReadyRead && requiredInputError == nil
+    var hasCompleteRequiredInputs: Bool { hasLiveRequiredSnapshot && requiredInputError == nil }
+
+    /// The stream is ready and a snapshot read since it became ready holds: live events keep that
+    /// snapshot current, so a slow or failed re-read (shown on its own) does not undo it.
+    var hasLiveRequiredSnapshot: Bool {
+        requiredInputReady && requiredInputLoaded && !requiredNeedsReadyRead
     }
 
     func retryRequiredInputConnection() {
