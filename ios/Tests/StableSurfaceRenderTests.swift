@@ -130,14 +130,20 @@ final class StableSurfaceRenderTests: XCTestCase {
         XCTAssertEqual(probe.missing, 0, "Two same-turn mutations were coalesced in this rendered case")
     }
 
-    func testCheckingReservesTheTicketAndAllClearFitsACompactRow() async {
-        let settled = await height(verdict(status: nil).environment(\.dynamicTypeSize, .large))
-        let checking = await height(verdict(status: nil, checking: true).environment(\.dynamicTypeSize, .large))
+    func testCheckingReservesTheTicketAndAllClearFitsACompactRow() throws {
+        let settled = try renderedVerdictHeight(checking: false, textSize: .large)
+        let checking = try renderedVerdictHeight(checking: true, textSize: .large)
         XCTAssertEqual(settled, 84, accuracy: 1)
         XCTAssertEqual(checking, 280, accuracy: 1)
-        let largeChecking = await height(verdict(status: nil, checking: true)
-            .environment(\.dynamicTypeSize, .accessibility3))
+        let largeChecking = try renderedVerdictHeight(checking: true, textSize: .accessibility3)
         XCTAssertGreaterThanOrEqual(largeChecking, 64)
+    }
+
+    private func renderedVerdictHeight(checking: Bool, textSize: DynamicTypeSize) throws -> CGFloat {
+        let renderer = ImageRenderer(content: verdict(status: nil, checking: checking)
+            .environment(\.dynamicTypeSize, textSize))
+        renderer.proposedSize = ProposedViewSize(width: 390, height: nil)
+        return try XCTUnwrap(renderer.uiImage).size.height
     }
 
     private func verdict(status: String?, checking: Bool = false) -> some View {
