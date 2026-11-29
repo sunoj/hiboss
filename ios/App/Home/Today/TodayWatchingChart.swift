@@ -108,7 +108,8 @@ private struct TodaySparkline: Shape {
             guard let first = run.first, let last = run.last else { return }
             if run.count == 1 {
                 // A lone reading between gaps is a dot, not nothing.
-                path.addEllipse(in: CGRect(x: first.x - 1.5, y: first.y - 1.5, width: 3, height: 3))
+                let x = min(max(first.x, rect.minX + 1.5), rect.maxX - 1.5)
+                path.addEllipse(in: CGRect(x: x - 1.5, y: first.y - 1.5, width: 3, height: 3))
                 run.removeAll()
                 return
             }
@@ -140,15 +141,16 @@ private struct TodayBars: Shape {
         let readings = values.compactMap { $0 }.filter(\.isFinite)
         guard let lowest = readings.min(), let highest = readings.max(), !values.isEmpty else { return Path() }
         let low = min(0, lowest)
-        let span = max(0, highest) - low
-        guard span > 0 else { return Path() }
+        // An all-zero series still has a scale, so its zeros draw as hairlines on the baseline.
+        let span = max(max(0, highest) - low, 1)
         let zero = rect.maxY - rect.height * CGFloat(-low / span)
         let slot = rect.width / CGFloat(values.count)
         var path = Path()
         for (index, value) in values.enumerated() {
             guard let value, value.isFinite else { continue }
             let y = rect.maxY - rect.height * CGFloat((value - low) / span)
-            let top = min(y, zero), height = max(1, abs(zero - y))
+            let height = max(1, abs(zero - y))
+            let top = min(min(y, zero), rect.maxY - height)
             path.addRoundedRect(in: CGRect(x: CGFloat(index) * slot + slot * 0.15, y: top,
                                            width: slot * 0.7, height: height),
                                 cornerSize: CGSize(width: 1.5, height: 1.5))
