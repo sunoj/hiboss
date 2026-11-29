@@ -14,6 +14,7 @@ final class JoinReviewWindows: NSObject, NSWindowDelegate {
     private let defaults: UserDefaults
     private let presentedKey = "joinRequests.presented"
     private let seededKey = "joinRequests.presentedSeeded"
+    private let scopeKey = "joinRequests.scope"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -34,9 +35,13 @@ final class JoinReviewWindows: NSObject, NSWindowDelegate {
         }
     }
 
-    /// A different account starts unseeded: its waiting requests must not all pop up at once.
-    func resetForAccountChange() {
+    /// Closes open reviews when the connection changes. Only a different server starts unseeded,
+    /// so its waiting requests do not all pop up at once; a relaunch or a new token for the same
+    /// server keeps what was seen, and a request that arrived while HiBoss was closed still opens.
+    func enterScope(_ scope: String?) {
         closeAll()
+        guard let scope, scope != defaults.string(forKey: scopeKey) else { return }
+        defaults.set(scope, forKey: scopeKey)
         defaults.removeObject(forKey: seededKey)
         defaults.removeObject(forKey: presentedKey)
     }

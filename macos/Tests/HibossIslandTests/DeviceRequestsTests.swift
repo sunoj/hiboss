@@ -80,11 +80,35 @@ final class DeviceRequestsTests: XCTestCase {
         let window = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.title.contains("lab") })
         XCTAssertFalse(window.isKeyWindow, "typing in another app must never reach the review window")
         windows.closeAll()
-        // A new account starts unseeded again, so its waiting requests do not flood in.
-        windows.resetForAccountChange()
+        // A relaunch on the same server keeps what was seen: a request that arrived while
+        // HiBoss was closed still opens.
+        windows.enterScope("https://one.example")
+        windows.loaded(pending: [Self.mini.id])
+        windows.enterScope("https://one.example")
         windows.loaded(pending: [Self.mini.id, Self.lab.id])
         windows.present(Self.lab.id, automatic: true, model: model)
+        XCTAssertEqual(windows.count, 1)
+        // A different server starts unseeded, so its waiting requests do not flood in.
+        windows.enterScope("https://two.example")
+        windows.loaded(pending: [Self.mini.id, Self.lab.id])
+        windows.present(Self.mini.id, automatic: true, model: model)
         XCTAssertEqual(windows.count, 0)
+    }
+
+    func testAnExplicitOpenNeverForgetsAnotherRemembered() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let windows = JoinReviewWindows(defaults: defaults)
+        let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini, Self.lab]]) }
+        _ = NSApplication.shared
+        windows.loaded(pending: [])
+        windows.present(Self.mini.id, automatic: true, model: model)
+        windows.closeAll()
+        windows.present(Self.lab.id, automatic: false, model: model)
+        windows.closeAll()
+        windows.present(Self.mini.id, automatic: true, model: model)
+        XCTAssertEqual(windows.count, 0, "the explicit open of lab must not drop mini from the remembered set")
     }
 
     func testForegroundReviewWindowInBothAppearances() async throws {
