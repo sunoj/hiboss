@@ -39,6 +39,7 @@ private extension EnvironmentValues {
 }
 
 struct PairingStep<Intro: View, Actions: View>: View {
+    var separatesActions = true
     @ViewBuilder let intro: Intro
     @ViewBuilder let actions: Actions
     @Environment(\.pairingColumns) private var wide
@@ -49,7 +50,7 @@ struct PairingStep<Intro: View, Actions: View>: View {
         layout {
             VStack(alignment: .leading, spacing: Space.s) { intro }
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if !wide { Spacer(minLength: Space.l) }
+            if !wide && separatesActions { Spacer(minLength: Space.l) }
             VStack(alignment: .leading, spacing: Space.s) { actions }
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

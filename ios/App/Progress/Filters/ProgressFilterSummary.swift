@@ -15,7 +15,6 @@ struct ProgressFilterSummary: View {
             if let project { chip(project) { self.project = nil } }
             if let tag { chip("#" + tag) { self.tag = nil } }
         }
-        .listRowSeparator(.hidden)
     }
 
     private func chip(_ label: String, clear: @escaping () -> Void) -> some View {
@@ -29,8 +28,9 @@ struct ProgressFilterSummary: View {
             .padding(.vertical, Space.xxs)
             .background(Theme.surface2, in: Capsule())
             .frame(minHeight: ControlMetric.minTap)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .accessibilityLabel(Text("Remove filter: \(label)"))
         .accessibilityIdentifier("progress-remove-" + label)
     }

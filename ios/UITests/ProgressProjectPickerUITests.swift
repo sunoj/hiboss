@@ -72,7 +72,10 @@ final class ProgressProjectPickerUITests: XCTestCase {
         XCTAssertTrue(first.appears(timeout: 5))
         filter.tap()
         app.buttons["#hotfix"].tap()
-        app.buttons["progress-remove-#hotfix"].tap()
+        let chip = app.buttons["progress-remove-#hotfix"]
+        XCTAssertTrue(chip.isHittable)
+        chip.tap()
+        XCTAssertTrue(chip.disappears(timeout: 5))
         XCTAssertTrue(first.appears(timeout: 5))
     }
 }

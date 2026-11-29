@@ -24,7 +24,7 @@ struct PairingCodeEntryView: View {
     var body: some View {
         NavigationStack {
             OnboardingLayout {
-                PairingStep {
+                PairingStep(separatesActions: false) {
                     Text("Pair this iPhone").font(.hbH2)
                     Text("""
                         On a device that is already signed in, choose Pair another device. \
@@ -85,6 +85,7 @@ struct PairingCodeEntryView: View {
             focus = nil
             onPair(payload)
         case let .failure(failure):
+            focus = nil
             error = ServerAddressPolicy.message(for: failure)
         }
     }

@@ -74,7 +74,13 @@ struct ProgressFeedView: View {
     private var timeline: some View {
         Group {
             if store.didLoad {
-                feedList
+                VStack(alignment: .leading, spacing: 0) {
+                    if selectedTag != nil || store.selectedProject != nil {
+                        ProgressFilterSummary(project: projectFilter, tag: $selectedTag)
+                            .padding(.horizontal, Space.m)
+                    }
+                    feedList
+                }
             } else {
                 initialState
             }
@@ -122,9 +128,6 @@ struct ProgressFeedView: View {
 
     private var feedList: some View {
         List {
-            if selectedTag != nil || store.selectedProject != nil {
-                ProgressFilterSummary(project: projectFilter, tag: $selectedTag)
-            }
             if store.loadError != nil, let loadedAt = store.loadedAt {
                 retryRow(loadedAt: loadedAt)
             }

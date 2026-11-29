@@ -26,7 +26,11 @@ final class FirstRunUITests: XCTestCase {
         } else {
             XCTAssertLessThan(title.frame.maxY, scan.frame.minY)
         }
-        captureDemoScreenshot(app, name: "welcome-adaptive-actions", test: self)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(scan.frame))
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = "welcome-adaptive-actions"
+        picture.lifetime = .keepAlways
+        add(picture)
     }
 
     func testExploreDemoThenExitLeavesAConnectScreenWithNoDemoContent() {
