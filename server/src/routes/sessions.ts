@@ -78,7 +78,10 @@ routes.post('/', async (c) => {
     return c.text('failed to persist session', 500);
   }
   // A completed session has no agent left to read an answer, whichever route completed it.
-  if (status === 'completed') await expireSessionAsks(c.env, agentId, id);
+  if (status === 'completed') {
+    await settleSession(c.env, agentId, id);
+    await expireSessionAsks(c.env, agentId, id);
+  }
   const parentRejected = identity.parentSessionId !== null
     && result.parent_session_id !== identity.parentSessionId;
   const details = await c.env.DB.prepare('SELECT display_name, avatar_url FROM projects WHERE id = ?')

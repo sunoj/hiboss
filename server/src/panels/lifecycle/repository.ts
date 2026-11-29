@@ -2,6 +2,7 @@
 // Exports record, checkpoint, preference, and publication policy helpers.
 // Dependencies: D1, definition validation, and lifecycle contracts.
 
+import { storedReceipt } from './stored';
 import { bossCanAccessAgent } from '../access';
 import { validateAnswers, validateAnswerSchema } from '@hiboss/panel-runtime';
 import { isRecord, isJsonValue } from '../definition/helpers';
@@ -59,5 +60,5 @@ export async function operationReceipt(db: D1Database, panelId: string, agentId:
   const row = await db.prepare('SELECT request_hash, receipt_json FROM panel_operations WHERE panel_id = ? AND agent_id = ? AND idempotency_key = ?').bind(panelId, agentId, key).first<{ request_hash: string; receipt_json: string }>();
   if (!row) return null;
   if (row.request_hash !== hash) throw new PanelFault('idempotency_conflict');
-  return JSON.parse(row.receipt_json) as unknown;
+  return storedReceipt(row.receipt_json);
 }

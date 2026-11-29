@@ -11,6 +11,7 @@ import { blockingRequest, silentSession } from '../../lifecycle/settlement';
 import type { LostReason } from '../../lifecycle/types';
 import { applyTaskPatch } from './patch';
 
+import { storedReceipt, storedCheckpoint, storedLifecycle } from '../../lifecycle/stored';
 import { revivalLease, type ProducerLease as Lease } from './revival';
 interface UpdateReceipt { id: string; hash: string; expiresAt: number; frame: Checkpoint & { kind: string }; }
 export class PanelEngine {
@@ -42,7 +43,7 @@ export class PanelEngine {
     let current = await readRecord(this.db, panelId);
     if (!isRecord(body) || body.protocolVersion !== 2) throw new PanelFault('unsupported_protocol', 400);
     if ((action === 'lease' && body.action === 'claim') || action === 'update') {
-      const lifecycle = JSON.parse(current.lifecycle_json) as Lifecycle;
+      const lifecycle = storedLifecycle(current.lifecycle_json);
       if (lifecycle.taskState === 'lost') {
         if (body.definitionRevision !== current.definition_revision) throw new PanelFault('revision_conflict');
         const snapshot = await this.snapshot(current);
@@ -63,7 +64,7 @@ export class PanelEngine {
     if (!isRecord(body) || typeof body.operationId !== 'string') throw new PanelFault('invalid_command', 400);
     const committed = await this.db.prepare('SELECT receipt_json FROM panel_operations WHERE panel_id = ? AND operation_id = ?')
       .bind(row.panel_id, body.operationId).first<{ receipt_json: string }>();
-    if (committed) return JSON.parse(committed.receipt_json) as unknown;
+    if (committed) return storedReceipt(committed.receipt_json);
     const pending = await this.storage.get<PendingControl>(`pending:${row.panel_id}`);
     if (pending?.operationId === body.operationId) return { status: 'pending', operationId: pending.operationId };
     throw new PanelFault('not_found', 404);
@@ -71,7 +72,7 @@ export class PanelEngine {
 
   private async snapshot(row: PanelRecord): Promise<Checkpoint> {
     if (row.final_snapshot_json) {
-      const final = JSON.parse(row.final_snapshot_json) as Checkpoint;
+      const final = storedCheckpoint(row.final_snapshot_json);
       return { ...final, serverTime: Date.now() };
     }
     const snapshot = await this.storage.get<Checkpoint>(`snapshot:${row.panel_id}`);
@@ -82,7 +83,7 @@ export class PanelEngine {
   }
 
   private requireRunning(row: PanelRecord): Lifecycle {
-    const lifecycle = JSON.parse(row.lifecycle_json) as Lifecycle;
+    const lifecycle = storedLifecycle(row.lifecycle_json);
     if (terminal(lifecycle.taskState)) throw new PanelFault('panel_ended');
     if (lifecycle.taskState !== 'running') throw new PanelFault('panel_paused');
     return lifecycle;
@@ -182,15 +183,14 @@ export class PanelEngine {
     return this.enqueue(panelId, async () => {
       await this.recover(panelId);
       const row = await readRecord(this.db, panelId);
-      const lifecycle = JSON.parse(row.lifecycle_json) as Lifecycle;
+      const lifecycle = storedLifecycle(row.lifecycle_json);
       if (terminal(lifecycle.taskState)) return null;
       const snapshot = await this.snapshot(row);
       if (reason === 'no_contact') {
         const activity = await this.storage.get<number>(`contact:${panelId}`);
         const lease = await this.storage.get<Lease>(`lease:${panelId}`);
-        const lastLease = activity ?? (lease ? lease.expiresAt - LEASE_MS : undefined);
-        const last = snapshot.lastObservedAt ? Date.parse(snapshot.lastObservedAt)
-          : lastLease ?? Date.parse(row.created_at);
+        const last = Math.max(activity ?? 0, lease ? lease.expiresAt - LEASE_MS : 0,
+          snapshot.lastObservedAt ? Date.parse(snapshot.lastObservedAt) : 0, Date.parse(row.created_at));
         if (lifecycle.taskState !== 'running' || (lease && lease.expiresAt > Date.now())
           || last >= Date.now() - 86_400_000) return null;
         if (!await this.db.prepare(`SELECT 1 FROM panels WHERE panel_id = ?
@@ -237,6 +237,7 @@ export class PanelEngine {
       if (pending.revivalLease) {
         await this.storage.put({ [`lease:${pending.panelId}`]: pending.revivalLease,
           [`receipts:${pending.panelId}`]: [] });
+        await this.broadcast(pending.panelId, { ...pending.snapshot, kind: 'state.snapshot' });
       } else await this.storage.delete(`lease:${pending.panelId}`);
       await this.broadcast(pending.panelId, { kind: 'panel.changed', panelId: pending.panelId, metadataVersion: pending.expectedVersion + 1 });
       await this.wallChanged(pending.agentId);
@@ -250,7 +251,8 @@ export class PanelEngine {
           await this.storage.delete(`pending:${pending.panelId}`);
           return null;
         }
-        await this.storage.delete([`lease:${pending.panelId}`, `pending:${pending.panelId}`]);
+        if (pending.lifecycle.taskState !== 'lost') await this.storage.delete(`lease:${pending.panelId}`);
+        await this.storage.delete(`pending:${pending.panelId}`);
         throw error;
       }
       await this.storage.setAlarm(Math.min(await this.storage.getAlarm() ?? Infinity, Date.now() + 5000));
@@ -266,6 +268,8 @@ export class PanelEngine {
   }
 
   async repair(): Promise<void> {
+    const obsolete = await this.storage.list({ prefix: 'wall-expiry:', limit: 128 });
+    if (obsolete.size) await this.storage.delete([...obsolete.keys()]);
     const pending = await this.storage.list<PendingControl>({ prefix: 'pending:' });
     for (const operation of pending.values()) {
       try { await this.enqueue(operation.panelId, () => this.recover(operation.panelId)); }

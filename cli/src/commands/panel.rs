@@ -144,7 +144,7 @@ async fn run_publish(args: &PanelPublishArgs, client: &HiBossClient) -> Result<(
     let key = args.idempotency_key.clone().unwrap_or_else(|| stable_key(&body, args.run_id.as_deref()));
     let response = client.publish_panel(&body, &key).await?;
     let panel = client.get_panel(&response.panel_id).await?;
-    if panel.get("lifecycle").and_then(|value| value.get("taskState")).and_then(Value::as_str).is_some_and(|state| ["completed", "failed", "cancelled"].contains(&state)) {
+    if panel.get("lifecycle").and_then(|value| value.get("taskState")).and_then(Value::as_str).is_some_and(|state| ["completed", "failed", "cancelled", "lost"].contains(&state)) {
         let run_id = args.run_id.as_deref().unwrap_or("<run-id>");
         return Err(format!("publication returned ended panel {}; use a new --run-id (current: {run_id})", response.panel_id).into());
     }

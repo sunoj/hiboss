@@ -2,6 +2,7 @@
 // Exports command validation, preparation, and idempotent D1 commit.
 // Dependencies: lifecycle repository, D1, and validated panel state.
 
+import { storedLifecycle } from './stored';
 import { blockingRequest, silentSession } from './settlement';
 import { panelTargetAccessSql } from '../access';
 import { bodyHash, isRecord } from '../definition/helpers';
@@ -39,7 +40,7 @@ export function parseControl(value: unknown): ControlCommand {
   return value as unknown as ControlCommand;
 }
 export async function prepareControl(row: PanelRecord, snapshot: Checkpoint, agentId: string, key: string, command: ControlCommand, epoch: string | null): Promise<PendingControl> {
-  const lifecycle = JSON.parse(row.lifecycle_json) as Lifecycle;
+  const lifecycle = storedLifecycle(row.lifecycle_json);
   if (terminal(lifecycle.taskState) && lifecycle.taskState !== 'lost') throw new PanelFault('panel_ended');
   if (row.metadata_version !== command.expectedMetadataVersion || row.definition_revision !== command.expectedDefinitionRevision) throw new PanelFault('revision_conflict');
   if (epoch !== command.expectedEpoch) throw new PanelFault('fenced_epoch');

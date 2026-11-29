@@ -21,15 +21,24 @@ async function ended(): Promise<void> {
   expect((await SELF.fetch(session, { method: 'DELETE', headers: authHeaders() })).status).toBe(200);
 }
 
-it.each(['PATCH', 'DELETE'])('settles running and paused panels after session %s', async method => {
+it.each(['POST', 'PATCH', 'DELETE'])('settles running and paused panels after session %s', async method => {
   await SELF.fetch(session.replace('/relay-v2-session', ''), { method: 'POST', headers: authHeaders(),
     body: JSON.stringify({ id: 'relay-v2-session', project: 'relay', label: 'relay' }) });
   const active = await publish();
+  const other = await publish();
+  await env.DB.prepare(`INSERT INTO sessions (id, agent_id)
+    SELECT 'other-session', agent_id FROM panels WHERE panel_id = ?`).bind(other).run();
+  await env.DB.prepare("UPDATE panels SET session_id = 'other-session' WHERE panel_id = ?").bind(other).run();
   const paused = await publish();
   expect((await control(paused, 'pause', 1, await state(paused))).status).toBe(200);
   const { requestId } = await (await create(active)).json<{ requestId: string }>();
-  expect((await SELF.fetch(session, { method, headers: authHeaders(),
-    body: method === 'PATCH' ? JSON.stringify({ status: 'completed' }) : undefined })).status).toBe(200);
+  const endpoint = method === 'POST' ? session.replace('/relay-v2-session', '') : session;
+  const response = await SELF.fetch(endpoint, { method, headers: authHeaders(),
+    body: method === 'DELETE' ? undefined : JSON.stringify({
+      id: 'relay-v2-session', project: 'relay', status: 'completed',
+    }) });
+  expect(response.status).toBe(method === 'POST' ? 201 : 200);
+  expect((await lifecycle(other)).taskState).toBe('running');
   for (const id of [active, paused]) {
     const result = await lifecycle(id);
     expect(result).toMatchObject({ taskState: 'lost', lostReason: 'session_ended',
@@ -41,20 +50,28 @@ it.each(['PATCH', 'DELETE'])('settles running and paused panels after session %s
   const loss = await lifecycle(active);
   expect((await control(active, 'resume', 2, await state(active))).status).toBe(409);
   expect((await control(active, 'complete', 2, await state(active))).status).toBe(200);
-  expect(await lifecycle(active)).toMatchObject({ taskState: 'completed', lostAt: loss.lostAt });
+  expect(await lifecycle(active)).toMatchObject({ taskState: 'completed', lostAt: loss.lostAt, lostReason: 'session_ended' });
 });
 
 it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
   const id = await publish();
+  const original = await connect(id);
+  const epoch = await claim(original);
+  original.send({ kind: 'state.update', epoch, baseSequence: 0, updateId: 'first',
+    ops: [{ op: 'replace', path: '/task/done', value: 1 }] });
+  await original.next('state.ack');
+  original.socket.close();
   await ended();
   const loss = await lifecycle(id);
   const producer = await connect(id);
   try {
     if (action === 'claim') await claim(producer);
     else {
-      const update = { kind: 'state.update', epoch: null, baseSequence: 0, updateId: 'recover',
+      const update = { kind: 'state.update', epoch: null, baseSequence: 1, updateId: 'recover',
         ops: [{ op: 'replace', path: '/task/done', value: 4 }] };
+      const before = producer.frames.length;
       producer.send(update);
+      expect(await producer.next('state.snapshot', before)).toMatchObject({ sequence: 0, task: { done: 1 } });
       const ack = await producer.next('state.ack');
       expect(ack).toMatchObject({ sequence: 1, task: { done: 4 } });
       const start = producer.frames.length;
@@ -111,4 +128,11 @@ it('keeps settlement internal and preserves the frozen checkpoint and operation 
     expect(operation).toMatchObject({ idempotency_key: 'system:lost:session_ended:1',
       delivered_at: expect.any(String) });
   } finally { producer.socket.close(); }
+});
+
+it.each([['fail', 'failed'], ['cancel', 'cancelled']])('allows a late %s', async (action, taskState) => {
+  const id = await publish();
+  await ended();
+  expect((await control(id, action, 2, await state(id))).status).toBe(200);
+  expect(await lifecycle(id)).toMatchObject({ taskState, lostReason: 'session_ended' });
 });

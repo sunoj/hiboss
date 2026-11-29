@@ -63,5 +63,6 @@ export async function control(id: string, action: string, metadataVersion: numbe
     protocolVersion: 2, action, expectedMetadataVersion: metadataVersion, expectedDefinitionRevision: current.definitionRevision,
     expectedEpoch: current.leaseExpiresAt && Date.parse(current.leaseExpiresAt) > Date.now() ? current.epoch : null,
     expectedState: { epoch: current.epoch, sequence: current.sequence }, openRequests: 'reject',
+    ...(['fail', 'cancel'].includes(action) ? { result: { title: action, code: action } } : {}),
   }) });
 }

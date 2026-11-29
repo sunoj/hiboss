@@ -2,16 +2,17 @@
 // Exports prepareDefinition; replacement installs a validated new baseline and fences leases.
 // Dependencies: publication validators and durable lifecycle operation contracts.
 
+import { storedLifecycle } from './stored';
 import { bodyHash, isJsonValue, isRecord, validatePublication } from '../definition/helpers';
 import type { PendingControl } from './control';
 import type { PanelRecord } from './repository';
-import { PanelFault, terminal, type Checkpoint, type Lifecycle } from './types';
+import { PanelFault, terminal, type Checkpoint } from './types';
 
 export async function prepareDefinition(row: PanelRecord, snapshot: Checkpoint, agentId: string, key: string, value: unknown, epoch: string | null): Promise<PendingControl> {
   if (!isRecord(value) || value.protocolVersion !== 2) throw new PanelFault('unsupported_protocol', 400);
   const allowed = ['protocolVersion', 'expectedMetadataVersion', 'expectedDefinitionRevision', 'expectedEpoch', 'expectedState', 'catalogId', 'catalogVersion', 'spec', 'stateSchema', 'initialState', 'summary'];
   if (Object.keys(value).some(k => !allowed.includes(k))) throw new PanelFault('invalid_command', 422);
-  const lifecycle = { ...JSON.parse(row.lifecycle_json) as Lifecycle, lastObservedAt: null };
+  const lifecycle = { ...storedLifecycle(row.lifecycle_json), lastObservedAt: null };
   if (terminal(lifecycle.taskState)) throw new PanelFault('panel_ended');
   if (value.expectedMetadataVersion !== row.metadata_version || value.expectedDefinitionRevision !== row.definition_revision) throw new PanelFault('revision_conflict');
   if (value.expectedEpoch !== epoch) throw new PanelFault('fenced_epoch');
