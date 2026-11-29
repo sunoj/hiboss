@@ -79,8 +79,14 @@ struct BoxTile: View {
         .foregroundStyle(Theme.ink2)
     }
 
+    private var cardAuthor: String {
+        if case let .agent(_, name) = item.author,
+           let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty { return name }
+        return item.authorLabel
+    }
+
     private var provenanceText: some View {
-        Text(verbatim: item.authorLabel)
+        Text(verbatim: cardAuthor)
             .font(.caption2.weight(.medium))
             .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             .padding(.horizontal, Space.xxs)

@@ -36,7 +36,7 @@ struct ResolvedRoute: Hashable {}
 struct ResolvedDecisionsView: View {
     @ObservedObject var store: InboxStore
 
-    private var cards: [HistoryMessage] {
+    var cards: [HistoryMessage] {
         if ProcessInfo.processInfo.environment["HIBOSS_DEMO_RESOLVED_EMPTY"] == "1" {
             return []
         }

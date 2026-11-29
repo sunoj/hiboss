@@ -16,6 +16,8 @@ struct SessionsColumns: View {
     @State private var selected: AnyHashable?
     @State private var automaticSession: SessionRoute?
     @State private var sidebarPath = NavigationPath()
+    @State private var historyFocus: HistorySelection?
+    @State private var beforeHistory: NavigationPath?
     @State private var completedHistory = false
     @State private var search = ""
     @State private var showsAllIdle = false
@@ -28,8 +30,7 @@ struct SessionsColumns: View {
             NavigationStack(path: isSplit ? $sidebarPath : $path) {
                 destinations(sessionList.listColumnIgnoresRail())
             }
-            .environment(\.routeSelection, isSplit ? RouteSelection(selected: selected ?? automaticSession.map(AnyHashable.init),
-                                                                         select: select) : nil)
+            .environment(\.routeSelection, isSplit ? RouteSelection(selected: listSelection, select: select) : nil)
         } detail: {
             NavigationStack(path: $path) {
                 destinations(automaticDetail)
@@ -40,11 +41,20 @@ struct SessionsColumns: View {
                 select(automaticSession)
             }
         }
+        .onChange(of: sidebarPath.isEmpty) { _, empty in
+            if empty, let beforeHistory {
+                path = beforeHistory
+                self.beforeHistory = nil
+                historyFocus = nil
+            }
+        }
         .onChange(of: path.isEmpty) { _, empty in if empty { selected = nil } }
     }
 
     @ViewBuilder private var automaticDetail: some View {
-        if let automaticSession {
+        if let focus = historyFocus, !sidebarPath.isEmpty {
+            historyDetail(focus)
+        } else if let automaticSession {
             SessionMessagesView(route: automaticSession, api: sessionAPI, store: inbox, panels: panels,
                                 showsConnectionIndicator: false)
                 .id(automaticSession.id)
@@ -53,6 +63,36 @@ struct SessionsColumns: View {
                                    description: Text("Its feed opens here."))
                 .accessibilityIdentifier("sessions-detail-placeholder")
         }
+    }
+
+    private var listSelection: AnyHashable? {
+        if !sidebarPath.isEmpty { return selected ?? historyFocus?.listValue }
+        return selected ?? automaticSession.map(AnyHashable.init)
+    }
+
+    @ViewBuilder private func historyDetail(_ focus: HistorySelection) -> some View {
+        switch focus {
+        case let .conversation(route):
+            SessionMessagesView(route: route, api: sessionAPI, store: inbox, panels: panels,
+                                showsConnectionIndicator: false).id(route)
+        case let .decision(id):
+            MessageDetailView(store: inbox, messageID: id).id(id)
+        case .empty(true):
+            ContentUnavailableView("No handled decisions", systemImage: "checkmark.circle",
+                                   description: Text("Handled decisions will appear here."))
+        case .empty(false):
+            ContentUnavailableView("No messages yet", systemImage: "bubble.left.and.bubble.right")
+        }
+    }
+
+    private func showHistory(_ focus: HistorySelection, reset: Bool) {
+        guard isSplit else { return }
+        if beforeHistory == nil { beforeHistory = path }
+        if reset {
+            path = NavigationPath()
+            selected = nil
+        }
+        if reset || path.isEmpty { historyFocus = focus }
     }
 
     private var sessionList: ActivityView {
@@ -84,7 +124,7 @@ struct SessionsColumns: View {
                 tracked(ResolvedDecisionsView(store: inbox), value: $0)
             }
             .navigationDestination(for: HistoryRoute.self) { _ in
-                SessionsHistoryView(store: inbox, completed: $completedHistory)
+                SessionsHistoryView(store: inbox, completed: $completedHistory, showFirst: showHistory)
             }
     }
 

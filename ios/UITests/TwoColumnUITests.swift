@@ -127,6 +127,8 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertLessThan(segments.frame.maxX, thread.frame.minX)
         segments.buttons["Completed"].tap()
         XCTAssertTrue(segments.buttons["Completed"].isSelected)
+        let detail = app.scrollViews["decision-detail"]
+        XCTAssertTrue(detail.appears(timeout: 8))
         segments.buttons["All messages"].tap()
         XCTAssertTrue(segments.buttons["All messages"].isSelected)
         shot("two-column-history")
