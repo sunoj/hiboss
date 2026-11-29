@@ -156,9 +156,13 @@ differs from the shipped app the shipped app wins and only the Watching content 
 
 The boss is satisfied with v5.1's Settings boards (M7: a separate Settings window opened only by
 ⌘, with a six-pane toolbar — General, Connection, Devices, Notifications, Advanced, About — and the
-toolbar gear removed). v5.2 keeps that design as the Settings target. One conflict with keeping the
-current sidebar is open: v5.1 moves Device Requests out of the main sidebar into Settings › Devices,
-while the current sidebar lists it under History.
+toolbar gear removed). v5.2 keeps that design as the Settings target (package 5).
+
+Device Requests (decided 2026-11-29): the list moves out of the main sidebar's History section into
+Settings › Devices, with waiting requests on top. A new join request opens its review window at
+once, in front, without waiting for the boss to find it: one window per new request, shown once,
+never reopened for a request already reviewed, closed by Approve, Reject or Later. The notification
+and the menu bar item stay as the way back when the window was dismissed with Later.
 
 ## Decisions
 
@@ -180,8 +184,9 @@ Each package lands on its own branch and merges only when the app is coherent wi
 | 2 | CLI and guides | `renew` and `--ttl` removed, `lost` shown by `show`/`list`; panel guide and CLAUDE.md say a session end settles open cards | |
 | 3 | HibossKit | `PanelWall.place`, freshness phrases, seen-on-visible, acknowledge all; iOS compiles and renders `lost` | |
 | 4 | macOS | Watching filter, tiles, lost tile, detail footer, Ended list, Today and sidebar counts | |
+| 5 | macOS Settings | v5.1 M7 Settings window (⌘, only, six-pane toolbar, toolbar gear removed); Devices pane holds Device Requests, removed from the sidebar; a new join request opens its review window at once | |
 
-Release order: 3 and 4 (and iOS with the same HibossKit) ship first; 1 and 2 deploy together
+Release order: 3 and 4 (and iOS with the same HibossKit) ship first; 5 is independent and can ship in any macOS release; 1 and 2 deploy together
 after them. iOS v5.1 package 5 (Watching) adopts the same projection.
 
 ## Rules every package keeps
