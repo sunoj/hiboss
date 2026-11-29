@@ -29,7 +29,7 @@ import readBudgetMigration from '../migrations/0069_read_budget_indexes.sql?raw'
 import sessionUpdatesMigration from '../migrations/0070_session_updates.sql?raw';
 import removeChatChannelsMigration from '../migrations/0072_remove_chat_channels.sql?raw';
 import integrationWebhooksMigration from '../migrations/0071_integration_webhooks.sql?raw';
-import panelLostMigration from '../migrations/0074_panel_lost.sql?raw';
+import panelLostMigration from '../migrations/0075_panel_lost.sql?raw';
 import pushOutcomesMigration from '../migrations/0073_push_outcomes.sql?raw';
 import agentSigningMigration from '../migrations/0055_agent_signing_keys.sql?raw';
 import signinMigration from '../migrations/0049_signin_requests.sql?raw';

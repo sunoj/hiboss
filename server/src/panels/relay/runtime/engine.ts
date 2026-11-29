@@ -51,7 +51,11 @@ export class PanelEngine {
         const lease = action === 'update' ? await revivalLease(current, snapshot, body) : undefined;
         if (action === 'lease' && (typeof body.requestId !== 'string' || !body.requestId
           || body.takeoverEpoch !== undefined)) throw new PanelFault('invalid_lease', 422);
-        const revived = await this.transition(current, snapshot, lifecycle, 'revive', lease);
+        const session = body.sessionId;
+        if (session !== undefined && (typeof session !== 'string' || !session)) {
+          throw new PanelFault('invalid_session', 422);
+        }
+        const revived = await this.transition(current, snapshot, lifecycle, 'revive', lease, false, session);
         if (isRecord(revived) && revived.status === 'pending') throw new PanelFault('operation_pending');
         current = await readRecord(this.db, panelId);
       }
@@ -180,11 +184,12 @@ export class PanelEngine {
     return this.persist(pending);
   }
 
-  async settle(panelId: string, reason: LostReason, sweep = false): Promise<unknown> {
+  async settle(panelId: string, reason: LostReason, sweep = false, sessionId?: string): Promise<unknown> {
     return this.enqueue(panelId, async () => {
       await this.recover(panelId);
       const row = await readRecord(this.db, panelId);
       const lifecycle = storedLifecycle(row.lifecycle_json);
+      if (sessionId !== undefined && row.session_id !== sessionId) return null;
       if (terminal(lifecycle.taskState)) return null;
       const snapshot = await this.snapshot(row);
       if (reason === 'no_contact' || sweep) {
@@ -195,9 +200,9 @@ export class PanelEngine {
         if ((lease && lease.expiresAt > Date.now()) || last >= Date.now() - 86_400_000) {
           const observed = new Date(last).toISOString();
           await this.db.prepare(`UPDATE panels
-            SET lifecycle_json = json_set(lifecycle_json, '$.lastObservedAt', ?)
+            SET lifecycle_json = json_set(lifecycle_json, '$.lastContactAt', ?)
             WHERE panel_id = ? AND metadata_version = ? AND ${panelTargetAccessSql('panels')}
-            AND COALESCE(json_extract(lifecycle_json, '$.lastObservedAt'), '') < ?`)
+            AND COALESCE(json_extract(lifecycle_json, '$.lastContactAt'), '') < ?`)
             .bind(observed, panelId, row.metadata_version, observed).run();
           return null;
         }
@@ -213,7 +218,7 @@ export class PanelEngine {
   }
 
   private async transition(row: PanelRecord, snapshot: Checkpoint, lifecycle: Lifecycle,
-    reason: LostReason | 'revive', lease?: Lease, sweep = false): Promise<unknown> {
+    reason: LostReason | 'revive', lease?: Lease, sweep = false, revivalSession?: string): Promise<unknown> {
     const now = new Date().toISOString();
     const revive = reason === 'revive';
     if (revive) {
@@ -226,7 +231,7 @@ export class PanelEngine {
     const key = `system:${action}:${row.metadata_version}`;
     return this.persist({ panelId: row.panel_id, agentId: row.agent_id, key, hash: await bodyHash(key),
       operationId: crypto.randomUUID(), expectedVersion: row.metadata_version, lifecycle,
-      definitionRevision: row.definition_revision, revivalLease: lease, sweep,
+      definitionRevision: row.definition_revision, revivalLease: lease, revivalSession, sweep,
       snapshot: lease ? { ...snapshot, epoch: lease.epoch, sequence: 0,
         leaseExpiresAt: new Date(lease.expiresAt).toISOString() } : { ...snapshot, leaseExpiresAt: null },
       createdAt: now, withdrawalReason: revive ? undefined : reason === 'session_ended'

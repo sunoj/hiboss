@@ -138,9 +138,10 @@ it('keeps the producer of a panel published into a completed session', async () 
   });
   await settleSilentPanels(env);
   expect(await version(id)).toBe(1);
-  const observed = await env.DB.prepare(`SELECT json_extract(lifecycle_json, '$.lastObservedAt') AS observed
-    FROM panels WHERE panel_id = ?`).bind(id).first<string>('observed');
-  expect(observed).toEqual(expect.any(String));
+  const timestamps = await env.DB.prepare(`SELECT json_extract(lifecycle_json, '$.lastObservedAt') AS observed,
+    json_extract(lifecycle_json, '$.lastContactAt') AS contact
+    FROM panels WHERE panel_id = ?`).bind(id).first();
+  expect(timestamps).toEqual({ observed: null, contact: expect.any(String) });
   await runInDurableObject(room(), async (_, { storage }) => {
     expect(await storage.get(`lease:${id}`)).toBeDefined();
   });
@@ -186,7 +187,7 @@ it('settles a silent panel behind fifty-one streaming panels within two sweeps',
   expect(await version(silent)).toBe(2);
   const states = await env.DB.prepare(`SELECT count(*) AS n FROM panels
     WHERE panel_id IN (SELECT value FROM json_each(?)) AND json_extract(lifecycle_json, '$.taskState') = 'running'
-    AND json_extract(lifecycle_json, '$.lastObservedAt') IS NOT NULL`).bind(ids).first<number>('n');
+    AND json_extract(lifecycle_json, '$.lastContactAt') IS NOT NULL`).bind(ids).first<number>('n');
   expect(states).toBe(51);
 }, 60_000);
 

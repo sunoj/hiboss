@@ -63,11 +63,19 @@ it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
   original.socket.close();
   await ended();
   const loss = await lifecycle(id);
+  const sessionId = crypto.randomUUID();
+  const register = (id: string) => SELF.fetch('https://test.local/api/sessions', {
+    method: 'POST', headers: authHeaders(), body: JSON.stringify({ id, project: 'relay' }),
+  });
+  expect((await register(sessionId)).status).toBe(201);
   const producer = await connect(id);
   try {
-    if (action === 'claim') await claim(producer);
+    if (action === 'claim') {
+      producer.send({ kind: 'lease.claim', requestId: crypto.randomUUID(), sessionId });
+      await producer.next('lease.ack');
+    }
     else {
-      const update = { kind: 'state.update', epoch: null, baseSequence: 1, updateId: 'recover',
+      const update = { kind: 'state.update', epoch: null, baseSequence: 1, updateId: 'recover', sessionId,
         ops: [{ op: 'replace', path: '/task/done', value: 4 }] };
       const before = producer.frames.length;
       producer.send(update);
@@ -81,6 +89,15 @@ it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
     await handleScheduled(env, 0);
     expect(await lifecycle(id)).toMatchObject({ taskState: 'running', terminalAt: null, result: null,
       lostAt: loss.lostAt, lostReason: 'session_ended' });
+    expect((await register('relay-v2-session')).status).toBe(201);
+    await ended();
+    expect((await lifecycle(id)).taskState).toBe('running');
+    if (action === 'update') expect((await control(id, 'pause', 3, await state(id))).status).toBe(200);
+    const end = await SELF.fetch(`https://test.local/api/sessions/${sessionId}`, {
+      method: 'DELETE', headers: authHeaders(),
+    });
+    expect(end.status).toBe(200);
+    expect(await lifecycle(id)).toMatchObject({ taskState: 'lost', lostReason: 'session_ended' });
   } finally { producer.socket.close(); }
 });
 

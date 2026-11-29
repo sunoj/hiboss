@@ -10,6 +10,7 @@ import type { JsonValue } from '../definition/types';
 import { defaultLifecycle, defaultPreference, PanelFault, type Lifecycle, type Preference, type Checkpoint, type PanelId } from './types';
 
 export interface PanelRecord {
+  session_id: string;
   panel_id: PanelId; agent_id: string; target_boss_id: string; definition_revision: number; metadata_version: number;
   lifecycle_json: string; final_snapshot_json: string | null; initial_state_json: string; state_schema_json: string; created_at: string;
 }

@@ -38,7 +38,8 @@ export class PanelRoom extends DurableObject<Env> {
           || (input.reason !== 'session_ended' && input.reason !== 'no_contact')) {
           throw new PanelFault('invalid_command', 400);
         }
-        return Response.json(await this.engine.settle(input.panelId, input.reason, input.sweep === true));
+        const session = typeof input.sessionId === 'string' ? input.sessionId : undefined;
+        return Response.json(await this.engine.settle(input.panelId, input.reason, input.sweep === true, session));
       } catch (error) { return faultResponse(error); }
     }
     if (path === '/__command' && req.method === 'POST') return this.command(req);

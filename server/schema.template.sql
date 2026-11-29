@@ -177,7 +177,7 @@ CREATE INDEX IF NOT EXISTS idx_session_events_cursor;
 -- Live panels
 
 -- Panel ownership, current metadata, lifecycle defaults, and durable final state
--- Migration 0074 adds loss history and indexes active panels by creation time.
+-- Migration 0075 adds loss history and indexes active panels by creation time.
 CREATE TABLE panels;
 
 CREATE INDEX idx_panels_active_created;

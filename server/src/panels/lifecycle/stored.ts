@@ -9,6 +9,7 @@ function strip(value: Record<string, unknown>): void {
 export function storedLifecycle(json: string): Lifecycle {
   const value = JSON.parse(json);
   strip(value);
+  delete value.lastContactAt;
   value.lostAt ??= null;
   value.lostReason ??= null;
   return value as Lifecycle;
