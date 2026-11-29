@@ -69,7 +69,7 @@ final class SessionBubblesUITests: XCTestCase {
         XCTAssertTrue(earlierAnswer.isHittable, "the earlier answer remains reachable in the transcript")
     }
 
-    func testPendingDecisionUsesOneCardWithOptionsBeforeDefaultAndOnlyTheSessionComposer() {
+    @MainActor func testPendingDecisionUsesOneCardWithOptionsBeforeDefaultAndOnlyTheSessionComposer() {
         app.expandPinnedDecision("c1")
         let card = app.descendants(matching: .any)["transcript-decision-c1"]
         for _ in 0..<4 where !card.exists { app.swipeUp() }

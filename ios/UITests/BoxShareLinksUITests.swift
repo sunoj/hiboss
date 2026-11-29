@@ -4,7 +4,7 @@
 import XCTest
 
 final class BoxShareLinksUITests: XCTestCase {
-    func testCreateReopenAndRevokePublicLink() {
+    @MainActor func testCreateReopenAndRevokePublicLink() {
         let app = XCUIApplication()
         app.configureDemoLaunch(["HIBOSS_TAB": "box"])
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
