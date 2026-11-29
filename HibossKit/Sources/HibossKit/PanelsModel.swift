@@ -38,6 +38,7 @@ public final class PanelsModel: ObservableObject {
     var reconciliationTask: Task<Void, Never>?
     var wallConnection: PanelRelayConnection?
     var wallConfig: ConnectionConfig?
+    var wallHasConnected = false
     @Published var isWallConnected = false
     var lastReconciled = Date.distantPast
     var reportedPanelCoverage = false

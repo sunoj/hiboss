@@ -88,12 +88,34 @@ final class PanelRelayTests: XCTestCase {
         XCTAssertEqual(partition.map(\.order).sorted(), model.tiles.map(\.order).sorted())
     }
 
+    @MainActor func testPinnedEndingsClearAttentionByOutcome() throws {
+        let model = PanelsModel(demoMode: false, autoload: false)
+        for state in [PanelTaskState.failed, .lost, .completed, .cancelled] {
+            var tile = try wallTile(state)
+            tile.metadata?.preference.placement = .pinned
+            XCTAssertTrue(tile.hasUnreadResult)
+            tile.metadata?.preference.seenTerminalVersion = 3
+            XCTAssertEqual(tile.hasUnreadResult, state.requiresAcknowledgement)
+            model.tiles = [tile]
+            XCTAssertEqual(model.needsLookCount, state.requiresAcknowledgement ? 1 : 0)
+            tile.metadata?.preference.acknowledgedTerminalVersion = 3
+            model.tiles = [tile]
+            XCTAssertFalse(tile.hasUnreadResult)
+            XCTAssertEqual(model.nowTiles.map(\.id), [tile.id])
+            XCTAssertEqual(model.needsLookCount, 0)
+        }
+    }
+
     @MainActor func testObservationPhrases() throws {
         let model = PanelsModel(demoMode: false, autoload: false)
         let tile = try wallTile(.running)
         model.tiles = [tile]
         let date = try XCTUnwrap(panelDate(tile.metadata?.createdAt))
+        XCTAssertEqual(model.freshness(for: tile), .waitingForFirstUpdate(published: date))
+        model.wallConnectivityChanged(true)
+        model.wallConnectivityChanged(false)
         XCTAssertEqual(model.freshness(for: tile), .asOf(date))
+        model.connectionDidChange()
         model.liveSubscriptions.insert(tile.id)
         XCTAssertEqual(model.freshness(for: tile), .waitingForFirstUpdate(published: date))
         XCTAssertEqual(model.freshness(for: try wallTile(.paused)), .paused(nil))
@@ -103,8 +125,9 @@ final class PanelRelayTests: XCTestCase {
     @MainActor func testConnectedMetadataAndRevivedEnding() throws {
         let model = PanelsModel(demoMode: false, autoload: false)
         let tile = try wallTile(.running, observed: "2026-01-01T00:00:00Z")
-        model.isWallConnected = true
         let observed = try XCTUnwrap(panelDate(tile.lifecycle.lastObservedAt))
+        XCTAssertEqual(model.freshness(for: tile), .quiet(since: observed))
+        model.wallConnectivityChanged(true)
         XCTAssertEqual(model.freshness(for: tile), .quiet(since: observed))
         let done = try wallTile(.completed, order: 5)
         XCTAssertEqual(model.freshness(for: done), .ended(.completed, observed.addingTimeInterval(5)))
@@ -123,8 +146,9 @@ final class PanelRelayTests: XCTestCase {
         XCTAssertEqual(model.freshness(for: tile, at: Date().addingTimeInterval(20)), .quiet(since: observed))
     }
 
-    func testPhraseTextUsesReferenceClockAndDatesOlderEndings() {
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
+    func testPhraseTextUsesReferenceClockAndDatesOlderEndings() throws {
+        let now = try XCTUnwrap(Calendar.current.date(from:
+            DateComponents(year: 2027, month: 1, day: 15, hour: 12)))
         let recent = now.addingTimeInterval(-6)
         let previous = now.addingTimeInterval(-86400)
         let time = recent.formatted(date: .omitted, time: .shortened)

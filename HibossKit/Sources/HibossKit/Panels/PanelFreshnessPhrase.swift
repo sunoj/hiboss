@@ -11,9 +11,7 @@ public enum PanelFreshnessPhrase: Equatable {
     case paused(Date?)
     case ended(PanelTaskState, Date?)
 
-    public var title: String { text() }
-
-    public func text(at now: Date = .now, lostReason: String? = nil) -> String {
+    public func text(at now: Date, lostReason: String? = nil) -> String {
         func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
         func age(_ date: Date) -> String {
             Duration.seconds(max(0, now.timeIntervalSince(date))).formatted(

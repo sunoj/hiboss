@@ -43,6 +43,12 @@ public struct PanelTile: Identifiable {
         self.order = order
     }
 
+    var hasUnreadResult: Bool {
+        guard lifecycle.taskState.isEnded else { return false }
+        if lifecycle.taskState.requiresAcknowledgement { return needsAcknowledgement }
+        return preference.seenTerminalVersion != metadata?.metadataVersion
+    }
+
     public var needsAcknowledgement: Bool {
         lifecycle.taskState.requiresAcknowledgement && preference.acknowledgedTerminalVersion != metadata?.metadataVersion
     }

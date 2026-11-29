@@ -20,6 +20,10 @@ final class TodayWatchingUITests: XCTestCase {
         app.navigationBars["Archived"].buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Watching"].appears(timeout: 5))
         captureDemoScreenshot(app, name: "watching-wall", test: self)
+        let needsInput = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Needs input")).firstMatch
+        needsInput.tap()
+        XCTAssertFalse(app.buttons["Acknowledge all"].exists)
+        app.buttons["Now 3"].tap()
         app.buttons["Acknowledge all"].tap()
         let ended = app.buttons["Ended 2"].firstMatch
         XCTAssertTrue(ended.appears(timeout: 10))

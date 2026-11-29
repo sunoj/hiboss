@@ -30,7 +30,7 @@ public struct PanelDashboardCard: View {
                     Text(verbatim: tile.fixture.title).font(.headline).lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if tile.preference.placement == .pinned { Image(systemName: "pin.fill").foregroundStyle(.secondary) }
-                    if tile.lifecycle.taskState.isEnded, tile.preference.seenTerminalVersion != tile.metadata?.metadataVersion {
+                    if tile.hasUnreadResult {
                         Circle().fill(.blue).frame(width: 7, height: 7).accessibilityLabel(kitL("Unread result"))
                     }
                     Image(systemName: "chevron.right.circle.fill")

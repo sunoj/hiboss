@@ -17,10 +17,11 @@ public struct PanelWallFilter: View {
                 picker.pickerStyle(.segmented).fixedSize(horizontal: true, vertical: false)
                 picker.pickerStyle(.menu)
             }
-            if model.section == .now || model.section == .needsInput {
-                Button(kitL("Acknowledge all")) { Task { await model.acknowledgeAll() } }
-                    .disabled(!model.nowTiles.contains(where: \.needsAcknowledgement))
-            }
+            Button(kitL("Acknowledge all")) { Task { await model.acknowledgeAll() } }
+                .buttonStyle(.bordered)
+                .disabled(model.section != .now || !model.nowTiles.contains(where: \.needsAcknowledgement))
+                .opacity(model.section == .now ? 1 : 0)
+                .accessibilityHidden(model.section != .now)
             #if os(iOS)
             NativeRefreshStatus(isRefreshing: model.isLoadingQuestions,
                                 error: model.questionnaireError, title: kitL("Loading questions…"),

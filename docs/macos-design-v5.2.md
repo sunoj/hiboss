@@ -106,7 +106,7 @@ and the rule that no data tick, stale transition or ending opens the Island.
   or the boss opened the panel. The outcome is on the tile, so seeing the tile is seeing the
   result. Recorded as `seenTerminalVersion`; syncs to the boss's other devices.
 - **Acknowledged** (failed, lost): the tile's "Acknowledge" button, the detail's button, or
-  "Acknowledge all" in Ended. Recorded as `acknowledgedTerminalVersion`.
+  "Acknowledge all" in Now. Unacknowledged failed and lost tiles stay in Now. Recorded as `acknowledgedTerminalVersion`.
 - A card that qualifies to leave does not leave from under the pointer, keyboard focus or an
   open detail. It leaves when the boss next navigates away from that surface. Reduce Motion
   removes it without animation.
@@ -142,7 +142,7 @@ while offline every tile's phrase reads "as of 9:32".
 | Wall tile | State word with glyph, the freshness phrase; failed and lost tiles carry Acknowledge |
 | Lost tile | Grey values, "Lost contact" with the reason ("session ended 11:58" or "no update since 9:38") and "Nothing was reported as done." |
 | Panel detail | Footer replaces "On the wall until 10:31" with the lifecycle line: started, last update, how it ended; Acknowledge / Pin / Archive in the toolbar |
-| Ended | A list, newest ending first, unacknowledged failed and lost on top, with Acknowledge all |
+| Ended | Acknowledged failed or lost tiles and seen completed or cancelled tiles, newest ending first |
 | Today | Watching summary shows the first three Now cards and links with the wall's count ("All 9"); its header names "9 on the wall · 3 need a look" |
 | Sidebar | Current layout kept; the Watching badge counts what needs a look on the wall (needs input, failed, lost), from the same projection |
 

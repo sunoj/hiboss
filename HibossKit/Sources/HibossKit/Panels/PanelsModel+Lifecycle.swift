@@ -11,7 +11,7 @@ extension PanelsModel {
     public var needsLookCount: Int {
         nowTiles.filter { tile in
             guard case let .now(group) = placement(tile) else { return false }
-            return group <= .lost
+            return group == .needsInput || tile.needsAcknowledgement
         }.count
     }
     private func placement(_ tile: PanelTile) -> PanelWallPlace {
@@ -95,8 +95,7 @@ extension PanelsModel {
         let received = panelDate(checkpoint?.lastObservedAt)
         let observed = [recorded, received].compactMap { $0 }.max() ?? lastUpdated[tile.id]
         let state = tile.lifecycle.taskState
-        if (wallConnection != nil && !isWallConnected)
-            || (!isWallConnected && state == .running && tile.agentID != nil && !liveSubscriptions.contains(tile.id)) {
+        if wallHasConnected && !isWallConnected {
             if let date = observed ?? published { return .asOf(date) }
         }
         if state.isEnded {
