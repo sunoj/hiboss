@@ -41890,6 +41890,36 @@
         "ar": { "stringUnit": { "state": "translated", "value": "الكل (%@)" } }
       }
     },
+    "%lld/%lld done": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%1$lld/%2$lld done" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已完成 %1$lld/%2$lld" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%1$lld/%2$lld 完了" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%1$lld/%2$lld 완료" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เสร็จ %1$lld/%2$lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%1$lld/%2$lld hechos" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "%1$lld/%2$lld पूरे" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%1$lld/%2$lld terminés" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "%1$lld/%2$lld concluídos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Готово %1$lld/%2$lld" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "%1$lld/%2$lld مكتمل" } }
+      }
+    },
+    "%lld failed": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%lld failed" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "%lld 个失败" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%lld 件失敗" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%lld개 실패" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ล้มเหลว %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%lld con fallos" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "%lld विफल" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%lld en échec" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "%lld com falha" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ошибок: %lld" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "%lld فشل" } }
+      }
+    },
     "No panels match the current filter.": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "No panels match the current filter." } },
