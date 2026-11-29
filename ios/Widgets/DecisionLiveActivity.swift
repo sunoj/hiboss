@@ -14,6 +14,7 @@ struct DecisionLiveActivity: Widget {
                 .padding(.vertical, 6)
                 .activityBackgroundTint(Color.black.opacity(0.6))
                 .activitySystemActionForegroundColor(.white)
+                .widgetURL(DecisionActivityRoute.url(for: context.attributes.messageID))
         } dynamicIsland: { context in
             let state = context.state
             let tint = DecisionActivityPriority.color(state.priority)
@@ -23,13 +24,40 @@ struct DecisionLiveActivity: Widget {
                         .padding(.horizontal, 8)
                 }
             } compactLeading: {
-                HiBossBrandIcon(size: 18)
+                if #available(iOS 27, *) {
+                    DecisionIslandRegion(state: state, leading: true)
+                } else { HiBossBrandIcon(size: 18) }
             } compactTrailing: {
-                DecisionActivityCompactStatus(state: state)
+                if #available(iOS 27, *) {
+                    DecisionIslandRegion(state: state, leading: false)
+                } else { DecisionActivityCompactStatus(state: state) }
             } minimal: {
-                DecisionActivityMinimalStatus(state: state)
+                if #available(iOS 27, *) {
+                    DecisionIslandRegion(state: state, leading: true, minimal: true)
+                } else { DecisionActivityMinimalStatus(state: state) }
             }
             .keylineTint(tint)
+            .widgetURL(DecisionActivityRoute.url(for: context.attributes.messageID))
+        }
+    }
+}
+
+@available(iOSApplicationExtension 27, *)
+private struct DecisionIslandRegion: View {
+    let state: DecisionActivityAttributes.ContentState
+    let leading: Bool
+    var minimal = false
+    @Environment(\.isDynamicIslandLimitedInWidth) private var limited
+
+    var body: some View {
+        if limited {
+            if leading { DecisionActivityBadge(state: state) }
+        } else if minimal {
+            DecisionActivityMinimalStatus(state: state)
+        } else if leading {
+            HiBossBrandIcon(size: 18)
+        } else {
+            DecisionActivityCompactStatus(state: state)
         }
     }
 }

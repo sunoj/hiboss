@@ -35,6 +35,10 @@ struct AppSessionView: View {
             .task { await connection.restore() }
             .preferredColorScheme(isLaunchDemoMode ? DemoAppearance.colorScheme : nil)
             .onOpenURL { url in
+                if let id = DecisionActivityRoute.messageID(in: url) {
+                    AppRouter.shared.open(messageID: id)
+                    return
+                }
                 PairingLinkInbox.shared.receive(url)
                 if connection.isConfigured { PairingLinkInbox.shared.discard() }
             }

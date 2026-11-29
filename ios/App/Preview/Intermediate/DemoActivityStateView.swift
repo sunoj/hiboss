@@ -82,27 +82,12 @@ struct DemoActivityStateView: View {
         return HStack(spacing: 16) {
             compact(state)
             compact(untimed)
-            demoTimerRing.padding(4).background(.black, in: Circle())
+            DecisionActivityBadge(state: state)
+                .background(.black, in: Circle())
+                .accessibilityIdentifier("limited-island-badge")
             DecisionActivityMinimalStatus(state: untimed).padding(4).background(.black, in: Circle())
         }
         .environment(\.colorScheme, .dark)
-    }
-
-    // Circular progress is determinate in WidgetKit. Draw its ring for the in-app fixture.
-    private var demoTimerRing: some View {
-        let tint = DecisionActivityPriority.color(state.priority)
-        return TimelineView(.periodic(from: .now, by: 1)) { context in
-            let duration = deadline.timeIntervalSince(askedAt)
-            let fraction = min(1, max(0, deadline.timeIntervalSince(context.date) / duration))
-            Circle().strokeBorder(.white.opacity(0.14), lineWidth: 3)
-                .overlay {
-                    Circle().inset(by: 1.5).trim(from: 0, to: fraction)
-                        .stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                }
-        }
-        .frame(width: 30, height: 30)
-        .accessibilityLabel("Decision waiting")
     }
 
     private func compact(_ state: DecisionActivityAttributes.ContentState) -> some View {

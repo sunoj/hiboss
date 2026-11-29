@@ -181,6 +181,7 @@
 		5BA288788D97BA9A9290234E /* SharePreviewRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C76F5B20D445D2CCF43D4D37 /* SharePreviewRow.swift */; };
 		5BC08FC8A9C988DBAAF1EB8C /* HomeConnectionStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1395B21EA1A850E1FB0859C /* HomeConnectionStatusTests.swift */; };
 		5D07432EC5DF27413B387009 /* ConnectAlternatives.swift in Sources */ = {isa = PBXBuildFile; fileRef = 442899067675977FE2537504 /* ConnectAlternatives.swift */; };
+		5D53BC73F28F038AEB34F508 /* DecisionActivityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D2C236DC4C872E999273DA /* DecisionActivityBadge.swift */; };
 		5EDC0AEB743173107F498F2F /* InboxSettlement.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3F1A90DD2D68361065EC14E /* InboxSettlement.swift */; };
 		5F274876D56E5A6FC00F60BF /* PushRelayClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73E89ED60DDFC59D31688919 /* PushRelayClient.swift */; };
 		5F8D974226A18F3BCE99BC7A /* DecisionStateUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 049A5D6AF53C15F67170121C /* DecisionStateUITests.swift */; };
@@ -307,6 +308,7 @@
 		A95EEB1985E7257F7C8EAAE3 /* AgentAvatarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76C43B1E73B73ED743EBABAA /* AgentAvatarTests.swift */; };
 		A979D8C73EE9C2860F53A983 /* PushEnvironmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C31C72567EF5E3777E851770 /* PushEnvironmentTests.swift */; };
 		AAC5E332D4DBD2663412E61A /* DemoMetricPanelAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DED6E116A7AB56AD0829C2F /* DemoMetricPanelAPI.swift */; };
+		AB5492C5B52DFCA9FFE85040 /* DecisionActivityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D2C236DC4C872E999273DA /* DecisionActivityBadge.swift */; };
 		AB9D562EFCA5531F730F05F8 /* live-activity-end-state.json in Resources */ = {isa = PBXBuildFile; fileRef = CB76335D1015E1A1F336008E /* live-activity-end-state.json */; };
 		AD2943275C167B8EF3C35C87 /* OrientationPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98E1004B6CBAF7D9185FF4F7 /* OrientationPolicyTests.swift */; };
 		AE295A3CF0CBC86CF2BA7276 /* RelayNotificationContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F366648D9D5AF69BDC199847 /* RelayNotificationContent.swift */; };
@@ -538,6 +540,7 @@
 		176C24B875CBF63E3837BE6A /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		17DBD7104E58A437359CA43F /* ShareMediaPreparer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareMediaPreparer.swift; sourceTree = "<group>"; };
 		1896D64CBDA9A8CFCA2D173F /* DecisionContextCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecisionContextCard.swift; sourceTree = "<group>"; };
+		18D2C236DC4C872E999273DA /* DecisionActivityBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecisionActivityBadge.swift; sourceTree = "<group>"; };
 		1965D8069C9B325317ED12C7 /* ProgressProjectPickerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressProjectPickerUITests.swift; sourceTree = "<group>"; };
 		1966E0C84FBB9FF0C05066F7 /* DeviceRequestsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceRequestsView.swift; sourceTree = "<group>"; };
 		19D2AD7A0A7280FBC66C2E37 /* MediaShareStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaShareStore.swift; sourceTree = "<group>"; };
@@ -1169,6 +1172,7 @@
 			children = (
 				449F5737D1DEA9D470795E5C /* BrandAssets.xcassets */,
 				6984921D9196A67C9F627A26 /* DecisionActivity.swift */,
+				18D2C236DC4C872E999273DA /* DecisionActivityBadge.swift */,
 				74EF1BE0321FED22DEDD10B9 /* DecisionActivityControls.swift */,
 				B87248C7AD35021F8E894B0A /* DecisionActivityLink.swift */,
 				0A4BCF60605B3F7AD22D7277 /* DecisionReplyGate.swift */,
@@ -2089,6 +2093,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E840803EA89DCF2369E683E7 /* DecisionActivity.swift in Sources */,
+				AB5492C5B52DFCA9FFE85040 /* DecisionActivityBadge.swift in Sources */,
 				F01E0F76E8FDF1F0259D8B4F /* DecisionActivityControls.swift in Sources */,
 				2715C95E7D9C740A87D5F414 /* DecisionActivityLink.swift in Sources */,
 				D707E905303289002E122935 /* DecisionLiveActivity.swift in Sources */,
@@ -2231,6 +2236,7 @@
 				752274DC0A848905C31235DA /* CopyFeedback.swift in Sources */,
 				DBCC47DE56A53759D0FA4159 /* CountdownText.swift in Sources */,
 				9A601988E4CF388CDA003659 /* DecisionActivity.swift in Sources */,
+				5D53BC73F28F038AEB34F508 /* DecisionActivityBadge.swift in Sources */,
 				656789D3574F42C320F16D8E /* DecisionActivityControls.swift in Sources */,
 				30B4F9908A22F08DA0B4ECDA /* DecisionActivityLink.swift in Sources */,
 				4806ED4EF03F14CEBB6030CB /* DecisionActivityManager.swift in Sources */,

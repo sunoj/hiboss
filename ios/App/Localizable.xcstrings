@@ -1,6 +1,76 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "No answer by %@ picks “%@”. That is not approval.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answer by %1$@ picks “%2$@”. That is not approval."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果在 %1$@ 前未收到回答，将选择“%2$@”。这不代表批准。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ までに回答がない場合は「%2$@」が選ばれます。承認を意味しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@까지 응답이 없으면 “%2$@” 항목이 선택됩니다. 승인을 뜻하지 않습니다."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin respuesta a las %1$@, se elige «%2$@». Esto no implica aprobación."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หากไม่ตอบภายใน %1$@ ระบบจะเลือก “%2$@” ซึ่งไม่ถือเป็นการอนุมัติ"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا لم يصل رد بحلول %1$@، فسيُختار «%2$@». لا يُعدّ هذا موافقة."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans réponse à %1$@, « %2$@ » sera choisi. Cela ne vaut pas approbation."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ तक जवाब न मिलने पर “%2$@” चुना जाएगा। इसे मंज़ूरी नहीं माना जाएगा।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem resposta até %1$@, a opção “%2$@” será escolhida. Isso não é aprovação."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если до %1$@ не будет ответа, будет выбран вариант «%2$@». Это не означает одобрения."
+          }
+        }
+      }
+    },
     "+%lld more · Open HiBoss": {
       "extractionState": "manual",
       "localizations": {
