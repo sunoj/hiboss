@@ -17,9 +17,9 @@ public struct PanelWallFilter: View {
                 picker.pickerStyle(.segmented).fixedSize(horizontal: true, vertical: false)
                 picker.pickerStyle(.menu)
             }
-            if model.section == .ended {
+            if model.section == .now || model.section == .needsInput {
                 Button(kitL("Acknowledge all")) { Task { await model.acknowledgeAll() } }
-                    .disabled(!model.tiles(in: .ended).contains(where: \.needsAcknowledgement))
+                    .disabled(!model.nowTiles.contains(where: \.needsAcknowledgement))
             }
             #if os(iOS)
             NativeRefreshStatus(isRefreshing: model.isLoadingQuestions,
@@ -126,7 +126,7 @@ public struct PanelOutcomeView: View {
                 if let message = result.message {
                     Text(verbatim: message).font(.callout).foregroundStyle(.secondary)
                 }
-                if let date = panelDate(tile.lifecycle.terminalAt) {
+                if let date = tile.lifecycle.endingDate {
                     Text(date, style: .date).font(.caption).foregroundStyle(.secondary)
                 }
             }

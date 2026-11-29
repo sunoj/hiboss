@@ -13,8 +13,8 @@ public enum PanelWall {
     @MainActor public static func place(_ tile: PanelTile, pendingRequests: Int) -> PanelWallPlace {
         let preference = tile.preference
         if preference.placement == .archived { return .archived }
-        if pendingRequests > 0 { return .now(.needsInput) }
         let state = tile.lifecycle.taskState
+        if !state.isEnded && pendingRequests > 0 { return .now(.needsInput) }
         if preference.placement != .pinned, state.isEnded, let version = tile.metadata?.metadataVersion {
             let handled = state.requiresAcknowledgement
                 ? preference.acknowledgedTerminalVersion : preference.seenTerminalVersion

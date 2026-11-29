@@ -20,6 +20,13 @@ final class TodayWatchingUITests: XCTestCase {
         app.navigationBars["Archived"].buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Watching"].appears(timeout: 5))
         captureDemoScreenshot(app, name: "watching-wall", test: self)
+        app.buttons["Acknowledge all"].tap()
+        let ended = app.buttons["Ended 2"].firstMatch
+        XCTAssertTrue(ended.appears(timeout: 10))
+        ended.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Build monitor'")).firstMatch.exists)
+        captureDemoScreenshot(app, name: "watching-ended", test: self)
+        app.buttons["Now 1"].tap()
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Release checklist")).firstMatch
         XCTAssertTrue(card.appears(timeout: 10))
         card.tap()

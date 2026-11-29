@@ -43,6 +43,7 @@ public struct PanelLifecycle: Codable, Equatable, Sendable {
     public let terminalAt: String?
     public let lostAt: String?
     public let lostReason: String?
+    var endingDate: Date? { panelDate(taskState == .lost ? lostAt : terminalAt) }
     public let result: PanelResult?
     public static let running = PanelLifecycle(taskState: .running, mode: "run", expectedUpdateIntervalSeconds: 15,
         lastObservedAt: nil, terminalAt: nil, lostAt: nil, lostReason: nil, result: nil)

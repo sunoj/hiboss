@@ -104,7 +104,8 @@ struct HomePanelDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text(verbatim: tile.sourceLabel).font(.callout).foregroundStyle(Theme.ink2)
-                PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model), lostReason: tile.lifecycle.lostReason)
+                PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model), lostReason: tile.lifecycle.lostReason,
+                                    clock: { model.serverNow(for: tile.id) })
                     .font(.caption)
                 PanelPendingNotice(freshness: displayedPanelFreshness(tile, model: model),
                                    retry: { await model.retryLoading() })

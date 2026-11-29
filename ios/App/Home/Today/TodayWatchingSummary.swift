@@ -54,7 +54,8 @@ struct TodayWatchingSummary: View {
     private func cards(_ tiles: [PanelTile]) -> some View {
         ForEach(tiles.prefix(Self.limit)) { tile in
             TodayWatchingTile(tile: tile, store: tile.store,
-                              freshness: { displayedPanelFreshness(tile, model: model) }) { model.open(tile.id) }
+                              freshness: { displayedPanelFreshness(tile, model: model) },
+                              clock: { model.serverNow(for: tile.id) }) { model.open(tile.id) }
         }
     }
 }
@@ -63,6 +64,7 @@ struct TodayWatchingTile: View {
     let tile: PanelTile
     @ObservedObject var store: PanelStore
     let freshness: () -> PanelFreshnessPhrase
+    let clock: () -> Date
     let open: () -> Void
 
     var body: some View {
@@ -78,7 +80,8 @@ struct TodayWatchingTile: View {
                     TodaySparkline(values: series.values).stroke(tint, lineWidth: 1.5).frame(height: 14)
                         .accessibilityHidden(true)
                 }
-                PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason).font(.caption).foregroundStyle(Theme.ink3)
+                PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason,
+                                    clock: clock).font(.caption).foregroundStyle(Theme.ink3)
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 114, alignment: .topLeading)

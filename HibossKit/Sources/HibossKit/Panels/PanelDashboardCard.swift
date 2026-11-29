@@ -15,7 +15,7 @@ public struct PanelDashboardCard: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var hovering = false
 
-    public init(tile: PanelTile, freshness: @autoclosure @escaping () -> PanelFreshnessPhrase, pendingCount: Int, clock: @escaping () -> Date = { .now }, open: @escaping () -> Void) {
+    public init(tile: PanelTile, freshness: @autoclosure @escaping () -> PanelFreshnessPhrase, pendingCount: Int, clock: @escaping () -> Date, open: @escaping () -> Void) {
         self.tile = tile
         self.freshness = freshness
         self.pendingCount = pendingCount
@@ -98,7 +98,7 @@ public struct PanelFreshnessLabel: View {
     @Environment(\.surfaceIsVisible) private var isVisible
 
     public init(freshness: @autoclosure @escaping () -> PanelFreshnessPhrase, lostReason: String? = nil,
-                clock: @escaping () -> Date = { .now }) {
+                clock: @escaping () -> Date) {
         self.lostReason = lostReason
         self.clock = clock
         self.freshness = freshness

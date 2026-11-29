@@ -8,11 +8,11 @@ extension PanelsModel {
     public var pendingQuestionnaireCount: Int { tiles.reduce(0) { $0 + pendingCount(for: $1) } }
 
     public func pendingCount(for tile: PanelTile) -> Int {
-        guard !tile.lifecycle.taskState.isEnded else { return 0 }
-        return pendingCount(for: tile, blockingOnly: false)
+        pendingCount(for: tile, blockingOnly: false)
     }
 
     func pendingCount(for tile: PanelTile, blockingOnly: Bool) -> Int {
+        guard !tile.lifecycle.taskState.isEnded else { return 0 }
         let reference = serverNow(for: tile.id)
         return pendingQuestionnaires.filter {
             (!blockingOnly || $0.blocking) && $0.panelId == tile.id && (panelDate($0.expiresAt).map { $0 > reference } ?? true)

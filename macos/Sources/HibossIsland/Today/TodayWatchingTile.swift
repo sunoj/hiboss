@@ -20,6 +20,7 @@ struct TodayWatchingTile: View {
     let tile: PanelTile
     @ObservedObject var store: PanelStore
     let freshness: () -> PanelFreshnessPhrase
+    let clock: () -> Date
     let open: () -> Void
 
     var body: some View {
@@ -29,7 +30,8 @@ struct TodayWatchingTile: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(verbatim: tile.fixture.title).font(.callout.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: 8)
-                    PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason).font(.caption)
+                    PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason,
+                                    clock: clock).font(.caption)
                 }
                 Text(verbatim: TodayWatchingLine.text(content, state: store.state) ?? tile.sourceLabel)
                     .font(.caption.monospacedDigit()).foregroundStyle(TodayStyle.secondary).lineLimit(1)

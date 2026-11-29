@@ -68,6 +68,18 @@ final class HomeAttentionFlowTests: XCTestCase {
                        snapshot.questionnaires)
     }
 
+    func testLostPanelQuestionnaireIsWithdrawnFromTodayBadge() async throws {
+        let api = DemoNativePanelAPI()
+        let panels = PanelsModel(api: api, demoMode: false, autoload: false)
+        await panels.load()
+        var tile = try XCTUnwrap(panels.tiles.first)
+        tile.metadata = try await api.fetchPanel("lost").metadata
+        panels.tiles = [tile]
+        panels.pendingQuestionnaires = [request("form", panel: tile.id)]
+        let snapshot = TodaySnapshot(history: [], health: .loading, coverageComplete: true, now: now)
+        XCTAssertEqual(panels.todayAttention(snapshot, now: now).count, 0)
+    }
+
     func testLatestRevisionAndServerClockControlQuestionnaireExpiry() {
         let old = request("revision", revision: 1)
         let latest = request("revision", revision: 2, expires: now.addingTimeInterval(10))

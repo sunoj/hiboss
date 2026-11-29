@@ -27,13 +27,15 @@ public enum PanelFreshnessPhrase: Equatable {
         case let .paused(date): return date.map { kitL("Paused \(time($0))") } ?? kitL("Paused")
         case let .ended(state, date):
             guard let date else { return state.title }
+            let stamp = Calendar.current.isDate(date, inSameDayAs: now) ? time(date)
+                : date.formatted(date: .abbreviated, time: .shortened)
             if state == .lost && lostReason == "session_ended" {
-                return kitL("Lost contact · session ended \(time(date))")
+                return kitL("Lost contact · session ended \(stamp)")
             }
             if state == .lost && lostReason == "no_contact" {
-                return kitL("Lost contact · no update since \(time(date))")
+                return kitL("Lost contact · no update since \(stamp)")
             }
-            return kitL("\(state.title) · \(time(date))")
+            return kitL("\(state.title) · \(stamp)")
         }
     }
 

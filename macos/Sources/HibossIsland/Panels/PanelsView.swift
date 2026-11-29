@@ -1,5 +1,5 @@
 // Embeddable Panels section and detail for the unified macOS dashboard.
-// Exports: DashboardPanelsSection, PanelWall, and DashboardPanelDetail.
+// Exports: DashboardPanelsSection, MacPanelWall, and DashboardPanelDetail.
 // Dependencies: SwiftUI and HibossKit panel models, rendering, and lifecycle controls.
 
 import SwiftUI
@@ -8,7 +8,7 @@ import HibossKit
 struct DashboardPanelsSection: View {
     @ObservedObject var model: PanelsModel
     var sessionID: String? = nil
-    private var tiles: [PanelTile] { PanelWall.scopedTiles(model.visibleTiles, sessionID: sessionID) }
+    private var tiles: [PanelTile] { MacPanelWall.scopedTiles(model.visibleTiles, sessionID: sessionID) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -33,7 +33,7 @@ struct DashboardPanelsSection: View {
                 Button(L("Retry panels")) { Task { await model.load() } }
             }
             if !tiles.isEmpty {
-                PanelWall(model: model, sessionID: sessionID)
+                MacPanelWall(model: model, sessionID: sessionID)
             } else if model.didLoadPanels || (!model.isLoading && model.failureMessage == nil) {
                 if sessionID != nil {
                     Text(L("No panels in this session.")).foregroundStyle(TodayStyle.secondary)
@@ -46,7 +46,7 @@ struct DashboardPanelsSection: View {
     }
 }
 
-struct PanelWall: View {
+struct MacPanelWall: View {
     @ObservedObject var model: PanelsModel
     var sessionID: String? = nil
 
@@ -87,7 +87,8 @@ struct DashboardPanelDetail: View {
             HStack {
                 Button(L("Close panel"), systemImage: "xmark") { model.closeDetail() }
                 Spacer()
-                PanelFreshnessLabel(freshness: model.freshness(for: tile), lostReason: tile.lifecycle.lostReason)
+                PanelFreshnessLabel(freshness: model.freshness(for: tile), lostReason: tile.lifecycle.lostReason,
+                                    clock: { model.serverNow(for: tile.id) })
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(tile.fixture.title).font(.title.bold())

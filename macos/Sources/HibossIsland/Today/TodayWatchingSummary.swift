@@ -24,7 +24,8 @@ struct TodayWatchingSummary: View {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(running.prefix(WatchingRoute.todayLimit)) { tile in
                     TodayWatchingTile(tile: tile, store: tile.store,
-                        freshness: { panels.freshness(for: tile) }) { panels.open(tile.id) }
+                        freshness: { panels.freshness(for: tile) },
+                        clock: { panels.serverNow(for: tile.id) }) { panels.open(tile.id) }
                 }
             }
         }

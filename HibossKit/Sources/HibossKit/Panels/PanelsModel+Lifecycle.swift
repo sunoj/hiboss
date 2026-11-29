@@ -14,10 +14,6 @@ extension PanelsModel {
             return group <= .lost
         }.count
     }
-    public var endedUnseenCount: Int {
-        tiles(in: .ended).filter { $0.preference.seenTerminalVersion != $0.metadata?.metadataVersion }.count
-    }
-
     private func placement(_ tile: PanelTile) -> PanelWallPlace {
         PanelWall.place(tile, pendingRequests: pendingCount(for: tile, blockingOnly: true))
     }
@@ -32,18 +28,18 @@ extension PanelsModel {
             }.sorted { ($0.0.rawValue, $0.1.order) < ($1.0.rawValue, $1.1.order) }.map { $0.1 }
         case .archived: return tiles.filter { placement($0) == .archived }
         case .ended:
-            return tiles.filter { $0.lifecycle.taskState.isEnded && placement($0) != .archived }
+            return tiles.filter { placement($0) == .ended }
                 .sorted { endingRank($0) < endingRank($1) }
         }
     }
 
-    private func endingRank(_ tile: PanelTile) -> (Int, Double, Int) {
-        let date = panelDate(tile.lifecycle.terminalAt) ?? panelDate(tile.lifecycle.lostAt)
-        return (tile.needsAcknowledgement ? 0 : 1, -(date ?? .distantPast).timeIntervalSince1970, tile.order)
+    private func endingRank(_ tile: PanelTile) -> (Double, Int) {
+        let date = tile.lifecycle.endingDate ?? .distantPast
+        return (-date.timeIntervalSince1970, tile.order)
     }
 
     public func acknowledgeAll() async {
-        for tile in tiles(in: .ended) where tile.needsAcknowledgement {
+        for tile in nowTiles where tile.needsAcknowledgement {
             await setPreference(tile, acknowledge: true)
         }
     }
@@ -99,12 +95,12 @@ extension PanelsModel {
             ?? lastUpdated[tile.id]
         let state = tile.lifecycle.taskState
         if (wallConnection != nil && !isWallConnected)
-            || (state == .running && tile.agentID != nil && !liveSubscriptions.contains(tile.id)) {
+            || (!isWallConnected && state == .running && tile.agentID != nil && !liveSubscriptions.contains(tile.id)) {
             if let date = observed ?? published { return .asOf(date) }
         }
         if state.isEnded {
-            let ending = panelDate(tile.lifecycle.lostAt) ?? panelDate(tile.lifecycle.terminalAt)
-            return .ended(state, tile.lifecycle.lostReason == "no_contact" ? observed ?? published : ending)
+            let noContact = state == .lost && tile.lifecycle.lostReason == "no_contact"
+            return .ended(state, noContact ? observed ?? published : tile.lifecycle.endingDate)
         }
         if state == .paused { return .paused(observed) }
         guard let observed else { return .waitingForFirstUpdate(published: published) }

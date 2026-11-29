@@ -119,9 +119,9 @@ final class SessionBehaviorTests: XCTestCase {
         let model = PanelsModel(api: try StubPanelsService(populated: true), demoMode: false, autoload: false)
         await model.load()
         XCTAssertEqual(model.tiles.count, 1)
-        XCTAssertEqual(PanelWall.scopedTiles(model.tiles, sessionID: "session_1").map(\.id), ["panel_1"])
-        XCTAssertTrue(PanelWall.scopedTiles(model.tiles, sessionID: "another").isEmpty)
-        XCTAssertEqual(PanelWall.scopedTiles(model.tiles, sessionID: nil).map(\.id), ["panel_1"])
+        XCTAssertEqual(MacPanelWall.scopedTiles(model.tiles, sessionID: "session_1").map(\.id), ["panel_1"])
+        XCTAssertTrue(MacPanelWall.scopedTiles(model.tiles, sessionID: "another").isEmpty)
+        XCTAssertEqual(MacPanelWall.scopedTiles(model.tiles, sessionID: nil).map(\.id), ["panel_1"])
         let fixture = try XCTUnwrap(PanelFixtures.load().all.first { $0.name == "bound-chart.json" })
         XCTAssertEqual(PanelDashboardContent(fixture: fixture, state: fixture.initialState).series?.values,
             [12, nil, 18])

@@ -44,7 +44,8 @@ final class PanelRelayTests: XCTestCase {
 
     @MainActor func testPlacementPrecedesLifecycle() throws {
         XCTAssertEqual(try place(.lost, .archived, requests: 1), .archived)
-        XCTAssertEqual(try place(.failed, .pinned, requests: 1), .now(.needsInput))
+        XCTAssertEqual(try place(.running, .pinned, requests: 1), .now(.needsInput))
+        XCTAssertEqual(try place(.failed, .pinned, requests: 1), .now(.failed))
         XCTAssertEqual(try place(.cancelled, .pinned, seen: 3), .now(.cancelled))
     }
 
@@ -78,9 +79,13 @@ final class PanelRelayTests: XCTestCase {
             title: "Question", blocking: true, expiresAt: nil, createdAt: "")]
         XCTAssertEqual(model.nowTiles.map(\.order), [6, 5, 4, 3, 2, 1, 0])
         XCTAssertEqual(model.needsLookCount, 3)
-        XCTAssertEqual(model.tiles(in: .ended).map(\.order), [5, 4, 1, 0])
+        XCTAssertTrue(model.tiles(in: .ended).isEmpty)
         model.tiles[5].metadata?.preference.acknowledgedTerminalVersion = 3
-        XCTAssertEqual(model.tiles(in: .ended).map(\.order), [4, 5, 1, 0])
+        model.tiles[1].metadata?.preference.seenTerminalVersion = 3
+        model.tiles[2].metadata?.preference.placement = .archived
+        XCTAssertEqual(model.tiles(in: .ended).map(\.order), [5, 1])
+        let partition = model.nowTiles + model.tiles(in: .ended) + model.tiles(in: .archived)
+        XCTAssertEqual(partition.map(\.order).sorted(), model.tiles.map(\.order).sorted())
     }
 
     @MainActor func testObservationPhrases() throws {
@@ -95,6 +100,50 @@ final class PanelRelayTests: XCTestCase {
         XCTAssertEqual(model.freshness(for: try wallTile(.lost)), .ended(.lost, date))
     }
 
+    @MainActor func testConnectedMetadataAndRevivedEnding() throws {
+        let model = PanelsModel(demoMode: false, autoload: false)
+        let tile = try wallTile(.running, observed: "2026-01-01T00:00:00Z")
+        model.isWallConnected = true
+        let observed = try XCTUnwrap(panelDate(tile.lifecycle.lastObservedAt))
+        XCTAssertEqual(model.freshness(for: tile), .quiet(since: observed))
+        let done = try wallTile(.completed, order: 5)
+        XCTAssertEqual(model.freshness(for: done), .ended(.completed, observed.addingTimeInterval(5)))
+        model.pendingQuestionnaires = [.init(requestId: "q", panelId: done.id, requestRevision: 1,
+            title: "Question", blocking: true, expiresAt: nil, createdAt: "")]
+        XCTAssertEqual(model.pendingCount(for: done, blockingOnly: true), 0)
+        XCTAssertEqual(model.pendingCount(for: done), 0)
+
+        model.tiles = [tile]
+        let deadline = observed.addingTimeInterval(10).ISO8601Format()
+        let frame = PanelRelaySnapshot(panelID: tile.id, definitionRevision: 1, epoch: "e",
+            sequence: 1, task: .null, lastObservedAt: observed.ISO8601Format(),
+            staleAt: deadline, leaseExpiresAt: deadline, serverTime: Int64(observed.timeIntervalSince1970 * 1000))
+        model.receive(.snapshot(frame), for: tile.id)
+        XCTAssertEqual(model.freshness(for: tile), .updated(observed))
+        XCTAssertEqual(model.freshness(for: tile, at: Date().addingTimeInterval(20)), .quiet(since: observed))
+    }
+
+    func testPhraseTextUsesReferenceClockAndDatesOlderEndings() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let recent = now.addingTimeInterval(-6)
+        let previous = now.addingTimeInterval(-86400)
+        let time = recent.formatted(date: .omitted, time: .shortened)
+        let stamp = previous.formatted(date: .abbreviated, time: .shortened)
+        let age = Duration.seconds(6).formatted(.units(allowed: [.seconds], width: .abbreviated))
+        let cases: [(PanelFreshnessPhrase, String)] = [
+            (.waitingForFirstUpdate(published: nil), kitL("Waiting for the first update")),
+            (.updated(recent), kitL("Updated \(age) ago")),
+            (.quiet(since: recent), kitL("No update for \(age)")),
+            (.asOf(recent), kitL("as of \(time)")), (.paused(recent), kitL("Paused \(time)")),
+            (.ended(.completed, recent), kitL("\(PanelTaskState.completed.title) · \(time)")),
+            (.ended(.failed, previous), kitL("\(PanelTaskState.failed.title) · \(stamp)"))
+        ]
+        for (phrase, expected) in cases { XCTAssertEqual(phrase.text(at: now), expected) }
+        let lost = PanelFreshnessPhrase.ended(.lost, previous)
+        XCTAssertEqual(lost.text(at: now, lostReason: "no_contact"), kitL("Lost contact · no update since \(stamp)"))
+        XCTAssertEqual(lost.text(at: now, lostReason: "session_ended"), kitL("Lost contact · session ended \(stamp)"))
+    }
+
     @MainActor private func place(_ state: PanelTaskState, _ placement: PanelPlacement = .automatic,
                                   requests: Int = 0, seen: Int? = nil, ack: Int? = nil) throws -> PanelWallPlace {
         var tile = try wallTile(state)
@@ -104,14 +153,18 @@ final class PanelRelayTests: XCTestCase {
         return PanelWall.place(tile, pendingRequests: requests)
     }
 
-    @MainActor private func wallTile(_ state: PanelTaskState, order: Int = 0) throws -> PanelTile {
+    @MainActor private func wallTile(_ state: PanelTaskState, order: Int = 0,
+                                     observed: String? = nil) throws -> PanelTile {
+        let observation = observed.map { "\"\($0)\"" } ?? "null"
         let json = """
         {"panelId":"\(order)","agentId":"a","targetBossId":"b","taskKey":"t","sessionId":"s",
          "title":"Test","catalogId":"panel","catalogVersion":1,"definitionRevision":1,"metadataVersion":3,
          "serverTime":1000,"summary":{},"createdAt":"2026-01-01T00:00:00Z",
          "preference":{"placement":"automatic","preferenceVersion":0},
          "lifecycle":{"taskState":"\(state.rawValue)","mode":"run","expectedUpdateIntervalSeconds":15,
-         "terminalAt":"2026-01-01T00:00:0\(order)Z","lostReason":"no_contact","expiresAt":"old","dismissAt":"old"}}
+         "terminalAt":"2026-01-01T00:00:0\(order)Z","lostReason":"no_contact","lastObservedAt":\(observation),
+         "lostAt":\(state == .completed ? #""2025-11-01T00:00:00Z""# : "null"),
+         "expiresAt":"old","dismissAt":"old","dismissalPolicy":null}}
         """
         let metadata = try JSONDecoder().decode(PanelMetadata.self, from: Data(json.utf8))
         let fixture = try XCTUnwrap(PanelFixtures.load().all.first)

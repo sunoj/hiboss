@@ -56,7 +56,7 @@ extension PanelsModel {
     func todayAttention(_ snapshot: TodaySnapshot, now: Date) -> HomeAttentionSnapshot {
         HomeAttentionSnapshot(
             messages: [], questionnaires: pendingQuestionnaires, decisions: snapshot.decisions,
-            terminalPanelIDs: Set(tiles.filter { $0.lifecycle.taskState.isTerminal }.map(\.id)),
+            terminalPanelIDs: Set(tiles.filter { $0.lifecycle.taskState.isEnded }.map(\.id)),
             now: now, panelNow: { self.serverNow(for: $0) }
         )
     }

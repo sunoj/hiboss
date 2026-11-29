@@ -22,11 +22,11 @@ final class PanelLifecycleFlowTests: XCTestCase {
         XCTAssertEqual(model.selectedTile?.id, original.id)
         XCTAssertEqual(completed.lifecycle.taskState, .completed)
         XCTAssertEqual(model.visibleTiles.count, 1)
-        XCTAssertEqual(model.endedUnseenCount, 1)
+        XCTAssertTrue(model.tiles(in: .ended).isEmpty)
         model.section = .ended
-        XCTAssertEqual(model.visibleTiles.count, 1)
+        XCTAssertTrue(model.visibleTiles.isEmpty)
         await model.setPreference(completed, seen: 2)
-        XCTAssertEqual(model.endedUnseenCount, 0)
+        XCTAssertEqual(model.visibleTiles.map(\.id), [completed.id])
         await model.setPreference(completed, placement: .pinned)
         model.section = .now
         XCTAssertEqual(model.visibleTiles.count, 1)
@@ -93,7 +93,8 @@ final class PanelLifecycleFlowTests: XCTestCase {
         }
     }
     private func card(_ tile: PanelTile, _ model: PanelsModel) -> some View {
-        PanelDashboardCard(tile: tile, freshness: model.freshness(for: tile), pendingCount: model.pendingCount(for: tile)) {}.frame(width: 430, height: 320)
+        PanelDashboardCard(tile: tile, freshness: model.freshness(for: tile), pendingCount: model.pendingCount(for: tile),
+                           clock: { model.serverNow(for: tile.id) }) {}.frame(width: 430, height: 320)
     }
 }
 
