@@ -39,7 +39,8 @@ final class HomePanelLayoutUITests: IntermediateCaptureCase {
         let metric = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '8,438,950'")).firstMatch
         reveal(metric)
         XCTAssertTrue(metric.isHittable)
-        XCTAssertTrue(app.staticTexts["Offline"].exists)
+        let retainedTime = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "as of "))
+        XCTAssertTrue(retainedTime.firstMatch.exists)
         capture("home-cached-metrics")
     }
 
