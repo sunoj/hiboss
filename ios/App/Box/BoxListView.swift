@@ -124,7 +124,7 @@ struct BoxListView: View {
             BoxFilterChips(selection: $filter, author: $author, liked: $liked)
             BoxOrganizationError(store: store)
             BoxResultsView(items: matches, searching: !search.isEmpty) {
-                if isMainBox && search.isEmpty && !hasFilters {
+                if isMainBox && search.isEmpty && filter == .all {
                     BoxCollectionStrip(store: store, media: media)
                 }
                 if matches.isEmpty && !store.isLoadingMore { emptyResults }
