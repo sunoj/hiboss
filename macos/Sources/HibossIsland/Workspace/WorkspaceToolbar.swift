@@ -1,4 +1,4 @@
-// Gives the split-view window one Live chip, then native refresh and settings actions.
+// Gives the split-view window one Live chip, then the native refresh action.
 // Exports WorkspaceToolbar; read progress never disables the workspace action.
 // Dependencies: SwiftUI, HibossKit OptionFlowStore, and ToolbarLiveChip.
 
@@ -12,7 +12,6 @@ struct WorkspaceToolbar: ViewModifier {
     /// toolbar matches the sidebar instead of the idle flow.
     var connection: ConnectionState
     let onRefresh: () -> Void
-    let onSettings: () -> Void
 
     func body(content: Content) -> some View {
         content.toolbar {
@@ -28,11 +27,6 @@ struct WorkspaceToolbar: ViewModifier {
                     .help(refreshHelp)
                     .keyboardShortcut("r", modifiers: .command)
                     .layoutProbe("workspace.refresh")
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button(action: onSettings) { Label(L("Settings"), systemImage: "gearshape") }
-                    .help(L("Settings"))
-                    .layoutProbe("workspace.settings")
             }
         }
     }
@@ -55,7 +49,6 @@ struct WorkspaceToolbar: ViewModifier {
         case .progress: L("Refresh progress")
         case .watching: L("Refresh panels")
         case .today: L("Refresh Today")
-        case .deviceRequests: L("Refresh device requests")
         default: L("Refresh messages")
         }
     }

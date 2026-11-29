@@ -87,9 +87,6 @@ final class AppSettings: ObservableObject {
     @Published var playsSound: Bool {
         didSet { defaults.set(playsSound, forKey: AppConstants.Storage.playsSound) }
     }
-    @Published var alertSound: OptionSound {
-        didSet { defaults.set(alertSound.rawValue, forKey: AppConstants.Storage.alertSound) }
-    }
     @Published var prioritySounds: [MessagePriority: OptionSound] {
         didSet { persistPrioritySounds() }
     }
@@ -142,9 +139,6 @@ final class AppSettings: ObservableObject {
         playsSound = defaults.object(forKey: AppConstants.Storage.playsSound) == nil
             ? true
             : defaults.bool(forKey: AppConstants.Storage.playsSound)
-        alertSound = OptionSound(
-            rawValue: defaults.string(forKey: AppConstants.Storage.alertSound) ?? ""
-        ) ?? .fallback
         prioritySounds = Self.loadPrioritySounds(from: defaults)
         authorizationObservation = AccountAuthorization.shared.observe { [weak self] _ in
             if AccountAuthorization.shared.hasRejectedAccount { self?.activeClientConfig = nil }

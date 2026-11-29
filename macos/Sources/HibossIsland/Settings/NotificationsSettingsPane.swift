@@ -9,6 +9,7 @@ struct NotificationsSettingsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var preferencesStore: BossPreferencesStore
     @ObservedObject var notifications: MessageNotificationStore
+    let soundPlayer: any SoundPlaying
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -36,14 +37,16 @@ struct NotificationsSettingsPane: View {
                         Text(mode.label).tag(mode)
                     }
                 }
-                Toggle(L("Critical bypasses Do Not Disturb"), isOn: criticalBypassBinding)
+                Toggle(L("Critical bypasses Focus"), isOn: criticalBypassBinding)
                     .disabled(preferencesStore.authorizationRejected)
             } header: {
                 Text(L("Delivery"))
             } footer: {
-                Text(L("Critical questions can still alert during Do Not Disturb."))
+                Text(L("Critical questions can still alert during Focus."))
                     .foregroundStyle(.secondary)
             }
+            PresentationSettingsPane(settings: settings, soundPlayer: soundPlayer)
+            QuietHoursSettingsPane(preferencesStore: preferencesStore)
         }
         .formStyle(.grouped)
         .task { await notifications.refreshAuthorization() }

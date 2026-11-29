@@ -11,10 +11,14 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     case connection
     case devices
     case notifications
-    case quietHours
-    case presentation
-    case systemDoctor
+    case advanced
     case about
+
+    static let preferenceKey = "settings.selectedPane"
+
+    static func restored(from defaults: UserDefaults) -> Self {
+        defaults.string(forKey: preferenceKey).flatMap(Self.init(rawValue:)) ?? .connection
+    }
 
     var id: String { rawValue }
 
@@ -24,9 +28,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .connection: L("Connection")
         case .devices: L("Devices")
         case .notifications: L("Notifications")
-        case .quietHours: L("Quiet Hours")
-        case .presentation: L("Presentation")
-        case .systemDoctor: L("System & Doctor")
+        case .advanced: L("Advanced")
         case .about: L("About")
         }
     }
@@ -37,9 +39,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .connection: L("Connect this Mac to the boss daemon.")
         case .devices: L("Manage devices connected to your account.")
         case .notifications: L("Choose how questions surface on this Mac.")
-        case .quietHours: L("Silence lower-priority alerts on your schedule.")
-        case .presentation: L("Tune the local option surface and sounds.")
-        case .systemDoctor: L("Inspect daemon, stream, and preference health.")
+        case .advanced: L("Inspect daemon, stream, and preference health.")
         case .about: L("Version and project information.")
         }
     }
@@ -50,9 +50,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .connection: "link"
         case .devices: "laptopcomputer.and.iphone"
         case .notifications: "bell"
-        case .quietHours: "moon"
-        case .presentation: "rectangle.on.rectangle"
-        case .systemDoctor: "stethoscope"
+        case .advanced: "stethoscope"
         case .about: "info.circle"
         }
     }

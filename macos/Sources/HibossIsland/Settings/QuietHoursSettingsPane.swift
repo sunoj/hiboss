@@ -9,7 +9,7 @@ struct QuietHoursSettingsPane: View {
     @ObservedObject var preferencesStore: BossPreferencesStore
 
     var body: some View {
-        Form {
+        Group {
             Section {
                 Toggle(L("Quiet Hours"), isOn: enabledBinding)
                 DatePicker(
@@ -27,7 +27,6 @@ struct QuietHoursSettingsPane: View {
                         Text(timezone).tag(timezone)
                     }
                 }
-                Toggle(L("Critical bypass"), isOn: criticalBypassBinding)
             } header: {
                 Text(L("Schedule"))
             } footer: {
@@ -58,7 +57,6 @@ struct QuietHoursSettingsPane: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .formStyle(.grouped)
         .disabled(preferencesStore.authorizationRejected)
     }
 
@@ -83,14 +81,6 @@ struct QuietHoursSettingsPane: View {
             quietHours.enabled
         } set: { value in
             updateQuietHours(quietHours.with(enabled: value))
-        }
-    }
-
-    private var criticalBypassBinding: Binding<Bool> {
-        Binding {
-            quietHours.criticalBypass
-        } set: { value in
-            updateQuietHours(quietHours.with(criticalBypass: value))
         }
     }
 

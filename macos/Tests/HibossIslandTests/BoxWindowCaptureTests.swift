@@ -13,7 +13,7 @@ final class BoxWindowCaptureTests: XCTestCase {
     func testSidebarDoesNotLabelUnavailableDecisionCountsAsLoading() {
         let sidebar = OverviewSidebar(snapshot: OverviewSnapshot(history: [], live: nil, now: .now),
             selection: .box, historyState: .loaded, connectionState: .connected,
-            onSelect: { _ in }, onSettings: {}, onRefresh: {})
+            onSelect: { _ in }, onRefresh: {})
         XCTAssertNil(sidebar.decisionBadge)
     }
 

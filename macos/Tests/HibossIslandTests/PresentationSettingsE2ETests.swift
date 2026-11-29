@@ -35,7 +35,7 @@ final class PresentationSettingsE2ETests: XCTestCase {
         let settings = AppSettings(defaults: isolatedDefaults(), keychain: StubTokenStore())
 
         XCTAssertTrue(settings.playsSound)
-        XCTAssertEqual(settings.alertSound, .glass)
+        XCTAssertEqual(settings.sound(for: .high), .glass)
     }
 
     func testRestoresAMutedAlertAndItsChosenSoundOnNextLaunch() {
@@ -43,20 +43,20 @@ final class PresentationSettingsE2ETests: XCTestCase {
         let initial = AppSettings(defaults: defaults, keychain: StubTokenStore())
 
         initial.playsSound = false
-        initial.alertSound = .submarine
+        initial.prioritySounds[.normal] = .submarine
 
         let restored = AppSettings(defaults: defaults, keychain: StubTokenStore())
         XCTAssertFalse(restored.playsSound)
-        XCTAssertEqual(restored.alertSound, .submarine)
+        XCTAssertEqual(restored.sound(for: .normal), .submarine)
     }
 
     func testFallsBackWhenStoredSoundIsNoLongerOffered() {
         let defaults = isolatedDefaults()
-        defaults.set("RetiredSound", forKey: AppConstants.Storage.alertSound)
+        defaults.set(["normal": "RetiredSound"], forKey: "hiboss.prioritySounds")
 
         let settings = AppSettings(defaults: defaults, keychain: StubTokenStore())
 
-        XCTAssertEqual(settings.alertSound, .fallback)
+        XCTAssertEqual(settings.sound(for: .normal), .pop)
     }
 
     func testLoadsStoredTokenAfterSettingsInitialization() async {

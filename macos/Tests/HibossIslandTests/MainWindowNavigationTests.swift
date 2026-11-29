@@ -13,7 +13,6 @@ final class MainWindowNavigationTests: XCTestCase {
         XCTAssertEqual(MainWindowRefreshHelp.title(for: .box), L("Refresh Box"))
         XCTAssertEqual(MainWindowRefreshHelp.title(for: .progress), L("Refresh progress"))
         XCTAssertEqual(MainWindowRefreshHelp.title(for: .today), L("Refresh Today"))
-        XCTAssertEqual(MainWindowRefreshHelp.title(for: .deviceRequests), L("Refresh device requests"))
         XCTAssertEqual(MainWindowRefreshHelp.title(for: .category(.all)), L("Refresh messages"))
     }
 

@@ -41,21 +41,82 @@ final class DeviceRequestsTests: XCTestCase {
         XCTAssertTrue(center.notices.isEmpty)
     }
 
-    func testOpeningARequestFocusesDeviceRequestsAndOpensTheWindow() {
-        var opens = 0
-        let navigation = MessageNotificationNavigation(activate: {})
-        navigation.install { opens += 1 }
-
-        navigation.openDeviceRequests(requestID: "jr-1")
-
-        XCTAssertEqual(navigation.deviceRequestsFocus?.requestID, "jr-1")
-        XCTAssertEqual(opens, 1)
+    func testLaterDoesNotAutomaticallyReopenRequest() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let windows = JoinReviewWindows(defaults: defaults)
+        let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini, Self.lab]]) }
+        await model.refresh()
+        windows.loaded(pending: [])
+        _ = NSApplication.shared
+        windows.present("jr-1", automatic: true, model: model)
+        XCTAssertEqual(windows.count, 1)
+        windows.present("jr-2", automatic: true, model: model)
+        XCTAssertEqual(windows.count, 2)
+        windows.closeAll()
+        windows.present("jr-1", automatic: true, model: model)
+        XCTAssertEqual(windows.count, 0)
+        windows.present("jr-1", automatic: false, model: model)
+        XCTAssertEqual(windows.count, 1)
+        windows.closeAll()
     }
 
-    func testDeviceRequestsIsADestinationWithoutMessages() {
-        let snapshot = OverviewSnapshot(history: [], live: nil, now: .now)
-        XCTAssertEqual(snapshot.title(for: .deviceRequests), L("Device Requests"))
-        XCTAssertTrue(snapshot.messages(for: .deviceRequests).isEmpty)
+    func testAnAutomaticWindowNeverTakesTheKeyboardAndRequestsAlreadyWaitingDoNotOpen() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let windows = JoinReviewWindows(defaults: defaults)
+        let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini, Self.lab]]) }
+        await model.refresh()
+        _ = NSApplication.shared
+        // The first load for an account sees what is already waiting; nothing pops up.
+        windows.loaded(pending: [Self.mini.id])
+        windows.present(Self.mini.id, automatic: true, model: model)
+        XCTAssertEqual(windows.count, 0)
+        // A request that arrives later opens, in front, without the keyboard.
+        windows.loaded(pending: [Self.mini.id, Self.lab.id])
+        windows.present(Self.lab.id, automatic: true, model: model)
+        let window = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.title.contains("lab") })
+        XCTAssertFalse(window.isKeyWindow, "typing in another app must never reach the review window")
+        windows.closeAll()
+        // A new account starts unseeded again, so its waiting requests do not flood in.
+        windows.resetForAccountChange()
+        windows.loaded(pending: [Self.mini.id, Self.lab.id])
+        windows.present(Self.lab.id, automatic: true, model: model)
+        XCTAssertEqual(windows.count, 0)
+    }
+
+    func testForegroundReviewWindowInBothAppearances() async throws {
+        guard let directory = ProcessInfo.processInfo.environment["HIBOSS_SETTINGS_SHOTS"] else {
+            throw XCTSkip("Settings capture directory was not supplied")
+        }
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let windows = JoinReviewWindows(defaults: defaults)
+        let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini]]) }
+        await model.refresh()
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            windows.present(Self.mini.id, automatic: false, model: model)
+            let window = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.title.contains(Self.mini.deviceLabel) })
+            defer { windows.closeAll() }
+            window.appearance = NSAppearance(named: appearance)
+            try await SettingsWindowCapture.write(window, directory: directory, name: "review-" + name)
+        }
+    }
+
+    func testDeviceRequestsAbsentFromHistorySidebar() async throws {
+        XCTAssertEqual(OverviewSidebar.historyCategories.map(\.title), [L("All messages"), L("Completed")])
+        let sidebar = OverviewSidebar(snapshot: OverviewSnapshot(history: [], live: nil, now: .now),
+            selection: .today, historyState: .loaded, connectionState: .connected,
+            onSelect: { _ in }, onRefresh: {})
+        let host = NSHostingView(rootView: sidebar)
+        let window = try await StableWindowSupport.show(host)
+        defer { window.close() }
+        XCTAssertFalse(StableWindowSupport.descendants(host).contains {
+            $0.accessibilityIdentifier() == "overview.deviceRequests"
+        })
     }
 
     func testSheetAndListRenderOffscreen() async throws {
@@ -69,9 +130,9 @@ final class DeviceRequestsTests: XCTestCase {
             ("sheet", AnyView(JoinRequestSheet(requestID: "jr-1", model: model)), NSSize(width: 480, height: 600)),
             ("sheet-no-code", AnyView(JoinRequestSheet(requestID: "jr-3", model: Self.noCodeModel())),
              NSSize(width: 480, height: 600)),
-            ("list", AnyView(DeviceRequestsView(model: model, focus: .constant(nil), onSettings: {})),
+            ("list", AnyView(Form { DeviceRequestsView(model: model, review: { _ in }) }.formStyle(.grouped)),
              NSSize(width: 760, height: 360)),
-            ("forbidden", AnyView(DeviceRequestsView(model: forbidden, focus: .constant(nil), onSettings: {})),
+            ("forbidden", AnyView(Form { DeviceRequestsView(model: forbidden, review: { _ in }) }.formStyle(.grouped)),
              NSSize(width: 760, height: 360)),
         ]
         for (name, view, size) in views {
@@ -126,7 +187,7 @@ private final class RecordingJoinCenter: JoinRequestNotifying {
     func postJoinRequest(_ notice: JoinRequestNotice) async throws { notices.append(notice) }
 }
 
-private final class PendingJoinService: JoinRequestServing, @unchecked Sendable {
+final class PendingJoinService: JoinRequestServing, @unchecked Sendable {
     private var lists: [[JoinRequest]]
     private let error: Error?
 

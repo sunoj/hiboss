@@ -21,7 +21,6 @@ final class StableSurfaceCaptureTests: XCTestCase {
                 ("session", .session("session"), false),
                 ("progress", .progress, false),
                 ("history", .category(.all), false),
-                ("device-requests", .deviceRequests, true),
                 ("panels", .today, true)
             ] {
                 let api = ScriptedProgressAPI()

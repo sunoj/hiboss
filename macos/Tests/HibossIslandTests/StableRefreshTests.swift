@@ -48,7 +48,7 @@ final class StableRefreshTests: XCTestCase {
         XCTAssertTrue(OverviewSidebar(snapshot: overview.snapshot, selection: .today,
             historyState: flow.historyState, connectionState: flow.connectionState,
             hasLoadedHistory: flow.historyLoadedAt != nil,
-            onSelect: { _ in }, onSettings: {}, onRefresh: {}).countsAvailable)
+            onSelect: { _ in }, onRefresh: {}).countsAvailable)
         XCTAssertEqual(images(host).count, 1, "The all-clear illustration stays mounted")
         await capture(window, name: "today-all-clear-refresh-\(scheme)")
         await api.release(.history)
@@ -201,7 +201,7 @@ final class StableRefreshTests: XCTestCase {
         let model = JoinRequestsModel { api }
         await model.refresh()
         let host = NSHostingView(rootView: DeviceRequestsView(model: model,
-            focus: .constant(nil), onSettings: {}))
+            review: { _ in }))
         let window = try await StableWindowSupport.show(host)
         defer { window.close() }
         await api.fail(.joins)
