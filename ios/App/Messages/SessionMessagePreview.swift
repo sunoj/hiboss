@@ -51,7 +51,7 @@ struct ThreadMessageBody: View {
                         .lineLimit(3).fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("session-message-preview")
                 }
-                Button(expanded ? "Show less" : "Show more") { expanded.toggle() }
+                Button { expanded.toggle() } label: { expanded ? Text("Show less") : Text("Show more") }
                     .font(.footnote.weight(.semibold))
                     .frame(minHeight: ControlMetric.minTap, alignment: .leading)
                     .accessibilityIdentifier("session-message-more")

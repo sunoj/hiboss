@@ -96,8 +96,7 @@ struct SessionRow: View {
                 .lineLimit(typeSize.isAccessibilitySize ? 2 : 1).truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true).layoutPriority(1)
             Spacer(minLength: Space.xxs)
-            SessionReadIndicator(sessionID: session.id, needsYou: session.needsYou,
-                                 window: session.decisionWindow)
+            SessionReadIndicator(sessionID: session.id, needsYou: session.needsYou)
         }
     }
 

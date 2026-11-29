@@ -87,8 +87,7 @@ struct TodayResults: View {
                 }
             }
             Spacer(minLength: 4)
-            SessionReadIndicator(sessionID: session.id, needsYou: session.needsYou,
-                                 window: session.decisionWindow)
+            SessionReadIndicator(sessionID: session.id, needsYou: session.needsYou)
             if let date = session.lastActivityDate {
                 TimelineView(.periodic(from: .now, by: 15)) { context in
                     Text(verbatim: RelativeTime.short(from: date, now: context.date))

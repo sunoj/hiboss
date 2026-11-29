@@ -42,11 +42,18 @@ struct RemoteImage<Content: View>: View {
     private var shown: Image? {
         guard let url else { return nil }
         if let loaded, loaded.url == url { return loaded.image }
-        if pixels > 0, !DemoDelay.isHeld("MEDIA"),
-           let hit = ImagePipeline.shared.cachedImage(for: url, maxPixelSize: pixels) {
+        let cacheReady = pixels > 0 && !DemoDelay.isHeld("MEDIA")
+        if cacheReady, let hit = ImagePipeline.shared.cachedImage(for: url, maxPixelSize: pixels) {
             return RemoteImagePixels.image(hit)
         }
         if let preview, preview.url == previewURL { return preview.image }
+        guard cacheReady else { return nil }
+        // The feed's smaller decode of the same image, shown at once while this size loads.
+        for smaller in RemoteImagePixels.smaller(than: pixels) {
+            if let hit = ImagePipeline.shared.cachedImage(for: url, maxPixelSize: smaller) {
+                return RemoteImagePixels.image(hit)
+            }
+        }
         return nil
     }
 
