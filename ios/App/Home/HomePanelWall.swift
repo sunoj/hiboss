@@ -10,12 +10,29 @@ import SwiftUI
 struct WatchingScreen: View {
     @ObservedObject var model: PanelsModel
 
+    @State private var enteredWall = false
+
     var body: some View {
         ScrollView {
-            HomePanelWall(model: model, showsTitle: false).padding(.vertical, Space.s)
+            HomePanelWall(model: model).padding(.vertical, Space.s)
         }
         .background(Theme.paper)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() } }
+        .onAppear {
+            if !enteredWall {
+                model.section = .all
+                enteredWall = true
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    ScrollView { HomePanelWall(model: model, archived: true).padding(.vertical, Space.s) }
+                        .navigationTitle("Archived").navigationBarTitleDisplayMode(.inline)
+                } label: { Label("Archived", systemImage: "archivebox") }
+                .accessibilityIdentifier("watching-archived")
+            }
+            ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
+        }
         .navigationTitle("Watching")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await model.load() }
@@ -24,23 +41,20 @@ struct WatchingScreen: View {
 
 struct HomePanelWall: View {
     @ObservedObject var model: PanelsModel
-    var showsTitle = true
+    var archived = false
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    private var tiles: [PanelTile] {
+        archived ? model.tiles(in: .archived) : model.watchingTiles
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            HStack(alignment: .firstTextBaseline) {
-                if showsTitle { Text("Watching").hbSectionHeader() }
-                Spacer()
-                if model.isDemoMode {
-                    Text("Sample data").font(.hbCaption).foregroundStyle(Theme.ink2)
-                } else {
-                    Text(model.visibleTiles.count, format: .number)
-                        .font(.hbFootnote.weight(.semibold)).foregroundStyle(Theme.ink2)
-                }
+            if model.isDemoMode {
+                Text("Sample data").font(.hbCaption).foregroundStyle(Theme.ink2)
             }
-            .padding(.horizontal, Space.m)
-            PanelWallFilter(model: model)
-            if !model.visibleTiles.isEmpty {
+            if !archived { PanelWallFilter(model: model, sections: [.all, .needsInput, .active, .results]) }
+            if !tiles.isEmpty {
                 wall
             } else if model.isLoading && !model.didLoadPanels {
                 PendingStateView(title: String(localized: "Loading panels…"),
@@ -57,17 +71,42 @@ struct HomePanelWall: View {
     }
 
     private var wall: some View {
-        PanelWallLayout {
-            ForEach(model.visibleTiles) { tile in
+        let columns = Array(repeating: GridItem(.flexible(), alignment: .top),
+                            count: textSize.isAccessibilitySize ? 1 : 2)
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: Space.s) {
+            ForEach(tiles) { tile in
                 PanelDashboardCard(
                     tile: tile, freshness: displayedPanelFreshness(tile, model: model),
                     pendingCount: model.pendingCount(for: tile)
                 ) { model.open(tile.id) }
                     .contextMenu { PanelLifecycleMenu(tile: tile, model: model) }
-                    .layoutValue(key: PanelTileSizeLayoutValueKey.self, value: tile.fixture.spec.tileSize)
                 }
             }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension PanelsModel {
+    var watchingTiles: [PanelTile] {
+        visibleTiles.enumerated().sorted { lhs, rhs in
+            let left = watchingPriority(lhs.element)
+            let right = watchingPriority(rhs.element)
+            return left == right ? lhs.offset < rhs.offset : left < right
+        }.map(\.element)
+    }
+
+    private func watchingPriority(_ tile: PanelTile) -> Int {
+        if pendingCount(for: tile) > 0 { return 0 }
+        if tile.lifecycle.taskState == .failed { return 1 }
+        switch displayedPanelFreshness(tile, model: self) {
+        case .stale, .offline: return 2
+        default: break
+        }
+        switch tile.lifecycle.taskState {
+        case .running: return 3
+        case .paused: return 4
+        default: return 5
+        }
     }
 }
 
@@ -120,6 +159,11 @@ struct HomePanelDetail: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
+        }
+        .toolbarTitleMenu {
+            PanelLifecycleMenu(tile: tile, model: model)
+            Text(verbatim: tile.sourceLabel)
+            if let expiry = model.expiry(for: tile) { Text(expiry, style: .date) }
         }
         .toolbar(.visible, for: .tabBar)
     }

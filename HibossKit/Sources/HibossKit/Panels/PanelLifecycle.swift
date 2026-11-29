@@ -63,7 +63,12 @@ public struct PanelPreferenceCommand: Encodable, Sendable {
         self.acknowledgedTerminalVersion = acknowledgedTerminalVersion
     }
 }
-public enum PanelWallSection: String, CaseIterable, Identifiable { case active = "Active", needsInput = "Needs input", results = "Results", archived = "Archived"
+public enum PanelWallSection: String, CaseIterable, Identifiable {
+    case all = "All"
+    case needsInput = "Needs input"
+    case active = "Active"
+    case results = "Results"
+    case archived = "Archived"
     public var id: String { rawValue }
 }
 public func panelDate(_ value: String?) -> Date? { ISODate.parse(value) }

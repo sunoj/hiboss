@@ -6,7 +6,11 @@ import SwiftUI
 
 public struct PanelWallFilter: View {
     @ObservedObject var model: PanelsModel
-    public init(model: PanelsModel) { self.model = model }
+    private let sections: [PanelWallSection]
+    public init(model: PanelsModel, sections: [PanelWallSection] = [.active, .needsInput, .results, .archived]) {
+        self.model = model
+        self.sections = sections
+    }
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {
@@ -34,12 +38,28 @@ public struct PanelWallFilter: View {
 
     private var picker: some View {
         Picker(kitL("Panels"), selection: $model.section) {
-            ForEach(PanelWallSection.allCases) { section in Text(verbatim: title(section)).tag(section) }
+            ForEach(sections) { section in
+                if sections.contains(.all) {
+                    let count = model.tiles(in: section).count
+                    Text(verbatim: simpleTitle(section) + " " + count.formatted()).tag(section)
+                } else {
+                    Text(verbatim: title(section)).tag(section)
+                }
+            }
         }.accessibilityIdentifier("panel-wall-filter")
+    }
+
+    private func simpleTitle(_ section: PanelWallSection) -> String {
+        switch section {
+        case .needsInput: kitL("Needs input")
+        case .results: kitL("Results")
+        default: title(section)
+        }
     }
 
     private func title(_ section: PanelWallSection) -> String {
         switch section {
+        case .all: kitL("All")
         case .active: kitL("Active")
         case .needsInput: kitL("Needs input (\(model.pendingQuestionnaireCount))")
         case .results: model.unreadResults > 0 ? kitL("Results (\(model.unreadResults))") : kitL("Results")

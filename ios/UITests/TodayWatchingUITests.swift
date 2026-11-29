@@ -4,7 +4,7 @@
 import XCTest
 
 final class TodayWatchingUITests: XCTestCase {
-    func testWatchingScreenOpensPanelDetail() {
+    @MainActor func testWatchingScreenOpensPanelDetail() {
         let app = XCUIApplication()
         app.configureDemoLaunch(["HIBOSS_DEMO_NATIVE_PANEL": "1"])
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -15,6 +15,11 @@ final class TodayWatchingUITests: XCTestCase {
         XCTAssertTrue(all.label.hasPrefix("All "))
         all.tap()
         XCTAssertTrue(app.navigationBars["Watching"].appears(timeout: 5))
+        app.buttons["watching-archived"].tap()
+        XCTAssertTrue(app.navigationBars["Archived"].appears(timeout: 5))
+        app.navigationBars["Archived"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Watching"].appears(timeout: 5))
+        captureDemoScreenshot(app, name: "watching-wall", test: self)
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Release checklist")).firstMatch
         XCTAssertTrue(card.appears(timeout: 10))
         card.tap()

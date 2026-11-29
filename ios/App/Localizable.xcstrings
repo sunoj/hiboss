@@ -1,6 +1,21 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Archived": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Archived" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已归档" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "アーカイブ済み" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "보관됨" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เก็บถาวรแล้ว" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Archivados" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "संग्रहित" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "مؤرشف" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Arquivados" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Archivés" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В архиве" } }
+      }
+    },
     "No matching posts": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "No matching posts" } },

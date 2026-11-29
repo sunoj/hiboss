@@ -5,9 +5,15 @@
 import Foundation
 
 extension PanelsModel {
-    public var visibleTiles: [PanelTile] {
+    public var visibleTiles: [PanelTile] { tiles(in: section) }
+
+    public func tiles(in section: PanelWallSection) -> [PanelTile] {
         tiles.filter { tile in
             switch section {
+            case .all:
+                return panelIsVisibleInActiveWall(
+                    taskState: tile.lifecycle.taskState, placement: tile.preference.placement,
+                    expiresAt: expiry(for: tile), serverTime: serverNow(for: tile.id))
             case .needsInput: return pendingCount(for: tile) > 0
             case .archived: return tile.preference.placement == .archived
             case .results: return tile.lifecycle.taskState.isTerminal
@@ -61,7 +67,7 @@ extension PanelsModel {
         if complete { StartupLog.record("panel coverage complete", count: tiles.count) }
     }
 
-    private func expiry(for tile: PanelTile) -> Date? {
+    public func expiry(for tile: PanelTile) -> Date? {
         [panelDate(tile.lifecycle.expiresAt), panelDate(relayStates[tile.id]?.checkpoint?.expiresAt)].compactMap { $0 }.max()
     }
 
