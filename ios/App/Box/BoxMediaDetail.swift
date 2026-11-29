@@ -23,7 +23,7 @@ struct BoxMediaDetail: View {
         .sheet(item: $info) { selected in
             NavigationStack {
                 BoxDetail(original: selected, store: store, media: media)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { info = nil } } }
+                    .toolbar { SheetCloseItem { info = nil } }
             }
         }
         .onChange(of: store.items) { _, updated in

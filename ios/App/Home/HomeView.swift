@@ -96,9 +96,7 @@ struct HomeView: View {
                     showingDecision = false
                     sessionRoute = $0
                 })
-                .toolbar { ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { showingDecision = false }
-                } }
+                .toolbar { SheetCloseItem { showingDecision = false } }
             }
         }.presentationDragIndicator(.visible)
     }

@@ -89,7 +89,7 @@ final class SessionBubblesUITests: XCTestCase {
         app.revealSessionControl(details)
         details.tap()
         XCTAssertTrue(changes.appears(timeout: 5))
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         XCTAssertEqual(card.descendants(matching: .any)
             .matching(identifier: "session-bubble-incoming").count, 0)
         XCTAssertTrue(app.textFields["session-reply-draft"].isHittable)

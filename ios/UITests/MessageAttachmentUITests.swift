@@ -60,7 +60,7 @@ final class MessageAttachmentUITests: XCTestCase {
         attachment.name = "markdown-preview-\(appearance)"
         attachment.lifetime = .keepAlways
         add(attachment)
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["message-attachment-file"].appears(timeout: 5))
     }
 
@@ -123,7 +123,7 @@ final class MessageAttachmentUITests: XCTestCase {
         app.revealSessionControl(details)
         details.tap()
         assertViewer(app.scrollViews["decision-ticket-details"].buttons["message-attachment-open"])
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["message-attachment-file"].exists)
     }
 
@@ -147,7 +147,7 @@ final class MessageAttachmentUITests: XCTestCase {
         add(screenshot)
         assertViewer(attachment)
         XCTAssertTrue(question.isHittable)
-        app.navigationBars.buttons["Done"].tap()
+        app.navigationBars.buttons["Close"].tap()
         XCTAssertTrue(decision.appears(timeout: 5))
         XCTAssertTrue(decision.isHittable)
     }

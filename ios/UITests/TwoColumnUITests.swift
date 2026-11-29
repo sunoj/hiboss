@@ -56,7 +56,7 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertTrue(card.isHittable, "the cards stay beside the detail, not under a sheet")
 
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(app.buttons["Done"].appears(timeout: 5), "one column shows it in its sheet")
+        XCTAssertTrue(app.buttons["Close"].appears(timeout: 5), "one column shows it in its sheet")
         XCTAssertTrue(app.staticTexts["message-question"].exists, "rotating keeps the selected decision")
 
         XCUIDevice.shared.orientation = .landscapeLeft

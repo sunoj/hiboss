@@ -42,7 +42,7 @@ struct SessionThreadDetails: View {
             }
             .navigationTitle(Text(verbatim: title)).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                SheetCloseItem { dismiss() }
             }
         }
     }

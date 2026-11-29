@@ -50,9 +50,7 @@ struct TodayColumnTicket: View {
                 NavigationStack {
                     MessageDetailView(store: store, messageID: message.id)
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { showsDetails = false }
-                            }
+                            SheetCloseItem { showsDetails = false }
                         }
                 }
             }

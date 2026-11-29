@@ -27,9 +27,7 @@ struct ProjectPeersView: View {
                 NavigationStack {
                     List(peers) { peer in row(peer) }.listStyle(.insetGrouped)
                         .navigationTitle("Recent peers")
-                        .toolbar { ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showsAll = false }
-                        } }
+                        .toolbar { SheetCloseItem { showsAll = false } }
                 }
             }
         }

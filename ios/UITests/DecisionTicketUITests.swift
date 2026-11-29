@@ -101,7 +101,7 @@ final class DecisionTicketUITests: XCTestCase {
         let app = launchSession(["HIBOSS_DEMO_SESSION_TAKEOVER_DELAY_MS": "12000"])
         XCTAssertTrue(app.staticTexts["decision-ticket-question"].appears(timeout: 8))
         open(app)
-        let done = app.buttons["Done"]
+        let done = app.buttons["Close"]
         XCTAssertTrue(done.appears(timeout: 5))
         XCTAssertTrue(done.disappears(timeout: 17), "The router must dismiss the open sheet")
         let title = app.buttons["session-title"]

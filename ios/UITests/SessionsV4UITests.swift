@@ -82,7 +82,7 @@ final class SessionsV4UITests: XCTestCase {
         app.openSessionDetails()
         XCTAssertTrue(app.staticTexts["Mac mini"].appears(timeout: 10))
         XCTAssertTrue(app.staticTexts["Preparing the release"].exists)
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         app.expandPinnedDecision("c1")
         let open = app.descendants(matching: .any)["transcript-decision-c1"]
         for _ in 0..<8 where !open.buttons["Approve"].isHittable { app.swipeUp() }

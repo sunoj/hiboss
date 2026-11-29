@@ -20,6 +20,6 @@ final class TodayWatchingUITests: XCTestCase {
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Release checklist")).firstMatch
         XCTAssertTrue(card.appears(timeout: 10))
         card.tap()
-        XCTAssertTrue(app.buttons["Done"].appears(timeout: 5), "the panel detail opens from Watching")
+        XCTAssertTrue(app.buttons["Close"].appears(timeout: 5), "the panel detail opens from Watching")
     }
 }

@@ -111,7 +111,7 @@ struct HomePanelDetail: View {
             .navigationTitle(Text(verbatim: tile.fixture.title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { model.closeDetail() } }
+                SheetCloseItem { model.closeDetail() }
             }
         }
     }

@@ -96,7 +96,7 @@ final class BoxV2UITests: XCTestCase {
         app.buttons["media-viewer-info"].tap()
         XCTAssertTrue(app.scrollViews["box-detail"].appears(timeout: 5))
         assertDetailValue("Format and size, image/png · 1 KB")
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         mediaZoomScroll(app).swipeRight()
         XCTAssertEqual(app.staticTexts["media-viewer-counter"].label, "1 / 3")
         assertMediaPinchZoom(app)
