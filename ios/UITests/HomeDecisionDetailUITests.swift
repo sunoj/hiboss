@@ -186,6 +186,24 @@ final class HomeDecisionDetailUITests: XCTestCase {
         keepScreenshot("descriptions-detail-\(style)-\(arguments.isEmpty ? "default" : "large")")
     }
 
+    func testRichDecisionPreservesKeysImagesAndMessageBodyOnPush() {
+        launch(["HIBOSS_DEMO_OPTION_MEDIA": "1", "HIBOSS_DEMO_STABLE_DEADLINES": "1"],
+               arguments: ["-AppleInterfaceStyle", "Dark"])
+        XCTAssertTrue(app.images["option-media-image-粗网格"].appears(timeout: 10))
+        keepScreenshot("folded-rich-options")
+        app.buttons["home-message-c5"].tap()
+        XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
+        XCTAssertTrue(app.staticTexts["为横幅布局选择密度。"].firstMatch.isHittable)
+        for (key, label, detail) in [("A", "粗网格", "更大的色块能突出每条公告。"),
+                                      ("B", "细网格", "更小的格子能同时放下更多公告。")] {
+            let choice = app.buttons[label]
+            XCTAssertTrue(choice.label.hasPrefix(key + ". "))
+            XCTAssertTrue(choice.label.contains(detail) && choice.isHittable)
+            XCTAssertTrue(app.images["option-media-image-\(label)"].exists)
+        }
+        keepScreenshot("folded-rich-message-detail")
+    }
+
     private func advanceDeck(from ids: [String]) {
         for id in ids {
             let card = app.buttons["home-message-\(id)"]

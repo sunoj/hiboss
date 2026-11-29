@@ -74,6 +74,7 @@ struct DecisionTicket: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: today?.minimumHeight ?? 0, alignment: .topLeading)
         .background(ground, in: shape)
+        .background(Theme.surface, in: shape)
         .overlay { shape.strokeBorder(tint.opacity(priority.isUrgent ? 0.32 : 0.18)) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("transcript-decision-\(message.id.rawValue)")

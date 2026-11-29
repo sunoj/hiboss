@@ -149,7 +149,7 @@ struct MessageDetailView: View {
         VStack(alignment: .leading, spacing: Space.s) {
             OptionMediaComparison(
                 options: message.options,
-                media: message.metadata?.optionMedia ?? [], metadata: message.metadata
+                media: message.metadata?.optionMedia ?? [], metadata: message.metadata, compact: true
             )
             if let form = message.metadata?.form {
                 // A form ask takes only its structured answer; a text reply would be refused.
@@ -160,8 +160,7 @@ struct MessageDetailView: View {
                 if !message.options.isEmpty {
                     DecisionOptions(options: message.options, metadata: message.metadata, timing: timing,
                                     submitting: submitting,
-                                    locksControls: store.replyGate.locksControls(for: message.id),
-                                    fullWidth: true) {
+                                    locksControls: store.replyGate.locksControls(for: message.id)) {
                         submit($0, for: message.id)
                     }
                 }

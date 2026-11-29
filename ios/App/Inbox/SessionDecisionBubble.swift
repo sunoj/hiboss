@@ -60,7 +60,7 @@ struct SessionDecisionBubble: View {
                             timing: DecisionTiming(message: message),
                             submitting: store.replying[message.id],
                             locksControls: store.replyGate.locksControls(for: message.id),
-                            wrapsToFit: true, onChoose: onChoose)
+                            onChoose: onChoose)
         }
     }
 
