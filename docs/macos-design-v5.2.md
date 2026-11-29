@@ -66,7 +66,7 @@ prepare/commit path as `complete` (`lifecycle.md` §7): the DO freezes the final
 batch commits the ending, withdraws open requests with the reason "The agent's session ended"
 and writes the outbox event. It never runs as a bare UPDATE beside the session's own batch.
 
-**The agent can always come back** (recommended; open decision 2). Any write from the owning
+**The agent can always come back** (decision 2). Any write from the owning
 agent replaces `lost`: an observation or lease claim returns the panel to `running` under a
 new epoch, so a task handed to a new session keeps its card (`lifecycle.md` §2: `sessionId`
 attributes work and does not own its lifetime); `complete`, `fail` or `cancel` ends it with
@@ -146,13 +146,14 @@ and the panel detail layout. The sidebar, Today's layout, the toolbar chip and t
 as shipped; the boards draw v5.1-style Today and toolbar chrome only as context, and where it
 differs from the shipped app the shipped app wins and only the Watching content changes.
 
-## Open decisions
+## Decisions
 
-1. **No-contact rule.** Recommended: 24 h with neither a panel write nor a session heartbeat,
-   never while a blocking request is open. A shorter window marks a status card lost while its
-   agent waits on the boss; a longer one leaves ghosts on the wall longer.
-2. **Lost is reversible by its owner.** Recommended: yes, any owner write revives it. The
-   alternative keeps it final and requires a superseding card per handoff.
+The boss chose both recommendations on 2026-11-29:
+
+1. **No-contact rule.** A panel turns lost after 24 h with neither a panel write nor a session
+   heartbeat, and never while it has an open blocking request.
+2. **Lost is reversible by its owner.** Any owner write revives it: an observation or lease
+   claim returns it to running, and a lifecycle report ends it with that outcome.
 
 ## Packages
 
@@ -160,7 +161,7 @@ Each package lands on its own branch and merges only when the app is coherent wi
 
 | # | Package | Change | Status |
 |---|---|---|---|
-| 0 | Design | This document and the v5.2 canvas (8 boards) | done |
+| 0 | Design | This document and the v5.2 canvas (8 boards); decisions recorded | done |
 | 1 | Server | `lost`, session-end settlement, the no-contact sweep (registered in the read-budget gate), owner writes reviving `lost`, protocol v3, TTL/renew/dismissal removed; `lifecycle.md` rewritten | |
 | 2 | CLI and guides | v3 bodies, `renew` and `--ttl` removed, `lost` shown by `show`/`list`; panel guide and CLAUDE.md say a session end settles open cards | |
 | 3 | HibossKit | `PanelWall.place`, freshness phrases, seen-on-visible, acknowledge all; iOS compiles and renders `lost` | |
