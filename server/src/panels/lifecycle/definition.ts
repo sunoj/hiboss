@@ -22,7 +22,7 @@ export async function prepareDefinition(row: PanelRecord, snapshot: Checkpoint, 
   return { operationId: crypto.randomUUID(), panelId: row.panel_id, agentId, key, hash: await bodyHash(value), expectedVersion: row.metadata_version,
     definitionRevision: row.definition_revision, lifecycle, createdAt: now,
     snapshot: { ...snapshot, definitionRevision: row.definition_revision + 1, epoch: null, sequence: 0, task: value.initialState.task,
-      observationVersion: 0, lastObservedAt: null, staleAt: null, expiresAt: snapshot.expiresAt, leaseExpiresAt: null, persistedAt: Date.now() },
+      observationVersion: 0, lastObservedAt: null, staleAt: null, leaseExpiresAt: null, persistedAt: Date.now() },
     definition: { catalogId: String(value.catalogId), catalogVersion: Number(value.catalogVersion), spec: JSON.stringify(value.spec), schema: JSON.stringify(value.stateSchema), initial: JSON.stringify(value.initialState), summary: JSON.stringify(value.summary ?? {}) },
   };
 }

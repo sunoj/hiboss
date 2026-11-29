@@ -32,44 +32,33 @@ describe('v2 live relay', () => {
     const ack = await producer.next('state.ack');
     expect(ack).toMatchObject({ sequence: 0, observationVersion: 1 });
     expect(Date.parse(ack.staleAt!) - Date.parse(ack.lastObservedAt!)).toBe(15_000);
-    expect(ack.expiresAt).toBe(baseline.expiresAt);
-    expect((await state(id)).expiresAt).toBe(baseline.expiresAt);
+    expect(ack).not.toHaveProperty('expiresAt');
+    expect(await state(id)).not.toHaveProperty('expiresAt');
     producer.socket.close();
   });
 
-  it('moves expiry only on explicit renewal and accepts a replacement ttl', async () => {
-    const id = await publish({ mode: 'monitor', expectedUpdateIntervalSeconds: 5, ttlSeconds: 60 });
-    const producer = await connect(id); const epoch = await claim(producer);
-    const before = await state(id);
-    producer.send({ kind: 'state.unchanged', epoch, updateId: 'observed', baseSequence: 0 });
-    expect((await producer.next('state.ack')).expiresAt).toBe(before.expiresAt);
-    const first = await (await SELF.fetch(`${url}/${id}/renew`, { method: 'POST', headers: { ...authHeaders(), 'Idempotency-Key': 'renew-1' }, body: JSON.stringify({ protocolVersion: 2, expectedMetadataVersion: 1, expectedDefinitionRevision: 1 }) })).json<{ expiresAt: string; ttlSeconds: number }>();
-    expect(Date.parse(first.expiresAt)).toBeGreaterThan(Date.parse(before.expiresAt!));
-    expect(first.ttlSeconds).toBe(60);
-    const secondResponse = await SELF.fetch(`${url}/${id}/renew`, { method: 'POST', headers: { ...authHeaders(), 'Idempotency-Key': 'renew-2' }, body: JSON.stringify({ protocolVersion: 2, expectedMetadataVersion: 2, expectedDefinitionRevision: 1, ttlSeconds: 120 }) });
-    const second = await secondResponse.json<{ expiresAt: string; ttlSeconds: number }>();
-    expect(second.ttlSeconds).toBe(120);
-    expect(Date.parse(second.expiresAt) - Date.now()).toBeGreaterThan(119_000);
-    expect((await SELF.fetch(`${url}/${id}`, { headers: authHeaders() })).status).toBe(200);
-    producer.socket.close();
+  it('returns 404 for the removed renewal endpoint', async () => {
+    const id = await publish();
+    const result = await SELF.fetch(`${url}/${id}/renew`, { method: 'POST', headers: authHeaders() });
+    expect(result.status).toBe(404);
   });
 
   it('refuses renewal from a boss and from a terminal panel', async () => {
     const id = await publish();
     const foreign = await SELF.fetch(`${url}/${id}/renew`, { method: 'POST', headers: { Authorization: 'Bearer hb_relay_v2_boss_00000000000000000001', 'Content-Type': 'application/json', 'Idempotency-Key': 'foreign-renew' }, body: JSON.stringify({ protocolVersion: 2, expectedMetadataVersion: 1, expectedDefinitionRevision: 1 }) });
-    expect(foreign.status).toBe(403);
+    expect(foreign.status).toBe(404);
     expect((await control(id, 'complete', 1, await state(id))).status).toBe(200);
     const ended = await SELF.fetch(`${url}/${id}/renew`, { method: 'POST', headers: { ...authHeaders(), 'Idempotency-Key': 'ended-renew' }, body: JSON.stringify({ protocolVersion: 2, expectedMetadataVersion: 2, expectedDefinitionRevision: 1 }) });
-    expect(ended.status).toBe(409);
+    expect(ended.status).toBe(404);
   });
 
-  it('preserves expiry across a producer epoch change', async () => {
-    const id = await publish({ ttlSeconds: 60 }); const producer = await connect(id); const epoch = await claim(producer);
+  it('keeps checkpoints free of visibility deadlines across a producer epoch change', async () => {
+    const id = await publish(); const producer = await connect(id); const epoch = await claim(producer);
     const before = await state(id);
     producer.send({ kind: 'lease.release', epoch });
     await producer.next('lease.release.ack');
     expect(await claim(producer)).not.toBe(epoch);
-    expect((await state(id)).expiresAt).toBe(before.expiresAt);
+    expect(await state(id)).not.toHaveProperty('expiresAt');
     producer.socket.close();
   });
 

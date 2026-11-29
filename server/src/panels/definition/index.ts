@@ -5,7 +5,7 @@
 import { bossCanAccessAgent, bossPanelScope, defaultBossId, resolvedBosses } from '../access';
 import { parsePreference, publicationLifecycle, readPreference } from '../lifecycle/repository';
 import { notifyWall } from '../relay/wall';
-import { DEFAULT_TTL_SECONDS, faultResponse, type Lifecycle } from '../lifecycle/types';
+import { faultResponse, type Lifecycle } from '../lifecycle/types';
 import { Hono } from 'hono';
 import { dualAuth, getAgentId, getBossId, isBossAuth } from '../../middleware/auth';
 import type { Env } from '../../types';
@@ -107,7 +107,7 @@ routes.post('/', async (c) => {
   if (payload.supersedesPanelId !== undefined) {
     if (typeof payload.supersedesPanelId !== 'string') return errorResponse(c, 422, 'invalid_spec', 'Invalid predecessor');
     const predecessor = await visiblePanel(c, payload.supersedesPanelId);
-    if (!predecessor || predecessor.target_boss_id !== targetBossId || !['completed', 'failed', 'cancelled'].includes(JSON.parse(predecessor.lifecycle_json).taskState)) return errorResponse(c, 422, 'invalid_spec', 'Predecessor must be an ended panel for the same boss');
+    if (!predecessor || predecessor.target_boss_id !== targetBossId || !['completed', 'failed', 'cancelled', 'lost'].includes(JSON.parse(predecessor.lifecycle_json).taskState)) return errorResponse(c, 422, 'invalid_spec', 'Predecessor must be an ended panel for the same boss');
   }
   return persistPublication(c, payload, agentId, idempotencyKey, hash, targetBossId, sessionId, lifecycle);
 });
@@ -115,8 +115,6 @@ routes.post('/', async (c) => {
 async function persistPublication(c: PanelContext, payload: PanelRequest, agentId: string, idempotencyKey: string,
   hash: string, targetBossId: string, sessionId: string, lifecycle: Lifecycle): Promise<Response> {
   const now = new Date().toISOString();
-  const ttlSeconds = lifecycle.ttlSeconds ?? DEFAULT_TTL_SECONDS;
-  const persistedLifecycle = { ...lifecycle, expiresAt: new Date(Date.parse(now) + ttlSeconds * 1000).toISOString() };
   const panelId = `panel_${crypto.randomUUID()}`;
   const metadata = {
     panelId,
@@ -135,7 +133,7 @@ async function persistPublication(c: PanelContext, payload: PanelRequest, agentI
   try {
     await c.env.DB.batch([
       c.env.DB.prepare('INSERT INTO panels (panel_id, agent_id, target_boss_id, task_key, session_id, title, catalog_id, catalog_version, definition_revision, metadata_version, summary_json, idempotency_key, request_hash, created_at, lifecycle_json, supersedes_panel_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(panelId, agentId, targetBossId, metadata.taskKey, sessionId, metadata.title, metadata.catalogId, metadata.catalogVersion, 1, 1, JSON.stringify(metadata.summary), idempotencyKey, hash, now, JSON.stringify(persistedLifecycle), payload.supersedesPanelId ?? null),
+        .bind(panelId, agentId, targetBossId, metadata.taskKey, sessionId, metadata.title, metadata.catalogId, metadata.catalogVersion, 1, 1, JSON.stringify(metadata.summary), idempotencyKey, hash, now, JSON.stringify(lifecycle), payload.supersedesPanelId ?? null),
       c.env.DB.prepare('INSERT INTO panel_definitions (panel_id, definition_revision, protocol_version, catalog_id, catalog_version, spec_json, state_schema_json, initial_state_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(panelId, 1, 2, metadata.catalogId, metadata.catalogVersion, JSON.stringify(payload.spec), JSON.stringify(payload.stateSchema), JSON.stringify(payload.initialState), now),
     ]);
@@ -146,7 +144,7 @@ async function persistPublication(c: PanelContext, payload: PanelRequest, agentI
       : errorResponse(c, 409, 'idempotency_conflict', 'Idempotency-Key was already used with a different body');
     return errorResponse(c, 500, 'not_found', 'Panel could not be persisted');
   }
-  await notifyWall(c.env, targetBossId, panelId, agentId, persistedLifecycle.expiresAt)
+  await notifyWall(c.env, targetBossId, panelId, agentId)
     .catch(() => { /* Publication is committed; clients recover a lost signal on reconciliation. */ });
   return c.json({ panelId, definitionRevision: 1, metadataVersion: 1, catalogVersion: metadata.catalogVersion, createdAt: now }, 201);
 }

@@ -53,12 +53,12 @@ describe('durable lifecycle recovery', () => {
     producer.send({ kind: 'state.unchanged', epoch, updateId: 'expired', baseSequence: 0 });
     expect(await producer.next('error')).toMatchObject({ code: 'fenced_epoch' });
     expect(await claim(producer)).not.toBe(epoch);
-    expect(await state(id)).toMatchObject({ lastObservedAt: prior.lastObservedAt, expiresAt: prior.expiresAt, observationVersion: prior.observationVersion });
+    expect(await state(id)).toMatchObject({ lastObservedAt: prior.lastObservedAt, observationVersion: prior.observationVersion });
     producer.socket.close();
   });
 
   it('keeps an expired running panel readable without changing stored state', async () => {
-    const id = await publish({ mode: 'monitor', expectedUpdateIntervalSeconds: 5, ttlSeconds: 60 });
+    const id = await publish({ mode: 'monitor', expectedUpdateIntervalSeconds: 5 });
     const producer = await connect(id); const epoch = await claim(producer);
     producer.send({ kind: 'state.unchanged', epoch, updateId: 'expiry-observation', baseSequence: 0 });
     await producer.next('state.ack');
@@ -67,11 +67,8 @@ describe('durable lifecycle recovery', () => {
       const snapshot = await context.storage.get<Record<string, unknown>>(`snapshot:${id}`);
       await context.storage.put(`snapshot:${id}`, { ...snapshot, lastObservedAt: new Date(Date.now() - 61_000).toISOString() });
     });
-    const lifecycle = JSON.parse((await env.DB.prepare('SELECT lifecycle_json FROM panels WHERE panel_id = ?').bind(id).first<{ lifecycle_json: string }>())?.lifecycle_json ?? '{}') as Record<string, unknown>;
-    lifecycle.expiresAt = new Date(Date.now() - 1).toISOString();
-    await env.DB.prepare('UPDATE panels SET lifecycle_json = ? WHERE panel_id = ?').bind(JSON.stringify(lifecycle), id).run();
     const checkpoint = await state(id);
-    expect(Date.parse(checkpoint.expiresAt)).toBeLessThan(Date.now());
+    expect(checkpoint).not.toHaveProperty('expiresAt');
     const metadata = await (await SELF.fetch(`${url}/${id}`, { headers: authHeaders() })).json<{ lifecycle: { taskState: string } }>();
     expect(metadata.lifecycle.taskState).toBe('running');
     const after = await runInDurableObject(stub(), async (_instance, context) => context.storage.get(`snapshot:${id}`));
@@ -80,7 +77,7 @@ describe('durable lifecycle recovery', () => {
   });
 
   it('does not mirror observations into lifecycle metadata', async () => {
-    const id = await publish({ mode: 'monitor', expectedUpdateIntervalSeconds: 5, ttlSeconds: 60 });
+    const id = await publish({ mode: 'monitor', expectedUpdateIntervalSeconds: 5 });
     let writes = 0;
     const db = new Proxy(env.DB, { get(target, key) {
       if (key === 'prepare') return (query: string) => {

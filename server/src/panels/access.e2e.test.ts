@@ -44,10 +44,10 @@ it('publishes to an ungranted admin and lets admins list, read, and subscribe to
   const renewed = await testRequest('POST', `${url}/${panelId}/renew`,
     { ...authHeaders(), 'Idempotency-Key': crypto.randomUUID() },
     { protocolVersion: 2, expectedMetadataVersion: 1, expectedDefinitionRevision: 1, ttlSeconds: 120 });
-  expect(renewed.status).toBe(200);
+  expect(renewed.status).toBe(404);
   const ended = await testRequest('POST', `${url}/${panelId}/lifecycle`,
     { ...authHeaders(), 'Idempotency-Key': crypto.randomUUID() },
-    { protocolVersion: 2, action: 'complete', expectedMetadataVersion: 2,
+    { protocolVersion: 2, action: 'complete', expectedMetadataVersion: 1,
       expectedDefinitionRevision: 1, expectedEpoch: null, expectedState: null, openRequests: 'reject' });
   expect(ended.status).toBe(200);
   expect((await SELF.fetch(`${url}/${panelId}`, { headers: headers(VIEWER) })).status).toBe(404);

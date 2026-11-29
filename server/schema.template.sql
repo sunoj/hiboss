@@ -177,6 +177,7 @@ CREATE INDEX IF NOT EXISTS idx_session_events_cursor;
 -- Live panels
 
 -- Panel ownership, current metadata, lifecycle defaults, and durable final state
+-- Migration 0074 removes visibility deadlines from lifecycle metadata and checkpoints.
 CREATE TABLE panels;
 
 CREATE INDEX idx_panels_agent_created;

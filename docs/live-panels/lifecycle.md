@@ -17,12 +17,12 @@ operations. None is inferred from another.
 
 | Dimension | Values | Authority |
 | --- | --- | --- |
-| Task | running, paused, completed, failed, cancelled | Owning agent, committed in D1 |
+| Task | running, paused, completed, failed, cancelled, lost | Owning agent or server, committed in D1 |
 | Data freshness | awaiting_data, live, stale, offline | Server lease and observation receipts |
 | Placement | automatic, pinned, archived | Boss preferences, committed in D1 |
 | Local connection | connecting, connected, disconnected, resyncing | Each device |
 
-`needs_input` is derived from open blocking requests, never a sixth task state.
+`needs_input` is derived from open blocking requests, independent of task state.
 A terminal card displays its outcome and final timestamp instead of becoming
 "Offline" after its producer exits. A paused card displays "Paused" and the last
 observation time instead of claiming its retained values are live.
@@ -48,13 +48,7 @@ Creation durably records the definition, initial state, task state `running`, an
 with "Waiting for producer" until an observation is accepted. A publish receipt is
 not a producer connection or proof the task's external process started.
 
-Publication declares `mode: run | monitor`, `expectedUpdateIntervalSeconds`, and an
-optional `ttlSeconds` visibility window. The default expected observation interval is
-15 seconds; accepted range is 5–3600. `ttlSeconds` defaults to 3600 and accepts
-60–604800. Publication stores `expiresAt` as now plus that TTL. The interval
-describes freshness, not a rate limit; the TTL describes the explicit visibility
-window. A monitor has no automatic task completion deadline and no inferred progress
-denominator.
+Publication accepts `mode: run | monitor` and `expectedUpdateIntervalSeconds` (5–3600, default 15).
 
 The full producer document is `{ "task": ... }`: `stateSchema` and `initialState`
 validate that root, while wire snapshots carry only the subtree as `task`. Patches
@@ -73,6 +67,12 @@ stateDiagram-v2
     paused --> failed: fail
     running --> cancelled: cancel
     paused --> cancelled: cancel
+    running --> lost: session ended or no contact
+    paused --> lost: session ended
+    lost --> running: claim or update
+    lost --> completed: complete
+    lost --> failed: fail
+    lost --> cancelled: cancel
     completed --> [*]
     failed --> [*]
     cancelled --> [*]
@@ -82,9 +82,9 @@ stateDiagram-v2
 | --- | --- | --- |
 | pause | running; expected versions/epoch match | paused; revoke producer lease; retain snapshot |
 | resume | paused; expected versions match | running; new producer must acquire a new epoch |
-| complete | running/paused; final checkpoint valid; no unresolved requests | completed plus immutable final snapshot |
-| fail | running/paused; failure code and readable reason | failed plus final snapshot and request handling |
-| cancel | running/paused; readable reason | cancelled plus final snapshot and request handling |
+| complete | running/paused/lost; final checkpoint valid; no unresolved requests | completed plus immutable final snapshot |
+| fail | running/paused/lost; failure code and readable reason | failed plus final snapshot and request handling |
+| cancel | running/paused/lost; readable reason | cancelled plus final snapshot and request handling |
 
 Lifecycle commands are reports from the owning agent. They do not kill an OS process
 or prove an external operation has stopped. The producer reports pause/cancel only
@@ -131,17 +131,9 @@ Three events have distinct meanings:
 
 Each accepted observation includes `staleAt`, computed by the server as
 `lastObservedAt + max(15, 2 × expectedUpdateIntervalSeconds)`. It is a content
-validity deadline, independent of `leaseExpiresAt` and terminal `dismissAt`.
+validity deadline, independent of `leaseExpiresAt`.
 A new accepted observation replaces it; a duplicate receipt, heartbeat, or refetch
 preserves it. Clients can mark cached data stale without another server message.
-
-Each panel also includes its stored `expiresAt`. Observations, lease renewal, and
-refetch do not move it. Only the owning agent's explicit renewal operation moves the
-window, optionally replacing `ttlSeconds`. A long-running producer must renew
-deliberately; streaming data alone cannot keep a card alive. When the deadline lapses,
-the card leaves the wall, task state is untouched, and a later renewal brings it back.
-Checkpoints and panel metadata return the stored value so clients do not reimplement
-this policy.
 
 Both observation commands use an `updateId`, exact revision/epoch, and base sequence.
 An idempotent retry returns the original observation time; it cannot manufacture
@@ -160,56 +152,21 @@ even if its cached lease would otherwise imply live. Server timestamps are UTC;
 clients estimate server time using response time plus monotonic elapsed time and
 refresh that estimate on foreground. A device wall-clock change cannot revive a lease.
 
-Task state never changes on lease or visibility expiry. An abandoned run remains
-running/offline until its owner reports a terminal outcome or the boss archives its
-card. A lapsed running or paused card is hidden from the Active wall, not ended;
-only an explicit renewal by its owner makes it visible again. Observations after the
-lapse do not. Automatic failure on
-timeout would misclassify a healthy task during a network partition.
+Complete or fail the card before ending the session. Ending the session marks running or paused
+cards lost. After 24 hours without panel or session contact, a running card with no active lease
+or open blocking request becomes lost. An owner can reclaim it or report the final outcome.
+The loss receipt records `lostAt = terminalAt` and the reason in `lostReason` and `result.code`.
+Revival clears the current result and terminal time. Later outcomes preserve loss history.
 
 ## 5. Visibility, results, and retention
 
-Proposed defaults keep the live wall useful without deleting results:
-
-| Condition | Automatic wall behavior |
-| --- | --- |
-| Running or paused | Remain visible, including stale/offline, until `expiresAt` lapses |
-| Completed | Show result for 10 minutes after `terminalAt`, then move to Results |
-| Cancelled | Show outcome for 1 minute, then move to Results |
-| Failed | Remain until the boss acknowledges or archives it |
-| Pinned | Remain visible regardless of automatic retirement |
-| Archived | Hidden immediately; execution and stored evidence remain intact |
-
-End and dismiss are separate presentation events, following ActivityKit's model.
-A terminal commit ends producer updates and installs the final result. The wall may
-continue showing that ended card until the effective dismissal policy permits removal.
-The retained panel remains readable in Results after the card is dismissed.
-
-`dismissalPolicy` is selected by the host from boss preferences and task outcome:
-
-| Policy | Meaning | Normalized terminal deadline |
-| --- | --- | --- |
-| default | Resolve the product defaults above | Outcome-dependent |
-| immediate | Remove after the final result is durably saved | `dismissAt = terminalAt` |
-| after | Remove at a server-resolved absolute time | Non-null `dismissAt` |
-| manual | Wait for acknowledgement or archive | `dismissAt = null` |
-
-`manual` is a HiBoss extension, not an ActivityKit dismissal policy. Default resolves
-to `after` for completed/cancelled and `manual` for failed; only the effective policy
-is stored in terminal metadata. Boss settings may request immediate dismissal for
-successful/cancelled outcomes. Producers cannot choose dismissal to conceal failures.
-The lifecycle command's `result` contains final content, not visibility controls.
-
-The effective policy and deadline are fixed at terminal commit. Producer traffic and
-device activity cannot extend them. Pins and explicit boss archive/acknowledgement
-remain independent overrides. Timed retirement is derived visibility, not a write
-that archives a record. For running and paused cards, a lapsed `expiresAt` hides the
-card without ending it; a pin overrides that hiding. No per-card server timer is
-needed just to remove UI.
+Running and paused cards remain visible. Completed and cancelled cards leave the wall once
+seen. Failed and lost cards leave once acknowledged. Pins keep cards visible and archive hides
+them. These preferences apply to the current terminal version. Results remain readable.
 
 Unseen terminal results retain an unread marker in Results after leaving the wall.
 Fetching a page never marks results read. Explicitly opening the final result records
-`seenTerminalVersion` for that boss; acknowledging a failed result is a separate
+`seenTerminalVersion` for that boss; acknowledging a failed or lost result is a separate
 explicit action. Marking a result seen on one device syncs to the boss's other devices.
 
 Boss preferences use their own `preferenceVersion`; producer metadata writes cannot
@@ -237,9 +194,7 @@ do not run a legacy relay path with weaker lifecycle guarantees.
 All control writes require `Idempotency-Key`, `expectedMetadataVersion`, and
 `expectedDefinitionRevision`. Commands from a running producer also name
 `expectedEpoch` (null only when no current lease exists). Terminal commands require
-`expectedState: { epoch, sequence }`, or null if only initial state exists. Renewal
-does not require a lease epoch and can restore a lapsed panel; it may include a new
-`ttlSeconds` in the 60–604800 range.
+`expectedState: { epoch, sequence }`, or null if only initial state exists.
 
 ```http
 POST /api/panels/panel_123/lifecycle
@@ -262,7 +217,7 @@ Content-Type: application/json
 ```
 
 A 200 response contains `operationId`, `metadataVersion`, task state, `terminalAt`,
-`dismissalPolicy`, `dismissAt`, and the exact `finalSnapshot` reference. A 202 contains only the operation
+`lostAt`, `lostReason`, and the exact `finalSnapshot` reference. A 202 contains only the operation
 receipt and `status: pending`; the client shows "Saving result", not "Completed".
 `GET /api/panels/:id/operations/:operationId` resolves ambiguous responses.
 All accepted operation receipts persist with the panel; retries return the same
@@ -273,7 +228,6 @@ outcome even after the task becomes terminal. Conflicting bodies return 409.
 | POST /api/panels | v2 lifecycle policy and optional supersedesPanelId |
 | POST /api/panels/:id/producer-lease | claim, renew, or explicit takeover |
 | POST /api/panels/:id/lifecycle | pause, resume, complete, fail, cancel |
-| POST /api/panels/:id/renew | Owner-only visibility renewal with optional ttlSeconds |
 | PUT /api/panels/:id/definition | full revision replacement and epoch fence |
 | PUT /api/panels/:id/preferences | placement, and seen/acknowledged terminal version (terminal panels only), with expectedPreferenceVersion |
 | GET /api/panels | scoped metadata with authoritative lifecycle projection; `cursor`/`limit` pagination (default 50, maximum 100), no server-side view filter |

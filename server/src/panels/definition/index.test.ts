@@ -69,25 +69,19 @@ beforeEach(async () => {
 });
 
 describe('panel publication and reads', () => {
-  it.each([
-    [undefined, 3600, 3_600_000],
-    [{ mode: 'run', ttlSeconds: 60 }, 60, 60_000],
-    [{ mode: 'run', ttlSeconds: 120 }, 120, 120_000],
-    [{ mode: 'run', ttlSeconds: 604800 }, 604800, 604_800_000],
-  ])('persists lifecycle expiry %j with TTL %s', async (lifecycle, ttl, milliseconds) => {
-    const { panelId } = await testJson(201,
-      publish('panel-expiry', panelBody({ lifecycle }))) as { panelId: string };
-    const panel = await readPanel(panelId) as {
-      createdAt: string; lifecycle: { ttlSeconds: number; expiresAt: string };
-    };
-    expect(panel.lifecycle.ttlSeconds).toBe(ttl);
-    expect(Date.parse(panel.lifecycle.expiresAt) - Date.parse(panel.createdAt)).toBe(milliseconds);
-  });
+  it.each([{}, { mode: 'run' }, { mode: 'monitor' }, { expectedUpdateIntervalSeconds: 5 }])(
+    'publishes %j without a visibility deadline', async lifecycle => {
+      const { panelId } = await testJson(201, publish('panel-policy', panelBody({ lifecycle }))) as { panelId: string };
+      const panel = await readPanel(panelId) as { lifecycle: Record<string, unknown> };
+      expect(panel.lifecycle).toMatchObject({ lostAt: null, lostReason: null });
+      expect(panel.lifecycle).not.toHaveProperty('expiresAt');
+      expect(panel.lifecycle).not.toHaveProperty('ttlSeconds');
+    });
 
-  it.each([59, 604801, 60.5, '60', true, [], {}].map(value => [value]))(
+  it.each([60, 3600, 59, 604801, 60.5, '60', true, [], {}].map(value => [value]))(
     'rejects invalid lifecycle expiry %j', async ttlSeconds => {
     expect(await testJson(422, publish('panel-invalid-expiry', panelBody({ lifecycle: { ttlSeconds } }))))
-      .toMatchObject({ error: { code: 'invalid_lifecycle', retryable: false } });
+      .toMatchObject({ error: { code: 'invalid_lifecycle', message: 'Cards stay visible until they end; ttlSeconds was removed' } });
     const stored = await env.DB.prepare('SELECT COUNT(*) AS count FROM panels').first<{ count: number }>();
     expect(stored?.count).toBe(0);
   });

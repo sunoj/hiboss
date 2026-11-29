@@ -73,16 +73,16 @@ use super::*;
     }
 
     #[test]
-    fn accepts_explicit_expiry_window() {
+    fn accepts_monitor_cadence() {
         let mut value = publication();
-        value["lifecycle"] = serde_json::json!({"mode":"monitor","ttlSeconds":604800});
+        value["lifecycle"] = serde_json::json!({"mode":"monitor","expectedUpdateIntervalSeconds":60});
         assert_eq!(validate_publication(&value), Ok(()));
     }
 
     #[test]
-    fn rejects_expiry_window_outside_shared_range() {
+    fn rejects_removed_visibility_window() {
         let mut value = publication();
-        value["lifecycle"] = serde_json::json!({"ttlSeconds":59});
+        value["lifecycle"] = serde_json::json!({"ttlSeconds":60});
         let issue = validate_publication(&value).expect_err("short expiry");
         assert_eq!(issue.path, "/lifecycle/ttlSeconds");
     }

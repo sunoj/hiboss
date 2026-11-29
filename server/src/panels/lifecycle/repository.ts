@@ -6,7 +6,7 @@ import { bossCanAccessAgent } from '../access';
 import { validateAnswers, validateAnswerSchema } from '@hiboss/panel-runtime';
 import { isRecord, isJsonValue } from '../definition/helpers';
 import type { JsonValue } from '../definition/types';
-import { defaultLifecycle, defaultPreference, DEFAULT_TTL_SECONDS, MAX_TTL_SECONDS, MIN_TTL_SECONDS, PanelFault, type Lifecycle, type Preference, type Checkpoint, type PanelId } from './types';
+import { defaultLifecycle, defaultPreference, PanelFault, type Lifecycle, type Preference, type Checkpoint, type PanelId } from './types';
 
 export interface PanelRecord {
   panel_id: PanelId; agent_id: string; target_boss_id: string; definition_revision: number; metadata_version: number;
@@ -30,10 +30,8 @@ export async function authorize(db: D1Database, row: PanelRecord, identity: stri
 }
 export function initialCheckpoint(row: PanelRecord): Checkpoint {
   const root = JSON.parse(row.initial_state_json) as Record<string, JsonValue>;
-  const lifecycle = JSON.parse(row.lifecycle_json) as Lifecycle;
-  if (!lifecycle.expiresAt) throw new PanelFault('invalid_lifecycle', 422);
   return { protocolVersion: 2, serverTime: Date.now(), panelId: row.panel_id, definitionRevision: row.definition_revision, epoch: null, sequence: 0,
-    task: root.task, observationVersion: 0, lastObservedAt: null, staleAt: null, expiresAt: lifecycle.expiresAt, leaseExpiresAt: null, persistedAt: 0 };
+    task: root.task, observationVersion: 0, lastObservedAt: null, staleAt: null, leaseExpiresAt: null, persistedAt: 0 };
 }
 export function validateTask(row: PanelRecord, task: unknown): asserts task is JsonValue {
   const schema = validateAnswerSchema(JSON.parse(row.state_schema_json));
@@ -41,13 +39,14 @@ export function validateTask(row: PanelRecord, task: unknown): asserts task is J
 }
 export function publicationLifecycle(value: unknown): Lifecycle {
   if (value === undefined) return defaultLifecycle();
-  if (!isRecord(value) || Object.keys(value).some(k => !['mode', 'expectedUpdateIntervalSeconds', 'ttlSeconds'].includes(k))) throw new PanelFault('invalid_lifecycle', 422);
+  if (isRecord(value) && 'ttlSeconds' in value) {
+    throw new PanelFault('invalid_lifecycle', 422, 'Cards stay visible until they end; ttlSeconds was removed');
+  }
+  if (!isRecord(value) || Object.keys(value).some(k => !['mode', 'expectedUpdateIntervalSeconds'].includes(k))) throw new PanelFault('invalid_lifecycle', 422);
   const mode = value.mode ?? 'run';
   const interval = value.expectedUpdateIntervalSeconds ?? 15;
-  const ttlSeconds = value.ttlSeconds ?? DEFAULT_TTL_SECONDS;
-  if (!['run', 'monitor'].includes(String(mode)) || typeof interval !== 'number' || !Number.isInteger(interval) || interval < 5 || interval > 3600
-    || typeof ttlSeconds !== 'number' || !Number.isInteger(ttlSeconds) || ttlSeconds < MIN_TTL_SECONDS || ttlSeconds > MAX_TTL_SECONDS) throw new PanelFault('invalid_lifecycle', 422);
-  return { ...defaultLifecycle(), mode: mode as Lifecycle['mode'], expectedUpdateIntervalSeconds: interval, ttlSeconds };
+  if (!['run', 'monitor'].includes(String(mode)) || typeof interval !== 'number' || !Number.isInteger(interval) || interval < 5 || interval > 3600) throw new PanelFault('invalid_lifecycle', 422);
+  return { ...defaultLifecycle(), mode: mode as Lifecycle['mode'], expectedUpdateIntervalSeconds: interval };
 }
 export function parsePreference(valueJson: string | null | undefined): Preference {
   return valueJson ? JSON.parse(valueJson) as Preference : defaultPreference();

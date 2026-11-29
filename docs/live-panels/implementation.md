@@ -14,11 +14,8 @@ and the remaining scope.
   task namespace confinement, duplicate-update receipts, and sequence conflicts.
 - Actual observations through `state.update` and `state.unchanged`. Heartbeats
   renew ownership without moving the observation or stale deadline.
-- Configurable visibility windows from 60 seconds to 7 days, defaulting to 3600 seconds;
-  publication stores `expiresAt`, and only an explicit owner renewal moves it. Streaming
-  data alone does not keep a card alive; a lapse hides the card without changing task
-  state, and renewal brings it back.
-- Final state and metadata CAS, permanent terminal outcomes, idempotent command
+- Visibility follows task state and boss placement. Seen and acknowledged versions retire results.
+- Final state and metadata CAS, durable terminal outcomes, idempotent command
   receipts, D1/DO prepare-commit recovery, recovery alarms, and a periodic repair
   sweep for lost or exhausted alarms.
 - Definition replacement with a validated baseline and summary, a new revision, reset sequence,
@@ -36,7 +33,7 @@ and the remaining scope.
 - Server clock anchors and monotonic progression for native freshness/retirement.
   A terminal or paused task never degrades into an Offline task status.
 - CLI commands `panel publish`, `panel stream`, `panel state`, `panel update`,
-  `panel complete|fail|cancel|pause|resume|renew`, `panel doctor`, `panel lifecycle`,
+  `panel complete|fail|cancel|pause|resume`, `panel doctor`, `panel lifecycle`,
   `panel definition`, and `panel guide`, plus `setup agents` for refreshable
   Codex/Claude instructions.
 
@@ -70,14 +67,13 @@ Control receipts are durable with the panel. A new epoch resets sequence to zero
 and preserves the last observation until a genuine new observation arrives.
 
 Checkpoints contain task, epoch, sequence, observationVersion, lastObservedAt,
-staleAt, expiresAt, leaseExpiresAt, persistedAt, and serverTime. `serverTime` is response clock
+staleAt, leaseExpiresAt, persistedAt, and serverTime. `serverTime` is response clock
 context, not a change to the retained terminal task or its observation history.
 The stale deadline is lastObservedAt plus max(15, 2 × expected cadence) seconds.
 Publication cadence is an integer from 5 to 3600 seconds, defaulting to 15.
-Publication `ttlSeconds` is an integer from 60 to 604800 seconds, defaulting to 3600.
-`expiresAt` is stored at publication and changes only through the explicit owner renewal
-operation. A lapsed running or paused card leaves Active but stays running or paused;
-pins keep it visible. No expiry sweep writes task state or archives records.
+Complete or fail the card before ending the session. Ending the session marks running or paused
+cards lost. After 24 hours without panel or session contact, a running card with no active lease
+or open blocking request becomes lost. An owner can reclaim it or report the final outcome.
 
 A lifecycle command requires expectedMetadataVersion, expectedDefinitionRevision,
 expectedEpoch, expectedState, and an open-request policy. Use `openRequests: "reject"`
@@ -86,15 +82,10 @@ provide a schema-valid finalTask. Failure needs a result title and code;
 cancellation needs a result title explaining the reason. D1 uncertainty returns
 202 with an operation ID, never an uncommitted completed result.
 
-Renewal is a separate owner operation at `POST /api/panels/:id/renew`. It uses
-Idempotency-Key, expectedMetadataVersion, and expectedDefinitionRevision; it does not
-need a live producer lease, returns the new `expiresAt`, and can replace `ttlSeconds`.
-
-Success defaults to ten-minute retention; cancellation defaults to one minute;
-failure defaults to manual acknowledgement. A producer can request `dismissal`
-with `policy: default | immediate | after | manual` for a non-failure outcome;
-`after` requires afterSeconds from 0 to 86400. Failure cannot be automatically
-hidden by its producer. Pins override retirement and Results preserve outcomes.
+Session completion and the hourly no-contact sweep send candidates to the internal PanelRoom
+settlement endpoint. The panel queue rechecks eligibility and commits the frozen checkpoint,
+loss reason, receipt, and outbox. An owner claim or update revives a lost panel in that queue.
+History retains the loss time and reason after revival or a later ending.
 
 ## Agent discovery and report delivery
 
@@ -145,10 +136,10 @@ agent auth requires `targetBossId` and a current access grant. Agents receive on
 their own panels' invalidations. The existing per-tile tickets remain unchanged.
 
 The room sends a content-free `wall.changed` on subscribe/reconnect, publication,
-committed lifecycle/definition changes, renewal, and stored visibility expiry.
+and committed lifecycle/definition changes.
 This reuses the existing relay rather than adding a transport or a faster poll.
 Publication forwards its committed scope to the room; lifecycle operations already
-have that scope. Expiry uses DO storage and alarms, shared with lifecycle recovery.
+have that scope.
 Each signal costs **zero D1 reads**, independent of subscriber count. Ticket auth
 has its normal reads (plus one access lookup for agent wall tickets); the triggered
 REST reconciliation retains normal scoped list/detail/state reads. There is no
@@ -160,8 +151,7 @@ HibossKit coalesces signals for 50 ms and retains a pending reconciliation if a 
 is already running. New/revised tiles fetch concurrently, capped at six tiles, with
 detail and checkpoint fetched together. Unchanged stores, selection, live sockets,
 and form drafts survive reconciliation. iOS scene activation and macOS key-window
-notifications also reload. The one-second server-anchored clock hides expired cards
-even if an alarm or signal is lost; reconnect reconciles an empty wall too.
+notifications also reload. Reconnect reconciles an empty wall too.
 The target is approximately two seconds on a healthy connection, subject to REST
 latency. No protocol migration or CLI change is needed; deploy the Worker before
 upgrading native clients. A failed publication signal is recovered by the fallback.

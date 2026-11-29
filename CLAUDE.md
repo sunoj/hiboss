@@ -76,19 +76,15 @@ It is not a message and not a timeline post: use `hiboss send` for something the
 should read, `hiboss progress` for something worth showing once, and a panel for
 something worth **watching** while the task runs.
 
-Publication may set `lifecycle.ttlSeconds` from 60 to 604800 seconds; it defaults to
-3600. Publication stores `expiresAt`; observations and lease renewal do not move it.
-A long-running producer must renew deliberately with `hiboss panel renew <id> [--ttl
-<seconds>]`. Streaming data alone does not keep a card alive. A lapsed running or
-paused card leaves the wall, not the task: task state is untouched, and renewal brings
-it back. A boss pin keeps it visible. `hiboss panel show <id>` prints the stored expiry.
+Complete or fail the card before ending the session. Ending the session marks running or paused
+cards lost. After 24 hours without panel or session contact, a running card with no active lease
+or open blocking request becomes lost. An owner can reclaim it or report the final outcome.
 
 ```bash
 hiboss panel validate <file>            # local pre-check; prints the JSON Pointer path on failure
 hiboss panel publish <file> [--run-id]  # prints panelId; stable retry key includes the run
 hiboss panel update <panel-id> [JSON]   # one merge/ack/release; stdin or --file also work
 hiboss panel stream <panel-id>          # NDJSON on stdin; releases after final ack
-hiboss panel renew <id> [--ttl <seconds>] # explicitly renew visibility; prints expiry
 hiboss panel complete|fail|cancel <id>  # finish with live CAS fields and retry-safe key
 hiboss panel pause|resume <id>          # lifecycle shortcuts with live CAS fields
 hiboss panel doctor                     # auth, v2, session/boss, ticket, subscribe

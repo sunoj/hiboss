@@ -7,7 +7,7 @@ import type { PanelRoom } from '../../relay/room';
 import { base, BOSS, bossHeaders } from './support';
 
 interface WallConnection { socket: WebSocket; frames: unknown[] }
-interface Signal { panelId: string; agentId: string; expiresAt: string }
+interface Signal { panelId: string; agentId: string }
 export interface SignalProbe {
   inputs: Signal[];
   completed: number;
