@@ -72,19 +72,22 @@ struct SessionThreadStatus: View {
     }
 }
 
-struct SessionConnectionSymbol: View {
+struct SessionConnectionItem: ToolbarContent {
     @ObservedObject var stream: SessionStreamStore
     let retriesFailures: Bool
-    let onRefresh: () -> Void
-    @Environment(\.besideConnectionIndicator) private var besideConnectionIndicator
+    let visible: Bool
 
-    var body: some View {
-        if !besideConnectionIndicator {
-            Button(action: onRefresh) {
-                ConnectionDot(state: stream.usesHistory ? .disconnected : stream.connectionState,
-                              retriesFailures: retriesFailures && !stream.usesHistory)
+    var body: some ToolbarContent {
+        if visible {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Task { await stream.refresh() }
+                } label: {
+                    ConnectionDot(state: stream.usesHistory ? .disconnected : stream.connectionState,
+                                  retriesFailures: retriesFailures && !stream.usesHistory)
+                }
+                .accessibilityIdentifier("session-connection")
             }
-            .accessibilityIdentifier("session-connection")
         }
     }
 }

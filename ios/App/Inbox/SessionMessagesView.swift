@@ -7,6 +7,7 @@ import SwiftUI
 import UIKit
 
 struct SessionMessagesView: View {
+    let showsConnectionIndicator: Bool
     let route: SessionRoute
     let api: (any SessionStreamServing)?
     @ObservedObject var store: InboxStore
@@ -29,7 +30,8 @@ struct SessionMessagesView: View {
     @State private var drawsRail = false
 
     init(route: SessionRoute, api: (any SessionStreamServing)?, store: InboxStore,
-         panels: PanelsModel? = nil) {
+         panels: PanelsModel? = nil, showsConnectionIndicator: Bool = true) {
+        self.showsConnectionIndicator = showsConnectionIndicator
         self.panels = panels
         self.route = route
         self.api = api
@@ -140,11 +142,7 @@ struct SessionMessagesView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("session-title")
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            SessionConnectionSymbol(stream: stream, retriesFailures: store.isReady) {
-                Task { await stream.refresh() }
-            }
-        }
+        SessionConnectionItem(stream: stream, retriesFailures: store.isReady, visible: showsConnectionIndicator)
         if showsJumpToLive, drawsRail {
             ToolbarItem(placement: .topBarTrailing) { jumpToLiveButton }
         }

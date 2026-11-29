@@ -25,7 +25,8 @@ struct TodayDecisionColumn: View {
                 }
             }
             .navigationDestination(for: SessionRoute.self) {
-                SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels)
+                SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels,
+                                    showsConnectionIndicator: false)
             }
         }
         // A new decision starts a fresh stack rather than inheriting the last one's pushed session.

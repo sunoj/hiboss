@@ -59,7 +59,8 @@ struct SessionsColumns: View {
                 tracked(MessageDetailView(store: inbox, messageID: $0), value: $0)
             }
             .navigationDestination(for: SessionRoute.self) {
-                tracked(SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels), value: $0)
+                tracked(SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels,
+                                            showsConnectionIndicator: !isSplit), value: $0)
             }
             .navigationDestination(for: ResolvedRoute.self) {
                 tracked(ResolvedDecisionsView(store: inbox), value: $0)

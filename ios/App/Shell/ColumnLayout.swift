@@ -52,7 +52,6 @@ struct TwoColumnSplit<List: View, Detail: View>: View {
                     .navigationSplitViewColumnWidth(listWidth)
             } detail: {
                 detail.environment(\.horizontalSizeClass, windowSizeClass)
-                    .environment(\.besideConnectionIndicator, true)
             }
             .navigationSplitViewStyle(.balanced)
             .environment(\.horizontalSizeClass, .regular)
@@ -73,8 +72,6 @@ private struct RouteSelectionKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    @Entry var besideConnectionIndicator = false
-
     var routeSelection: RouteSelection? {
         get { self[RouteSelectionKey.self] }
         set { self[RouteSelectionKey.self] = newValue }
