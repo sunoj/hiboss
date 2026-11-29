@@ -25,6 +25,7 @@ struct HomeView: View {
     var body: some View {
         HomeContent(inbox: inbox, panels: panels, actionNote: $actionNote, decisionID: $decisionID,
                     showingDecision: $showingDecision, sessionRoute: $sessionRoute, isSplit: showsDecisionInline)
+            .accessibilityHidden(presentsDecision.wrappedValue)
             .background(Theme.paper)
             .measuresSideRail($drawsRail)
             .navigationBarTitleDisplayMode(.inline)
