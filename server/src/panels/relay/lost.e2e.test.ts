@@ -27,8 +27,8 @@ it.each(['POST', 'PATCH', 'DELETE'])('settles running and paused panels after se
   const active = await publish();
   const other = await publish();
   await env.DB.prepare(`INSERT INTO sessions (id, agent_id)
-    SELECT 'other-session', agent_id FROM panels WHERE panel_id = ?`).bind(other).run();
-  await env.DB.prepare("UPDATE panels SET session_id = 'other-session' WHERE panel_id = ?").bind(other).run();
+    SELECT ?, agent_id FROM panels WHERE panel_id = ?`).bind(other, other).run();
+  await env.DB.prepare("UPDATE panels SET session_id = ? WHERE panel_id = ?").bind(other, other).run();
   const paused = await publish();
   expect((await control(paused, 'pause', 1, await state(paused))).status).toBe(200);
   const { requestId } = await (await create(active)).json<{ requestId: string }>();
@@ -95,7 +95,7 @@ it('checks observations and blocking input before settling a silent running pane
   producer.send({ kind: 'lease.release', epoch });
   await producer.next('lease.release.ack');
   producer.socket.close();
-  await env.DB.prepare("UPDATE sessions SET last_seen_at = datetime('now','-2 days') WHERE id = ?")
+  await env.DB.prepare("UPDATE sessions SET status = 'working', last_seen_at = datetime('now','-2 days') WHERE id = ?")
     .bind('relay-v2-session').run();
   await env.DB.prepare("UPDATE panels SET created_at = datetime('now','-2 days') WHERE session_id = ?")
     .bind('relay-v2-session').run();
@@ -135,4 +135,28 @@ it.each([['fail', 'failed'], ['cancel', 'cancelled']])('allows a late %s', async
   await ended();
   expect((await control(id, action, 2, await state(id))).status).toBe(200);
   expect(await lifecycle(id)).toMatchObject({ taskState, lostReason: 'session_ended' });
+});
+
+it('projects legacy metadata, frozen snapshots and receipts without exposing visibility deadlines', async () => {
+  const id = await publish();
+  await ended();
+  await env.DB.prepare(`UPDATE panels SET lifecycle_json = json_set(lifecycle_json,
+    '$.ttlSeconds', 3600, '$.expiresAt', 'old', '$.dismissAt', 'old', '$.dismissalPolicy', 'manual'),
+    final_snapshot_json = json_set(final_snapshot_json, '$.expiresAt', 'old') WHERE panel_id = ?`).bind(id).run();
+  const op = await env.DB.prepare(`UPDATE panel_operations SET receipt_json = json_set(receipt_json,
+    '$.ttlSeconds', 3600, '$.lifecycle.expiresAt', 'old', '$.finalSnapshot.expiresAt', 'old')
+    WHERE panel_id = ? RETURNING operation_id`).bind(id).first<string>('operation_id');
+  const get = async (suffix: string) => (await SELF.fetch(`${url}/${id}${suffix}`, { headers: bossHeaders }))
+    .json<{ lifecycle: Lifecycle; finalSnapshot: unknown }>();
+  const metadata = await get('');
+  const receipt = await get(`/operations/${op}`);
+  for (const response of [metadata, receipt]) {
+    expect(response.lifecycle).toMatchObject({ taskState: 'lost', lostReason: 'session_ended' });
+    for (const key of ['ttlSeconds', 'expiresAt', 'dismissAt', 'dismissalPolicy']) {
+      expect(response.lifecycle).not.toHaveProperty(key);
+    }
+    expect(response.finalSnapshot).not.toHaveProperty('expiresAt');
+  }
+  expect(receipt).not.toHaveProperty('ttlSeconds');
+  expect(await state(id)).not.toHaveProperty('expiresAt');
 });

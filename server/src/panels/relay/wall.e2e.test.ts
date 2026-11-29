@@ -86,6 +86,18 @@ it('does not schedule visibility alarms on publication', async () => {
   });
 });
 
+it('removes legacy expiry keys during room repair', async () => {
+  const namespace = env.PANEL_ROOM!;
+  const room = namespace.get(namespace.idFromName(bossId)) as DurableObjectStub<PanelRoom>;
+  await runInDurableObject(room, async (_, { storage }) => {
+    await storage.put('wall-expiry:old-panel', Date.now());
+  });
+  expect((await room.fetch('https://room/__repair', { method: 'POST' })).status).toBe(204);
+  await runInDurableObject(room, async (_, { storage }) => {
+    expect(await storage.get('wall-expiry:old-panel')).toBeUndefined();
+  });
+});
+
 it('keeps older running cards on the wall without an expiry signal', async () => {
   const id = await publish();
   await env.DB.prepare("UPDATE panels SET created_at = datetime('now', '-7 days') WHERE panel_id = ?")

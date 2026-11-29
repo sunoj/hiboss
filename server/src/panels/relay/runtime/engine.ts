@@ -268,8 +268,11 @@ export class PanelEngine {
   }
 
   async repair(): Promise<void> {
-    const obsolete = await this.storage.list({ prefix: 'wall-expiry:', limit: 128 });
-    if (obsolete.size) await this.storage.delete([...obsolete.keys()]);
+    for (;;) {
+      const obsolete = await this.storage.list({ prefix: 'wall-expiry:', limit: 128 });
+      if (obsolete.size === 0) break;
+      await this.storage.delete([...obsolete.keys()]);
+    }
     const pending = await this.storage.list<PendingControl>({ prefix: 'pending:' });
     for (const operation of pending.values()) {
       try { await this.enqueue(operation.panelId, () => this.recover(operation.panelId)); }
