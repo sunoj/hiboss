@@ -106,7 +106,11 @@ struct BoxAuthorMenu: View {
                 }
             }
         } label: {
-            Label("Author", systemImage: author == .all ? "person.crop.circle" : "person.crop.circle.fill")
+            Label {
+                Text(verbatim: author == .all ? String(localized: "Author") : author.title)
+            } icon: {
+                Image(systemName: author == .all ? "person.crop.circle" : "person.crop.circle.fill")
+            }
         }
         .accessibilityValue(Text(verbatim: author.title))
         .accessibilityIdentifier("box-author-menu")

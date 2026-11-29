@@ -153,7 +153,7 @@ final class BoxCollectionsUITests: XCTestCase {
         app.terminate()
         app.configureDemoLaunch(["HIBOSS_DEMO_BOX_LIKE_FAILURE": "1"])
         app.launchConfiguredDemo()
-        app.tabBars.buttons["Box"].tap()
+        app.buttons["Box"].firstMatch.tap()
         let row = app.buttons["box-item-demo-agent-text"]
         XCTAssertTrue(row.appears(timeout: 10))
         row.tap()

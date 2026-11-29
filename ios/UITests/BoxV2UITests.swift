@@ -267,7 +267,7 @@ final class BoxV2UITests: XCTestCase {
         menu.tap()
         let label = author == "agents" ? "From agents" : "From me"
         app.buttons[label].tap()
-        XCTAssertEqual(menu.value as? String, label)
+        XCTAssertEqual(menu.label, label)
     }
 
     private func assertTwoColumns() {
