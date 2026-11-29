@@ -22,9 +22,11 @@ struct DecisionSettlement: Equatable {
     }
 
     /// Who produced the answer. A timeout default is never worded as the boss's answer.
-    var attribution: Text {
+    var attribution: Text { Text(verbatim: attributionText) }
+
+    var attributionText: String {
         let shown = answeredBy != nil || answeredElsewhere ? sourceLabel : nil
-        return Text(verbatim: AnswerAttribution.text(isAutoDefault: isAutoDefault, sourceLabel: shown))
+        return AnswerAttribution.text(isAutoDefault: isAutoDefault, sourceLabel: shown)
     }
 
     /// The pending card's auto-select glyph, not the checkmark of a choice someone made.
