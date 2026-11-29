@@ -141,7 +141,7 @@ struct SessionMessagesView: View {
             .accessibilityIdentifier("session-title")
         }
         ToolbarItem(placement: .topBarTrailing) {
-            SessionConnectionSymbol(state: stream.usesHistory ? .disconnected : stream.connectionState) {
+            SessionConnectionSymbol(stream: stream, retriesFailures: store.isReady) {
                 Task { await stream.refresh() }
             }
         }

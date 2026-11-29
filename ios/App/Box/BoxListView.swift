@@ -46,6 +46,7 @@ struct BoxListView: View {
         .refreshable { await refresh() }
         .toolbar {
             if isMainBox {
+                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Save to Box", systemImage: "plus") { adding = true }
                         .accessibilityIdentifier("box-add")

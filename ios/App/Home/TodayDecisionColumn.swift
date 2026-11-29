@@ -28,7 +28,6 @@ struct TodayDecisionColumn: View {
                 SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels)
             }
         }
-        .environment(\.keepsTabBar, true)
         // A new decision starts a fresh stack rather than inheriting the last one's pushed session.
         .id(decisionID)
     }

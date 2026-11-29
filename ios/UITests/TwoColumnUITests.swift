@@ -78,14 +78,13 @@ final class TwoColumnUITests: XCTestCase {
         shot("two-column-today-session")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(sessionsTab.frame), "the Sessions tab lies on screen")
         sessionsTab.tap()
-        XCTAssertTrue(element("sessions-detail-placeholder").appears(timeout: 5),
-                      "tapping Sessions switches tabs")
+        assertFirstSessionIsOpen()
     }
 
     func testSessionsShowTheSelectedFeedBesideTheList() {
         launch()
         sessionsTab.tap()
-        XCTAssertTrue(element("sessions-detail-placeholder").appears(timeout: 10))
+        assertFirstSessionIsOpen()
         let deploy = app.buttons["activity-session-sess-deploy"]
         let payments = app.buttons["activity-session-sess-pay"]
         XCTAssertTrue(deploy.appears(timeout: 5))
@@ -93,6 +92,9 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
         XCTAssertTrue(deploy.isSelected, "the list marks the session on the right")
         XCTAssertTrue(payments.isHittable, "the list stays beside the feed")
+        let live = app.navigationBars.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Connection: Live"))
+        XCTAssertEqual(live.count, 1)
         assertTabsSwitchToToday()
         sessionsTab.tap()
         XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5), "the tab keeps its feed")
@@ -100,6 +102,22 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["payments-hotfix"].appears(timeout: 5))
         XCTAssertTrue(app.buttons["session-title"].label.contains("payments"),
                       "a new selection replaces the title and feed")
+    }
+
+    private func assertFirstSessionIsOpen() {
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'activity-session-'"))
+        let first = rows.firstMatch
+        let title = app.buttons["session-title"]
+        XCTAssertTrue(title.appears(timeout: 10))
+        XCTAssertTrue(first.isSelected)
+        XCTAssertTrue(first.isHittable)
+        XCTAssertLessThan(first.frame.maxX, title.frame.minX)
+    }
+
+    func testEmptyDirectoryKeepsTheDetailPlaceholder() {
+        launch(["HIBOSS_TAB": "sessions", "HIBOSS_DEMO_SESSIONS_EMPTY": "1"])
+        XCTAssertTrue(app.staticTexts["No sessions yet"].appears(timeout: 10))
+        XCTAssertTrue(element("sessions-detail-placeholder").exists)
     }
 
     /// A hidden tab bar can still report a hittable button, so switch tabs and check what shows.

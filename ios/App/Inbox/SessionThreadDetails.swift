@@ -73,23 +73,18 @@ struct SessionThreadStatus: View {
 }
 
 struct SessionConnectionSymbol: View {
-    let state: ConnectionState
+    @ObservedObject var stream: SessionStreamStore
+    let retriesFailures: Bool
     let onRefresh: () -> Void
+    @Environment(\.besideConnectionIndicator) private var besideConnectionIndicator
 
     var body: some View {
-        Button(action: onRefresh) {
-            Image(systemName: glyph)
-                .foregroundStyle(state == .connected ? Theme.positive : Theme.ink2)
-        }
-        .accessibilityLabel(Text("Connection: \(state.label)"))
-        .accessibilityIdentifier("session-connection")
-    }
-
-    private var glyph: String {
-        switch state {
-        case .connected: "dot.radiowaves.left.and.right"
-        case .connecting: "arrow.trianglehead.clockwise"
-        case .disconnected, .failed: "wifi.slash"
+        if !besideConnectionIndicator {
+            Button(action: onRefresh) {
+                ConnectionDot(state: stream.usesHistory ? .disconnected : stream.connectionState,
+                              retriesFailures: retriesFailures && !stream.usesHistory)
+            }
+            .accessibilityIdentifier("session-connection")
         }
     }
 }

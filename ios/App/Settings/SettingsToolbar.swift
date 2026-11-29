@@ -16,18 +16,36 @@ struct SettingsBackButton: View {
 }
 
 extension EnvironmentValues {
-    @Entry var settingsConnectionStatus: SettingsConnectionStatus?
+    @Entry var shellConnectionStatus: SettingsConnectionStatus?
 }
 
-struct SettingsConnectionToolbar: View {
-    @Environment(\.settingsConnectionStatus) private var status
+struct ShellConnectionSymbol: View {
+    @Environment(\.shellConnectionStatus) private var status
 
     var body: some View {
         if let status {
-            Image(systemName: status.symbol)
-                .foregroundStyle(status.color)
-                .accessibilityLabel(Text(verbatim: status.title))
+            ConnectionDot(state: status.configured ? status.state : .disconnected,
+                          retriesFailures: status.configured)
         }
+    }
+}
+
+struct SettingsSheet: View {
+    let content: SettingsView
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            content.toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                        .accessibilityIdentifier("settings-close")
+                }
+                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
+            }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
 }
 
@@ -49,7 +67,7 @@ private struct SettingsPage: ViewModifier {
                         .accessibilityIdentifier("settings-preferences-save")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
+                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
             }
     }
 }
@@ -132,7 +150,7 @@ extension View {
     func settingsPage() -> some View {
         settingsBackToolbar()
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
+                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
             }
     }
 

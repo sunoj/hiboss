@@ -79,6 +79,24 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertFalse(app.textFields["session-note-body"].exists)
     }
 
+    func testWideDemoKeepsTodayRowsBesideTheSelectedTicketOnTheRailDevice() throws {
+        let app = XCUIApplication()
+        app.configureDemoLaunch()
+        app.launchArguments += ["-HibossTwoColumnMinWidth", "400"]
+        app.launchConfiguredDemo()
+        try XCTSkipUnless(app.frame.size == Self.foldedDuo, "needs the folded Duo's side rail")
+
+        let row = app.buttons["home-message-c1"]
+        XCTAssertTrue(row.appears(timeout: 10))
+        XCTAssertTrue(row.isHittable)
+        row.tap()
+        let ticket = app.buttons["decision-ticket-open"]
+        XCTAssertTrue(ticket.appears(timeout: 5))
+        XCTAssertTrue(row.isSelected)
+        XCTAssertLessThanOrEqual(row.frame.maxX, ticket.frame.minX)
+        captureDemoScreenshot(app, name: "duo-forced-two-columns", test: self)
+    }
+
     private func launch(_ environment: [String: String]) throws -> XCUIApplication {
         let app = launchDemo(environment)
         try XCTSkipUnless(app.frame.size == Self.foldedDuo, "needs the folded Duo's side rail")

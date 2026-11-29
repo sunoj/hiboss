@@ -18,6 +18,18 @@ final class ActivityNavigationUITests: XCTestCase {
         app.launchConfiguredDemo()
     }
 
+    @MainActor
+    func testEveryTabShowsOneLiveConnectionIndicator() {
+        launch()
+        let live = app.navigationBars.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Connection: Live"))
+        for tab in ["Today", "Sessions", "Box", "Progress"] {
+            app.tabBars.buttons[tab].tap()
+            XCTAssertTrue(live.firstMatch.appears(timeout: 5), tab)
+            XCTAssertEqual(live.count, 1, tab)
+        }
+    }
+
     func testActivityCombinesSessionsAndMessagesAndRemembersSelection() {
         launch()
         XCTAssertTrue(app.tabBars.buttons["Sessions"].appears(timeout: 10))

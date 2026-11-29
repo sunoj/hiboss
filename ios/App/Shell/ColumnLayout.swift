@@ -1,5 +1,5 @@
 // The width rule for a two-column Today and Sessions: list on the left, the selected item's detail beside it.
-// Exports: ColumnLayout, TwoColumnSplit, RouteSelection, RouteLink, keepsTabBar,
+// Exports: ColumnLayout, TwoColumnSplit, RouteSelection, RouteLink,
 // View.measuresListColumnWidth(_:), View.listColumnIgnoresRail(), View.measuresSideRail(_:).
 // Dependencies: SwiftUI, UIKit; RootTabView measures the window and passes the list width down.
 
@@ -38,20 +38,26 @@ enum ColumnLayout {
     }
 }
 
-/// The list at a fixed width with a detail column beside it; with no width, only the list, unchanged.
-/// The list keeps its place in the hierarchy either way, so rotating keeps its state.
+/// Wide windows use the system sidebar and detail. Compact windows keep their tab's pushing stack.
 struct TwoColumnSplit<List: View, Detail: View>: View {
     let listWidth: CGFloat?
     @ViewBuilder let list: List
     @ViewBuilder let detail: Detail
+    @Environment(\.horizontalSizeClass) private var windowSizeClass
 
     var body: some View {
-        HStack(spacing: 0) {
-            list.frame(width: listWidth)
-            if listWidth != nil {
-                Divider().ignoresSafeArea()
-                detail
+        if let listWidth {
+            NavigationSplitView(columnVisibility: .constant(.all)) {
+                list.environment(\.horizontalSizeClass, windowSizeClass)
+                    .navigationSplitViewColumnWidth(listWidth)
+            } detail: {
+                detail.environment(\.horizontalSizeClass, windowSizeClass)
+                    .environment(\.besideConnectionIndicator, true)
             }
+            .navigationSplitViewStyle(.balanced)
+            .environment(\.horizontalSizeClass, .regular)
+        } else {
+            list
         }
     }
 }
@@ -66,20 +72,12 @@ private struct RouteSelectionKey: EnvironmentKey {
     static var defaultValue: RouteSelection? { nil }
 }
 
-private struct KeepsTabBarKey: EnvironmentKey {
-    static var defaultValue: Bool { false }
-}
-
 extension EnvironmentValues {
+    @Entry var besideConnectionIndicator = false
+
     var routeSelection: RouteSelection? {
         get { self[RouteSelectionKey.self] }
         set { self[RouteSelectionKey.self] = newValue }
-    }
-
-    /// True in a detail column beside a list: its screens keep the tabs instead of hiding them.
-    var keepsTabBar: Bool {
-        get { self[KeepsTabBarKey.self] }
-        set { self[KeepsTabBarKey.self] = newValue }
     }
 }
 

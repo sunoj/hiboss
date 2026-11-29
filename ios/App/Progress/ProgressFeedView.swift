@@ -27,7 +27,10 @@ struct ProgressFeedView: View {
         .refreshable { await store.refresh() }
         .navigationTitle("Progress")
         .toolbarTitleDisplayMode(.inlineLarge)
-        .toolbar { filterMenu }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
+            filterMenu
+        }
         .task { await store.refresh() }
         .onChange(of: scenePhase) { _, phase in
             ProgressVideoPlayback.shared.sceneActive = phase == .active

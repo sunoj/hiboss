@@ -14,6 +14,8 @@ struct SessionsColumns: View {
     @Binding var path: NavigationPath
     /// The first item in the path, highlighted in the list while two columns show.
     @State private var selected: AnyHashable?
+    @State private var search = ""
+    @State private var showsAllIdle = false
 
     private var isSplit: Bool { listWidth != nil }
 
@@ -21,8 +23,7 @@ struct SessionsColumns: View {
         TwoColumnSplit(listWidth: listWidth) {
             // Split, the list never pushes: its rows select into the detail column's path.
             NavigationStack(path: isSplit ? .constant(NavigationPath()) : $path) {
-                destinations(ActivityView(store: inbox, connection: connection)
-                    .listColumnIgnoresRail())
+                destinations(sessionList.listColumnIgnoresRail())
             }
             .environment(\.routeSelection, isSplit ? RouteSelection(selected: selected, select: select) : nil)
         } detail: {
@@ -34,6 +35,16 @@ struct SessionsColumns: View {
             }
         }
         .onChange(of: path.isEmpty) { _, empty in if empty { selected = nil } }
+    }
+
+    private var sessionList: ActivityView {
+        ActivityView(store: inbox, connection: connection, onFirstSession: selectFirst,
+                     search: $search, showsAllIdle: $showsAllIdle)
+    }
+
+    private func selectFirst(_ route: SessionRoute) {
+        guard isSplit, path.isEmpty else { return }
+        select(route)
     }
 
     private func select(_ value: any Hashable) {

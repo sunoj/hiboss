@@ -13,11 +13,13 @@ struct AllMessagesRoute: Hashable {}
 struct ActivityView: View {
     @ObservedObject var store: InboxStore
     @ObservedObject var connection: ConnectionStore
+    let onFirstSession: (SessionRoute) -> Void
 
+    @Environment(\.routeSelection) private var routeSelection
     @Environment(\.projectSessions) private var inventory
 
-    @State private var search = ""
-    @State private var showsAllIdle = false
+    @Binding var search: String
+    @Binding var showsAllIdle: Bool
     /// Idle sessions shown before "Show more"; idle is the longest and least urgent group.
     private static let idleLimit = 3
 
@@ -46,7 +48,10 @@ struct ActivityView: View {
                     prompt: "Search sessions and messages")
         .background(Theme.paper)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { ConnectionDot(state: store.connectionState) }
+            ToolbarItem(placement: .topBarTrailing) {
+                ConnectionDot(state: store.connectionState, retriesFailures: store.isReady)
+                    .accessibilityIdentifier("sessions-connection")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 RouteLink(value: HistoryRoute()) { Image(systemName: "clock.arrow.circlepath") }
                     .accessibilityLabel("History")
@@ -93,6 +98,9 @@ struct ActivityView: View {
     private var sessions: some View {
         // Built once per redraw: every access rebuilds the whole Today projection.
         let directory = self.directory
+        let first = directory.needsYou.first ?? directory.working.first ?? directory.idle.first
+        let initialRoute = routeSelection != nil && !isEmpty(directory)
+            ? first.map { SessionRoute(id: $0.id, label: $0.localizedLabel) } : nil
         return ListStateView(
             isLoading: !store.didLoad || store.isRefreshing,
             error: store.loadError,
@@ -122,6 +130,9 @@ struct ActivityView: View {
                 }
             }
             .listStyle(.insetGrouped)
+        }
+        .onChange(of: initialRoute, initial: true) { _, route in
+            if let route { onFirstSession(route) }
         }
         .refreshable { await store.refresh() }
     }

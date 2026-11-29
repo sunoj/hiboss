@@ -16,9 +16,7 @@ struct RootTabView: View {
     @ObservedObject private var router = AppRouter.shared
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Tab indices are referenced from playback gating and demo routing, so they are
-    /// named rather than written as literals — renumbering silently broke video
-    /// autoplay once, by leaving it pointed at whichever tab had inherited the index.
+    /// Playback gating and demo routing share these tab indices.
     private static let homeTab = 0
     private static let activityTab = 1
     private static let boxTab = 2
@@ -79,6 +77,8 @@ struct RootTabView: View {
             } catch { return }
             todayBadgeDate = .now
         }
+        .environment(\.shellConnectionStatus,
+                     SettingsConnectionStatus(state: inbox.connectionState, configured: inbox.isReady))
         .environment(\.openConnectionSettings, {
             panels.closeDetail()
             showsSettings = true
@@ -191,29 +191,14 @@ struct RootTabView: View {
     }
 
     private var settingsSheet: some View {
-        NavigationStack {
-            SettingsView(
-                connection: connection,
-                connectionState: inbox.connectionState,
-                prefs: preferences,
-                joinRequests: joinRequests,
-                onReconnect: reconnect,
-                onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) }
-            )
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showsSettings = false } label: {
-                        Label("Close", systemImage: "xmark")
-                    }
-                    .accessibilityIdentifier("settings-close")
-                }
-                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
-            }
-        }
-        .environment(\.settingsConnectionStatus, SettingsConnectionStatus(
-            state: inbox.connectionState, configured: connection.isConfigured || isDemoMode))
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        SettingsSheet(content: SettingsView(
+            connection: connection,
+            connectionState: inbox.connectionState,
+            prefs: preferences,
+            joinRequests: joinRequests,
+            onReconnect: reconnect,
+            onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) }
+        ))
     }
 
     private var boxTabView: some View {
