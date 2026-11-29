@@ -1,7 +1,5 @@
-// Today's Watching summary pushes the full wall; a card there opens the panel detail.
-// Exports TodayWatchingUITests. The detail sheet belongs to Today's root view, which stays
-// under the pushed Watching screen, so this checks it still presents from there.
-// Dependencies: XCTest and DemoLaunchSupport (configured demo launch, appears).
+// Checks navigation from Today through the Watching wall to a panel and back.
+// Dependencies: XCTest and the native panel demo fixtures.
 
 import XCTest
 
@@ -20,6 +18,9 @@ final class TodayWatchingUITests: XCTestCase {
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Release checklist")).firstMatch
         XCTAssertTrue(card.appears(timeout: 10))
         card.tap()
-        XCTAssertTrue(app.buttons["Close"].appears(timeout: 5), "the panel detail opens from Watching")
+        XCTAssertTrue(app.navigationBars["Release checklist"].appears(timeout: 5))
+        let back = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'"))
+        back.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Watching"].appears(timeout: 5))
     }
 }

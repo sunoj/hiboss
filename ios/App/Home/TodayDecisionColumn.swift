@@ -10,12 +10,15 @@ struct TodayDecisionColumn: View {
     @ObservedObject var inbox: InboxStore
     let decisionID: MessageID?
     let sessionAPI: (any SessionStreamServing)?
-    let panels: PanelsModel
+    @ObservedObject var panels: PanelsModel
+    let watchingVisible: Bool
 
     var body: some View {
         NavigationStack {
             Group {
-                if let decisionID {
+                if let tile = panels.selectedTile ?? (watchingVisible ? panels.visibleTiles.first : nil) {
+                    HomePanelDetail(tile: tile, model: panels).id(tile.id)
+                } else if let decisionID {
                     MessageDetailView(store: inbox, messageID: decisionID, showsTodayTicket: true, fromToday: true)
                 } else {
                     ContentUnavailableView(

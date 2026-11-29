@@ -18,6 +18,7 @@ struct HomeView: View {
     @Binding var showingDecision: Bool
     /// Two columns show the decision beside the cards.
     let showsDecisionInline: Bool
+    @Binding var watchingVisible: Bool
     @State private var drawsRail = false
     @State private var actionNote: String?
     @State private var sessionRoute: SessionRoute?
@@ -48,7 +49,16 @@ struct HomeView: View {
                 }
             }
             .navigationDestination(for: MessageID.self) { MessageDetailView(store: inbox, messageID: $0) }
-            .navigationDestination(for: WatchingRoute.self) { _ in WatchingScreen(model: panels) }
+            .navigationDestination(for: WatchingRoute.self) { _ in
+                WatchingScreen(model: panels)
+                    .onAppear { watchingVisible = true }
+                    .onDisappear { watchingVisible = false }
+            }
+            .navigationDestination(for: PanelDetailRoute.self) { route in
+                if let tile = panels.tiles.first(where: { $0.id == route.id }) {
+                    HomePanelDetail(tile: tile, model: panels)
+                }
+            }
             .navigationDestination(for: SessionRoute.self) {
                 SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels)
             }

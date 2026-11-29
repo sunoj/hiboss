@@ -7,6 +7,7 @@ import SwiftUI
 
 struct SessionPanelCards: View {
     let sessionID: String
+    @State private var panelRoute: PanelDetailRoute?
     @ObservedObject var model: PanelsModel
 
     var tiles: [PanelTile] {
@@ -23,15 +24,19 @@ struct SessionPanelCards: View {
         VStack(spacing: 12) {
             ForEach(tiles) { tile in
                 PanelDashboardCard(tile: tile, freshness: displayedPanelFreshness(tile, model: model),
-                                   pendingCount: model.pendingCount(for: tile)) { model.open(tile.id) }
+                                   pendingCount: model.pendingCount(for: tile)) {
+                    panelRoute = PanelDetailRoute(id: tile.id)
+                }
                     .accessibilityIdentifier("session-panel-\(tile.id)")
                     .contextMenu { PanelLifecycleMenu(tile: tile, model: model) }
             }
         }
         .task { await model.loadIfNeeded() }
-        .sheet(isPresented: Binding(get: { model.selectedTile != nil },
-                                   set: { if !$0 { model.closeDetail() } })) {
-            if let tile = model.selectedTile { HomePanelDetail(tile: tile, model: model) }
+        .navigationDestination(item: $panelRoute) { route in
+            if let tile = model.tiles.first(where: { $0.id == route.id }) {
+                HomePanelDetail(tile: tile, model: model)
+            }
         }
+        .closesOnRouteTakeover { panelRoute = nil }
     }
 }

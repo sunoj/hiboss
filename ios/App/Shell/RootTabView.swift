@@ -34,6 +34,7 @@ struct RootTabView: View {
 
     @State private var tab = Self.launchTab
     @State private var homePath = NavigationPath()
+    @State private var watchingVisible = false
     @State private var activityPath = NavigationPath()
     @State private var decisionID: MessageID?
     @State private var showingDecision = false
@@ -153,7 +154,7 @@ struct RootTabView: View {
                     panels: panels,
                     decisionID: $decisionID,
                     showingDecision: $showingDecision,
-                    showsDecisionInline: listWidth != nil
+                    showsDecisionInline: listWidth != nil, watchingVisible: $watchingVisible
                 )
                 .hbReadableWidth()
                 .listColumnIgnoresRail()
@@ -168,8 +169,10 @@ struct RootTabView: View {
             .environment(\.selectedDecision, listWidth != nil ? selected : nil)
         } detail: {
             TodayDecisionColumn(inbox: inbox, decisionID: selected, sessionAPI: sessionStreamAPI,
-                                panels: panels)
+                                panels: panels, watchingVisible: watchingVisible)
         }
+        .modifier(HomePanelNavigation(model: panels, path: $homePath, wide: listWidth != nil,
+                                      active: tab == Self.homeTab))
         .handsOffDecision(isSplit: listWidth != nil, decisionID: $decisionID,
                           showingDecision: $showingDecision, columnDecision: $columnDecision)
         .tabItem { Label("Today", systemImage: "house") }

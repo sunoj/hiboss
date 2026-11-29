@@ -1,6 +1,6 @@
 // iOS dashboard wall with shared summary cards and native panel detail navigation.
 // Exports: HomePanelWall and WatchingScreen, the wall pushed from Today's Watching summary.
-// Exports HomePanelDetail for Home's persistent sheet, including notification routes.
+// Exports HomePanelDetail for the selected panel, including notification routes.
 // Dependencies: SwiftUI, HibossKit PanelsModel, PanelDashboardCard, and PanelRenderer.
 
 import HibossKit
@@ -84,36 +84,32 @@ struct HomePanelDetail: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text(verbatim: tile.sourceLabel).font(.callout).foregroundStyle(Theme.ink2)
-                    PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model))
-                        .font(.caption)
-                    PanelPendingNotice(freshness: displayedPanelFreshness(tile, model: model),
-                                       retry: { await model.retryLoading() })
-                    PanelOutcomeView(tile: tile)
-                    PanelQuestionnairesView(tile: tile, panels: model)
-                    panelActions
-                    PanelRenderer(spec: tile.fixture.spec, store: store, webModel: model.webModel)
-                        .disabled(tile.lifecycle.taskState != .running)
-                    if let answer = store.submittedAnswerText {
-                        Text("Captured submission").font(.headline)
-                        if store.submissionWasEdited {
-                            Text("The form has changed since this submission.")
-                                .font(.callout).foregroundStyle(Theme.ink2)
-                        }
-                        Text(verbatim: answer).font(.caption.monospaced()).textSelection(.enabled)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(verbatim: tile.sourceLabel).font(.callout).foregroundStyle(Theme.ink2)
+                PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model))
+                    .font(.caption)
+                PanelPendingNotice(freshness: displayedPanelFreshness(tile, model: model),
+                                   retry: { await model.retryLoading() })
+                PanelOutcomeView(tile: tile)
+                PanelQuestionnairesView(tile: tile, panels: model)
+                panelActions
+                PanelRenderer(spec: tile.fixture.spec, store: store, webModel: model.webModel)
+                    .disabled(tile.lifecycle.taskState != .running)
+                if let answer = store.submittedAnswerText {
+                    Text("Captured submission").font(.headline)
+                    if store.submissionWasEdited {
+                        Text("The form has changed since this submission.")
+                            .font(.callout).foregroundStyle(Theme.ink2)
                     }
+                    Text(verbatim: answer).font(.caption.monospaced()).textSelection(.enabled)
                 }
-                .padding(20)
             }
-            .navigationTitle(Text(verbatim: tile.fixture.title))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                SheetCloseItem { model.closeDetail() }
-            }
+            .padding(20)
         }
+        .navigationTitle(Text(verbatim: tile.fixture.title))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .tabBar)
     }
 
     private var panelActions: some View {
@@ -137,5 +133,49 @@ struct HomePanelDetail: View {
             if current.contains(tile.id) { preferenceConfirmed = false }
             else if previous.contains(tile.id) { preferenceConfirmed = model.preferenceError == nil }
         }
+    }
+}
+
+struct PanelDetailRoute: Hashable {
+    let id: String
+}
+
+struct HomePanelNavigation: ViewModifier {
+    @ObservedObject var model: PanelsModel
+    @Binding var path: NavigationPath
+    let wide: Bool
+    let active: Bool
+    @State private var panelDepth: Int?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: model.selectedTileID) { _, id in
+                guard active, !wide else { return }
+                if let depth = panelDepth, path.count >= depth {
+                    panelDepth = nil
+                    path.removeLast(path.count - depth + 1)
+                }
+                if let id { push(id) }
+            }
+            .onChange(of: path.count) { _, count in
+                if let depth = panelDepth, count < depth {
+                    panelDepth = nil
+                    if !wide { model.closeDetail() }
+                }
+            }
+            .onChange(of: wide) { _, wide in
+                guard active else { return }
+                if wide, let depth = panelDepth, path.count >= depth {
+                    panelDepth = nil
+                    path.removeLast(path.count - depth + 1)
+                } else if !wide, let id = model.selectedTileID, panelDepth == nil {
+                    push(id)
+                }
+            }
+    }
+
+    private func push(_ id: String) {
+        path.append(PanelDetailRoute(id: id))
+        panelDepth = path.count
     }
 }
