@@ -65,17 +65,6 @@ describe('APNs sender', () => {
     expect(result).toEqual({ ok: false, prune: true, reason: 'BadDeviceToken' });
     expect(fetchMock.mock.calls[0][0]).toBe('https://api.push.apple.com/3/device/abcdef');
   });
-
-  it('returns prune for TopicDisallowed, a token of a retired app', async () => {
-    const authKey = await createPrivateKeyPem();
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>(
-      async () => Response.json({ reason: 'TopicDisallowed' }, { status: 400 }),
-    ));
-
-    const result = await sendPush(apnsEnv(authKey), 'abcdef', 'sandbox', 'ai.hiboss.ios', payload);
-
-    expect(result).toEqual({ ok: false, prune: true, reason: 'TopicDisallowed' });
-  });
 });
 
 function apnsEnv(authKey: string): Env {

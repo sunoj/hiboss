@@ -64,7 +64,7 @@ it('logs unavailable transports', async () => {
 });
 
 async function outcomes(messageId: string) {
-  const rows = await env.DB.prepare('SELECT boss_id, environment, transport, ok, reason, pruned FROM push_outcomes WHERE message_id = ? ORDER BY rowid')
+  const rows = await env.DB.prepare('SELECT boss_id, device, environment, transport, ok, reason, pruned FROM push_outcomes WHERE message_id = ? ORDER BY rowid')
     .bind(messageId).all();
   return rows.results;
 }
@@ -78,8 +78,8 @@ it('records a message push outcome per device, success and failure alike', async
   await sendDevicePush(env, device, message);
   await sendDevicePush(env, { ...device, environment: 'production' }, message);
   expect(await outcomes('msg-outcome')).toEqual([
-    { boss_id: 'boss', environment: 'sandbox', transport: 'direct', ok: 1, reason: null, pruned: 0 },
-    { boss_id: 'boss', environment: 'production', transport: 'direct', ok: 0, reason: 'TooManyRequests', pruned: 0 },
+    { boss_id: 'boss', device: 'abcdef12', environment: 'sandbox', transport: 'direct', ok: 1, reason: null, pruned: 0 },
+    { boss_id: 'boss', device: 'abcdef12', environment: 'production', transport: 'direct', ok: 0, reason: 'TooManyRequests', pruned: 0 },
   ]);
 });
 
@@ -91,7 +91,7 @@ it('records a thrown push with credentials redacted, and no row without a messag
   await expect(sendDevicePush(env, target, { ...payload, messageId: 'msg-thrown' })).rejects.toThrow();
   await expect(sendDevicePush(env, target, payload)).rejects.toThrow();
   expect(await outcomes('msg-thrown')).toEqual([
-    { boss_id: 'boss', environment: 'sandbox', transport: 'relay', ok: 0, reason: 'network [redacted] [redacted]', pruned: 0 },
+    { boss_id: 'boss', device: null, environment: 'sandbox', transport: 'relay', ok: 0, reason: 'network [redacted] [redacted]', pruned: 0 },
   ]);
   const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_outcomes WHERE message_id NOT IN ('msg-thrown', 'msg-outcome')").first<{ n: number }>();
   expect(total?.n).toBe(0);

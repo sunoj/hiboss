@@ -53,7 +53,12 @@ async function cleanupPairingCodes(env: Env, now: string): Promise<void> {
   // Delta-syncing clients resynchronize fully well within this window.
   await env.DB.prepare("DELETE FROM session_removals WHERE removed_at < datetime(?, '-30 days')").bind(now).run();
   await purgeLiveActivityTokens(env);
-  await sweepPushOutcomes(env, now);
+  // Diagnostics only: a failed sweep must never stop expiry or delivery.
+  try {
+    await sweepPushOutcomes(env, now);
+  } catch {
+    console.error('Failed to sweep push outcomes');
+  }
 }
 
 async function expireDueOptions(env: Env, now: string, announce: Announce): Promise<void> {

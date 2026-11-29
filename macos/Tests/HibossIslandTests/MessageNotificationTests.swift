@@ -33,6 +33,25 @@ final class MessageNotificationTests: XCTestCase {
         XCTAssertEqual(center.notices.first?.body, "ping\nYes · No")
     }
 
+    func testADecisionFirstSeenAfterItClosedDoesNotNotify() async {
+        let center = RecordingNotificationCenter()
+        let store = MessageNotificationStore(center: center, defaults: defaults)
+        for status in ["replied", "resolved", "expired"] {
+            await store.receive(message(id: MessageID(rawValue: status),
+                metadata: MessageMetadata(options: ["Yes"]), status: status))
+        }
+        XCTAssertTrue(center.notices.isEmpty)
+    }
+
+    func testASnapshotThatListedTheDecisionBeforeThePostStillWithdrawsIt() async {
+        let center = RecordingNotificationCenter()
+        let store = MessageNotificationStore(center: center, defaults: defaults)
+        store.settle(openDecisions: ["ask"])
+        await store.receive(message(id: "ask", metadata: MessageMetadata(options: ["Yes"])))
+        store.settle(openDecisions: [])
+        XCTAssertEqual(center.removed, ["ask"])
+    }
+
     func testSettledDecisionsAreWithdrawnOnlyAfterASnapshotListedThem() async {
         let center = RecordingNotificationCenter()
         let store = MessageNotificationStore(center: center, defaults: defaults)
@@ -213,10 +232,10 @@ final class MessageNotificationTests: XCTestCase {
     private func message(
         id: MessageID = "plain", body: String = "ping", direction: String = "agent_to_boss",
         priority: String = "normal", metadata: MessageMetadata? = nil, sessionID: String? = "session-1",
-        sessionLabel: String? = " Release "
+        sessionLabel: String? = " Release ", status: String = "pending"
     ) -> HistoryMessage {
         HistoryMessage(id: id, body: body, agentName: " Builder ", direction: direction,
-            status: "pending", priority: priority, metadata: metadata, createdAt: "2026-09-11 12:00:00",
+            status: status, priority: priority, metadata: metadata, createdAt: "2026-09-11 12:00:00",
             sessionId: sessionID, sessionLabel: sessionLabel)
     }
 }

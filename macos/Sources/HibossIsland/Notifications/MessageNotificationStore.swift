@@ -9,6 +9,8 @@ import HibossKit
 @MainActor
 final class MessageNotificationStore: ObservableObject {
     static let enabledKey = "hiboss.notifyAboutMessages"
+    /// Statuses that close a decision, as OverviewSnapshot reads them.
+    nonisolated static let closedStatuses: Set<String> = ["replied", "resolved", "expired"]
     @Published private(set) var isEnabled: Bool
     @Published private(set) var authorization: MessageNotificationAuthorization = .unknown
     @Published private(set) var connectionState: ConnectionState = .disconnected
@@ -25,6 +27,8 @@ final class MessageNotificationStore: ObservableObject {
     /// Decisions this store posted, and those an open-decision snapshot has since listed.
     private var postedDecisions: Set<MessageID> = []
     private var listedDecisions: Set<MessageID> = []
+    /// The open decisions of the latest loaded snapshot; nil until one has loaded.
+    private var openDecisions: Set<MessageID>?
     private var streamTask: Task<Void, Never>?
     private var authorizationTask: Task<Void, Never>?
 
@@ -96,7 +100,11 @@ final class MessageNotificationStore: ObservableObject {
               authorization == .authorized || authorization == .provisional else { return }
         do {
             try await center.post(MessageNotice(message: message, alert: alert))
-            if message.isDecision { postedDecisions.insert(message.id) }
+            if message.isDecision {
+                postedDecisions.insert(message.id)
+                // The snapshot may have listed it before the post finished; it will not repeat.
+                if openDecisions?.contains(message.id) == true { listedDecisions.insert(message.id) }
+            }
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -110,7 +118,8 @@ final class MessageNotificationStore: ObservableObject {
         guard message.isDecision else {
             return MessageAlertPolicy.messageAlert(priority: message.priority, preferences: preferences, now: now())
         }
-        if message.status == "expired" || message.metadata?.isExpired == true { return nil }
+        // A decision the feed first sees after it closed (a relaunch, a reconnect) is not news.
+        if Self.closedStatuses.contains(message.status) || message.metadata?.isExpired == true { return nil }
         return MessageAlertPolicy.decisionAlert(priority: message.priority, preferences: preferences, now: now())
     }
 
@@ -118,6 +127,7 @@ final class MessageNotificationStore: ObservableObject {
     /// was answered. Only a decision a snapshot has listed can leave: the feed may deliver a new
     /// one before the snapshot that lists it.
     func settle(openDecisions: Set<MessageID>) {
+        self.openDecisions = openDecisions
         listedDecisions.formUnion(postedDecisions.intersection(openDecisions))
         let settled = listedDecisions.subtracting(openDecisions)
         guard !settled.isEmpty else { return }

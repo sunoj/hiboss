@@ -70,7 +70,7 @@ struct OverviewSnapshot {
          closedDecisionIDs: Set<MessageID> = [], lastSeen: [String: Date] = [:]) {
         let listed = Set(requiredInputs.map(\.id))
         let recordedClosed = history.filter {
-            $0.isDecision && ["replied", "resolved", "expired"].contains($0.status)
+            $0.isDecision && MessageNotificationStore.closedStatuses.contains($0.status)
                 && !listed.contains($0.id)
         }.map(\.id)
         let closedDecisionIDs = closedDecisionIDs.union(recordedClosed)

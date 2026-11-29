@@ -128,17 +128,21 @@ fn push_outcomes_are_reported_per_device_and_absence_is_stated() {
     let sent = StatusReport::from_message(&message(json!({
         "id": "m1", "direction": "agent_to_boss", "status": "sent", "replies": [],
         "push": [
-            {"environment": "production", "transport": "direct", "ok": true, "reason": null, "pruned": false, "at": "2026-11-29 12:44:05"},
-            {"environment": "sandbox", "transport": "direct", "ok": false, "reason": "TopicDisallowed", "pruned": true, "at": "2026-11-29 12:44:05"}
+            {"device": "110249d7", "environment": "production", "transport": "direct", "ok": true, "reason": null, "pruned": false, "at": "2026-11-29 12:44:05"},
+            {"environment": "sandbox", "transport": "relay", "ok": false, "reason": "BadDeviceToken", "pruned": true, "at": "2026-11-29 12:44:05"}
         ],
     })));
     let text = sent.text();
-    assert!(text.contains("Push production via direct at 2026-11-29 12:44:05: accepted\n"));
-    assert!(text.contains("Push sandbox via direct at 2026-11-29 12:44:05: failed: TopicDisallowed, device removed\n"));
+    assert!(text.contains("Push (device 110249d7, production, direct) at 2026-11-29 12:44:05: accepted\n"));
+    assert!(text.contains("Push (sandbox, relay) at 2026-11-29 12:44:05: failed: BadDeviceToken, device removed\n"));
     let json = serde_json::to_value(&sent).expect("serializes");
-    assert_eq!(json["push"][1]["reason"], "TopicDisallowed");
+    assert_eq!(json["push"][0]["device"], "110249d7");
+    assert_eq!(json["push"][1]["device"], Value::Null);
 
     let older = StatusReport::from_message(&message(json!({"id": "m0", "direction": "agent_to_boss"})));
     assert!(older.text().ends_with("Push: none recorded\n"));
     assert_eq!(serde_json::to_value(&older).expect("serializes")["push"], json!([]));
+
+    let peer = StatusReport::from_message(&message(json!({"id": "m2", "direction": "agent_to_agent"})));
+    assert!(!peer.text().contains("Push"), "a peer message never alerts a boss device");
 }

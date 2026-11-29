@@ -147,7 +147,9 @@ impl StatusReport {
         for reply in &self.replies {
             out.push_str(&reply.text());
         }
-        out.push_str(&push_text(&self.push));
+        if self.direction.as_deref() == Some("agent_to_boss") {
+            out.push_str(&push_text(&self.push));
+        }
         out
     }
 }
@@ -163,7 +165,8 @@ fn push_text(push: &[PushOutcome]) -> String {
             format!("failed: {}", outcome.reason.as_deref().unwrap_or("unknown"))
         };
         let pruned = if outcome.pruned { ", device removed" } else { "" };
-        out.push_str(&format!("Push {} via {} at {}: {result}{pruned}\n",
+        let device = outcome.device.as_deref().map(|id| format!("device {id}, ")).unwrap_or_default();
+        out.push_str(&format!("Push ({device}{}, {}) at {}: {result}{pruned}\n",
             outcome.environment, outcome.transport, outcome.at));
     }
     out

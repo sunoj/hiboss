@@ -5,6 +5,7 @@
 import { fetchAgentName } from './message-context';
 import { pushMode, sendDevicePush, type PushDevice } from './push/send';
 import { liveDeviceSql } from './push/devices';
+import { devicePrefix, recordPushOutcome } from './push/outcomes';
 import { prepareBossPush, type BossPushSession, type PreparedBossPush } from './push/boss-payload';
 import { prepareRequestPush } from './push/request-payload';
 import type { Questionnaire } from './panels/requests/types';
@@ -93,7 +94,13 @@ async function notifyBossDevices(
   for (const device of devices.results) {
     const prefs = preferencesByBoss.get(device.boss_id);
     const prepared = prepareBossPush(message, agentName, session, device.boss_id, prefs);
-    if (!prepared) continue;
+    if (!prepared) {
+      // The boss's priority tier asked for no alert; say so rather than look like a lost push.
+      await recordPushOutcome(env, { messageId: message.id, bossId: device.boss_id,
+        device: devicePrefix(device.device_token), environment: device.environment, transport: pushMode(env),
+        ok: false, reason: 'not sent: the boss set no alert for this priority', pruned: false });
+      continue;
+    }
     await sendBossDevicePush(env, device, prepared);
   }
 }

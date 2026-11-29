@@ -49,6 +49,9 @@ pub struct Message {
 /// One boss device's push result for a message: accepted by the provider, or its reason.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PushOutcome {
+    /// The device token's first 8 hex digits; absent for relay devices.
+    #[serde(default)]
+    pub device: Option<String>,
     pub environment: String,
     pub transport: String,
     pub ok: bool,

@@ -86,9 +86,7 @@ export async function sendApnsRequest(env: Env, request: ApnsRequest): Promise<A
     return { ok: true, prune: false };
   }
   const reason = await parseApnsReason(response);
-  // TopicDisallowed: the token's app is not one this key may push to (a retired bundle id), so
-  // every retry fails the same way. The live app re-registers its token on launch.
-  const prune = response.status === 410 || reason === 'BadDeviceToken' || reason === 'TopicDisallowed';
+  const prune = response.status === 410 || reason === 'BadDeviceToken';
   return { ok: false, prune, reason: reason ?? `APNs ${response.status}` };
 }
 

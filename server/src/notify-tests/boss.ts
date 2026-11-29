@@ -182,3 +182,26 @@ bossCase('lets normal decisions follow status tiering when decision alerts are d
   expect(sentPayload.category).toBe('HIBOSS_OPTIONS');
   expect(sentPayload.options).toEqual(['Approve', 'Wait']);
 });
+
+bossCase('records a push the boss\'s tier suppressed, beside the ones it sent', async () => {
+  const agentId = 'notify-outcome-agent';
+  const bossId = 'notify-outcome-boss';
+  const deviceToken = 'feedface'.repeat(8);
+  await seedPushAgent(agentId, 'Outcome Agent', 'notify-outcome-key-hash');
+  await seedPushBoss(bossId, 'Outcome Boss', agentId, deviceToken);
+  const fetchMock = vi.fn<typeof fetch>(async () => Response.json({}, { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+  const message = { ...fakeMessage, agent_id: agentId, direction: 'agent_to_boss' as const };
+
+  await notifyBossAgents(await apnsEnv(), agentId, { ...message, id: 'notify-outcome-low', priority: 'low' });
+  await notifyBossAgents(await apnsEnv(), agentId, { ...message, id: 'notify-outcome-high', priority: 'high' });
+
+  const rows = await env.DB.prepare(`SELECT message_id, device, ok, reason FROM push_outcomes
+    WHERE message_id IN ('notify-outcome-low', 'notify-outcome-high') ORDER BY message_id`).all();
+  expect(rows.results).toEqual([
+    { message_id: 'notify-outcome-high', device: 'feedface', ok: 1, reason: null },
+    { message_id: 'notify-outcome-low', device: 'feedface', ok: 0,
+      reason: 'not sent: the boss set no alert for this priority' },
+  ]);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});

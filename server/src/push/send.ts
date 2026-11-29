@@ -4,7 +4,7 @@ import { hasApnsConfig, sendApnsRequest, sendPush, type ApnsEnvironment, type Ap
   type ApnsPriority, type ApnsSendResult } from '../apns';
 import type { Env } from '../types';
 import { deleteBossDevice } from './devices';
-import { recordPushOutcome } from './outcomes';
+import { devicePrefix, recordPushOutcome } from './outcomes';
 import { sendRelay, sendRelayResolution, type AlertKind, type Resolution } from './relay';
 
 export interface PushDevice {
@@ -108,7 +108,8 @@ export async function sendDevicePush(env: Env, device: PushDevice, payload: Apns
   priority: ApnsPriority = '10', kind?: AlertKind): Promise<ApnsSendResult> {
   const messageId = typeof payload.messageId === 'string' ? payload.messageId : null;
   if (!messageId) return observePush(env, device, () => deliverDevicePush(env, device, payload, priority, kind));
-  const outcome = { messageId, bossId: device.boss_id, environment: device.environment, transport: pushMode(env) };
+  const outcome = { messageId, bossId: device.boss_id, device: devicePrefix(device.device_token),
+    environment: device.environment, transport: pushMode(env) };
   let result: ApnsSendResult;
   try {
     result = await observePush(env, device, () => deliverDevicePush(env, device, payload, priority, kind));

@@ -22,6 +22,7 @@ enum MessageNotificationAuthorization: Equatable {
 
 struct MessageNotice: Equatable, Sendable {
     static let bodyLimit = 240
+    static let choicesLimit = 120
     let messageID: MessageID
     let title: String
     let body: String
@@ -39,7 +40,8 @@ struct MessageNotice: Equatable, Sendable {
         title = Self.cleaned(message.sessionLabel).map { "\(agent) · \($0)" } ?? agent
         let text = message.body.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let question = text.count > Self.bodyLimit ? String(text.prefix(Self.bodyLimit - 1)) + "…" : text
-        let choices = message.options.joined(separator: " · ")
+        let joined = message.options.joined(separator: " · ")
+        let choices = joined.count > Self.choicesLimit ? String(joined.prefix(Self.choicesLimit - 1)) + "…" : joined
         body = choices.isEmpty ? question : question + "\n" + choices
         threadIdentifier = Self.cleaned(message.sessionId) ?? ""
     }
