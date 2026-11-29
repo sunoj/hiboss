@@ -10,7 +10,9 @@ struct OnboardingLayout<Content: View>: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let wide = geometry.size.width >= ReadableWidth.maximum
+            let insets = geometry.safeAreaInsets
+            let wide = ColumnLayout.listWidth(forAvailableWidth: geometry.size.width
+                                              + insets.leading + insets.trailing) != nil
             let usableHeight = max(0, geometry.size.height - Space.xxl * 2)
             ScrollView {
                 Group {
@@ -22,12 +24,36 @@ struct OnboardingLayout<Content: View>: View {
                 }
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.xxl)
-                .frame(maxWidth: ReadableWidth.maximum)
+                .frame(maxWidth: wide ? .infinity : ReadableWidth.maximum)
+                .environment(\.pairingColumns, wide)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(Theme.paper.ignoresSafeArea())
+    }
+}
+
+private extension EnvironmentValues {
+    @Entry var pairingColumns = false
+}
+
+struct PairingStep<Intro: View, Actions: View>: View {
+    var separatesActions = true
+    @ViewBuilder let intro: Intro
+    @ViewBuilder let actions: Actions
+    @Environment(\.pairingColumns) private var wide
+
+    var body: some View {
+        let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: Space.xxl))
+                          : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
+        layout {
+            VStack(alignment: .leading, spacing: Space.s) { intro }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if !wide && separatesActions { Spacer(minLength: Space.l) }
+            VStack(alignment: .leading, spacing: Space.s) { actions }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
@@ -51,7 +77,7 @@ struct OnboardingNotificationContext: View {
     let onContinue: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
+        PairingStep {
             Image(systemName: "bell.badge")
                 .font(.title2)
                 .foregroundStyle(Theme.ink2)
@@ -63,7 +89,7 @@ struct OnboardingNotificationContext: View {
                 .font(.hbSmall).foregroundStyle(Theme.ink2)
             Text("Notifications tell you when a question needs you.")
                 .font(.hbSmall).foregroundStyle(Theme.ink2)
-            Spacer(minLength: Space.xl)
+        } actions: {
             prioritySummary
             Button {
                 PushManager.shared.requestAuthorization()

@@ -16,7 +16,6 @@ final class ProjectIdentityUITests: XCTestCase {
         app.openAllMessages()
         shot(app, "zh-large-messages")
         app.navigationBars.buttons.firstMatch.tap()
-        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["activity-session-sess-deploy"].tap()
         app.openSessionDetails()
         let peers = app.descendants(matching: .any).matching(identifier: "project-peers").firstMatch
@@ -73,7 +72,6 @@ final class ProjectIdentityUITests: XCTestCase {
         shot(app, "\(appearance)-sessions")
         app.openAllMessages()
         shot(app, "\(appearance)-messages")
-        app.navigationBars.buttons.firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
         app.terminate()
         app = launch(appearance)

@@ -63,6 +63,24 @@ enum DecisionTimerRange {
     }
 }
 
+enum DecisionActivityRoute {
+    static func url(for id: String) -> URL {
+        var parts = URLComponents()
+        parts.scheme = "hiboss"
+        parts.host = "message"
+        parts.queryItems = [URLQueryItem(name: "id", value: id)]
+        return parts.url!
+    }
+
+    static func messageID(in url: URL) -> String? {
+        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.scheme == "hiboss", parts.host == "message",
+              parts.path.isEmpty, let items = parts.queryItems, items.count == 1,
+              items[0].name == "id", let id = items[0].value, !id.isEmpty else { return nil }
+        return id
+    }
+}
+
 /// Storage keys shared by the app's ConnectionStore and the Live Activity intent.
 enum HiBossStore {
     static let keychainService = "ai.hiboss.app"

@@ -18,6 +18,18 @@ final class ActivityNavigationUITests: XCTestCase {
         app.launchConfiguredDemo()
     }
 
+    @MainActor
+    func testEveryTabShowsOneLiveConnectionIndicator() {
+        launch()
+        let live = app.navigationBars.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Connection: Live"))
+        for tab in ["Today", "Sessions", "Box", "Progress"] {
+            app.tabBars.buttons[tab].tap()
+            XCTAssertTrue(live.firstMatch.appears(timeout: 5), tab)
+            XCTAssertEqual(live.count, 1, tab)
+        }
+    }
+
     func testActivityCombinesSessionsAndMessagesAndRemembersSelection() {
         launch()
         XCTAssertTrue(app.tabBars.buttons["Sessions"].appears(timeout: 10))
@@ -34,7 +46,7 @@ final class ActivityNavigationUITests: XCTestCase {
         screenshot("activity-messages")
         app.tabBars.buttons["Today"].tap()
         app.tabBars.buttons["Sessions"].tap()
-        XCTAssertTrue(app.navigationBars["Messages"].exists, "the tab keeps its pushed list")
+        XCTAssertTrue(app.segmentedControls["history-segments"].exists, "the tab keeps its history and segments")
     }
 
     func testHomeSessionMenuOpensTranscriptWithoutOpeningDetail() {

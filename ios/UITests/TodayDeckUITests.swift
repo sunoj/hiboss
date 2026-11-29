@@ -5,6 +5,41 @@ import XCTest
 
 @MainActor
 final class TodayDeckUITests: XCTestCase {
+    func testArabicDeckMirrorsTheChoicesAndSwipesToTheNextDecision() {
+        let app = XCUIApplication()
+        app.configureDemoLaunch(["HIBOSS_DEMO_STABLE_DEADLINES": "1"])
+        app.launchArguments = ["-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA",
+                               "-AppleInterfaceStyle", "Light"]
+        app.launchConfiguredDemo()
+        let question = app.buttons["home-message-c5"]
+        XCTAssertTrue(question.appears(timeout: 10))
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "A. ")).firstMatch
+        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "B. ")).firstMatch
+        XCTAssertTrue(first.isHittable)
+        XCTAssertGreaterThan(first.frame.midX, second.frame.midX)
+        captureDemoScreenshot(app, name: "arabic-light-deck", test: self)
+        question.swipeRight()
+        XCTAssertTrue(app.buttons["home-message-c1"].appears(timeout: 5))
+    }
+
+    func testChineseAccessibilityChoicesStackAtTheContentWidth() {
+        let app = XCUIApplication()
+        app.configureDemoLaunch(["HIBOSS_DEMO_STABLE_DEADLINES": "1"])
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launchConfiguredDemo()
+        XCTAssertTrue(app.buttons["home-message-c5"].appears(timeout: 10))
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "A. ")).firstMatch
+        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "B. ")).firstMatch
+        XCTAssertTrue(first.exists)
+        XCTAssertTrue(second.exists)
+        XCTAssertLessThanOrEqual(first.frame.maxY, second.frame.minY)
+        XCTAssertEqual(first.frame.width, second.frame.width, accuracy: 2)
+        for _ in 0..<4 where !first.isHittable { app.swipeUp() }
+        XCTAssertTrue(first.isHittable)
+        captureDemoScreenshot(app, name: "chinese-accessibility-deck", test: self)
+    }
+
     func testThreeDecisionDeckKeepsEveryFirstOptionAndBothTilesAboveTheFold() {
         let app = launch([
             "HIBOSS_DEMO_RETIRED_ID": "c3",

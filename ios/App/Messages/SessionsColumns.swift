@@ -14,26 +14,96 @@ struct SessionsColumns: View {
     @Binding var path: NavigationPath
     /// The first item in the path, highlighted in the list while two columns show.
     @State private var selected: AnyHashable?
+    @State private var automaticSession: SessionRoute?
+    @State private var sidebarPath = NavigationPath()
+    @State private var historyFocus: HistorySelection?
+    @State private var beforeHistory: NavigationPath?
+    @State private var completedHistory = false
+    @State private var search = ""
+    @State private var showsAllIdle = false
 
     private var isSplit: Bool { listWidth != nil }
 
     var body: some View {
         TwoColumnSplit(listWidth: listWidth) {
-            // Split, the list never pushes: its rows select into the detail column's path.
-            NavigationStack(path: isSplit ? .constant(NavigationPath()) : $path) {
-                destinations(ActivityView(store: inbox, connection: connection)
-                    .listColumnIgnoresRail())
+            // History is a list-level destination. Item selections use the detail stack.
+            NavigationStack(path: isSplit ? $sidebarPath : $path) {
+                destinations(sessionList.listColumnIgnoresRail())
             }
-            .environment(\.routeSelection, isSplit ? RouteSelection(selected: selected, select: select) : nil)
+            .environment(\.routeSelection, isSplit ? RouteSelection(selected: listSelection, select: select) : nil)
         } detail: {
             NavigationStack(path: $path) {
-                destinations(ContentUnavailableView(
-                    "Select a session", systemImage: "bubble.left.and.bubble.right",
-                    description: Text("Its feed opens here.")
-                ).accessibilityIdentifier("sessions-detail-placeholder"))
+                destinations(automaticDetail)
+            }
+        }
+        .onChange(of: isSplit) { _, split in
+            if !split, path.isEmpty, let automaticSession,
+               inbox.threadState(for: automaticSession.id).isEditing || inbox.threadAttachment?.sessionID == automaticSession.id {
+                select(automaticSession)
+            }
+        }
+        .onChange(of: sidebarPath.isEmpty) { _, empty in
+            if empty, let beforeHistory {
+                path = beforeHistory
+                self.beforeHistory = nil
+                historyFocus = nil
             }
         }
         .onChange(of: path.isEmpty) { _, empty in if empty { selected = nil } }
+    }
+
+    @ViewBuilder private var automaticDetail: some View {
+        if let focus = historyFocus, !sidebarPath.isEmpty {
+            historyDetail(focus)
+        } else if let automaticSession {
+            SessionMessagesView(route: automaticSession, api: sessionAPI, store: inbox, panels: panels,
+                                showsConnectionIndicator: false)
+                .id(automaticSession.id)
+        } else {
+            ContentUnavailableView("Select a session", systemImage: "bubble.left.and.bubble.right",
+                                   description: Text("Its feed opens here."))
+                .accessibilityIdentifier("sessions-detail-placeholder")
+        }
+    }
+
+    private var listSelection: AnyHashable? {
+        if !sidebarPath.isEmpty { return selected ?? historyFocus?.listValue }
+        return selected ?? automaticSession.map(AnyHashable.init)
+    }
+
+    @ViewBuilder private func historyDetail(_ focus: HistorySelection) -> some View {
+        switch focus {
+        case let .conversation(route):
+            SessionMessagesView(route: route, api: sessionAPI, store: inbox, panels: panels,
+                                showsConnectionIndicator: false).id(route)
+        case let .decision(id):
+            MessageDetailView(store: inbox, messageID: id).id(id)
+        case .empty(true):
+            ContentUnavailableView("No handled decisions", systemImage: "checkmark.circle",
+                                   description: Text("Handled decisions will appear here."))
+        case .empty(false):
+            ContentUnavailableView("No messages yet", systemImage: "bubble.left.and.bubble.right")
+        }
+    }
+
+    private func showHistory(_ focus: HistorySelection, reset: Bool) {
+        guard isSplit else { return }
+        if beforeHistory == nil { beforeHistory = path }
+        if reset {
+            path = NavigationPath()
+            selected = nil
+        }
+        if reset || path.isEmpty { historyFocus = focus }
+    }
+
+    private var sessionList: ActivityView {
+        ActivityView(store: inbox, connection: connection, onFirstSession: selectFirst,
+                     search: $search, showsAllIdle: $showsAllIdle)
+    }
+
+    private func selectFirst(_ route: SessionRoute) {
+        guard isSplit, path.isEmpty else { return }
+        automaticSession = route
     }
 
     private func select(_ value: any Hashable) {
@@ -48,14 +118,14 @@ struct SessionsColumns: View {
                 tracked(MessageDetailView(store: inbox, messageID: $0), value: $0)
             }
             .navigationDestination(for: SessionRoute.self) {
-                tracked(SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels), value: $0)
+                tracked(SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels,
+                                            showsConnectionIndicator: !isSplit), value: $0)
             }
             .navigationDestination(for: ResolvedRoute.self) {
                 tracked(ResolvedDecisionsView(store: inbox), value: $0)
             }
-            .navigationDestination(for: HistoryRoute.self) { tracked(SessionsHistoryView(), value: $0) }
-            .navigationDestination(for: AllMessagesRoute.self) {
-                tracked(MessagesView(store: inbox).navigationTitle("Messages"), value: $0)
+            .navigationDestination(for: HistoryRoute.self) { _ in
+                SessionsHistoryView(store: inbox, completed: $completedHistory, showFirst: showHistory)
             }
     }
 

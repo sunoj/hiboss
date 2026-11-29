@@ -42,7 +42,7 @@ struct SessionThreadDetails: View {
             }
             .navigationTitle(Text(verbatim: title)).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                SheetCloseItem { dismiss() }
             }
         }
     }
@@ -72,24 +72,22 @@ struct SessionThreadStatus: View {
     }
 }
 
-struct SessionConnectionSymbol: View {
-    let state: ConnectionState
-    let onRefresh: () -> Void
+struct SessionConnectionItem: ToolbarContent {
+    @ObservedObject var stream: SessionStreamStore
+    let retriesFailures: Bool
+    let visible: Bool
 
-    var body: some View {
-        Button(action: onRefresh) {
-            Image(systemName: glyph)
-                .foregroundStyle(state == .connected ? Theme.positive : Theme.ink2)
-        }
-        .accessibilityLabel(Text("Connection: \(state.label)"))
-        .accessibilityIdentifier("session-connection")
-    }
-
-    private var glyph: String {
-        switch state {
-        case .connected: "dot.radiowaves.left.and.right"
-        case .connecting: "arrow.trianglehead.clockwise"
-        case .disconnected, .failed: "wifi.slash"
+    var body: some ToolbarContent {
+        if visible {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Task { await stream.refresh() }
+                } label: {
+                    ConnectionDot(state: stream.usesHistory ? .disconnected : stream.connectionState,
+                                  retriesFailures: retriesFailures && !stream.usesHistory)
+                }
+                .accessibilityIdentifier("session-connection")
+            }
         }
     }
 }

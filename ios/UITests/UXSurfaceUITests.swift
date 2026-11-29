@@ -26,7 +26,7 @@ final class UXSurfaceUITests: XCTestCase {
         shot("en-20-panel-form")
         app.swipeUp()
         shot("en-21-panel-form-bottom")
-        app.buttons["Done"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'")).firstMatch.tap()
         let wall = app.staticTexts["Watching"]
         for _ in 0..<10 where !wall.isHittable { app.swipeUp() }
         XCTAssertTrue(wall.isHittable)

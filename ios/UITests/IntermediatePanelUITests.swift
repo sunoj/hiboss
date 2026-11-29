@@ -49,9 +49,10 @@ final class IntermediatePanelUITests: IntermediateCaptureCase {
         launch(["HIBOSS_PANELS_DEMO": "1", "HIBOSS_DEMO_PANEL_OPEN": "benchmark-sweep.json",
                 "HIBOSS_DEMO_WEB_DELAY_MS": "60000"])
         holdAndCapture("panel-web")
-        let done = app.buttons[variant.contains("zh") ? "完成" : "Done"].firstMatch
+        let done = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label IN %@",
+                                                     ["Back", "返回"])).firstMatch
         XCTAssertTrue(done.exists)
-        XCTAssertTrue(done.isHittable, "A pending display must leave the panel's close control reachable")
+        XCTAssertTrue(done.isHittable, "A pending display must leave the panel's back control reachable")
     }
 
     private func launchPanel(_ extra: [String: String]) {

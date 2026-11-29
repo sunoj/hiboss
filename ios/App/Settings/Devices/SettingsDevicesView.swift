@@ -10,6 +10,8 @@ struct SettingsDevicesView: View {
     @ObservedObject var joinRequests: JoinRequestsModel
     @State private var requestID: String?
 
+    var showsBack = true
+
     var body: some View {
         Form {
             if connection.config != nil || isDemoMode {
@@ -57,7 +59,7 @@ struct SettingsDevicesView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Devices")
-        .settingsPage()
+        .settingsPage(showsBack: showsBack)
         .navigationDestination(item: $requestID) { id in
             JoinRequestReviewView(requestID: id, model: joinRequests, isSettingsPage: true)
         }

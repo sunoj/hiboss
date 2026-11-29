@@ -7,6 +7,8 @@ import SwiftUI
 struct SettingsAboutView: View {
     let serverAddress: String
 
+    var showsBack = true
+
     var body: some View {
         Form {
             Section {
@@ -31,6 +33,6 @@ struct SettingsAboutView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("About")
-        .settingsPage()
+        .settingsPage(showsBack: showsBack)
     }
 }

@@ -249,9 +249,9 @@ final class MediaViewerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["media-viewer-close"].isHittable)
     }
 
-    /// Session thread cards keep a message's Markdown body behind its Details disclosure.
+    /// Session thread cards keep a message's full Markdown body behind Show more.
     private func expandThreadDetails(until image: XCUIElement) {
-        let details = app.buttons.matching(NSPredicate(format: "label == 'Details'"))
+        let details = app.buttons.matching(identifier: "session-message-more")
         for index in 0..<details.count where !image.exists {
             let disclosure = details.element(boundBy: index)
             for _ in 0..<8 where !disclosure.isHittable { app.swipeUp() }

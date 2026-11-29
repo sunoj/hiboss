@@ -66,7 +66,7 @@ final class BoxCollectionsUITests: XCTestCase {
         membership.tap()
         assertSelected(membership, true)
         capture("collections-add-sheet")
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         row.tap()
         let collections = app.descendants(matching: .any)["box-detail-collections"]
         XCTAssertTrue(collections.appears(timeout: 5))
@@ -120,7 +120,7 @@ final class BoxCollectionsUITests: XCTestCase {
         XCTAssertTrue(membership.appears(timeout: 5))
         assertSelected(membership, true)
         XCTAssertTrue(membership.staticTexts["1"].exists)
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["box-collections"].tap()
         app.buttons.containing(.staticText, identifier: "Checklist collection").firstMatch.tap()
@@ -153,7 +153,7 @@ final class BoxCollectionsUITests: XCTestCase {
         app.terminate()
         app.configureDemoLaunch(["HIBOSS_DEMO_BOX_LIKE_FAILURE": "1"])
         app.launchConfiguredDemo()
-        app.tabBars.buttons["Box"].tap()
+        app.buttons["Box"].firstMatch.tap()
         let row = app.buttons["box-item-demo-agent-text"]
         XCTAssertTrue(row.appears(timeout: 10))
         row.tap()

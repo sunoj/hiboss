@@ -56,6 +56,24 @@ final class BoxV2UITests: XCTestCase {
         app.alerts.buttons["Cancel"].tap()
     }
 
+    @MainActor
+    func testSwitchingTabsPreservesTheOpenBoxDetail() {
+        app.buttons["box-item-demo-agent-text"].tap()
+        let detail = app.scrollViews["box-detail"]
+        XCTAssertTrue(detail.appears(timeout: 5))
+
+        let today = app.tabBars.buttons["Today"]
+        XCTAssertTrue(today.isHittable)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(today.frame))
+        captureDemoScreenshot(app, name: "box-detail-with-tabs", test: self)
+        today.tap()
+        XCTAssertTrue(app.buttons["today-settings"].appears(timeout: 5))
+
+        app.tabBars.buttons["Box"].tap()
+        XCTAssertTrue(detail.appears(timeout: 5))
+        XCTAssertTrue(detail.staticTexts["Agent research notes"].exists)
+    }
+
     func testTilesUseTheSameHeightWithAndWithoutSummary() {
         let agent = app.buttons["box-item-demo-agent-text"]
         let image = app.buttons["box-item-demo-image"]
@@ -68,9 +86,9 @@ final class BoxV2UITests: XCTestCase {
         XCTAssertLessThanOrEqual(agent.frame.maxY, text.frame.minY)
     }
 
-    func testImageGridHasTwoColumnsAndCombinesAuthorFilters() {
+    func testImageGridFitsTheDeviceAndCombinesAuthorFilters() {
         setFilter("image")
-        assertTwoColumns()
+        assertPhotoColumns()
         setAuthor("agents")
         XCTAssertTrue(app.buttons["box-item-demo-grid-3"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["box-item-demo-image"].exists)
@@ -96,7 +114,9 @@ final class BoxV2UITests: XCTestCase {
         app.buttons["media-viewer-info"].tap()
         XCTAssertTrue(app.scrollViews["box-detail"].appears(timeout: 5))
         assertDetailValue("Format and size, image/png · 1 KB")
-        app.buttons["Done"].tap()
+        let closeInfo = app.navigationBars.buttons["Close"]
+        XCTAssertTrue(closeInfo.isHittable)
+        closeInfo.tap()
         mediaZoomScroll(app).swipeRight()
         XCTAssertEqual(app.staticTexts["media-viewer-counter"].label, "1 / 3")
         assertMediaPinchZoom(app)
@@ -243,10 +263,14 @@ final class BoxV2UITests: XCTestCase {
     }
 
     private func setAuthor(_ author: String) {
-        app.tapBoxChip("box-author-\(author)")
+        let menu = app.buttons["box-author-menu"]
+        menu.tap()
+        let label = author == "agents" ? "From agents" : "From me"
+        app.buttons[label].tap()
+        XCTAssertEqual(menu.label, label)
     }
 
-    private func assertTwoColumns() {
+    private func assertPhotoColumns() {
         let grid = app.scrollViews["box-grid"]
         let first = grid.buttons["box-item-demo-image"]
         let second = grid.buttons["box-item-demo-grid-1"]
@@ -257,6 +281,16 @@ final class BoxV2UITests: XCTestCase {
         XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 2)
         XCTAssertLessThanOrEqual(first.frame.maxX, second.frame.minX)
         app.revealBoxTile(third)
-        XCTAssertEqual(first.frame.minX, third.frame.minX, accuracy: 2)
+        XCTAssertEqual(first.frame.minY, third.frame.minY, accuracy: 2)
+        XCTAssertLessThanOrEqual(second.frame.maxX, third.frame.minX)
+        XCTAssertEqual(first.frame.width, first.frame.height, accuracy: 2)
+        let fourth = grid.buttons["box-item-demo-grid-3"]
+        XCTAssertTrue(fourth.exists)
+        if app.windows.firstMatch.frame.width < 450 {
+            XCTAssertEqual(first.frame.minX, fourth.frame.minX, accuracy: 2)
+            XCTAssertGreaterThan(fourth.frame.minY, first.frame.minY)
+        } else {
+            XCTAssertEqual(first.frame.minY, fourth.frame.minY, accuracy: 2)
+        }
     }
 }

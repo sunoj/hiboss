@@ -120,6 +120,31 @@ final class OptionMediaUITests: XCTestCase {
         assertZoom(option: "Mountain view")
     }
 
+    func testFiveImageChoicesWrapAndStackAtAccessibilitySizes() {
+        for large in [false, true] {
+            launch(state: "five-images", route: ["HIBOSS_DEMO_OPEN": "media-decision"], largeText: large)
+            let first = app.buttons["Open image for Coastal view"]
+            let second = app.buttons["Open image for Mountain view"]
+            let third = app.buttons["Open image for Forest view"]
+            XCTAssertTrue(first.appears(timeout: 10))
+            XCTAssertTrue(third.exists)
+            if large {
+                XCTAssertGreaterThan(second.frame.minY, first.frame.maxY)
+            } else {
+                XCTAssertEqual(first.frame.midX, third.frame.midX, accuracy: 3)
+                XCTAssertGreaterThan(second.frame.minX, first.frame.minX)
+                XCTAssertGreaterThan(third.frame.minY, first.frame.maxY)
+                shot("five-image-choices")
+            }
+            let last = app.buttons["Open image for City view"]
+            for _ in 0..<10 where !last.isHittable { app.swipeUp() }
+            XCTAssertTrue(last.isHittable)
+            last.tap()
+            XCTAssertTrue(app.buttons["media-viewer-close"].appears(timeout: 5))
+            app.terminate()
+        }
+    }
+
     private func assertImages() {
         for option in ["Coastal view", "Mountain view"] {
             XCTAssertTrue(app.buttons["Open image for \(option)"].appears(timeout: 10),

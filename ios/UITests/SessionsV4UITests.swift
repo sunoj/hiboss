@@ -76,13 +76,15 @@ final class SessionsV4UITests: XCTestCase {
         XCTAssertTrue(app.buttons["activity-session-sess-deploy"].appears(timeout: 10))
         XCTAssertTrue(app.staticTexts["Needs you"].exists)
         let row = app.buttons["activity-session-sess-deploy"].label
-        XCTAssertTrue(row.contains("left"), "the open decision's deadline reads as a countdown: \(row)")
+        // The row names the state; the deadline is not repeated as a countdown in the list.
+        XCTAssertTrue(row.contains("Needs you"), "the open decision reads as needing the boss: \(row)")
+        XCTAssertFalse(row.contains(" left"), "no countdown in the session list: \(row)")
         shot(app, "\(appearance)-sessions")
         app.buttons["activity-session-sess-deploy"].tap()
         app.openSessionDetails()
         XCTAssertTrue(app.staticTexts["Mac mini"].appears(timeout: 10))
         XCTAssertTrue(app.staticTexts["Preparing the release"].exists)
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         app.expandPinnedDecision("c1")
         let open = app.descendants(matching: .any)["transcript-decision-c1"]
         for _ in 0..<8 where !open.buttons["Approve"].isHittable { app.swipeUp() }
@@ -135,6 +137,17 @@ final class SessionsV4UITests: XCTestCase {
         XCTAssertTrue(result.appears(timeout: 5))
         result.tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
+    }
+
+    func testSearchShowsAnEmptyResultAndRestoresTheDirectory() {
+        let app = launch()
+        app.buttons["Sessions"].firstMatch.tap()
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("zzz-unmatched-session")
+        XCTAssertTrue(app.descendants(matching: .any)["sessions-search-empty"].appears(timeout: 5))
+        search.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["activity-session-sess-deploy"].appears(timeout: 5))
     }
 
     func testReplyCanAttachBoxReferenceAndSendInSession() {

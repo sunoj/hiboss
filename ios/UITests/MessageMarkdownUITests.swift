@@ -55,6 +55,38 @@ final class MessageMarkdownUITests: XCTestCase {
         add(shot)
     }
 
+    func testShortNotificationShowsItsTitleOnceAndKeepsMetadataOnDemand() {
+        let app = XCUIApplication()
+        app.configureDemoLaunch(["HIBOSS_DEMO_NOTIFICATION_OPEN": "h1"])
+        app.launchConfiguredDemo()
+        let title = app.staticTexts["message-question"]
+        XCTAssertTrue(title.appears(timeout: 10))
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", title.label)).count, 1)
+        XCTAssertFalse(app.descendants(matching: .any)["decision-facts"].exists)
+        XCTAssertTrue(app.staticTexts["release/v2.4"].exists)
+        XCTAssertFalse(app.staticTexts["Priority"].exists)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "notification-title-only"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let details = app.descendants(matching: .button)["message-more-information"].firstMatch
+        for _ in 0..<6 where !details.isHittable { app.swipeUp() }
+        details.tap()
+        XCTAssertTrue(app.staticTexts["Priority"].exists)
+    }
+
+    func testCompoundSessionTitleDoesNotRepeatBranchBelowNavigation() {
+        let app = launch(appearance: "Dark")
+        XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 10))
+        XCTAssertTrue(app.navigationBars["house/fix/report"].exists)
+        XCTAssertFalse(app.staticTexts["fix/report"].exists)
+        XCTAssertTrue(app.staticTexts["Result"].exists)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "notification-compound-session"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     private func launch(appearance: String, longTitle: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.configureDemoLaunch([

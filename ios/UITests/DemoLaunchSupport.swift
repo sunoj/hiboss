@@ -183,7 +183,7 @@ extension XCUIApplication {
         let history = buttons["sessions-history"].firstMatch
         XCTAssertTrue(history.waitForExistence(timeout: 10))
         history.tap()
-        let all = buttons["history-all-messages"].firstMatch
+        let all = segmentedControls["history-segments"].buttons.firstMatch
         XCTAssertTrue(all.waitForExistence(timeout: 5))
         all.tap()
     }

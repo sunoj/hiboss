@@ -32,7 +32,7 @@ struct JoinRequestReviewView: View {
                             .accessibilityIdentifier("join-request-close")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
+                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
             }
             .task { await review.load() }
     }

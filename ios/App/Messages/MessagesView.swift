@@ -10,6 +10,8 @@ struct MessagesView: View {
 
     var search = ""
     var sessionID: String? = nil
+    var opensConversation = false
+    @Environment(\.calendar) private var calendar
 
     private var messages: [HistoryMessage] {
         store.history.filter {
@@ -23,6 +25,26 @@ struct MessagesView: View {
         List {
             if messages.isEmpty {
                 emptyState.listRowBackground(Theme.paper).listRowSeparator(.hidden)
+            } else if opensConversation {
+                ForEach(ResolvedDayGrouping.groups(from: messages, calendar: calendar)) { day in
+                    Section {
+                        ForEach(day.messages) { message in
+                            RouteLink(value: SessionRoute(message: message, focus: true)) {
+                                if message.direction == "boss_to_agent" {
+                                    BossHistoryRow(message: message)
+                                } else {
+                                    HistoryRow(message: message, answerability: store.answerability(for: message.id))
+                                }
+                            }
+                        }
+                    } header: {
+                        HStack {
+                            dayLabel(day.day)
+                            Spacer()
+                            Text(day.messages.count, format: .number)
+                        }
+                    }
+                }
             } else {
                 ForEach(MessageThreading.items(from: messages)) { item in
                     RouteLink(value: item.id) { row(item) }
@@ -37,6 +59,12 @@ struct MessagesView: View {
             }
         }
         .refreshable { await store.refresh() }
+    }
+
+    private func dayLabel(_ day: Date) -> Text {
+        if calendar.isDateInToday(day) { return Text("Today") }
+        if calendar.isDateInYesterday(day) { return Text("Yesterday") }
+        return Text(day, format: .dateTime.month().day().year())
     }
 
     private var emptyState: some View {

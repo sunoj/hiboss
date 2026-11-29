@@ -18,9 +18,7 @@ struct MarkdownAttachmentPreview: View {
                 .navigationTitle(Text(verbatim: filename))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Done") { dismiss() }
-                    }
+                    SheetCloseItem { dismiss() }
                     ToolbarItem(placement: .primaryAction) {
                         Link("Open original", destination: url)
                     }

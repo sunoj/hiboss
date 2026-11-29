@@ -44,24 +44,26 @@ enum DemoOptionMedia {
 enum DemoOptionMediaFixtures {
     static func queue(fallback: [HistoryMessage]) -> [HistoryMessage] {
         let state = ProcessInfo.processInfo.environment["HIBOSS_DEMO_OPTION_MEDIA"] ?? ""
-        guard ["pending", "resolved", "automatic"].contains(state) else { return fallback }
-        let pending = state == "pending"
+        guard ["pending", "resolved", "automatic", "five-images"].contains(state) else { return fallback }
+        let pending = state == "pending" || state == "five-images"
         let automatic = state == "automatic"
         let image = Bundle.main.url(forResource: "demo-coarse-grid", withExtension: "png")!
         let content = ProcessInfo.processInfo.environment["HIBOSS_DEMO_MARKDOWN_IMAGES"] == "1"
             ? "![Decision image](\(image.absoluteString))" : nil
+        let extra = state == "five-images" ? ["Forest view", "Lake view", "City view"] : []
+        let extraImages = extra.compactMap { DemoOptionMedia.image(label: $0, resource: "demo-fine-grid") }
         let message = HistoryMessage(
             id: "media-decision", body: "Which landscape should lead the release?",
             agentName: "worker-design", direction: "agent_to_boss",
             status: pending ? "delivered" : "replied", priority: "high", channel: "api",
             mode: "blocking", type: "approval_request",
             metadata: MessageMetadata(
-                options: [" Coastal view ", "Mountain view"], optionMedia: [
+                options: [" Coastal view ", "Mountain view"] + extra, optionMedia: [
                     DemoOptionMedia.image(label: "Mountain view", resource: "demo-fine-grid",
                                               caption: "Fine detail in the mountain landscape."),
                     DemoOptionMedia.image(label: "Coastal view", resource: "demo-coarse-grid",
                                               caption: "A wide view of the coastline."),
-                ].compactMap { $0 }, optionDescriptions: [
+                ].compactMap { $0 } + extraImages, optionDescriptions: [
                     OptionDescription(label: "Coastal view", text: "A calm opening beside the sea."),
                     OptionDescription(label: "Mountain view", text: "A dramatic opening above the clouds.")
                 ], isExpired: automatic, defaultOption: "Mountain view", content: content

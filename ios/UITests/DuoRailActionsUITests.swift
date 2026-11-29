@@ -79,6 +79,74 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertFalse(app.textFields["session-note-body"].exists)
     }
 
+    @MainActor func testFoldedBoxShowsFourSquarePreviewsAcrossTheSinglePage() throws {
+        let app = XCUIApplication()
+        app.configureDemoLaunch(["HIBOSS_TAB": "box", "HIBOSS_DEMO_BOX_V2": "1"])
+        app.launchConfiguredDemo()
+        try XCTSkipUnless(app.windows.firstMatch.frame.size == Self.foldedDuo)
+        app.tapBoxChip("box-filter-image")
+        let tiles = ["demo-image", "demo-grid-1", "demo-grid-2", "demo-grid-3"].map {
+            app.buttons["box-item-" + $0]
+        }
+        XCTAssertTrue(tiles[0].appears(timeout: 10))
+        for tile in tiles {
+            XCTAssertTrue(tile.isHittable)
+            XCTAssertEqual(tile.frame.minY, tiles[0].frame.minY, accuracy: 2)
+            XCTAssertEqual(tile.frame.width, tile.frame.height, accuracy: 2)
+        }
+        XCTAssertLessThan(tiles[2].frame.maxX, tiles[3].frame.midX)
+        captureDemoScreenshot(app, name: "folded-box-images", test: self)
+    }
+
+    func testFoldedTodayKeepsOneCardBesideTheRailWithAnOldDemoArgument() throws {
+        let app = XCUIApplication()
+        app.configureDemoLaunch(["HIBOSS_DEMO_RETIRED_ID": "c3", "HIBOSS_PANELS_DEMO": "1"])
+        app.launchArguments += ["-HibossTwoColumnMinWidth", "400", "-AppleLanguages", "(en)",
+                                "-AppleInterfaceStyle", "Dark"]
+        app.launchConfiguredDemo()
+        try XCTSkipUnless(app.frame.size == Self.foldedDuo, "needs the folded Duo's side rail")
+
+        let first = app.buttons["home-message-c5"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        XCTAssertTrue(app.staticTexts["today-ticket-position"].exists, "the outer display shows the card deck")
+        first.swipeLeft()
+        let question = app.buttons["home-message-c1"]
+        let rail = app.buttons["today-connection"]
+        XCTAssertTrue(question.appears(timeout: 5))
+        let deadline = app.staticTexts["decision-deadline"].firstMatch
+        XCTAssertTrue(deadline.isHittable)
+        XCTAssertLessThanOrEqual(question.frame.maxY, deadline.frame.minY)
+        XCTAssertLessThan(deadline.frame.height, 28, "default-size timing occupies a secondary text line")
+        XCTAssertGreaterThan(question.frame.width, app.frame.width / 2)
+        XCTAssertTrue(rail.isHittable)
+        XCTAssertLessThan(question.frame.maxX, rail.frame.minX)
+        for choice in ["Approve", "Reject"] {
+            let button = app.buttons[choice]
+            XCTAssertTrue(button.isHittable, choice)
+            XCTAssertTrue(app.frame.contains(button.frame), choice)
+        }
+        let watching = app.descendants(matching: .any)["today-watching"].firstMatch
+        let tiles = watching.buttons.allElementsBoundByIndex.filter { $0.identifier != "today-watching-all" }
+        XCTAssertEqual(tiles.count, 2)
+        for tile in tiles {
+            XCTAssertTrue(app.frame.contains(tile.frame))
+            XCTAssertLessThanOrEqual(tile.frame.maxX, rail.frame.minX)
+        }
+        XCTAssertFalse(app.buttons["decision-ticket-open"].exists)
+        captureDemoScreenshot(app, name: "duo-folded-today", test: self)
+        question.tap()
+        XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
+        let back = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'"))
+            .firstMatch
+        XCTAssertTrue(back.appears(timeout: 5), "the pushed decision has a system Back control")
+        XCTAssertTrue(app.staticTexts["message-question"].isHittable)
+        XCTAssertTrue(app.buttons["Sessions"].firstMatch.isHittable)
+        captureDemoScreenshot(app, name: "duo-folded-decision", test: self)
+        back.tap()
+        XCTAssertTrue(question.isHittable)
+        XCTAssertEqual(app.staticTexts["today-ticket-position"].label, "2 of 3")
+    }
+
     private func launch(_ environment: [String: String]) throws -> XCUIApplication {
         let app = launchDemo(environment)
         try XCTSkipUnless(app.frame.size == Self.foldedDuo, "needs the folded Duo's side rail")

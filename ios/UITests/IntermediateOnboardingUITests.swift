@@ -12,6 +12,12 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         let states = ["pending", "sending", "slow", "failed", "answered", "default", "elsewhere", "island"]
         for (index, state) in states.enumerated() {
             if index > 0 { next.tap() }
+            if state == "island" {
+                let badge = app.descendants(matching: .any)["limited-island-badge"].firstMatch
+                XCTAssertTrue(badge.appears(timeout: 5))
+                XCTAssertEqual(badge.frame.size.width, 28, accuracy: 1)
+                XCTAssertEqual(badge.frame.size.height, 28, accuracy: 1)
+            }
             capture("activity-\(state)")
         }
     }

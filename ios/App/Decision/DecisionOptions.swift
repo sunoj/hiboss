@@ -1,7 +1,5 @@
-// Native choice buttons for a pending decision, shared by the Home card and message detail.
-// Exports: DecisionOptions and the flow measurement helper used by projection tests.
-// Today, detail and thread choices share full-width, vertically stacked actions.
-// Dependencies: SwiftUI, DecisionTiming (which option is the live timeout default).
+// Keyed choices for message detail and transcript decisions, with shared ticket styling.
+// Dependencies: SwiftUI, HibossKit, DecisionTiming, and DecisionTicketOption.
 
 import HibossKit
 import SwiftUI
@@ -12,47 +10,20 @@ struct DecisionOptions: View {
     let timing: DecisionTiming
     var submitting: String?
     var locksControls = true
-    var wrapsToFit = false
-    var fullWidth = false
     let onChoose: (String) -> Void
+
     var body: some View {
-        VStack(spacing: Space.xs) {
-            ForEach(options, id: \.self) { button($0, alignment: .leading) }
-        }
-    }
-
-    @ViewBuilder
-    private func button(_ option: String, alignment: Alignment) -> some View {
-        let isDefault = timing.isAutoDefault(option)
-        let control = Button { onChoose(option) } label: { label(option, alignment: alignment) }
-            .frame(maxWidth: .infinity)
-            .accessibilityIdentifier(option)
-            .accessibilityLabel(Text(verbatim: metadata?.optionDescription(for: option)
-                .map { "\(option). \($0)" } ?? option))
-            .accessibilityValue(isDefault ? Text("Default") : Text(verbatim: ""))
-        .accessibilityHint(isDefault ? Text("Selected automatically when time runs out") : Text(verbatim: ""))
-        control.hbButton(option == options.first ? .primary : .secondary)
-        .disabled(submitting != nil && locksControls)
-    }
-
-    private func label(_ option: String, alignment: Alignment) -> some View {
-        VStack(alignment: alignment == .leading ? .leading : .center, spacing: Space.xxs) {
-            Text(verbatim: option)
-            if let description = metadata?.optionDescription(for: option) {
-                Text(verbatim: description).font(.caption)
-                    .foregroundStyle(option == options.first ? Theme.onAccent.opacity(0.85) : Theme.ink2)
-            }
-        }
-            .multilineTextAlignment(alignment == .leading ? .leading : .center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: alignment)
-            .overlay(alignment: .trailing) {
-                if submitting == option.trimmingCharacters(in: .whitespacesAndNewlines) {
-                    DelayedProgressView(tint: option == options.first ? Theme.onAccent : Theme.ink)
+        DecisionTicketOptionStack {
+            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                let choice = option.trimmingCharacters(in: .whitespacesAndNewlines)
+                DecisionTicketOption(key: DecisionTicketOption.key(at: index), option: choice,
+                                     detail: metadata?.optionDescription(for: choice),
+                                     isDefault: timing.isAutoDefault(choice), submitting: submitting == choice) {
+                    onChoose(choice)
                 }
             }
-        .frame(minWidth: ControlMetric.minTap, minHeight: ControlMetric.minTap)
-        .frame(maxHeight: alignment == .center ? .infinity : nil)
+        }
+        .disabled(submitting != nil && locksControls)
     }
 }
 

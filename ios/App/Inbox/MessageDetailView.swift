@@ -11,7 +11,7 @@ struct MessageDetailView: View {
     let messageID: MessageID
     var showsTodayTicket = false
     var fromToday = false
-    var onOpenSession: ((SessionRoute) -> Void)? = nil
+    var openSession: ((SessionRoute) -> Void)?
     @StateObject private var facts = SessionFactsStore()
     private var replyDraft: String {
         get { store.messageDrafts[messageID] ?? "" }
@@ -56,10 +56,11 @@ struct MessageDetailView: View {
                     if openTicket {
                         TodayColumnTicket(store: store, message: message, reportError: { actionNote = $0 })
                     } else {
-                        DecisionProvenance(message: message, session: facts.session)
+                        DecisionProvenance(message: message, session: facts.session,
+                                           showsDeadline: store.answerability(for: message.id) == .open)
                         question(for: message)
+                        DecisionContextCard(message: message)
                     }
-                    DecisionContextCard(message: message)
                     if !(message.metadata?.reactionGroups.isEmpty ?? true) {
                         MessageReactions(message: message)
                     }
@@ -74,7 +75,7 @@ struct MessageDetailView: View {
                         decisionSection(for: message)
                     }
                     sessionLink(for: message)
-                    MessageDetailsCard(message: message)
+                    if !openTicket { MessageDetailsCard(message: message).id(message.id) }
                 }
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.s)
@@ -91,7 +92,7 @@ struct MessageDetailView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(Text(verbatim: title(for: message)))
+            .navigationTitle(Text(verbatim: message.detailNavigationTitle))
             .navigationBarTitleDisplayMode(.inline)
         } else {
             fallbackView
@@ -100,14 +101,11 @@ struct MessageDetailView: View {
 
     @ViewBuilder private func sessionLink(for message: HistoryMessage) -> some View {
         if let session = sessionRoute(for: message) {
-            if let onOpenSession {
-                Button { onOpenSession(session) } label: {
-                    Label("Open session", systemImage: "text.alignleft")
-                }.hbButton(.secondary)
+            let label = Label("Open session", systemImage: "text.alignleft")
+            if let openSession {
+                Button { openSession(session) } label: { label }.hbButton(.secondary)
             } else {
-                NavigationLink(value: session) {
-                    Label("Open session", systemImage: "text.alignleft")
-                }.hbButton(.secondary)
+                NavigationLink(value: session) { label }.hbButton(.secondary)
             }
         }
     }
@@ -125,13 +123,6 @@ struct MessageDetailView: View {
                 MessageAttachmentView(attachment: attachment)
             }
         }
-    }
-
-    /// Session, then project, then agent: where the question came from, not who typed it.
-    private func title(for message: HistoryMessage) -> String {
-        let session = message.sessionLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let project = message.project?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return !session.isEmpty ? session : (!project.isEmpty ? project : message.displayName)
     }
 
     /// Pending: shared timing, choices, and a free-text reply. Resolved: a read-only
@@ -156,7 +147,7 @@ struct MessageDetailView: View {
         VStack(alignment: .leading, spacing: Space.s) {
             OptionMediaComparison(
                 options: message.options,
-                media: message.metadata?.optionMedia ?? [], metadata: message.metadata
+                media: message.metadata?.optionMedia ?? [], metadata: message.metadata, compact: true
             )
             if let form = message.metadata?.form {
                 // A form ask takes only its structured answer; a text reply would be refused.
@@ -167,8 +158,7 @@ struct MessageDetailView: View {
                 if !message.options.isEmpty {
                     DecisionOptions(options: message.options, metadata: message.metadata, timing: timing,
                                     submitting: submitting,
-                                    locksControls: store.replyGate.locksControls(for: message.id),
-                                    fullWidth: true) {
+                                    locksControls: store.replyGate.locksControls(for: message.id)) {
                         submit($0, for: message.id)
                     }
                 }

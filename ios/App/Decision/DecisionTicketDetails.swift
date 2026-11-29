@@ -1,36 +1,42 @@
-// On-demand decision evidence, including option images and the agent's context.
-// Dependencies: SwiftUI and the shared decision evidence views.
+// Expanded ticket evidence stays in the decision and shares its scroll position.
+// Uses message facts and the session destination registered by the containing stack.
 
 import HibossKit
 import SwiftUI
 
 struct DecisionTicketDetails: View {
     let message: HistoryMessage
-    @Environment(\.dismiss) private var dismiss
+    let isMessageDetail: Bool
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.m) {
-                    DecisionContextCard(message: message)
-                    if let attachment = message.metadata?.attachment {
-                        MessageAttachmentView(attachment: attachment)
-                    }
-                    OptionMediaComparison(options: message.options,
-                                          media: message.metadata?.optionMedia ?? [],
-                                          metadata: message.metadata)
-                    ForEach(message.metadata?.files ?? [], id: \.self) { file in
-                        Text(verbatim: file).font(.footnote)
-                    }
-                    MessageReactions(message: message)
-                }
-                .padding(Space.m)
+        VStack(alignment: .leading, spacing: Space.s) {
+            if let content = message.supplementalContent {
+                MediaMarkdownView(content).font(.subheadline).textSelection(.enabled)
             }
-            .accessibilityIdentifier("decision-ticket-details")
-            .navigationTitle("Details").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            if isMessageDetail {
+                MessageDetailsCard(message: message).rows
+            } else {
+                sessionFacts
             }
         }
+        .font(.footnote).foregroundStyle(Theme.ink2)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("decision-ticket-details")
+    }
+
+    @ViewBuilder private var sessionFacts: some View {
+        if let date = message.createdDate {
+            LabeledContent("Asked") { RecordedTimeText(date: date) }
+        }
+        LabeledContent("Agent") { Text(verbatim: message.displayName) }
+        if let id = message.sessionId {
+            NavigationLink(value: SessionRoute(id: id, label: message.sessionLabel ?? id)) {
+                LabeledContent("Session") { Text(verbatim: message.sessionLabel ?? id) }
+            }
+        }
+        ForEach(message.metadata?.files ?? [], id: \.self) { file in
+            Text(verbatim: file)
+        }
+        MessageReactions(message: message)
     }
 }

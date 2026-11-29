@@ -14,6 +14,25 @@ final class FirstRunUITests: XCTestCase {
         return app
     }()
 
+    func testWelcomeAdaptsItsActionsToWindowWidth() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launchSignedOut()
+        let title = app.staticTexts["HiBoss"].firstMatch
+        let scan = app.buttons["connect-scan-code"]
+        XCTAssertTrue(scan.appears(timeout: 10))
+        if app.windows.firstMatch.frame.width >= 900 {
+            XCTAssertLessThan(title.frame.maxX, scan.frame.minX)
+        } else {
+            XCTAssertLessThan(title.frame.maxY, scan.frame.minY)
+        }
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(scan.frame))
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = "welcome-adaptive-actions"
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
     func testExploreDemoThenExitLeavesAConnectScreenWithNoDemoContent() {
         launchSignedOut()
         app.buttons["connect-explore-demo"].tap()

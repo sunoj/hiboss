@@ -32,6 +32,7 @@ enum DemoProgressFixtures {
     static let posts: [ProgressPost] = [
         ProgressPost(
             id: "pp-wide", project: "storefront", agentId: "ak1", agentName: "storefront-cli",
+            sessionId: "sess-deploy",
             body: demoCopy(
                 "Landscape screenshot wider than 2:1 — centre-cropped in the feed, full image on tap.",
                 zh: "宽于 2:1 的横向截图：信息流里居中裁剪，点开看全图。"),

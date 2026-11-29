@@ -13,6 +13,7 @@ actor DemoBoxAPI: BoxNoteServing, BoxCollectionServing, BoxThumbnailServing, Box
     var failsLikes = ProcessInfo.processInfo.environment["HIBOSS_DEMO_BOX_LIKE_FAILURE"] == "1"
     var collectionNames = ["demo-design": "Design references", "demo-reading": "Reading"]
     var items = DemoBoxAPI.fixtures
+    var shareRecords: [String: [BoxShareRecord]] = [:]
     private var failedMedia: Set<String> = []
     private var uploads: [String: BoxItem] = [:]
     private static let referenceText = "A saved reference file."

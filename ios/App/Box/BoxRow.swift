@@ -9,8 +9,22 @@ struct BoxTile: View {
     @Environment(\.dynamicTypeSize) private var textSize
     let item: BoxItem
     @ObservedObject var media: BoxMediaStore
+    var squarePreview = false
 
     var body: some View {
+        Group {
+            if squarePreview && !textSize.isAccessibilitySize {
+                preview.clipShape(RoundedRectangle(cornerRadius: Radius.small))
+            } else {
+                captionedTile
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: accessibilitySummary))
+    }
+
+    private var captionedTile: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             preview
                 .frame(maxWidth: .infinity)
@@ -34,9 +48,7 @@ struct BoxTile: View {
         .padding(Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.medium))
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: accessibilitySummary))
+
     }
 
     private var title: String {
@@ -67,8 +79,14 @@ struct BoxTile: View {
         .foregroundStyle(Theme.ink2)
     }
 
+    private var cardAuthor: String {
+        if case let .agent(_, name) = item.author,
+           let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty { return name }
+        return item.authorLabel
+    }
+
     private var provenanceText: some View {
-        Text(verbatim: provenance)
+        Text(verbatim: cardAuthor)
             .font(.caption2.weight(.medium))
             .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             .padding(.horizontal, Space.xxs)
@@ -85,7 +103,13 @@ struct BoxTile: View {
     @ViewBuilder private var preview: some View {
         switch item.kind {
         case .image, .video:
-            BoxThumbnail(item: item, media: media).frame(height: AvatarSize.row * 2)
+            if squarePreview {
+                Color.clear.aspectRatio(1, contentMode: .fit)
+                    .overlay { BoxThumbnail(item: item, media: media) }
+                    .clipped()
+            } else {
+                BoxThumbnail(item: item, media: media).frame(height: AvatarSize.row * 2)
+            }
         case .text:
             Text(verbatim: item.text ?? item.note ?? item.kindLabel)
                 .font(.caption).foregroundStyle(Theme.ink2)
@@ -154,5 +178,42 @@ struct BoxThumbnail: View {
         }
         .accessibilityHidden(media.thumbnailErrors[item.id] == nil)
         .task(id: "\(item.id)#\(media.thumbnailEpochs[item.id] ?? 0)") { await media.showThumbnail(item) }
+    }
+}
+
+struct BoxSearchRow: View {
+    let item: BoxItem
+    let query: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            highlight(item.boxTitle).font(.headline).lineLimit(2)
+            if let match = secondary {
+                highlight(match).font(.subheadline).foregroundStyle(Theme.ink2).lineLimit(3)
+            }
+            Text(verbatim: item.metadata).font(.caption).foregroundStyle(Theme.ink2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Space.s)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var secondary: String? {
+        [item.note, item.url, item.project, item.provenanceLabel, item.tags.joined(separator: " ")]
+            .compactMap { $0 }.first { $0 != item.boxTitle && $0.localizedCaseInsensitiveContains(query) }
+    }
+
+    private func highlight(_ source: String) -> Text {
+        var value = AttributedString(source)
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        var start = value.startIndex
+        while start < value.endIndex, let match = value[start...].range(of: query, options: options),
+              !match.isEmpty {
+            value[match].inlinePresentationIntent = .stronglyEmphasized
+            value[match].underlineStyle = .single
+            start = match.upperBound
+        }
+        return Text(value)
     }
 }

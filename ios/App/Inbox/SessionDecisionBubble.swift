@@ -60,7 +60,7 @@ struct SessionDecisionBubble: View {
                             timing: DecisionTiming(message: message),
                             submitting: store.replying[message.id],
                             locksControls: store.replyGate.locksControls(for: message.id),
-                            wrapsToFit: true, onChoose: onChoose)
+                            onChoose: onChoose)
         }
     }
 
@@ -94,7 +94,7 @@ private struct SessionDecisionHeader: View {
                 }
                 Spacer(minLength: 8)
                 if let deadline = message.expirationDate {
-                    CountdownText(deadline: deadline, tint: Theme.warn).font(.footnote)
+                    CountdownText(deadline: deadline).font(.footnote)
                 } else {
                     Text("No deadline").font(.footnote).foregroundStyle(Theme.ink3)
                 }
@@ -102,9 +102,7 @@ private struct SessionDecisionHeader: View {
             Text(verbatim: message.messageText.title).font(.headline).foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             MessageReactions(message: message)
-            if let content = message.messageText.content,
-               !content.isEmpty,
-               content != message.body.trimmingCharacters(in: .whitespacesAndNewlines) {
+            if let content = message.supplementalContent {
                 MediaMarkdownView(content).font(.subheadline).foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }

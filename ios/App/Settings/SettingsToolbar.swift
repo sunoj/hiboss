@@ -16,27 +16,44 @@ struct SettingsBackButton: View {
 }
 
 extension EnvironmentValues {
-    @Entry var settingsConnectionStatus: SettingsConnectionStatus?
+    @Entry var shellConnectionStatus: SettingsConnectionStatus?
 }
 
-struct SettingsConnectionToolbar: View {
-    @Environment(\.settingsConnectionStatus) private var status
+struct ShellConnectionSymbol: View {
+    @Environment(\.shellConnectionStatus) private var status
 
     var body: some View {
         if let status {
-            Image(systemName: status.symbol)
-                .foregroundStyle(status.color)
-                .accessibilityLabel(Text(verbatim: status.title))
+            ConnectionDot(state: status.configured ? status.state : .disconnected,
+                          retriesFailures: status.configured)
+        }
+    }
+}
+
+struct SettingsSheet: View {
+    let content: SettingsView
+    var body: some View {
+        content.adaptivePageSheet(wide: content.listWidth != nil)
+    }
+}
+
+extension View {
+    @ViewBuilder func adaptivePageSheet(wide: Bool) -> some View {
+        if #available(iOS 18, *), wide {
+            presentationSizing(.page).presentationDragIndicator(.visible)
+        } else {
+            presentationDetents([.large]).presentationDragIndicator(.visible)
         }
     }
 }
 
 private struct SettingsPage: ViewModifier {
     @ObservedObject var preferences: PreferencesStore
+    let showsBack: Bool
 
     func body(content: Content) -> some View {
         content
-            .settingsBackToolbar()
+            .settingsBackToolbar(showsBack: showsBack)
             .toolbar {
                 if preferences.isDirty || preferences.isSaving {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -49,7 +66,7 @@ private struct SettingsPage: ViewModifier {
                         .accessibilityIdentifier("settings-preferences-save")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
+                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
             }
     }
 }
@@ -129,24 +146,24 @@ private struct SettingsWindowInsets: UIViewRepresentable {
 extension View {
     func settingsContentWidth() -> some View { modifier(SettingsContentWidth()) }
 
-    func settingsPage() -> some View {
-        settingsBackToolbar()
+    func settingsPage(showsBack: Bool = true) -> some View {
+        settingsBackToolbar(showsBack: showsBack)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
+                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
             }
     }
 
-    func settingsPage(preferences: PreferencesStore) -> some View {
-        modifier(SettingsPage(preferences: preferences))
+    func settingsPage(preferences: PreferencesStore, showsBack: Bool = true) -> some View {
+        modifier(SettingsPage(preferences: preferences, showsBack: showsBack))
     }
 
-    fileprivate func settingsBackToolbar() -> some View {
+    fileprivate func settingsBackToolbar(showsBack: Bool) -> some View {
         settingsContentWidth()
             .background { SettingsSafeAreaProbe() }
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { SettingsBackButton() }
+                if showsBack { ToolbarItem(placement: .topBarLeading) { SettingsBackButton() } }
             }
     }
 }

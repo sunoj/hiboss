@@ -7,11 +7,13 @@ import SwiftUI
 import UIKit
 
 struct SessionMessagesView: View {
+    let showsConnectionIndicator: Bool
     let route: SessionRoute
     let api: (any SessionStreamServing)?
     @ObservedObject var store: InboxStore
     let panels: PanelsModel?
     @StateObject private var facts = SessionFactsStore()
+    @Environment(\.projectSessions) private var inventory
     @StateObject private var stream: SessionStreamStore
     @Environment(\.scenePhase) private var scenePhase
     private var hasLoaded: Bool { stream.didLoad || stream.usesHistory }
@@ -26,10 +28,11 @@ struct SessionMessagesView: View {
     @State private var notesError: String?
     @State private var jumpToLatestRequest = 0
     @State private var sentNoteID: String?
-    @State private var drawsRail = false
+    @State private var focusedHistoryMessage: MessageID?
 
     init(route: SessionRoute, api: (any SessionStreamServing)?, store: InboxStore,
-         panels: PanelsModel? = nil) {
+         panels: PanelsModel? = nil, showsConnectionIndicator: Bool = true) {
+        self.showsConnectionIndicator = showsConnectionIndicator
         self.panels = panels
         self.route = route
         self.api = api
@@ -49,13 +52,11 @@ struct SessionMessagesView: View {
                                 hasDecision: primaryDecision != nil)
                 .padding(.horizontal, Space.m)
             content(layout: layout)
-            if showsJumpToLive, !drawsRail { jumpToLiveButton }
             composer(messages: messages, primaryDecision: primaryDecision)
         }
         .frame(maxWidth: ReadableWidth.maximum)
         .frame(maxWidth: .infinity)
         .background(ground.ignoresSafeArea())
-        .measuresSideRail($drawsRail)
         .navigationTitle(Text(verbatim: threadTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .tabBar)
@@ -128,10 +129,21 @@ struct SessionMessagesView: View {
         return "\(project) / \(branch)"
     }
 
+    /// The session's project, from the loaded facts or the shared inventory; the route's label
+    /// keeps the slot filled (initial and tint) until either arrives. Direct messages have none.
+    private var titleProject: ProjectIdentity? {
+        guard route.id != SessionGrouping.directSessionID else { return nil }
+        return (facts.session ?? inventory.first { $0.id == route.id })?.avatarProject
+            ?? ProjectIdentity(id: route.id, slug: route.label, displayName: route.label)
+    }
+
     @ToolbarContentBuilder private var threadToolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             Button { showsDetails = true } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: Space.xs) {
+                    if let titleProject {
+                        ProjectAvatarView(project: titleProject, size: AvatarSize.inline)
+                    }
                     Text(verbatim: threadTitle).font(.headline).lineLimit(1)
                     Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
                 }
@@ -140,12 +152,8 @@ struct SessionMessagesView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("session-title")
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            SessionConnectionSymbol(state: stream.usesHistory ? .disconnected : stream.connectionState) {
-                Task { await stream.refresh() }
-            }
-        }
-        if showsJumpToLive, drawsRail {
+        SessionConnectionItem(stream: stream, retriesFailures: store.isReady, visible: showsConnectionIndicator)
+        if showsJumpToLive {
             ToolbarItem(placement: .topBarTrailing) { jumpToLiveButton }
         }
     }
@@ -153,7 +161,8 @@ struct SessionMessagesView: View {
     private func composer(messages: [HistoryMessage], primaryDecision: MessageID?) -> some View {
         SessionReplyComposer(targets: SessionReplyTarget.eligible(events: transcriptEvents, store: store,
                                                                   messages: messages),
-                             primaryDecision: primaryDecision, store: store, sessionID: route.id,
+                             primaryDecision: primaryDecision, store: store, thread: store.threadState(for: route.id),
+                             sessionID: route.id,
                              canCreateNotes: canCreateNotes,
                              onNoteSent: { note in
                                  notes.removeAll { $0.id == note.id }
@@ -225,7 +234,7 @@ struct SessionMessagesView: View {
                 LazyVStack(spacing: 0) {
                     SessionConversation(presentation: layout, store: store, sessionAgent: sessionAgent,
                                         onChoose: handleReply, onExpand: { selectedReplyID = $0 },
-                                        notes: notes, notesAPI: store.api as? any SessionNotesServing)
+                                        focusedMessage: route.focusedMessage, notes: notes, notesAPI: store.api as? any SessionNotesServing)
                         .id("conversation-start")
                     if let notesError {
                         Text(verbatim: notesError).font(.footnote).foregroundStyle(Theme.ink2)
@@ -248,25 +257,29 @@ struct SessionMessagesView: View {
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.xs)
             }
+            .keepsThreadPosition(store.threadState(for: route.id), restore: route.focusedMessage == nil) {
+                stream.readerScrolledAway()
+            }
             .frame(maxHeight: .infinity)
             .accessibilityIdentifier("session-transcript")
             .coordinateSpace(name: "transcript")
-            .simultaneousGesture(readerGesture)
+            .simultaneousGesture(threadReaderGesture(stream))
+            .onChange(of: layout.historyTarget(route.focusedMessage), initial: true) { _, target in
+                guard let target, focusedHistoryMessage != target else { return }
+                focusedHistoryMessage = target
+                stream.readerScrolledAway()
+                proxy.scrollTo(target, anchor: .center)
+            }
             .onChange(of: sentNoteID) { _, id in
                 if let id { proxy.scrollTo(id, anchor: .bottom) }
             }
             .onChange(of: jumpToLatestRequest) { _, _ in
-                scrollToLive(proxy)
+                store.threadState(for: route.id).readingOffset = 0
+                proxy.scrollTo("conversation-start", anchor: .top)
             }
             .onChange(of: stream.events) { previous, _ in
-                if !previous.isEmpty, stream.isFollowingLive, layout.needsYou.isEmpty { scrollToLive(proxy) }
+                if !previous.isEmpty, stream.isFollowingLive, layout.needsYou.isEmpty { proxy.scrollTo("conversation-start", anchor: .top) }
             }
-        }
-    }
-
-    private var readerGesture: some Gesture {
-        DragGesture(minimumDistance: 8).onChanged { value in
-            if value.translation.height > 12 { stream.readerScrolledAway() }
         }
     }
 
@@ -277,19 +290,17 @@ struct SessionMessagesView: View {
 
     private var sessionAgent: String? {
         guard route.id != SessionGrouping.directSessionID else { return nil }
-        return facts.session?.agentName ?? SessionGrouping.groupBySession(store.history)
-            .first { $0.id == route.id }?.agentName
+        // The shared inventory is usually loaded before a session opens, so cards do not gain or
+        // lose sender rows when this session's own facts arrive.
+        return facts.session?.agentName ?? inventory.first { $0.id == route.id }?.agentName
+            ?? SessionGrouping.groupBySession(store.history).first { $0.id == route.id }?.agentName
     }
 
     private var jumpToLiveButton: some View {
-        JumpToLiveButton(pending: stream.pendingWhileLocked, onRail: drawsRail) {
+        JumpToLiveButton(pending: stream.pendingWhileLocked) {
             stream.jumpToLive()
             jumpToLatestRequest += 1
         }
-    }
-
-    private func scrollToLive(_ proxy: ScrollViewProxy) {
-        proxy.scrollTo("conversation-start", anchor: .top)
     }
 
     private func handleReply(_ choice: String, to id: MessageID) {

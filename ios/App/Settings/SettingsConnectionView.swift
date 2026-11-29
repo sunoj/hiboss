@@ -10,6 +10,8 @@ struct SettingsConnectionView: View {
     let connectionState: ConnectionState
     let onReconnect: () -> Void
 
+    var showsBack = true
+
     var body: some View {
         Form {
             stateSection
@@ -18,7 +20,7 @@ struct SettingsConnectionView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Connection")
-        .settingsPage()
+        .settingsPage(showsBack: showsBack)
     }
 
     private var configured: Bool { connection.isConfigured || isDemoMode }

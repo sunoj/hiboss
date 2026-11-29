@@ -16,6 +16,9 @@ struct SettingsView: View {
     /// recovered server), without wiping credentials like Sign Out does.
     var onReconnect: () -> Void = {}
     var onDecisionAlertsChanged: (Bool) -> Void = { _ in }
+    var listWidth: CGFloat?
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedPage: SettingsDestination?
     @StateObject private var push = PushStatusStore()
     @State private var deviceCount: Int?
     @State private var confirmsSignOut = false
@@ -23,6 +26,64 @@ struct SettingsView: View {
     @Environment(\.exitDemo) private var exitDemo
 
     var body: some View {
+        TwoColumnSplit(listWidth: listWidth) {
+            NavigationStack {
+                settingsList
+                    .navigationDestination(isPresented: compactPage) {
+                        if let selectedPage { destination(selectedPage) }
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button("Close", systemImage: "xmark") { dismiss() }
+                                .accessibilityIdentifier("settings-close")
+                        }
+                        if listWidth == nil {
+                            ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
+                        }
+                    }
+            }
+        } detail: {
+            NavigationStack { destination(selectedPage ?? .connection) }
+                .id(selectedPage ?? .connection)
+        }
+    }
+
+    private var compactPage: Binding<Bool> {
+        Binding(get: { listWidth == nil && selectedPage != nil },
+                set: { if !$0 && listWidth == nil { selectedPage = nil } })
+    }
+
+    @ViewBuilder private func destination(_ page: SettingsDestination) -> some View {
+        switch page {
+        case .connection:
+            SettingsConnectionView(connection: connection, connectionState: connectionState,
+                                   onReconnect: onReconnect, showsBack: listWidth == nil)
+        case .devices:
+            SettingsDevicesView(connection: connection, joinRequests: joinRequests, showsBack: listWidth == nil)
+        case .notifications:
+            SettingsNotificationsView(store: prefs, push: push, api: connection.makeAPI(),
+                                      onDecisionAlertsChanged: onDecisionAlertsChanged, showsBack: listWidth == nil)
+        case .about:
+            SettingsAboutView(serverAddress: serverHost ?? "—", showsBack: listWidth == nil)
+        }
+    }
+
+    private func pageButton<Label: View>(_ page: SettingsDestination,
+                                          @ViewBuilder label: () -> Label) -> some View {
+        Button { selectedPage = page } label: {
+            HStack {
+                label()
+                if listWidth == nil {
+                    Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.tertiary)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .foregroundStyle(Theme.ink)
+        .accessibilityAddTraits(listWidth != nil && (selectedPage ?? .connection) == page ? .isSelected : [])
+    }
+
+    private var settingsList: some View {
         Form {
             Section {
                 connectionLink
@@ -30,10 +91,13 @@ struct SettingsView: View {
                 notificationsLink
             }
             Section {
-                NavigationLink {
-                    SettingsAboutView(serverAddress: serverHost ?? "—")
-                } label: {
-                    Label("About", systemImage: "info.circle")
+                pageButton(.about) {
+                    SettingsSummaryRow(title: "About", icon: "info.circle") {
+                        let info = Bundle.main.infoDictionary
+                        let version = info?["CFBundleShortVersionString"] as? String ?? "—"
+                        let build = info?["CFBundleVersion"] as? String ?? "—"
+                        Text(verbatim: "\(version) (\(build))")
+                    }
                 }
                 .accessibilityIdentifier("settings-about")
             }
@@ -94,10 +158,7 @@ struct SettingsView: View {
     }
 
     private var connectionLink: some View {
-        NavigationLink {
-            SettingsConnectionView(connection: connection, connectionState: connectionState,
-                                   onReconnect: onReconnect)
-        } label: {
+        pageButton(.connection) {
             SettingsSummaryRow(title: "Connection", icon: "dot.radiowaves.left.and.right",
                                detail: serverHost ?? String(localized: "Sign in to connect")) {
                 let status = SettingsConnectionStatus(state: connectionState,
@@ -109,9 +170,7 @@ struct SettingsView: View {
     }
 
     private var devicesLink: some View {
-        NavigationLink {
-            SettingsDevicesView(connection: connection, joinRequests: joinRequests)
-        } label: {
+        pageButton(.devices) {
             SettingsSummaryRow(title: "Devices", icon: "laptopcomputer.and.iphone") {
                 if joinRequests.pendingCount > 0 {
                     Text("\(joinRequests.pendingCount) pending").foregroundStyle(Theme.warn)
@@ -130,10 +189,7 @@ struct SettingsView: View {
     }
 
     private var notificationsLink: some View {
-        NavigationLink {
-            SettingsNotificationsView(store: prefs, push: push, api: connection.makeAPI(),
-                                      onDecisionAlertsChanged: onDecisionAlertsChanged)
-        } label: {
+        pageButton(.notifications) {
             SettingsSummaryRow(title: "Notifications", icon: "bell", detail: quietHoursSummary) {
                 Text(verbatim: prefs.isDirty ? String(localized: "Unsaved changes") : push.label)
             }
@@ -146,6 +202,8 @@ struct SettingsView: View {
         return String(localized: "Quiet hours \(prefs.quietHours.start)–\(prefs.quietHours.end)")
     }
 }
+
+private enum SettingsDestination: Hashable { case connection, devices, notifications, about }
 
 private struct SettingsSummaryRow<Value: View>: View {
     let title: LocalizedStringResource

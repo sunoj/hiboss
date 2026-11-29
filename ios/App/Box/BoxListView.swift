@@ -9,6 +9,8 @@ struct BoxListView: View {
     let onSelect: ((BoxItem) -> Void)?
     @StateObject private var store: BoxStore
     @StateObject private var media: BoxMediaStore
+    @Environment(\.boxColumnActions) private var columns
+    @State private var listVisible = false
     @State private var search = ""
     @State private var filter = BoxFilter.all
     @State private var author = BoxAuthorFilter.all
@@ -31,6 +33,17 @@ struct BoxListView: View {
 
     var body: some View {
         content
+        .onAppear {
+            listVisible = true
+            columns?.update(matches, store, media)
+        }
+        .onDisappear { listVisible = false }
+        .onChange(of: store.didLoad) {
+            if listVisible { columns?.update(matches, store, media) }
+        }
+        .onChange(of: matches.map(\.id)) {
+            if listVisible { columns?.update(matches, store, media) }
+        }
         .background(Theme.paper)
         .toolbarTitleDisplayMode(onSelect == nil ? .inlineLarge : .automatic)
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always),
@@ -45,7 +58,9 @@ struct BoxListView: View {
         }
         .refreshable { await refresh() }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { BoxAuthorMenu(author: $author) }
             if isMainBox {
+                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Save to Box", systemImage: "plus") { adding = true }
                         .accessibilityIdentifier("box-add")
@@ -108,8 +123,10 @@ struct BoxListView: View {
         VStack(spacing: Space.xxs) {
             BoxFilterChips(selection: $filter, author: $author, liked: $liked)
             BoxOrganizationError(store: store)
-            BoxResultsView(items: matches) {
-                if isMainBox { BoxCollectionStrip(store: store, media: media) }
+            BoxResultsView(items: matches, searching: !search.isEmpty, mediaOnly: filter == .image || filter == .video) {
+                if isMainBox && search.isEmpty && filter == .all {
+                    BoxCollectionStrip(store: store, media: media)
+                }
                 if matches.isEmpty && !store.isLoadingMore { emptyResults }
             } row: { item in
                 tile(item)
@@ -129,9 +146,16 @@ struct BoxListView: View {
     }
 
     private func tile(_ item: BoxItem) -> some View {
-        BoxTile(item: item, media: media)
+        Group {
+            if search.isEmpty {
+                BoxTile(item: item, media: media, squarePreview: filter == .image || filter == .video)
+            } else {
+                BoxSearchRow(item: item, query: search)
+            }
+        }
             .onTapGesture { open(item) }
             .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(columns?.selectedID == item.id ? .isSelected : [])
             .accessibilityAction { open(item) }
             .accessibilityIdentifier("box-item-\(item.id)")
             .contextMenu {
@@ -160,6 +184,7 @@ struct BoxListView: View {
 
     private func open(_ item: BoxItem) {
         if let onSelect { onSelect(item) }
+        else if let columns { columns.select(item, store, media) }
         else if item.kind == .image || item.kind == .video {
             openedMedia = BoxMediaSelection(item: item, items: matches)
         } else { openedDetail = item }
