@@ -50,6 +50,8 @@ struct PanelWall: View {
     @ObservedObject var model: PanelsModel
     var sessionID: String? = nil
 
+    @State private var isKey = false
+
     static func scopedTiles(_ tiles: [PanelTile], sessionID: String?) -> [PanelTile] {
         guard let sessionID else { return tiles }
         return tiles.filter { $0.metadata?.sessionId == sessionID }
@@ -62,6 +64,7 @@ struct PanelWall: View {
                     PanelDashboardCard(tile: tile, freshness: model.freshness(for: tile),
                     pendingCount: model.pendingCount(for: tile), clock: { model.serverNow(for: tile.id) }) { model.open(tile.id) }
                     .background(TodayStyle.surface, in: RoundedRectangle(cornerRadius: 24))
+                    .modifier(PanelWallSeen(tile: tile, model: model, isKey: isKey))
                     .contextMenu { PanelLifecycleMenu(tile: tile, model: model) }
                     if tile.needsAcknowledgement {
                         Button(L("Acknowledge")) { Task { await model.setPreference(tile, acknowledge: true) } }
@@ -71,6 +74,7 @@ struct PanelWall: View {
                 }
             }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(SessionWindowKeyReader(isKey: $isKey))
     }
 }
 
