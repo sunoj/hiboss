@@ -33,7 +33,7 @@ pub(super) fn check_video_path(path: &str) -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
     Err(format!(
-        "--video takes an .mp4 file; {path} is not one. Convert it first, e.g. `ffmpeg -i {path} -c:v libx264 -pix_fmt yuv420p out.mp4`"
+        "--video takes an .mp4 file; {path} is not one. Convert it first, e.g. `ffmpeg -i {path:?} -c:v libx264 -pix_fmt yuv420p out.mp4`"
     ).into())
 }
 
