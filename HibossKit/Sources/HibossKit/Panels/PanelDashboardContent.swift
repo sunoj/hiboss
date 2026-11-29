@@ -51,7 +51,7 @@ public struct PanelDashboardContent {
         "RankedChoice", "ItemReview"
     ]
 
-    private static func orderedElements(in spec: PanelSpec) -> [PanelElement] {
+    static func orderedElements(in spec: PanelSpec) -> [PanelElement] {
         var pending = [spec.root]
         var visited = Set<String>()
         var result: [PanelElement] = []
