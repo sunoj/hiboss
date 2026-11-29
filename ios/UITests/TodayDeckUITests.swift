@@ -61,13 +61,14 @@ final class TodayDeckUITests: XCTestCase {
 
         let details = app.buttons["Details"]
         XCTAssertTrue(details.isHittable)
-        XCTAssertGreaterThanOrEqual(details.frame.height, 44)
+        // Layout lands on device pixels, so a 44 pt minimum can measure 43.99999999999997 on a 3x screen.
+        XCTAssertGreaterThanOrEqual(details.frame.height, 44 - 0.01)
 
         let watching = app.descendants(matching: .any)["today-watching"].firstMatch
         XCTAssertTrue(watching.appears(timeout: 10))
         let tiles = watching.buttons.allElementsBoundByIndex.filter { $0.identifier != "today-watching-all" }
         XCTAssertEqual(tiles.count, 2)
-        XCTAssertGreaterThanOrEqual(watching.buttons["today-watching-all"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(watching.buttons["today-watching-all"].frame.height, 44 - 0.01)
         for tile in tiles { XCTAssertLessThan(tile.frame.minY, contentBottom) }
         XCTAssertEqual(tiles.first?.frame.minY, tiles.last?.frame.minY)
         if window.size == CGSize(width: 466, height: 678), let rightTile = tiles.last {
