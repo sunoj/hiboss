@@ -145,7 +145,8 @@ final class BoxMainWindowLayoutTests: XCTestCase {
         } else {
             XCTAssertTrue(toolbar.items.contains { $0.label == "Search" })
         }
-        XCTAssertGreaterThanOrEqual(controls.count, compact ? 1 : 6)
+        XCTAssertNil(probe.anchors["workspace.settings"])
+        XCTAssertGreaterThanOrEqual(controls.count, compact ? 1 : ids.count + 1)
         for item in visibleItems {
             guard let view = item.view, view.window === window, !view.isHiddenOrHasHiddenAncestor,
                   !view.bounds.isEmpty,

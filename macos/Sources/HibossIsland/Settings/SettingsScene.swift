@@ -57,7 +57,9 @@ struct SettingsScene: View {
             .onChange(of: selection) { _, pane in
                 UserDefaults.standard.set(pane.rawValue, forKey: SettingsPane.preferenceKey)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { footer }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if selection == .connection || selection == .notifications { footer }
+            }
             .frame(width: 680, height: 560)
             .task { await loadPreferencesIfConfigured() }
             .onChange(of: pairingLinks.request?.id, initial: true) { _, id in

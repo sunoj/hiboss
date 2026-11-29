@@ -60,6 +60,25 @@ final class DeviceRequestsTests: XCTestCase {
         windows.closeAll()
     }
 
+    func testForegroundReviewWindowInBothAppearances() async throws {
+        guard let directory = ProcessInfo.processInfo.environment["HIBOSS_SETTINGS_SHOTS"] else {
+            throw XCTSkip("Settings capture directory was not supplied")
+        }
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let windows = JoinReviewWindows(defaults: defaults)
+        let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini]]) }
+        await model.refresh()
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            windows.present(Self.mini.id, automatic: false, model: model)
+            let window = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.title == L("Device Requests") })
+            defer { windows.closeAll() }
+            window.appearance = NSAppearance(named: appearance)
+            try await SettingsWindowCapture.write(window, directory: directory, name: "review-" + name)
+        }
+    }
+
     func testDeviceRequestsAbsentFromHistorySidebar() async throws {
         XCTAssertEqual(OverviewSidebar.historyCategories.map(\.title), [L("All messages"), L("Completed")])
         let sidebar = OverviewSidebar(snapshot: OverviewSnapshot(history: [], live: nil, now: .now),
@@ -84,9 +103,9 @@ final class DeviceRequestsTests: XCTestCase {
             ("sheet", AnyView(JoinRequestSheet(requestID: "jr-1", model: model)), NSSize(width: 480, height: 600)),
             ("sheet-no-code", AnyView(JoinRequestSheet(requestID: "jr-3", model: Self.noCodeModel())),
              NSSize(width: 480, height: 600)),
-            ("list", AnyView(DeviceRequestsView(model: model, review: { _ in })),
+            ("list", AnyView(Form { DeviceRequestsView(model: model, review: { _ in }) }.formStyle(.grouped)),
              NSSize(width: 760, height: 360)),
-            ("forbidden", AnyView(DeviceRequestsView(model: forbidden, review: { _ in })),
+            ("forbidden", AnyView(Form { DeviceRequestsView(model: forbidden, review: { _ in }) }.formStyle(.grouped)),
              NSSize(width: 760, height: 360)),
         ]
         for (name, view, size) in views {

@@ -43,8 +43,8 @@ struct SettingsFooterStatus: View {
                     .foregroundStyle(isActive ? DesignTokens.live : Color(nsColor: .tertiaryLabelColor))
             }
             Text(verbatim: error ?? " ")
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                .font(.caption)
+                .foregroundStyle(.red)
                 .lineLimit(2, reservesSpace: true)
                 .accessibilityHidden(error == nil)
         }

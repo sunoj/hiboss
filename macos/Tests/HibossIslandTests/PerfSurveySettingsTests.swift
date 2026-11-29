@@ -31,7 +31,7 @@ final class PerfSurveySettingsTests: XCTestCase {
                 window.center()
                 window.makeKeyAndOrderFront(nil)
                 defer { window.close() }
-                try await StableWindowSupport.capture(window, directory: directory,
+                try await SettingsWindowCapture.write(window, directory: directory,
                     name: "\(pane.rawValue)-\(scheme == .light ? "light" : "dark")")
                 XCTAssertEqual(window.toolbar?.items.count, 6)
                 XCTAssertEqual(window.title, pane.title)
