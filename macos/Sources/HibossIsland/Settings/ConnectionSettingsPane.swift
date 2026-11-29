@@ -1,4 +1,4 @@
-// Connection pane: live state, then Sign in with iPhone, Pair with Code, and a Boss Token.
+// Connection pane: live state, signing identity, and account credentials.
 // Exports: ConnectionSettingsPane.
 // Dependencies: SwiftUI, AppSettings, OptionFlowStore, PairingLinkRouter, and DesignTokens.
 
@@ -8,11 +8,8 @@ import SwiftUI
 struct ConnectionSettingsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var flow: OptionFlowStore
-    let pairingLinks: PairingLinkRouter
     let isConnecting: Bool
     let reconnect: () -> Void
-    let onSignedIn: (ConnectionConfig) -> Void
-    @State private var sheet: ConnectionSheet?
 
     var body: some View {
         Form {
@@ -41,37 +38,12 @@ struct ConnectionSettingsPane: View {
                         .textSelection(.enabled)
                 }
                 // What agent machines pin; empty until the Mac pairs with a code.
-                LabeledContent(L("Signing key")) {
-                    Text(verbatim: MacMessageSigning.current()?.fingerprint ?? L("None: pair with a code to sign replies"))
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
+                signingKey
                 Button(L("Reconnect"), action: reconnect)
                     .disabled(isConnecting)
             } header: {
                 Text(L("Connection"))
             }
-
-            Section {
-                signinWithPhoneButton
-            } header: {
-                Text(L("Sign in with iPhone"))
-            } footer: {
-                Text(L("Show a QR code here, approve it in HiBoss on a signed-in iPhone, then type the code the iPhone shows."))
-                    .foregroundStyle(.secondary)
-            }
-            .disabled(isConnecting)
-
-            Section {
-                pairWithCodeButton
-            } header: {
-                Text(L("Pair with code"))
-            } footer: {
-                Text(L("Paste a hiboss://pair link from a signed-in device, or type its server and one-time code."))
-                    .foregroundStyle(.secondary)
-            }
-            .disabled(isConnecting)
 
             Section {
                 TextField(L("Server URL"), text: $settings.serverAddress)
@@ -90,48 +62,24 @@ struct ConnectionSettingsPane: View {
             }
             .disabled(isConnecting)
 
-            Section {
-                Button {
-                    sheet = .devicePairing
-                } label: {
-                    Label(L("Pair a new device…"), systemImage: "qrcode")
-                }
-                .disabled(!settings.isConfigured)
-            } header: {
-                Text(L("Device pairing"))
-            } footer: {
-                Text(L("Show a one-time QR code that includes this server and enrolls a phone without typing a token."))
-                    .foregroundStyle(.secondary)
-            }
         }
         .formStyle(.grouped)
-        .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .devicePairing: DevicePairingSheet(settings: settings)
-            case .signinWithPhone: SigninWithPhoneSheet(settings: settings, onSignedIn: onSignedIn)
+        .onSubmit(reconnect)
+    }
+
+    private var signingKey: some View {
+        LabeledContent(L("Signing key")) {
+            let fingerprint = MacMessageSigning.current()?.fingerprint
+            Text(verbatim: fingerprint ?? L("None: pair with a code to sign replies"))
+                .font(.system(.caption, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            if let fingerprint {
+                Button(L("Copy")) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(fingerprint, forType: .string)
+                }
             }
-        }
-    }
-
-    @ViewBuilder
-    private var signinWithPhoneButton: some View {
-        let button = Button {
-            sheet = .signinWithPhone
-        } label: {
-            Label(L("Sign in with iPhone…"), systemImage: "iphone")
-        }
-        if settings.isConfigured {
-            button
-        } else {
-            button.buttonStyle(.borderedProminent)
-        }
-    }
-
-    private var pairWithCodeButton: some View {
-        Button {
-            pairingLinks.request = PairingSheetRequest(link: "")
-        } label: {
-            Label(L("Pair with Code…"), systemImage: "link.badge.plus")
         }
     }
 
@@ -145,12 +93,4 @@ struct ConnectionSettingsPane: View {
         }
         return config.serverURL.host ?? config.serverURL.absoluteString
     }
-}
-
-/// The sheets the Connection pane presents; one at a time.
-enum ConnectionSheet: String, Identifiable {
-    case devicePairing
-    case signinWithPhone
-
-    var id: String { rawValue }
 }

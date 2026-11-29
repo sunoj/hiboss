@@ -18,7 +18,6 @@ extension MainView {
             Task { await panels.load() }
             return
         }
-        if destination == .deviceRequests { Task { await joinRequests.refresh() } }
         if case .session = destination, sessionBox.project != nil { Task { await sessionBox.refresh() } }
         requiredInputs.refresh()
         Task { await flow.refreshHistory() }

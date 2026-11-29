@@ -104,16 +104,27 @@ public struct BossClientsSection: View {
                 badges(client)
             }
             Spacer()
-            if client.canRevoke {
-                Button(kitL("Revoke"), role: .destructive) {
-                    pendingRevocation = client
-                    showsConfirmation = true
-                }
-                .buttonStyle(.borderless)
-                .disabled(store.isBusy)
-                .accessibilityIdentifier("boss-client-revoke-\(client.id.rawValue)")
-                .accessibilityLabel(Text(kitL("Revoke")) + Text(verbatim: " ") + Text(verbatim: client.label))
+            #if !os(macOS)
+            revokeButton(client)
+            #endif
+        }
+        #if os(macOS)
+        .contentShape(Rectangle())
+        .contextMenu { revokeButton(client) }
+        #endif
+    }
+
+    @ViewBuilder
+    private func revokeButton(_ client: BossClient) -> some View {
+        if client.canRevoke {
+            Button(kitL("Revoke"), role: .destructive) {
+                pendingRevocation = client
+                showsConfirmation = true
             }
+            .buttonStyle(.borderless)
+            .disabled(store.isBusy)
+            .accessibilityIdentifier("boss-client-revoke-\(client.id.rawValue)")
+            .accessibilityLabel(Text(kitL("Revoke")) + Text(verbatim: " ") + Text(verbatim: client.label))
         }
     }
 

@@ -7,11 +7,9 @@ import AppKit
 import SwiftUI
 
 struct MainView: View {
-    @Environment(\.openWindow) private var openWindow
     @ObservedObject var settings: AppSettings
     @ObservedObject var flow: OptionFlowStore
     @ObservedObject var notificationNavigation: MessageNotificationNavigation
-    @ObservedObject var joinRequests: JoinRequestsModel
     @StateObject private var reply = AttentionReplyState()
     @ObservedObject var requiredInputs: RequiredInputStore
     @StateObject private var overviewStore = OverviewStore()
@@ -35,7 +33,6 @@ struct MainView: View {
 
     init(settings: AppSettings, flow: OptionFlowStore,
          notificationNavigation: MessageNotificationNavigation = MessageNotificationNavigation(),
-         joinRequests: JoinRequestsModel = JoinRequestsModel { nil },
          overviewStore: OverviewStore? = nil,
          requiredInputs: RequiredInputStore = RequiredInputStore(),
          initialDestination: OverviewDestination = .today,
@@ -64,7 +61,6 @@ struct MainView: View {
         _destination = State(initialValue: initialDestination)
         self.flow = flow
         self.notificationNavigation = notificationNavigation
-        self.joinRequests = joinRequests
         let provider: BoxBrowserStore.Provider = boxProvider ?? {
             settings.activeClientConfig.map { MacMessageSigning.api($0) }
         }
@@ -100,11 +96,6 @@ struct MainView: View {
             destination = .category(.all)
             showsCompactOverview = false
         }
-        .onChange(of: notificationNavigation.deviceRequestsFocus?.id, initial: true) { _, id in
-            guard id != nil else { return }
-            destination = .deviceRequests
-            showsCompactOverview = false
-        }
         .onChange(of: panels.selectedTileID, initial: true) { _, id in
             guard id != nil, let next = WatchingRoute.destination(openingPanelFrom: destination) else { return }
             destination = next
@@ -128,7 +119,6 @@ struct MainView: View {
         .environment(\.agentAvatars, previewHistory == nil ? flow.agentAvatars : AttentionPreview.avatars)
         .onChange(of: settings.activeClientConfig) {
             overviewStore.accountDidChange()
-            joinRequests.reset()
             reply.reset()
             destination = .today
             showsCompactOverview = false
@@ -170,11 +160,10 @@ struct MainView: View {
 
     private func shell(snapshot: OverviewSnapshot, compact: Bool) -> some View {
         messageShell(snapshot: snapshot, compact: compact)
-            .modifier(FirstRunGate(settings: settings, isPreview: previewHistory != nil, onPaired: onPaired,
-                onSettings: { openWindow(id: "settings") }))
+            .modifier(FirstRunGate(settings: settings, isPreview: previewHistory != nil, onPaired: onPaired))
             .modifier(WorkspaceToolbar(flow: flow, destination: destination,
                 connection: previewHistory == nil ? flow.connectionState : .connected,
-                onRefresh: refresh, onSettings: { openWindow(id: "settings") }))
+                onRefresh: refresh))
     }
 
     private func messageShell(snapshot: OverviewSnapshot, compact: Bool) -> some View {
@@ -209,7 +198,6 @@ struct MainView: View {
             historyState: previewHistory == nil ? flow.historyState : .loaded,
             connectionState: previewHistory == nil ? flow.connectionState : .connected,
             hasLoadedHistory: previewHistory != nil || flow.historyLoadedAt != nil,
-            deviceRequestCount: joinRequests.pendingCount,
             watchingCount: WatchingRoute.running(panels.tiles).count,
             unreadSessionIDs: sessionReads.unreadSessionIDs(in: snapshot),
             onSelect: {
@@ -221,7 +209,6 @@ struct MainView: View {
                     Task { await box.refresh() }
                 }
             },
-            onSettings: { openWindow(id: "settings") },
             onRefresh: refresh,
             boxScope: box.scope,
             boxScopes: AnyView(BoxCollectionsSidebar(store: box)),
@@ -246,10 +233,6 @@ struct MainView: View {
             } else if destination == .watching {
                 WatchingView(panels: panels, isPreview: previewHistory != nil)
                     .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
-            } else if destination == .deviceRequests {
-                DeviceRequestsView(model: joinRequests, focus: $notificationNavigation.deviceRequestsFocus,
-                    onSettings: { openWindow(id: "settings") })
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
             } else {
                 VStack(spacing: 0) {
                     OverviewContentHeader(destination: destination, snapshot: snapshot,
@@ -257,8 +240,7 @@ struct MainView: View {
                             || !snapshot.history.isEmpty)
                     Divider()
                     MainMessageSurface(snapshot: snapshot, destination: destination, flow: flow,
-                        reply: reply, isPreview: previewHistory != nil, onChoose: answer,
-                        onSettings: { openWindow(id: "settings") })
+                        reply: reply, isPreview: previewHistory != nil, onChoose: answer)
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
             }

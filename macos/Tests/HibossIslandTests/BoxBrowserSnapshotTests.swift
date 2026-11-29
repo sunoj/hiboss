@@ -75,7 +75,7 @@ final class BoxBrowserSnapshotTests: XCTestCase {
         let host = NSHostingView(rootView:
             NavigationSplitView {
                 OverviewSidebar(snapshot: snapshot, selection: .box, historyState: .loaded,
-                    connectionState: .connected, onSelect: { _ in }, onSettings: {}, onRefresh: {},
+                    connectionState: .connected, onSelect: { _ in }, onRefresh: {},
                     boxScope: store.scope, boxScopes: AnyView(BoxCollectionsSidebar(store: store)),
                     onSelectBoxScope: { store.scope = $0 })
                     .navigationSplitViewColumnWidth(min: 220, ideal: 244, max: 280)

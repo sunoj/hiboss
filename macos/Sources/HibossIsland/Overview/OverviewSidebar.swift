@@ -6,16 +6,15 @@ import HibossKit
 import SwiftUI
 
 struct OverviewSidebar: View {
+    static let historyCategories: [OverviewCategory] = [.all, .completed]
     let snapshot: OverviewSnapshot
     let selection: OverviewDestination
     let historyState: HistoryState
     let connectionState: ConnectionState
     var hasLoadedHistory = false
-    var deviceRequestCount = 0
     var watchingCount = 0
     var unreadSessionIDs: Set<String> = []
     let onSelect: (OverviewDestination) -> Void
-    let onSettings: () -> Void
     let onRefresh: () -> Void
     var boxScope: BoxBrowserScope = .all
     var boxScopes: AnyView? = nil
@@ -45,12 +44,7 @@ struct OverviewSidebar: View {
                 }
                 sessions
                 Section(L("History")) {
-                    categoryRow(.all)
-                    categoryRow(.completed)
-                    Label(L("Device Requests"), systemImage: "desktopcomputer.and.arrow.down")
-                        .badge(deviceRequestCount)
-                        .tag(BoxSidebarSelection.workspace(.deviceRequests))
-                        .accessibilityIdentifier("overview.deviceRequests")
+                    ForEach(Self.historyCategories) { categoryRow($0) }
                 }
                 if let notice { connectionNotice(notice).selectionDisabled() }
             }
@@ -144,11 +138,7 @@ struct OverviewSidebar: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(text).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if connectionState == .disconnected {
-                Button(L("Settings"), action: onSettings)
-            } else {
-                Button(L("Try again"), action: onRefresh)
-            }
+            Button(L("Try again"), action: onRefresh)
         }.padding(.vertical, 8)
     }
 

@@ -13,6 +13,7 @@ struct AboutSettingsPane: View {
     var body: some View {
         Form {
             Section {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
                 LabeledContent(L("Version")) {
                     Text(bundleValue("CFBundleShortVersionString"))
                         .foregroundStyle(.secondary)
@@ -54,29 +55,33 @@ struct AboutSettingsPane: View {
                 .foregroundStyle(.secondary)
             }
 
-            Section {
-                DisclosureGroup(isExpanded: $isLicenseExpanded) {
-                    ScrollView {
-                        Text(verbatim: Acknowledgements.sparkleLicense)
-                            .font(.caption.monospaced())
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(height: 220)
-                    .accessibilityIdentifier("about-sparkle-license")
-                } label: {
-                    if let url = Acknowledgements.sparkleURL {
-                        Link(destination: url) { Text(verbatim: Acknowledgements.sparkleName) }
-                    }
-                }
-            } header: {
-                Text(L("Acknowledgements"))
-            } footer: {
-                Text(L("Software updates use Sparkle, which is distributed under this license."))
-                    .foregroundStyle(.secondary)
-            }
+            acknowledgements
         }
         .formStyle(.grouped)
+    }
+
+    private var acknowledgements: some View {
+        Section {
+            DisclosureGroup(isExpanded: $isLicenseExpanded) {
+                ScrollView {
+                    Text(verbatim: Acknowledgements.sparkleLicense)
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(height: 220)
+                .accessibilityIdentifier("about-sparkle-license")
+            } label: {
+                if let url = Acknowledgements.sparkleURL {
+                    Link(destination: url) { Text(verbatim: Acknowledgements.sparkleName) }
+                }
+            }
+        } header: {
+            Text(L("Acknowledgements"))
+        } footer: {
+            Text(L("Software updates use Sparkle, which is distributed under this license."))
+                .foregroundStyle(.secondary)
+        }
     }
 
     private func bundleValue(_ key: String) -> String {

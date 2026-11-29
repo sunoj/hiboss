@@ -1,4 +1,4 @@
-// Native macOS Settings shell with sidebar navigation and save footer.
+// Native macOS Settings shell with pane toolbar and save footer.
 // Exports: SettingsScene.
 // Dependencies: SwiftUI, AppSettings, OptionFlowStore, PairingLinkRouter, and settings panes.
 
@@ -14,6 +14,8 @@ struct SettingsScene: View {
     @ObservedObject var launchAtLogin: LaunchAtLoginController
     @ObservedObject var pairingLinks: PairingLinkRouter
     let requiredInputs: RequiredInputStore
+    let joinRequests: JoinRequestsModel
+    let review: (String) -> Void
     let soundPlayer: any SoundPlaying
 
     @State private var selection: SettingsPane = .connection
@@ -30,9 +32,13 @@ struct SettingsScene: View {
         launchAtLogin: LaunchAtLoginController = LaunchAtLoginController(),
         pairingLinks: PairingLinkRouter = PairingLinkRouter(),
         soundPlayer: any SoundPlaying = SystemSoundPlayer(),
-        initialPane: SettingsPane = .connection
+        joinRequests: JoinRequestsModel = JoinRequestsModel { nil },
+        review: @escaping (String) -> Void = { _ in },
+        initialPane: SettingsPane? = nil
     ) {
-        _selection = State(initialValue: initialPane)
+        _selection = State(initialValue: initialPane ?? .restored(from: .standard))
+        self.joinRequests = joinRequests
+        self.review = review
         self.requiredInputs = requiredInputs
         self.settings = settings
         self.flow = flow
@@ -45,30 +51,27 @@ struct SettingsScene: View {
     }
 
     var body: some View {
-        NavigationSplitView {
-            sidebar
-                .navigationSplitViewColumnWidth(210)
-        } detail: {
-            detailPane
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
-        .frame(minWidth: 820, minHeight: 560)
-        .task { await loadPreferencesIfConfigured() }
-        .onChange(of: pairingLinks.request?.id, initial: true) { _, id in
-            if id != nil { selection = .connection }
-        }
-        .sheet(item: $pairingLinks.request) { request in
-            PairWithCodeSheet(settings: settings, initialLink: request.link, onPaired: didPair)
-        }
-        .columnChrome()
-    }
-
-    private var sidebar: some View {
-        List(SettingsPane.allCases, selection: $selection) { pane in
-            Label(pane.title, systemImage: pane.icon)
-                .tag(pane)
-        }
-        .listStyle(.sidebar)
+        detailPane
+            .navigationTitle(selection.title)
+            .background(SettingsPaneToolbar(selection: $selection))
+            .onChange(of: selection) { _, pane in
+                UserDefaults.standard.set(pane.rawValue, forKey: SettingsPane.preferenceKey)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { footer }
+            .frame(width: 680, height: 560)
+            .task { await loadPreferencesIfConfigured() }
+            .onChange(of: pairingLinks.request?.id, initial: true) { _, id in
+                if id != nil { selection = .devices }
+            }
+            .onChange(of: pairingLinks.devicesRequest, initial: true) { _, id in
+                if id != nil {
+                    selection = .devices
+                    pairingLinks.devicesRequest = nil
+                }
+            }
+            .sheet(item: $pairingLinks.request) { request in
+                PairWithCodeSheet(settings: settings, initialLink: request.link, onPaired: didPair)
+            }
     }
 
     @ViewBuilder
@@ -80,21 +83,16 @@ struct SettingsScene: View {
             ConnectionSettingsPane(
                 settings: settings,
                 flow: flow,
-                pairingLinks: pairingLinks,
                 isConnecting: isConnecting,
-                reconnect: connect,
-                onSignedIn: didPair
+                reconnect: connect
             )
         case .devices:
-            DevicesSettingsPane(settings: settings, reconnect: reconnectStreams)
+            DevicesSettingsPane(settings: settings, model: joinRequests, review: review,
+                pairingLinks: pairingLinks, onSignedIn: didPair, reconnect: reconnectStreams)
         case .notifications:
             NotificationsSettingsPane(settings: settings, preferencesStore: preferencesStore,
-                notifications: notifications)
-        case .quietHours:
-            QuietHoursSettingsPane(preferencesStore: preferencesStore)
-        case .presentation:
-            PresentationSettingsPane(settings: settings, soundPlayer: soundPlayer)
-        case .systemDoctor:
+                notifications: notifications, soundPlayer: soundPlayer)
+        case .advanced:
             SystemDoctorSettingsPane(
                 settings: settings,
                 flow: flow,
@@ -162,7 +160,7 @@ struct SettingsScene: View {
     }
 
     private func saveAndConnect() async {
-        guard !isConnecting else { return }
+        guard !isBusy else { return }
         if let validation = SettingsPreferencesLogic.validationMessage(for: preferencesStore.preferences) {
             statusMessage = validation
             return

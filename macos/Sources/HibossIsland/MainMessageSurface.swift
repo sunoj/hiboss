@@ -12,7 +12,6 @@ struct MainMessageSurface: View {
     @ObservedObject var reply: AttentionReplyState
     let isPreview: Bool
     let onChoose: (String, MessageID) async -> ReplyFeedback?
-    let onSettings: () -> Void
 
     var body: some View {
         if snapshot.history.isEmpty, flow.connectionState == .disconnected, !isPreview {
@@ -20,8 +19,7 @@ struct MainMessageSurface: View {
                 Label(L("Connect to HiBoss"), systemImage: "antenna.radiowaves.left.and.right.slash")
             } description: {
                 Text(L("Connect to receive agent messages."))
-            } actions: {
-                Button(L("Settings"), action: onSettings)
+
             }
         } else if case let .category(category) = destination, category.isAttention {
             AttentionView(flow: flow, reply: reply, category: category,

@@ -29,23 +29,31 @@ final class SettingsLogicTests: XCTestCase {
             L("Connection"),
             L("Devices"),
             L("Notifications"),
-            L("Quiet Hours"),
-            L("Presentation"),
-            L("System & Doctor"),
+            L("Advanced"),
             L("About"),
         ])
+    }
+
+    func testReopenedSettingsRestoresLastPane() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        for pane in SettingsPane.allCases {
+            defaults.set(pane.rawValue, forKey: SettingsPane.preferenceKey)
+            XCTAssertEqual(SettingsPane.restored(from: defaults), pane)
+        }
     }
 
     func testSelectsConnectionWhenRequestedPaneIsUnavailable() {
         XCTAssertEqual(SettingsPreferencesLogic.selectedPane(nil), .connection)
         XCTAssertEqual(
-            SettingsPreferencesLogic.selectedPane(.quietHours, available: [.connection]),
+            SettingsPreferencesLogic.selectedPane(.advanced, available: [.connection]),
             .connection
         )
     }
 
     func testSelectsRequestedPaneWhenAvailable() {
-        XCTAssertEqual(SettingsPreferencesLogic.selectedPane(.quietHours), .quietHours)
+        XCTAssertEqual(SettingsPreferencesLogic.selectedPane(.advanced), .advanced)
     }
 
     func testQuietHoursFallsBackToDefaultWhenServerHasNone() {

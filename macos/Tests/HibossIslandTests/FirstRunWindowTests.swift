@@ -24,7 +24,7 @@ final class FirstRunWindowTests: XCTestCase {
             defer { window.close() }
             let name = scheme == .light ? "light" : "dark"
             if let directory { try BoxWindowCaptureSupport.capture(window, directory: directory, name: "first-run-\(name)") }
-            XCTAssertNotNil(probe.anchors["firstRun.otherWays"])
+            XCTAssertNil(probe.anchors["firstRun.otherWays"])
             try click(try XCTUnwrap(probe.anchors["firstRun.pairWithCode"]), in: window)
             try await waitForCondition(timeout: .seconds(5)) { window.attachedSheet != nil }
             let sheet = try XCTUnwrap(window.attachedSheet)

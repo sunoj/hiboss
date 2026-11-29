@@ -7,10 +7,12 @@ import SwiftUI
 
 struct JoinRequestSheet: View {
     @Environment(\.dismiss) private var dismiss
+    let close: (() -> Void)?
     @StateObject private var review: JoinRequestReview
     @State private var confirmsReject = false
 
-    init(requestID: String, model: JoinRequestsModel) {
+    init(requestID: String, model: JoinRequestsModel, close: (() -> Void)? = nil) {
+        self.close = close
         _review = StateObject(wrappedValue: JoinRequestReview(requestID: requestID, model: model))
     }
 
@@ -97,18 +99,24 @@ struct JoinRequestSheet: View {
                     .disabled(review.isDeciding)
                 Spacer()
                 if review.isDeciding { ProgressView().controlSize(.small) }
-                Button(L("Close")) { dismiss() }
+                Button(L("Later")) { closeWindow() }
                     .keyboardShortcut(.cancelAction)
-                // Deliberately no default-action shortcut: approval is a click on this button only.
-                Button(L("Approve")) { Task { await review.approve() } }
-                    .disabled(!request.canApprove || review.isDeciding)
-                    .accessibilityIdentifier("join-request.approve")
+                if request.canApprove {
+                    Button(L("Approve")) { Task { await review.approve() } }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(review.isDeciding)
+                        .accessibilityIdentifier("join-request.approve")
+                }
             } else {
                 Spacer()
-                Button(L("Done")) { dismiss() }
+                Button(L("Done")) { closeWindow() }
                     .keyboardShortcut(.cancelAction)
             }
         }
+    }
+
+    private func closeWindow() {
+        if let close { close() } else { dismiss() }
     }
 
     private var rejectTitle: String {

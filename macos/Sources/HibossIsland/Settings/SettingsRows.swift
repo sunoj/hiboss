@@ -42,12 +42,11 @@ struct SettingsFooterStatus: View {
                     .font(.caption)
                     .foregroundStyle(isActive ? DesignTokens.live : Color(nsColor: .tertiaryLabelColor))
             }
-            if let error {
-                Text(error)
+            Text(verbatim: error ?? " ")
                     .font(.caption)
                     .foregroundStyle(.red)
-                    .lineLimit(2)
-            }
+                .lineLimit(2, reservesSpace: true)
+                .accessibilityHidden(error == nil)
         }
     }
 }

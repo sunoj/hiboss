@@ -123,8 +123,8 @@ final class BoxMainWindowLayoutTests: XCTestCase {
     private func checkToolbar(_ window: NSWindow, probe: LayoutProbe, compact: Bool) throws {
         let toolbar = try XCTUnwrap(window.toolbar)
         let visibleItems = try XCTUnwrap(toolbar.visibleItems)
-        let ids = compact ? ["box.compact-filters", "workspace.live", "workspace.refresh", "workspace.settings"]
-            : ["box.filters", "box.source", "workspace.live", "workspace.refresh", "workspace.settings"]
+        let ids = compact ? ["box.compact-filters", "workspace.live", "workspace.refresh"]
+            : ["box.filters", "box.source", "workspace.live", "workspace.refresh"]
         var controls: [(String, NSRect)] = []
         var anchors: [NSView] = []
         for id in ids {

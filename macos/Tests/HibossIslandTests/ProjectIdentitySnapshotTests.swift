@@ -21,7 +21,7 @@ final class ProjectIdentitySnapshotTests: XCTestCase {
             let name = scheme == .light ? "light" : "dark"
             let sidebar = OverviewSidebar(snapshot: snapshot, selection: .session("self"),
                 historyState: .loaded, connectionState: .connected,
-                onSelect: { _ in }, onSettings: {}, onRefresh: {})
+                onSelect: { _ in }, onRefresh: {})
                 .environment(\.projectSessions, inventory)
             try await capture(sidebar, size: NSSize(width: 300, height: 780),
                 scheme: scheme, name: "project-sidebar-\(name)")

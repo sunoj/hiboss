@@ -15,7 +15,7 @@ final class SidebarFormattingTests: XCTestCase {
         for scheme in [ColorScheme.light, .dark] {
             let sidebar = OverviewSidebar(snapshot: OverviewSnapshot(history: [], live: nil, now: .now),
                 selection: .today, historyState: .loaded, connectionState: .connected,
-                onSelect: { _ in }, onSettings: {}, onRefresh: {})
+                onSelect: { _ in }, onRefresh: {})
             let probe = LayoutProbe()
             var mounted = false
             let host = NSHostingView(rootView: sidebar.environment(\.colorScheme, scheme)
@@ -68,7 +68,7 @@ final class SidebarFormattingTests: XCTestCase {
                 requiredInputs: inputs, requiredInputLoaded: loaded)
             let sidebar = OverviewSidebar(snapshot: snapshot, selection: .today,
                 historyState: .loaded, connectionState: .connected,
-                onSelect: { _ in }, onSettings: {}, onRefresh: {})
+                onSelect: { _ in }, onRefresh: {})
             XCTAssertEqual(sidebar.decisionBadge, expected)
         }
     }

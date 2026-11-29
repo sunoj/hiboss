@@ -15,7 +15,6 @@ struct HibossIslandApp: App {
         Window(productName, id: "main") {
             MainView(settings: appDelegate.settings, flow: appDelegate.flow,
                 notificationNavigation: appDelegate.notificationNavigation,
-                joinRequests: appDelegate.joinRequests,
                 overviewStore: appDelegate.overview, requiredInputs: appDelegate.requiredInputs,
                 panelsModel: appDelegate.panels, identity: appDelegate.identity,
                 onPaired: appDelegate.didPair)
@@ -35,10 +34,13 @@ struct HibossIslandApp: App {
                 requiredInputs: appDelegate.requiredInputs,
                 updater: appDelegate.updater.state,
                 launchAtLogin: appDelegate.launchAtLogin,
-                pairingLinks: appDelegate.pairingLinks
+                pairingLinks: appDelegate.pairingLinks,
+                joinRequests: appDelegate.joinRequests, review: appDelegate.openReview
             )
         }
-        .defaultSize(width: 960, height: 640)
+        .defaultSize(width: 680, height: 560)
+        .windowResizability(.contentSize)
+        .commandsRemoved()
     }
 }
 
@@ -54,7 +56,7 @@ private struct AppWindowCommands: Commands {
         let _ = navigation.install { action(id: "main") }
         let _ = pairingLinks.install { action(id: "settings") }
         CommandGroup(replacing: .appSettings) {
-            Button(L("Settings")) {
+            Button(L("Settings…")) {
                 openWindow(id: "settings")
                 NSApp.activate(ignoringOtherApps: true)
             }
@@ -74,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     let notificationNavigation = MessageNotificationNavigation()
     let pairingLinks = PairingLinkRouter()
     let notifications: MessageNotificationStore
+    let reviews = JoinReviewWindows()
     let joinRequests: JoinRequestsModel
     var joinRequestPolling: Task<Void, Never>?
     private var panelController: IslandPanelController?
@@ -104,11 +107,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             return config
         }, autoload: false)
         super.init()
+        settings.$activeClientConfig.removeDuplicates().dropFirst().sink { [weak self] _ in
+            self?.joinRequests.reset()
+            self?.reviews.closeAll()
+        }.store(in: &cancellables)
         overview.bind(flow: flow, inputs: requiredInputs)
         AccountAuthorization.shared.observe { [weak self] _ in
             self?.notifications.disconnect()
             self?.notificationNavigation.target = nil
-            self?.notificationNavigation.deviceRequestsFocus = nil
+            self?.reviews.closeAll()
         }.store(in: &cancellables)
     }
 
@@ -131,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         }
         notificationCenter.onOpen = { [weak self] id in self?.notificationNavigation.open(id) }
         notificationCenter.onOpenJoinRequest = { [weak self] id in
-            self?.notificationNavigation.openDeviceRequests(requestID: id)
+            self?.openReview(id)
         }
         notificationCenter.start()
         Task { await notifications.prepareAuthorization() }
@@ -230,6 +237,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         menu.addItem(.separator())
         menu.addItem(menuItem(L("Reconnect"), action: #selector(reconnect)))
         menu.addItem(menuItem(L("Open HiBoss…"), action: #selector(showMainWindow)))
+        menu.addItem(menuItem(L("Settings…"), action: #selector(showPreferences)))
         menu.addItem(deviceRequestsMenuItem())
         menu.addItem(.separator())
         menu.addItem(menuItem(L("Quit HiBoss Island"), action: #selector(quit)))
@@ -261,6 +269,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     @objc private func showMainWindow() {
         notificationNavigation.openMainWindow()
+    }
+
+    @objc private func showPreferences() {
+        pairingLinks.showSettings()
     }
 
     @objc private func quit() {
