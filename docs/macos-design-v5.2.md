@@ -154,6 +154,12 @@ and the panel detail layout. The sidebar, Today's layout, the toolbar chip and t
 as shipped; the boards draw v5.1-style Today and toolbar chrome only as context, and where it
 differs from the shipped app the shipped app wins and only the Watching content changes.
 
+The boss is satisfied with v5.1's Settings boards (M7: a separate Settings window opened only by
+⌘, with a six-pane toolbar — General, Connection, Devices, Notifications, Advanced, About — and the
+toolbar gear removed). v5.2 keeps that design as the Settings target. One conflict with keeping the
+current sidebar is open: v5.1 moves Device Requests out of the main sidebar into Settings › Devices,
+while the current sidebar lists it under History.
+
 ## Decisions
 
 The boss chose both recommendations on 2026-11-29:
