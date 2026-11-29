@@ -107,15 +107,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             return config
         }, autoload: false)
         super.init()
-        settings.$activeClientConfig.removeDuplicates().dropFirst().sink { [weak self] _ in
+        settings.$activeClientConfig.removeDuplicates().dropFirst().sink { [weak self] config in
             self?.joinRequests.reset()
-            self?.reviews.resetForAccountChange()
+            self?.reviews.enterScope(config?.serverURL.absoluteString)
         }.store(in: &cancellables)
         overview.bind(flow: flow, inputs: requiredInputs)
         AccountAuthorization.shared.observe { [weak self] _ in
             self?.notifications.disconnect()
             self?.notificationNavigation.target = nil
-            self?.reviews.resetForAccountChange()
+            self?.reviews.closeAll()
         }.store(in: &cancellables)
     }
 

@@ -109,7 +109,7 @@ struct JoinRequestSheet: View {
                     Button(L("Approve")) { Task { await review.approve() } }
                         .disabled(review.isDeciding || !approveArmed)
                         .task {
-                            try? await Task.sleep(for: .seconds(1))
+                            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
                             approveArmed = true
                         }
                         .accessibilityIdentifier("join-request.approve")
