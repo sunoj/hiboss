@@ -44,7 +44,14 @@ struct BoxDetail: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .tabBar)
-        .toolbar { ToolbarItemGroup(placement: .bottomBar) { actions } }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 0) { actions }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .background(.bar)
+        }
         .alert("Couldn't open link", isPresented: $openingError) {
             Button("OK", role: .cancel) {}
         }
