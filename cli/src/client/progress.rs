@@ -126,6 +126,22 @@ mod tests {
         assert!(err.to_string().contains("file not found"));
     }
 
+    // The server accepts a raw upload only as image/* or video/mp4; an .mp4 sent as
+    // application/octet-stream was rejected, so `progress post --video` always failed.
+    #[tokio::test]
+    async fn upload_raw_binary_sends_mp4_as_video() {
+        let path = std::env::temp_dir().join(format!("hiboss-upload-{}.mp4", std::process::id()));
+        std::fs::write(&path, b"not really a video").unwrap();
+        let (server, client) = serve(json!({"key": "k", "url": "https://x/clip.mp4", "filename": "clip.mp4",
+                                            "content_type": "video/mp4", "size": 18}));
+        let uploaded = client.upload_raw_binary(path.to_str().unwrap(), "clip.mp4").await;
+        std::fs::remove_file(&path).ok();
+        uploaded.unwrap();
+        let request = server.requests().into_iter().next().unwrap();
+        assert_eq!(request.header("content-type"), Some("video/mp4"));
+        assert_eq!(request.header("x-filename"), Some("clip.mp4"));
+    }
+
     fn serve(body: Value) -> (Http, HiBossClient) {
         let server = Http::start(move |_| Response::json(200, body.clone()));
         let client = HiBossClient::new(&server.url, "test-key");

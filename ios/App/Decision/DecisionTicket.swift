@@ -29,9 +29,12 @@ struct DecisionTicket: View {
         var openSession: (() -> Void)?
         var next: (() -> Void)?
         var previous: (() -> Void)?
+        /// Set once the decision is answered: the ticket shows the answer instead of live choices.
+        var resolution: DecisionTicketResolution?
     }
 
     private var priority: MessagePriority { MessagePriority(raw: message.priority) }
+    private var twoAcross: Bool { today != nil && message.options.count == 2 && !textSize.isAccessibilitySize }
     private var tint: Color { priority.textColor }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 22) }
 
@@ -51,7 +54,11 @@ struct DecisionTicket: View {
                 Text(verbatim: provenance).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1)
             }
             question
+            // An answered ticket keeps the clock's line so nothing below it moves; the deadline no longer applies.
             DecisionTicketClock(timing: timing, now: now)
+                .opacity(today?.resolution == nil ? 1 : 0)
+                .accessibilityHidden(today?.resolution != nil)
+                .animation(.easeOut(duration: 0.2), value: today?.resolution == nil)
             if showsDetails {
                 DecisionTicketDetails(message: message, isMessageDetail: today?.isMessageDetail == true)
             }
@@ -63,10 +70,15 @@ struct DecisionTicket: View {
                 OptionMediaComparison(options: message.options, media: media, metadata: message.metadata,
                                       compact: today?.showsContext != true)
             }
-            choices(timing: timing).padding(.top, 4)
-                .disabled(timing.deadline != nil && timing.expiresAt == nil)
-            DecisionTicketDefault(message: message, timing: timing)
-            if today?.offline == true {
+            if let resolution = today?.resolution {
+                DecisionTicketResolved(message: message, resolution: resolution, sideBySide: twoAcross)
+                    .padding(.top, 4)
+            } else {
+                choices(timing: timing).padding(.top, 4)
+                    .disabled(timing.deadline != nil && timing.expiresAt == nil)
+                DecisionTicketDefault(message: message, timing: timing)
+            }
+            if today?.offline == true, today?.resolution == nil {
                 Text("Answers resume when HiBoss reconnects.").font(.footnote).foregroundStyle(Theme.ink2)
             }
         }
@@ -170,7 +182,6 @@ struct DecisionTicket: View {
                 return false
             }
         } else {
-            let twoAcross = today != nil && message.options.count == 2 && !textSize.isAccessibilitySize
             DecisionTicketOptionStack(sideBySide: twoAcross) {
                 ForEach(Array(message.options.enumerated()), id: \.offset) { index, option in
                     let choice = option.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -3,6 +3,9 @@
 use super::*;
 
 pub(super) async fn collect_media(args: &PostArgs, client: &HiBossClient) -> Result<Vec<ProgressMediaItem>, Box<dyn Error>> {
+    for path in &args.video {
+        check_video_path(path)?;
+    }
     let mut media: Vec<ProgressMediaItem> = Vec::new();
     let mut alt_idx = 0usize;
     for path in &args.image {
@@ -21,6 +24,17 @@ pub(super) async fn collect_media(args: &PostArgs, client: &HiBossClient) -> Res
         media.push(url_media_item(url, alt));
     }
     Ok(media)
+}
+
+/// The server stores raw video only as MP4, so other containers fail before any upload starts.
+pub(super) fn check_video_path(path: &str) -> Result<(), Box<dyn Error>> {
+    let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    if ext == "mp4" {
+        return Ok(());
+    }
+    Err(format!(
+        "--video takes an .mp4 file; {path} is not one. Convert it first, e.g. `ffmpeg -i {path:?} -c:v libx264 -pix_fmt yuv420p out.mp4`"
+    ).into())
 }
 
 async fn process_image(

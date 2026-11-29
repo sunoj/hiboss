@@ -109,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         super.init()
         settings.$activeClientConfig.removeDuplicates().dropFirst().sink { [weak self] config in
             self?.joinRequests.reset()
-            self?.reviews.enterScope(config?.serverURL.absoluteString)
+            self?.reviews.enterScope(JoinReviewWindows.scope(for: config))
         }.store(in: &cancellables)
         overview.bind(flow: flow, inputs: requiredInputs)
         AccountAuthorization.shared.observe { [weak self] _ in
