@@ -45,10 +45,10 @@ final class DeviceRequestsTests: XCTestCase {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        defaults.set(true, forKey: "joinRequests.presentedSeeded")
         let windows = JoinReviewWindows(defaults: defaults)
         let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini, Self.lab]]) }
         await model.refresh()
+        windows.loaded(pending: [])
         _ = NSApplication.shared
         windows.present("jr-1", automatic: true, model: model)
         XCTAssertEqual(windows.count, 1)
@@ -70,16 +70,21 @@ final class DeviceRequestsTests: XCTestCase {
         let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini, Self.lab]]) }
         await model.refresh()
         _ = NSApplication.shared
-        // First launch with the feature: requests already waiting are seen, not popped up.
+        // The first load for an account sees what is already waiting; nothing pops up.
+        windows.loaded(pending: [Self.mini.id])
         windows.present(Self.mini.id, automatic: true, model: model)
         XCTAssertEqual(windows.count, 0)
-        windows.present(Self.lab.id, automatic: true, model: model)
-        XCTAssertEqual(windows.count, 0)
-        defaults.set([String](), forKey: "joinRequests.presented")
+        // A request that arrives later opens, in front, without the keyboard.
+        windows.loaded(pending: [Self.mini.id, Self.lab.id])
         windows.present(Self.lab.id, automatic: true, model: model)
         let window = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.title.contains("lab") })
         XCTAssertFalse(window.isKeyWindow, "typing in another app must never reach the review window")
         windows.closeAll()
+        // A new account starts unseeded again, so its waiting requests do not flood in.
+        windows.resetForAccountChange()
+        windows.loaded(pending: [Self.mini.id, Self.lab.id])
+        windows.present(Self.lab.id, automatic: true, model: model)
+        XCTAssertEqual(windows.count, 0)
     }
 
     func testForegroundReviewWindowInBothAppearances() async throws {

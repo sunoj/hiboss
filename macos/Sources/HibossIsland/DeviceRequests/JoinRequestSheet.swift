@@ -10,6 +10,9 @@ struct JoinRequestSheet: View {
     let close: (() -> Void)?
     @StateObject private var review: JoinRequestReview
     @State private var confirmsReject = false
+    /// Approve arms a moment after the window appears, so a click aimed at another app as
+    /// the window pops up cannot land on it.
+    @State private var approveArmed = false
 
     init(requestID: String, model: JoinRequestsModel, close: (() -> Void)? = nil) {
         self.close = close
@@ -104,7 +107,11 @@ struct JoinRequestSheet: View {
                 if request.canApprove {
                     // Deliberately no default-action shortcut: approval is a click on this button only.
                     Button(L("Approve")) { Task { await review.approve() } }
-                        .disabled(review.isDeciding)
+                        .disabled(review.isDeciding || !approveArmed)
+                        .task {
+                            try? await Task.sleep(for: .seconds(1))
+                            approveArmed = true
+                        }
                         .accessibilityIdentifier("join-request.approve")
                 }
             } else {

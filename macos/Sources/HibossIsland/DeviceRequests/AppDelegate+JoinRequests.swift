@@ -13,6 +13,14 @@ extension AppDelegate {
             await notifications.prepareAuthorization()
             return notifications.authorization == .authorized || notifications.authorization == .provisional
         }
+        // `didLoad` is set on every successful load, before new requests are announced.
+        joinRequests.$didLoad
+            .filter { $0 }
+            .sink { [weak self] _ in
+                guard let self else { return }
+                reviews.loaded(pending: joinRequests.requests.map(\.id))
+            }
+            .store(in: &cancellables)
         joinRequests.onNewRequests = { [weak self] requests in
             for request in requests { self?.openReview(request.id, automatic: true) }
             Task { await notifier.announce(requests) }

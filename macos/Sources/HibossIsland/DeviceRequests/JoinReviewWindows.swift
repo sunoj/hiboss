@@ -10,6 +10,7 @@ import SwiftUI
 @MainActor
 final class JoinReviewWindows: NSObject, NSWindowDelegate {
     private var windows: [String: NSWindow] = [:]
+    private var cascadePoint: NSPoint?
     private let defaults: UserDefaults
     private let presentedKey = "joinRequests.presented"
     private let seededKey = "joinRequests.presentedSeeded"
@@ -20,20 +21,31 @@ final class JoinReviewWindows: NSObject, NSWindowDelegate {
 
     var count: Int { windows.count }
 
-    func present(_ id: String, automatic: Bool, model: JoinRequestsModel) {
-        let pending = Set(model.requests.map(\.id))
-        // Only requests still waiting are remembered, so the list cannot grow without bound.
-        var presented = Set(defaults.stringArray(forKey: presentedKey) ?? []).intersection(pending)
-        // The first launch with this feature treats requests already waiting as seen: only
-        // requests that arrive afterwards open on their own.
-        if automatic && !defaults.bool(forKey: seededKey) {
+    /// Called after every successful load, before new requests are announced. The first load
+    /// for an account treats what is already waiting as seen, so only later arrivals open on
+    /// their own; later loads forget requests that are no longer waiting.
+    func loaded(pending: [String]) {
+        let waiting = Set(pending)
+        if !defaults.bool(forKey: seededKey) {
             defaults.set(true, forKey: seededKey)
-            defaults.set(Array(presented.union(pending)), forKey: presentedKey)
-            return
+            defaults.set(Array(waiting), forKey: presentedKey)
+        } else {
+            defaults.set(Array(presented.intersection(waiting)), forKey: presentedKey)
         }
-        if automatic && presented.contains(id) { return }
-        presented.insert(id)
-        defaults.set(Array(presented), forKey: presentedKey)
+    }
+
+    /// A different account starts unseeded: its waiting requests must not all pop up at once.
+    func resetForAccountChange() {
+        closeAll()
+        defaults.removeObject(forKey: seededKey)
+        defaults.removeObject(forKey: presentedKey)
+    }
+
+    private var presented: Set<String> { Set(defaults.stringArray(forKey: presentedKey) ?? []) }
+
+    func present(_ id: String, automatic: Bool, model: JoinRequestsModel) {
+        if automatic && (presented.contains(id) || !defaults.bool(forKey: seededKey)) { return }
+        defaults.set(Array(presented.union([id])), forKey: presentedKey)
         let window = windows[id] ?? makeWindow(id, model: model)
         if automatic {
             window.orderFrontRegardless()
@@ -63,10 +75,12 @@ final class JoinReviewWindows: NSObject, NSWindowDelegate {
         window.contentView = NSHostingView(rootView: JoinRequestSheet(requestID: id, model: model) {
             [weak window] in window?.close()
         })
-        window.center()
-        // Several requests at once cascade instead of stacking exactly on one another.
-        if let last = windows.values.first(where: { $0.isVisible }) {
-            window.setFrameTopLeftPoint(NSPoint(x: last.frame.minX + 28, y: last.frame.maxY - 28))
+        // Several requests at once cascade, each below the last and kept on screen.
+        if windows.values.contains(where: \.isVisible), let point = cascadePoint {
+            cascadePoint = window.cascadeTopLeft(from: point)
+        } else {
+            window.center()
+            cascadePoint = window.cascadeTopLeft(from: NSPoint(x: window.frame.minX, y: window.frame.maxY))
         }
         windows[id] = window
         return window

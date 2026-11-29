@@ -109,13 +109,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         super.init()
         settings.$activeClientConfig.removeDuplicates().dropFirst().sink { [weak self] _ in
             self?.joinRequests.reset()
-            self?.reviews.closeAll()
+            self?.reviews.resetForAccountChange()
         }.store(in: &cancellables)
         overview.bind(flow: flow, inputs: requiredInputs)
         AccountAuthorization.shared.observe { [weak self] _ in
             self?.notifications.disconnect()
             self?.notificationNavigation.target = nil
-            self?.reviews.closeAll()
+            self?.reviews.resetForAccountChange()
         }.store(in: &cancellables)
     }
 
