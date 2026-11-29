@@ -9,7 +9,7 @@ import HibossKit
 @MainActor
 final class MessageNotificationStore: ObservableObject {
     static let enabledKey = "hiboss.notifyAboutMessages"
-    /// Statuses that close a decision, as OverviewSnapshot reads them.
+    /// Statuses that close a decision; OverviewSnapshot's recorded-closed filter lists the same three.
     nonisolated static let closedStatuses: Set<String> = ["replied", "resolved", "expired"]
     @Published private(set) var isEnabled: Bool
     @Published private(set) var authorization: MessageNotificationAuthorization = .unknown
