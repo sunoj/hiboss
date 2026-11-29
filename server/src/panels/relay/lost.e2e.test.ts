@@ -6,7 +6,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { authHeaders } from '../../test-helpers';
 import { handleScheduled } from '../../scheduled';
 import { create, read } from '../requests/tests/support';
-import { bossHeaders, claim, connect, control, publish, seed, state, url } from './runtime/test-support';
+import { bossHeaders, bossId, claim, connect, control, publish, seed, state, url } from './runtime/test-support';
 import type { Lifecycle } from '../lifecycle/types';
 
 const session = 'https://test.local/api/sessions/relay-v2-session';
@@ -53,6 +53,23 @@ it.each(['POST', 'PATCH', 'DELETE'])('settles running and paused panels after se
   expect(await lifecycle(active)).toMatchObject({ taskState: 'completed', lostAt: loss.lostAt, lostReason: 'session_ended' });
 });
 
+it.each(['deleted', 'completed'])('revives without rebinding to a %s session', async status => {
+  const id = await publish();
+  await ended();
+  const candidate = crypto.randomUUID();
+  await env.DB.prepare(`INSERT INTO sessions (id, agent_id, status)
+    SELECT ?, agent_id, 'completed' FROM panels WHERE panel_id = ?`).bind(candidate, id).run();
+  if (status === 'deleted') await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(candidate).run();
+  const producer = await connect(id);
+  try {
+    producer.send({ kind: 'lease.claim', requestId: crypto.randomUUID(), sessionId: candidate });
+    await producer.next('lease.ack');
+    expect((await lifecycle(id)).taskState).toBe('running');
+    expect(await env.DB.prepare('SELECT session_id FROM panels WHERE panel_id = ?')
+      .bind(id).first<string>('session_id')).toBe('relay-v2-session');
+  } finally { producer.socket.close(); }
+});
+
 it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
   const id = await publish();
   const original = await connect(id);
@@ -86,6 +103,12 @@ it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
       producer.send(update);
       expect(await producer.next('state.ack', start)).toEqual(ack);
     }
+    const room = env.PANEL_ROOM!.get(env.PANEL_ROOM!.idFromName(bossId));
+    const stale = await room.fetch(new Request('https://panel-room.internal/__settle', {
+      method: 'POST', body: JSON.stringify({ panelId: id, reason: 'session_ended', sessionId: 'relay-v2-session' }),
+    }));
+    expect(stale.ok).toBe(true);
+    expect((await lifecycle(id)).taskState).toBe('running');
     await handleScheduled(env, 0);
     expect(await lifecycle(id)).toMatchObject({ taskState: 'running', terminalAt: null, result: null,
       lostAt: loss.lostAt, lostReason: 'session_ended' });

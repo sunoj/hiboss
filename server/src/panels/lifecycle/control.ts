@@ -87,14 +87,14 @@ export async function commitControl(db: D1Database, pending: PendingControl): Pr
   const final = terminal(pending.lifecycle.taskState) ? JSON.stringify(pending.snapshot) : null;
   const guard = 'SELECT 1 FROM panels WHERE panel_id = ? AND last_operation_id = ?';
   const result = await db.batch([
-    db.prepare(`UPDATE panels SET session_id = COALESCE(?, session_id), lifecycle_json = ${updateLifecycle}, final_snapshot_json = ?, metadata_version = metadata_version + 1, last_operation_id = ?, definition_revision = ?, catalog_id = COALESCE(?, catalog_id), catalog_version = COALESCE(?, catalog_version), summary_json = COALESCE(?, summary_json) WHERE panel_id = ? AND metadata_version = ? AND definition_revision = ? AND agent_id = ? AND ${panelTargetAccessSql('panels')}
-      AND (? IS NULL OR EXISTS (SELECT 1 FROM sessions WHERE id = ? AND agent_id = panels.agent_id))
+    db.prepare(`UPDATE panels SET session_id = COALESCE(
+      (SELECT id FROM sessions WHERE id = ? AND agent_id = panels.agent_id AND status IS NOT 'completed'),
+      session_id), lifecycle_json = ${updateLifecycle}, final_snapshot_json = ?, metadata_version = metadata_version + 1, last_operation_id = ?, definition_revision = ?, catalog_id = COALESCE(?, catalog_id), catalog_version = COALESCE(?, catalog_version), summary_json = COALESCE(?, summary_json) WHERE panel_id = ? AND metadata_version = ? AND definition_revision = ? AND agent_id = ? AND ${panelTargetAccessSql('panels')}
       AND (? = 0 OR NOT EXISTS (SELECT 1 FROM sessions s WHERE s.id = panels.session_id
         AND s.agent_id = panels.agent_id AND s.status IS NOT 'completed'))
       AND (? = 0 OR (${silentSession} AND NOT ${blockingRequest}))
       AND (? = 0 OR NOT EXISTS (SELECT 1 FROM interaction_requests r WHERE r.panel_id = panels.panel_id AND r.state = 'open' AND (r.expires_at IS NULL OR julianday(r.expires_at) > julianday('now'))))`)
       .bind(pending.revivalSession ?? null, JSON.stringify(persistedLifecycle), final, pending.operationId, pending.snapshot.definitionRevision, pending.definition?.catalogId ?? null, pending.definition?.catalogVersion ?? null, pending.definition?.summary ?? null, pending.panelId, pending.expectedVersion, pending.definitionRevision, pending.agentId,
-        pending.revivalSession ?? null, pending.revivalSession ?? null,
         Number(!!pending.sweep && pending.lifecycle.lostReason === 'session_ended'),
         Number(pending.lifecycle.taskState === 'lost' && pending.lifecycle.lostReason === 'no_contact'), Number(terminal(pending.lifecycle.taskState) && !pending.withdrawalReason)),
     ...(pending.withdrawalReason ? [db.prepare(`UPDATE interaction_requests SET state = 'withdrawn', withdrawal_reason = ? WHERE panel_id = ? AND state = 'open' AND EXISTS (${guard})`)

@@ -51,11 +51,11 @@ export class PanelEngine {
         const lease = action === 'update' ? await revivalLease(current, snapshot, body) : undefined;
         if (action === 'lease' && (typeof body.requestId !== 'string' || !body.requestId
           || body.takeoverEpoch !== undefined)) throw new PanelFault('invalid_lease', 422);
-        const session = body.sessionId;
-        if (session !== undefined && (typeof session !== 'string' || !session)) {
-          throw new PanelFault('invalid_session', 422);
-        }
-        const revived = await this.transition(current, snapshot, lifecycle, 'revive', lease, false, session);
+        const session = typeof body.sessionId === 'string'
+          ? await this.db.prepare("SELECT id FROM sessions WHERE id = ? AND agent_id = ? AND status IS NOT 'completed'")
+            .bind(body.sessionId, current.agent_id).first<string>('id')
+          : null;
+        const revived = await this.transition(current, snapshot, lifecycle, 'revive', lease, false, session ?? undefined);
         if (isRecord(revived) && revived.status === 'pending') throw new PanelFault('operation_pending');
         current = await readRecord(this.db, panelId);
       }
