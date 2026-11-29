@@ -42,6 +42,7 @@ struct BoxDetail: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding()
         }
+        .accessibilityIdentifier("box-detail")
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .tabBar)
@@ -56,7 +57,6 @@ struct BoxDetail: View {
         .alert("Couldn't open link", isPresented: $openingError) {
             Button("OK", role: .cancel) {}
         }
-        .accessibilityIdentifier("box-detail")
         .task {
             await media.load(item)
             await store.loadCollections()
