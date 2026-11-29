@@ -161,7 +161,7 @@ Each package lands on its own branch and merges only when the app is coherent wi
 | # | Package | Change | Status |
 |---|---|---|---|
 | 0 | Design | This document and the v5.2 canvas (8 boards) | done |
-| 1 | Server | `lost`, session-end settlement, the no-contact sweep (registered in the read-budget gate), late report over `lost`, protocol v3, TTL/renew/dismissal removed; `lifecycle.md` rewritten | |
+| 1 | Server | `lost`, session-end settlement, the no-contact sweep (registered in the read-budget gate), owner writes reviving `lost`, protocol v3, TTL/renew/dismissal removed; `lifecycle.md` rewritten | |
 | 2 | CLI and guides | v3 bodies, `renew` and `--ttl` removed, `lost` shown by `show`/`list`; panel guide and CLAUDE.md say a session end settles open cards | |
 | 3 | HibossKit | `PanelWall.place`, freshness phrases, seen-on-visible, acknowledge all; iOS compiles and renders `lost` | |
 | 4 | macOS | Watching filter, tiles, lost tile, detail footer, Ended list, Today and sidebar counts | |
