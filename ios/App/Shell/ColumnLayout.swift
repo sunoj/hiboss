@@ -51,7 +51,9 @@ struct TwoColumnSplit<List: View, Detail: View>: View {
                 list.environment(\.horizontalSizeClass, windowSizeClass)
                     .navigationSplitViewColumnWidth(listWidth)
             } detail: {
+                // A narrow preview needs a secondary minimum or the system overlays its sidebar.
                 detail.environment(\.horizontalSizeClass, windowSizeClass)
+                    .navigationSplitViewColumnWidth(min: 100, ideal: listWidth * 1.5)
             }
             .navigationSplitViewStyle(.balanced)
             .environment(\.horizontalSizeClass, .regular)

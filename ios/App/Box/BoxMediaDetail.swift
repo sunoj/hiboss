@@ -20,6 +20,7 @@ struct BoxMediaDetail: View {
                     onSelection: { await media.loadSelection(id: $0, items: candidates) })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("box-media-detail")
+        .accessibilityHidden(info != nil)
         .sheet(item: $info) { selected in
             NavigationStack {
                 BoxDetail(original: selected, store: store, media: media)
