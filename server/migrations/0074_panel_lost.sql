@@ -5,3 +5,5 @@ WHERE json_type(lifecycle_json, '$.lostAt') IS NULL OR json_type(lifecycle_json,
 
 CREATE INDEX IF NOT EXISTS idx_panels_active_created ON panels(created_at)
 WHERE json_extract(lifecycle_json, '$.taskState') IN ('running', 'paused');
+
+CREATE INDEX IF NOT EXISTS idx_panels_agent_session ON panels(agent_id, session_id);

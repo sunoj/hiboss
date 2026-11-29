@@ -317,3 +317,9 @@ a viewer reconnects to an old snapshot; a paused task resumes under a new epoch;
 wins against retirement; a new panel is discovered without restarting the app; a timed
 result leaves an unread Results entry; staleAt elapses without any incoming frame;
 a dismissed system Live Activity leaves the underlying task running; completed, failed and cancelled panels reject further patches.
+
+## Deployment
+
+Roll forward after deployment. Rolling back strands panels published by the new Worker because
+the old Worker rejects their lifecycle with `invalid_lifecycle`. Publication specs that still send
+`ttlSeconds` receive HTTP 422.

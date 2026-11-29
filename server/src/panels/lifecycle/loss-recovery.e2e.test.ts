@@ -127,3 +127,86 @@ it('selects at most fifty eligible panels and repairs paused panels of completed
   expect(calls).toHaveLength(50);
   expect(calls.every(call => call.reason === 'session_ended' && call.panelId.startsWith('batch-'))).toBe(true);
 });
+
+it('keeps the producer of a panel published into a completed session', async () => {
+  await env.DB.prepare("UPDATE sessions SET status = 'completed' WHERE id = 'relay-v2-session'").run();
+  const id = await publish();
+  await age(id);
+  await runInDurableObject(room(), async (_, { storage }) => {
+    await engine(storage).execute(id, producer(), 'producer', 'lease', claim);
+  });
+  await settleSilentPanels(env);
+  expect(await version(id)).toBe(1);
+  await runInDurableObject(room(), async (_, { storage }) => {
+    expect(await storage.get(`lease:${id}`)).toBeDefined();
+  });
+});
+
+it.each(['blocking request', 'reactivated session'])('rechecks a %s at settlement commit', async race => {
+  const id = await publish();
+  await age(id);
+  const ended = race === 'reactivated session';
+  if (ended) await env.DB.prepare("UPDATE sessions SET status = 'completed'").run();
+  await runInDurableObject(room(), async (_, { storage }) => {
+    let commits = 0;
+    const runner = engine(storage, async () => {
+      commits++;
+      if (ended) await env.DB.prepare("UPDATE sessions SET status = 'working'").run();
+      else await env.DB.prepare(`INSERT INTO interaction_requests
+        (request_id, panel_id, revision, state, blocking, idempotency_key, request_hash, created_at)
+        VALUES ('race', ?, 1, 'open', 1, 'race', 'hash', datetime('now'))`).bind(id).run();
+    });
+    expect(await runner.settle(id, ended ? 'session_ended' : 'no_contact', true)).toBeNull();
+    expect(commits).toBe(1);
+    expect(await version(id)).toBe(1);
+  });
+});
+
+it('settles a silent panel behind fifty-one streaming panels within two sweeps', async () => {
+  const live: string[] = [];
+  for (let i = 0; i < 51; i++) live.push(await publish());
+  const silent = await publish();
+  await env.DB.prepare("UPDATE sessions SET last_seen_at = datetime('now', '-2 days')").run();
+  const ids = JSON.stringify(live);
+  await env.DB.prepare(`UPDATE panels SET created_at = '2020-01-01T00:00:00Z'
+    WHERE panel_id IN (SELECT value FROM json_each(?))`).bind(ids).run();
+  await env.DB.prepare("UPDATE panels SET created_at = '2021-01-01T00:00:00Z' WHERE panel_id = ?")
+    .bind(silent).run();
+  await runInDurableObject(room(), async (_, { storage }) => {
+    const runner = engine(storage);
+    for (const id of live) await runner.execute(id, producer(), 'producer', 'lease', claim);
+  });
+  await settleSilentPanels(env);
+  expect(await version(silent)).toBe(1);
+  await settleSilentPanels(env);
+  expect(await version(silent)).toBe(2);
+  const states = await env.DB.prepare(`SELECT count(*) AS n FROM panels
+    WHERE panel_id IN (SELECT value FROM json_each(?)) AND json_extract(lifecycle_json, '$.taskState') = 'running'
+    AND json_extract(lifecycle_json, '$.lastObservedAt') IS NOT NULL`).bind(ids).first<number>('n');
+  expect(states).toBe(51);
+}, 60_000);
+
+it('indexes both session-end lookup keys', async () => {
+  const plan = await env.DB.prepare(`EXPLAIN QUERY PLAN SELECT panel_id, target_boss_id FROM panels
+    WHERE agent_id = ? AND session_id = ? AND json_extract(lifecycle_json, '$.taskState')
+    IN ('running', 'paused')`).bind(producer(), 'relay-v2-session').all<{ detail: string }>();
+  expect(plan.results.map(row => row.detail).join(' '))
+    .toContain('idx_panels_agent_session (agent_id=? AND session_id=?)');
+});
+
+it('excludes a revived panel from session-end repair before contacting its room', async () => {
+  const id = await publish();
+  await env.DB.prepare("UPDATE sessions SET status = 'completed' WHERE id = 'relay-v2-session'").run();
+  await runInDurableObject(room(), async (_, { storage }) => {
+    const runner = engine(storage);
+    await runner.settle(id, 'session_ended');
+    await runner.execute(id, producer(), 'producer', 'lease', claim);
+  });
+  const selected: string[] = [];
+  const namespace = { idFromName: String, get: () => ({ fetch: async (request: Request) => {
+    selected.push((await request.json<{ panelId: string }>()).panelId);
+    return new Response(null, { status: 204 });
+  } }) };
+  await settleSilentPanels({ ...env, PANEL_ROOM: namespace as unknown as DurableObjectNamespace });
+  expect(selected).not.toContain(id);
+});

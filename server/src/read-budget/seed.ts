@@ -34,7 +34,7 @@ export async function seedLiveState(): Promise<void> {
       ?, ?, ?, ?)`).bind(id, AGENTS[index * 2], index % 2 === 0 ? 'blocking' : 'async', STREAM_SESSION,
       index % 2 === 0 ? null : '{"options":["Go"]}', hourAgo, index < 3 ? later : null).run();
   }
-  await seedPanels('rb-silent', 3, '2024-01-01', 'running', 'accepted');
+  await seedPanels('rb-silent', 8, '2024-01-01', 'running', 'accepted');
   await env.DB.prepare("UPDATE panels SET session_id = 'rb-session-0' WHERE panel_id LIKE 'rb-silent-%'").run();
   await env.DB.prepare("UPDATE sessions SET last_seen_at = datetime('now', '-2 days') WHERE id = 'rb-session-0'").run();
   await seedPanels('rb-live', 3, hourAgo, 'running', 'open');

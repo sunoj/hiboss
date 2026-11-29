@@ -92,7 +92,7 @@ export const READ_PATHS: ReadPath[] = [
       await handleScheduled(env, 30);
       await repairPanelRooms({ ...env, PANEL_ROOM: roomStub } as unknown as Env);
     }) },
-  { id: 'panel-loss-sweep', kind: 'cron', budget: 30,
+  { id: 'panel-loss-sweep', kind: 'cron', budget: 55,
     insight: 'hourly active panel settlement candidates',
     measure: () => driveTask(env => settleSilentPanels({ ...env, PANEL_ROOM: roomStub } as unknown as Env)) },
   { id: 'cron-hourly', kind: 'cron', budget: 25_000,

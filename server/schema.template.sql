@@ -181,6 +181,7 @@ CREATE INDEX IF NOT EXISTS idx_session_events_cursor;
 CREATE TABLE panels;
 
 CREATE INDEX idx_panels_active_created;
+CREATE INDEX idx_panels_agent_session;
 
 CREATE INDEX idx_panels_agent_created;
 CREATE INDEX idx_panels_boss_created;

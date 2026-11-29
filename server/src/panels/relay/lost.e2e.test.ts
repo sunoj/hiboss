@@ -78,6 +78,7 @@ it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
       producer.send(update);
       expect(await producer.next('state.ack', start)).toEqual(ack);
     }
+    await handleScheduled(env, 0);
     expect(await lifecycle(id)).toMatchObject({ taskState: 'running', terminalAt: null, result: null,
       lostAt: loss.lostAt, lostReason: 'session_ended' });
   } finally { producer.socket.close(); }

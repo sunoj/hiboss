@@ -2,6 +2,7 @@
 // Exports PanelEngine used by HTTP control and WebSocket state operations.
 // Dependencies: DO storage, D1 lifecycle repository, and safe patch application.
 
+import { panelTargetAccessSql } from '../../access';
 import { bodyHash, isRecord } from '../../definition/helpers';
 import { commitControl, parseControl, prepareControl, type PendingControl } from '../../lifecycle/control';
 import { authorize, initialCheckpoint, operationReceipt, readRecord, validateTask, type PanelRecord } from '../../lifecycle/repository';
@@ -179,29 +180,40 @@ export class PanelEngine {
     return this.persist(pending);
   }
 
-  async settle(panelId: string, reason: LostReason): Promise<unknown> {
+  async settle(panelId: string, reason: LostReason, sweep = false): Promise<unknown> {
     return this.enqueue(panelId, async () => {
       await this.recover(panelId);
       const row = await readRecord(this.db, panelId);
       const lifecycle = storedLifecycle(row.lifecycle_json);
       if (terminal(lifecycle.taskState)) return null;
       const snapshot = await this.snapshot(row);
-      if (reason === 'no_contact') {
+      if (reason === 'no_contact' || sweep) {
         const activity = await this.storage.get<number>(`contact:${panelId}`);
         const lease = await this.storage.get<Lease>(`lease:${panelId}`);
         const last = Math.max(activity ?? 0, lease ? lease.expiresAt - LEASE_MS : 0,
           snapshot.lastObservedAt ? Date.parse(snapshot.lastObservedAt) : 0, Date.parse(row.created_at));
-        if (lifecycle.taskState !== 'running' || (lease && lease.expiresAt > Date.now())
-          || last >= Date.now() - 86_400_000) return null;
+        if ((lease && lease.expiresAt > Date.now()) || last >= Date.now() - 86_400_000) {
+          const observed = new Date(last).toISOString();
+          await this.db.prepare(`UPDATE panels
+            SET lifecycle_json = json_set(lifecycle_json, '$.lastObservedAt', ?)
+            WHERE panel_id = ? AND metadata_version = ? AND ${panelTargetAccessSql('panels')}
+            AND COALESCE(json_extract(lifecycle_json, '$.lastObservedAt'), '') < ?`)
+            .bind(observed, panelId, row.metadata_version, observed).run();
+          return null;
+        }
+      }
+      if (reason === 'session_ended' && sweep && lifecycle.lostAt) return null;
+      if (reason === 'no_contact') {
+        if (lifecycle.taskState !== 'running') return null;
         if (!await this.db.prepare(`SELECT 1 FROM panels WHERE panel_id = ?
           AND ${silentSession} AND NOT ${blockingRequest}`).bind(panelId).first()) return null;
       }
-      return this.transition(row, snapshot, lifecycle, reason);
+      return this.transition(row, snapshot, lifecycle, reason, undefined, sweep);
     });
   }
 
   private async transition(row: PanelRecord, snapshot: Checkpoint, lifecycle: Lifecycle,
-    reason: LostReason | 'revive', lease?: Lease): Promise<unknown> {
+    reason: LostReason | 'revive', lease?: Lease, sweep = false): Promise<unknown> {
     const now = new Date().toISOString();
     const revive = reason === 'revive';
     if (revive) {
@@ -214,7 +226,7 @@ export class PanelEngine {
     const key = `system:${action}:${row.metadata_version}`;
     return this.persist({ panelId: row.panel_id, agentId: row.agent_id, key, hash: await bodyHash(key),
       operationId: crypto.randomUUID(), expectedVersion: row.metadata_version, lifecycle,
-      definitionRevision: row.definition_revision, revivalLease: lease,
+      definitionRevision: row.definition_revision, revivalLease: lease, sweep,
       snapshot: lease ? { ...snapshot, epoch: lease.epoch, sequence: 0,
         leaseExpiresAt: new Date(lease.expiresAt).toISOString() } : { ...snapshot, leaseExpiresAt: null },
       createdAt: now, withdrawalReason: revive ? undefined : reason === 'session_ended'
@@ -246,8 +258,8 @@ export class PanelEngine {
       return receipt;
     } catch (error) {
       if (error instanceof PanelFault && error.status !== 503) {
-        if (pending.lifecycle.taskState === 'lost' && pending.lifecycle.lostReason === 'no_contact'
-          && error.code === 'revision_conflict') {
+        if (pending.lifecycle.taskState === 'lost' && error.code === 'revision_conflict'
+          && (pending.sweep || pending.lifecycle.lostReason === 'no_contact')) {
           await this.storage.delete(`pending:${pending.panelId}`);
           return null;
         }
