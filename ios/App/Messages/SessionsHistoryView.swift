@@ -1,25 +1,33 @@
-// History pushed from the Sessions toolbar: the full message list and completed decisions.
-// Exports: SessionsHistoryView. Device requests stay in Settings › Devices.
-// Dependencies: SwiftUI, RouteLink, AllMessagesRoute and ResolvedRoute.
+// Sessions history switches between day-grouped messages and completed decisions.
+// Uses the current column's route selection to open a conversation or decision.
 
+import HibossKit
 import SwiftUI
 
 struct SessionsHistoryView: View {
+    @ObservedObject var store: InboxStore
+    @Binding var completed: Bool
+
     var body: some View {
-        List {
-            RouteLink(value: AllMessagesRoute()) {
-                Label("All messages", systemImage: "text.bubble")
-                    .frame(minHeight: ControlMetric.minTap, alignment: .leading)
+        VStack(spacing: 0) {
+            Picker("History", selection: $completed) {
+                Text("All messages").tag(false)
+                Text("Completed").tag(true)
             }
-            .accessibilityIdentifier("history-all-messages")
-            RouteLink(value: ResolvedRoute()) {
-                Label("Completed", systemImage: "checkmark.circle")
-                    .frame(minHeight: ControlMetric.minTap, alignment: .leading)
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("history-segments")
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.xs)
+            if completed {
+                ResolvedDecisionsView(store: store)
+            } else {
+                MessagesView(store: store, opensConversation: true)
             }
-            .accessibilityIdentifier("history-completed")
         }
-        .listStyle(.insetGrouped)
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
+        }
     }
 }

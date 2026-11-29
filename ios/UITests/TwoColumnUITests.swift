@@ -115,6 +115,23 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertLessThan(first.frame.maxX, title.frame.minX)
     }
 
+    func testHistoryReplacesTheSessionListAndSwitchesSegmentsBesideTheThread() {
+        launch()
+        sessionsTab.tap()
+        assertFirstSessionIsOpen()
+        app.buttons["sessions-history"].tap()
+        let segments = app.segmentedControls["history-segments"]
+        XCTAssertTrue(segments.appears(timeout: 5))
+        let thread = app.buttons["session-title"]
+        XCTAssertTrue(thread.isHittable)
+        XCTAssertLessThan(segments.frame.maxX, thread.frame.minX)
+        segments.buttons["Completed"].tap()
+        XCTAssertTrue(segments.buttons["Completed"].isSelected)
+        segments.buttons["All messages"].tap()
+        XCTAssertTrue(segments.buttons["All messages"].isSelected)
+        shot("two-column-history")
+    }
+
     func testEmptyDirectoryKeepsTheDetailPlaceholder() {
         launch(["HIBOSS_TAB": "sessions", "HIBOSS_DEMO_SESSIONS_EMPTY": "1"])
         XCTAssertTrue(app.staticTexts["No sessions yet"].appears(timeout: 10))

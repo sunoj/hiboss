@@ -14,6 +14,14 @@ struct SessionThreads {
     let needsYou: [MessageThread]
     let conversation: [Card]
 
+    func historyTarget(_ id: MessageID?) -> MessageID? {
+        guard let id else { return nil }
+        let appears = conversation.contains { card in
+            card.threads.contains { thread in thread.id == id || thread.entries.contains { $0.id == id } }
+        }
+        return appears ? id : nil
+    }
+
     init(messages: [HistoryMessage], keepsTimedOutTickets: Bool = false, isOpen: (MessageID) -> Bool) {
         let threads = MessageThread.fold(messages).sorted {
             let left = $0.message.createdDate ?? .distantPast

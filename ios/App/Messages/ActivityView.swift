@@ -1,5 +1,5 @@
 // Sessions list grouped Needs you / Working / Idle, with History (messages, completed) in the toolbar.
-// Exports: ActivityView, HistoryRoute and AllMessagesRoute; the shell owns the path for deep links.
+// Exports: ActivityView and HistoryRoute; the shell owns the path for deep links.
 // Dependencies: SwiftUI, HibossKit SessionDirectory/SessionGrouping, InboxStore, and SessionRow.
 
 import HibossKit
@@ -7,8 +7,6 @@ import SwiftUI
 
 /// The Sessions history list: all messages and completed decisions.
 struct HistoryRoute: Hashable {}
-/// Every message, newest first, pushed from History.
-struct AllMessagesRoute: Hashable {}
 
 struct ActivityView: View {
     @ObservedObject var store: InboxStore
@@ -53,7 +51,7 @@ struct ActivityView: View {
                     .accessibilityIdentifier("sessions-connection")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                RouteLink(value: HistoryRoute()) { Image(systemName: "clock.arrow.circlepath") }
+                NavigationLink(value: HistoryRoute()) { Image(systemName: "clock.arrow.circlepath") }
                     .accessibilityLabel("History")
                     .accessibilityIdentifier("sessions-history")
             }

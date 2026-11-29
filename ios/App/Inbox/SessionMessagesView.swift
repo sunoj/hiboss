@@ -27,7 +27,7 @@ struct SessionMessagesView: View {
     @State private var notesError: String?
     @State private var jumpToLatestRequest = 0
     @State private var sentNoteID: String?
-    @State private var drawsRail = false
+    @State private var focusedHistoryMessage: MessageID?
 
     init(route: SessionRoute, api: (any SessionStreamServing)?, store: InboxStore,
          panels: PanelsModel? = nil, showsConnectionIndicator: Bool = true) {
@@ -51,13 +51,11 @@ struct SessionMessagesView: View {
                                 hasDecision: primaryDecision != nil)
                 .padding(.horizontal, Space.m)
             content(layout: layout)
-            if showsJumpToLive, !drawsRail { jumpToLiveButton }
             composer(messages: messages, primaryDecision: primaryDecision)
         }
         .frame(maxWidth: ReadableWidth.maximum)
         .frame(maxWidth: .infinity)
         .background(ground.ignoresSafeArea())
-        .measuresSideRail($drawsRail)
         .navigationTitle(Text(verbatim: threadTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .tabBar)
@@ -143,7 +141,7 @@ struct SessionMessagesView: View {
             .accessibilityIdentifier("session-title")
         }
         SessionConnectionItem(stream: stream, retriesFailures: store.isReady, visible: showsConnectionIndicator)
-        if showsJumpToLive, drawsRail {
+        if showsJumpToLive {
             ToolbarItem(placement: .topBarTrailing) { jumpToLiveButton }
         }
     }
@@ -223,7 +221,7 @@ struct SessionMessagesView: View {
                 LazyVStack(spacing: 0) {
                     SessionConversation(presentation: layout, store: store, sessionAgent: sessionAgent,
                                         onChoose: handleReply, onExpand: { selectedReplyID = $0 },
-                                        notes: notes, notesAPI: store.api as? any SessionNotesServing)
+                                        focusedMessage: route.focusedMessage, notes: notes, notesAPI: store.api as? any SessionNotesServing)
                         .id("conversation-start")
                     if let notesError {
                         Text(verbatim: notesError).font(.footnote).foregroundStyle(Theme.ink2)
@@ -250,14 +248,20 @@ struct SessionMessagesView: View {
             .accessibilityIdentifier("session-transcript")
             .coordinateSpace(name: "transcript")
             .simultaneousGesture(readerGesture)
+            .onChange(of: layout.historyTarget(route.focusedMessage), initial: true) { _, target in
+                guard let target, focusedHistoryMessage != target else { return }
+                focusedHistoryMessage = target
+                stream.readerScrolledAway()
+                proxy.scrollTo(target, anchor: .center)
+            }
             .onChange(of: sentNoteID) { _, id in
                 if let id { proxy.scrollTo(id, anchor: .bottom) }
             }
             .onChange(of: jumpToLatestRequest) { _, _ in
-                scrollToLive(proxy)
+                proxy.scrollTo("conversation-start", anchor: .top)
             }
             .onChange(of: stream.events) { previous, _ in
-                if !previous.isEmpty, stream.isFollowingLive, layout.needsYou.isEmpty { scrollToLive(proxy) }
+                if !previous.isEmpty, stream.isFollowingLive, layout.needsYou.isEmpty { proxy.scrollTo("conversation-start", anchor: .top) }
             }
         }
     }
@@ -280,14 +284,10 @@ struct SessionMessagesView: View {
     }
 
     private var jumpToLiveButton: some View {
-        JumpToLiveButton(pending: stream.pendingWhileLocked, onRail: drawsRail) {
+        JumpToLiveButton(pending: stream.pendingWhileLocked) {
             stream.jumpToLive()
             jumpToLatestRequest += 1
         }
-    }
-
-    private func scrollToLive(_ proxy: ScrollViewProxy) {
-        proxy.scrollTo("conversation-start", anchor: .top)
     }
 
     private func handleReply(_ choice: String, to id: MessageID) {

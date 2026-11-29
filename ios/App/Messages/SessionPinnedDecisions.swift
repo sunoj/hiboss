@@ -7,6 +7,7 @@ import SwiftUI
 
 struct SessionPinnedDecisions<Card: View>: View {
     let threads: [MessageThread]
+    var focusedMessage: MessageID?
     let onExpand: (MessageID) -> Void
     @ViewBuilder let card: (MessageThread) -> Card
     @State private var expanded: Set<MessageID> = []
@@ -14,7 +15,8 @@ struct SessionPinnedDecisions<Card: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             ForEach(Array(threads.enumerated()), id: \.element.id) { index, thread in
-                if index == 0 || expanded.contains(thread.id) {
+                if index == 0 || expanded.contains(thread.id) || thread.id == focusedMessage
+                    || thread.entries.contains(where: { $0.id == focusedMessage }) {
                     card(thread)
                 } else {
                     collapsedRow(thread)

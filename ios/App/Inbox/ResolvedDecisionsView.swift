@@ -67,7 +67,7 @@ struct ResolvedDecisionsView: View {
             ForEach(groups) { group in
                 Section {
                     ForEach(group.messages) { message in
-                        NavigationLink(value: message.id) {
+                        RouteLink(value: message.id) {
                             ResolvedDecisionRow(
                                 message: message,
                                 settlement: store.settlement(for: message.id),

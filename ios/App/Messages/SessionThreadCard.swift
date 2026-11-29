@@ -10,13 +10,14 @@ struct SessionConversation: View {
     let sessionAgent: String?
     let onChoose: (String, MessageID) -> Void
     let onExpand: (MessageID) -> Void
+    var focusedMessage: MessageID?
     var notes: [SessionNote] = []
     var notesAPI: (any SessionNotesServing)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             if !presentation.needsYou.isEmpty {
-                SessionPinnedDecisions(threads: presentation.needsYou, onExpand: onExpand) {
+                SessionPinnedDecisions(threads: presentation.needsYou, focusedMessage: focusedMessage, onExpand: onExpand) {
                     pendingThread($0)
                 }
             }
@@ -44,13 +45,13 @@ struct SessionConversation: View {
 
     @ViewBuilder private func pendingThread(_ thread: MessageThread) -> some View {
         if thread.entries.isEmpty {
-            pendingDecision(thread)
+            pendingDecision(thread).id(thread.id)
         } else {
             VStack(alignment: .leading, spacing: Space.xs) {
-                pendingDecision(thread)
+                pendingDecision(thread).id(thread.id)
                 ForEach(thread.entries) { entry in
                     SessionThreadCard(card: .init(threads: [thread]), store: store, notes: notes)
-                        .entryRow(entry, root: thread.message)
+                        .entryRow(entry, root: thread.message).id(entry.id)
                         .padding(.leading, Space.m).padding(.horizontal, Space.m)
                 }
             }
@@ -91,7 +92,7 @@ struct SessionThreadCard: View {
         VStack(alignment: .leading, spacing: Space.s) {
             sender
             ForEach(card.threads) { thread in
-                messageRow(thread.message, showsTime: !isPlainUpdate || thread.id != card.id)
+                messageRow(thread.message, showsTime: !isPlainUpdate || thread.id != card.id).id(thread.id)
                 OptionMediaComparison(options: thread.message.options,
                                       media: thread.message.metadata?.optionMedia ?? [],
                                       metadata: thread.message.metadata,
@@ -101,7 +102,7 @@ struct SessionThreadCard: View {
                                        settlement: recordedAnswer(thread))
                 }
                 ForEach(thread.entries) { entry in
-                    entryRow(entry, root: thread.message).padding(.leading, Space.m)
+                    entryRow(entry, root: thread.message).id(entry.id).padding(.leading, Space.m)
                 }
                 if thread.replies.isEmpty, let settlement = store.settlement(for: thread.id) {
                     ResolvedBanner(settlement: settlement, date: nil)

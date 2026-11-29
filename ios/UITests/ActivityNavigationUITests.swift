@@ -46,7 +46,7 @@ final class ActivityNavigationUITests: XCTestCase {
         screenshot("activity-messages")
         app.tabBars.buttons["Today"].tap()
         app.tabBars.buttons["Sessions"].tap()
-        XCTAssertTrue(app.navigationBars["Messages"].exists, "the tab keeps its pushed list")
+        XCTAssertTrue(app.segmentedControls["history-segments"].exists, "the tab keeps its history and segments")
     }
 
     func testHomeSessionMenuOpensTranscriptWithoutOpeningDetail() {
