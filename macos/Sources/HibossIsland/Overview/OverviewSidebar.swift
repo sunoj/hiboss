@@ -21,6 +21,7 @@ struct OverviewSidebar: View {
     var onSelectBoxScope: (BoxBrowserScope) -> Void = { _ in }
     @Environment(\.projectSessions) private var inventory
     @State private var sessionSearch = ""
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(spacing: 0) {
@@ -138,7 +139,12 @@ struct OverviewSidebar: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(text).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(L("Try again"), action: onRefresh)
+            // Without a configuration, retrying cannot help; Settings is where the token goes.
+            if connectionState == .disconnected {
+                Button(L("Settings")) { openWindow(id: "settings") }
+            } else {
+                Button(L("Try again"), action: onRefresh)
+            }
         }.padding(.vertical, 8)
     }
 

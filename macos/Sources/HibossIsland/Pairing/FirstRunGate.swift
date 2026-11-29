@@ -10,6 +10,7 @@ struct FirstRunGate: ViewModifier {
     let isPreview: Bool
     let onPaired: (ConnectionConfig) -> Void
     @State private var pairing = false
+    @Environment(\.openWindow) private var openWindow
 
     func body(content: Content) -> some View {
         if settings.needsSignIn, !isPreview {
@@ -22,7 +23,8 @@ struct FirstRunGate: ViewModifier {
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("firstRun.pairWithCode")
                     .layoutProbe("firstRun.pairWithCode")
-
+                Button(L("Other Ways to Sign In…")) { openWindow(id: "settings") }
+                    .layoutProbe("firstRun.otherWays")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityIdentifier("firstRun.connect")

@@ -41,12 +41,14 @@ final class DeviceRequestsTests: XCTestCase {
         XCTAssertTrue(center.notices.isEmpty)
     }
 
-    func testLaterDoesNotAutomaticallyReopenRequest() throws {
+    func testLaterDoesNotAutomaticallyReopenRequest() async throws {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "joinRequests.presentedSeeded")
         let windows = JoinReviewWindows(defaults: defaults)
-        let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini]]) }
+        let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini, Self.lab]]) }
+        await model.refresh()
         _ = NSApplication.shared
         windows.present("jr-1", automatic: true, model: model)
         XCTAssertEqual(windows.count, 1)
@@ -57,6 +59,26 @@ final class DeviceRequestsTests: XCTestCase {
         XCTAssertEqual(windows.count, 0)
         windows.present("jr-1", automatic: false, model: model)
         XCTAssertEqual(windows.count, 1)
+        windows.closeAll()
+    }
+
+    func testAnAutomaticWindowNeverTakesTheKeyboardAndRequestsAlreadyWaitingDoNotOpen() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let windows = JoinReviewWindows(defaults: defaults)
+        let model = JoinRequestsModel { PendingJoinService(lists: [[Self.mini, Self.lab]]) }
+        await model.refresh()
+        _ = NSApplication.shared
+        // First launch with the feature: requests already waiting are seen, not popped up.
+        windows.present(Self.mini.id, automatic: true, model: model)
+        XCTAssertEqual(windows.count, 0)
+        windows.present(Self.lab.id, automatic: true, model: model)
+        XCTAssertEqual(windows.count, 0)
+        defaults.set([String](), forKey: "joinRequests.presented")
+        windows.present(Self.lab.id, automatic: true, model: model)
+        let window = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.title.contains("lab") })
+        XCTAssertFalse(window.isKeyWindow, "typing in another app must never reach the review window")
         windows.closeAll()
     }
 
@@ -72,7 +94,7 @@ final class DeviceRequestsTests: XCTestCase {
         await model.refresh()
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             windows.present(Self.mini.id, automatic: false, model: model)
-            let window = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.title == L("Device Requests") })
+            let window = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.title.contains(Self.mini.deviceLabel) })
             defer { windows.closeAll() }
             window.appearance = NSAppearance(named: appearance)
             try await SettingsWindowCapture.write(window, directory: directory, name: "review-" + name)

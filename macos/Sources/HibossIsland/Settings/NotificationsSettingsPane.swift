@@ -42,7 +42,7 @@ struct NotificationsSettingsPane: View {
             } header: {
                 Text(L("Delivery"))
             } footer: {
-                Text(L("Critical questions can still alert during Do Not Disturb."))
+                Text(L("Critical questions can still alert during Focus."))
                     .foregroundStyle(.secondary)
             }
             PresentationSettingsPane(settings: settings, soundPlayer: soundPlayer)

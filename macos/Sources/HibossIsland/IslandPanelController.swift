@@ -179,7 +179,7 @@ final class IslandPanelController {
         guard settings.playsSound, bossPreferences.decisionAlerts != false,
               MessageAlertPolicy.decisionAlert(priority: priority,
                   preferences: bossPreferences)?.sound == true else { return }
-        soundPlayer.play(settings.alertSound)
+        soundPlayer.play(settings.sound(for: MessagePriority(rawValue: priority) ?? .normal))
     }
 
     private func updatePresentation(

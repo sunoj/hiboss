@@ -102,8 +102,8 @@ struct JoinRequestSheet: View {
                 Button(L("Later")) { closeWindow() }
                     .keyboardShortcut(.cancelAction)
                 if request.canApprove {
+                    // Deliberately no default-action shortcut: approval is a click on this button only.
                     Button(L("Approve")) { Task { await review.approve() } }
-                        .keyboardShortcut(.defaultAction)
                         .disabled(review.isDeciding)
                         .accessibilityIdentifier("join-request.approve")
                 }
