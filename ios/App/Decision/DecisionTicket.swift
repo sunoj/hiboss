@@ -54,7 +54,11 @@ struct DecisionTicket: View {
                 Text(verbatim: provenance).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1)
             }
             question
-            if today?.resolution == nil { DecisionTicketClock(timing: timing, now: now) }
+            // An answered ticket keeps the clock's line so nothing below it moves; the deadline no longer applies.
+            DecisionTicketClock(timing: timing, now: now)
+                .opacity(today?.resolution == nil ? 1 : 0)
+                .accessibilityHidden(today?.resolution != nil)
+                .animation(.easeOut(duration: 0.2), value: today?.resolution == nil)
             if showsDetails {
                 DecisionTicketDetails(message: message, isMessageDetail: today?.isMessageDetail == true)
             }
