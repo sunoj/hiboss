@@ -18,7 +18,7 @@ struct TodayDeck: View {
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
-    @State private var selectedID: MessageID?
+    @Binding var selectedID: MessageID?
     @State private var receipt: Receipt?
     @State private var optionsLocked = false
     @State private var ticketHeight: CGFloat = 0

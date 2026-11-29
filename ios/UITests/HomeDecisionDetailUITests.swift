@@ -52,7 +52,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertTrue(question.appears(timeout: 5), "detail opens from Home")
         XCTAssertEqual(question.label, Self.c5Question)
         XCTAssertTrue(app.navigationBars["prod-release"].exists, "detail title is the session")
-        XCTAssertFalse(app.tabBars.firstMatch.isHittable, "the decision sheet covers the tab shell")
+        XCTAssertTrue(app.tabBars.buttons["今天"].isHittable, "a pushed decision keeps the tabs")
 
         XCTAssertTrue(timing("c5").label.contains(Self.autoSelectCopy), "detail repeats Home's timing copy")
         XCTAssertTrue(timing("c5").label.contains("内未回答"))
@@ -61,7 +61,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["message-more-information"].exists)
         XCTAssertFalse(app.staticTexts["方向"].exists, "routing facts stay collapsed")
 
-        app.navigationBars.buttons["完成"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
         XCTAssertTrue(app.buttons["home-message-c5"].appears(timeout: 5), "back returns to Home")
         XCTAssertTrue(app.tabBars.buttons["今天"].isSelected)
         XCTAssertFalse(question.exists)
@@ -142,7 +142,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["今天"].isSelected)
-        app.navigationBars.buttons["完成"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
         XCTAssertTrue(row.appears(timeout: 5))
         XCTAssertEqual(row.frame.minY, originalY, accuracy: 3, "back preserves Home scroll position")
         XCTAssertTrue(app.tabBars.buttons["今天"].isSelected)

@@ -111,6 +111,17 @@ final class DuoRailActionsUITests: XCTestCase {
         }
         XCTAssertFalse(app.buttons["decision-ticket-open"].exists)
         captureDemoScreenshot(app, name: "duo-folded-today", test: self)
+        question.tap()
+        XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
+        let back = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'"))
+            .firstMatch
+        XCTAssertTrue(back.appears(timeout: 5), "the pushed decision has a system Back control")
+        XCTAssertTrue(app.staticTexts["message-question"].isHittable)
+        XCTAssertTrue(app.buttons["Sessions"].firstMatch.isHittable)
+        captureDemoScreenshot(app, name: "duo-folded-decision", test: self)
+        back.tap()
+        XCTAssertTrue(question.isHittable)
+        XCTAssertEqual(app.staticTexts["today-ticket-position"].label, "2 of 3")
     }
 
     private func launch(_ environment: [String: String]) throws -> XCUIApplication {

@@ -102,7 +102,7 @@ struct HomeContent: View {
                           offline: inbox.connectionState != .connected, wide: isWidePortrait,
                           open: openDecision,
                           openSession: { sessionRoute = $0 }, reportError: { actionNote = $0 },
-                          showsReceipt: $showsReceipt)
+                          showsReceipt: $showsReceipt, selectedID: $decisionID)
             }
             ForEach(expired) { TodayExpiredDecisionRow(item: $0) }
             if !showsReceipt, allClear || (attention.count == 0 && expired.isEmpty && !blocksCoverage) {

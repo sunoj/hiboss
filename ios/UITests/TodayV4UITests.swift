@@ -113,7 +113,7 @@ final class TodayV4UITests: XCTestCase {
         app.buttons["home-message-c5"].tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
         shot(app, "\(appearance)-decision")
-        app.navigationBars.buttons["Close"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
         app.tabBars.buttons["Sessions"].tap()
         XCTAssertTrue(app.buttons["activity-session-sess-deploy"].appears(timeout: 5))
         shot(app, "\(appearance)-sessions")

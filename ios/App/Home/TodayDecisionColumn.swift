@@ -57,7 +57,7 @@ struct TodayColumnTicket: View {
     }
 }
 
-/// Moves the open decision between Today's sheet (one column) and the detail column (two),
+/// Moves the open decision between Today's navigation stack (one column) and the detail column (two),
 /// so a rotation or fold keeps it on screen.
 private struct DecisionHandoff: ViewModifier {
     let isSplit: Bool
@@ -76,7 +76,7 @@ private struct DecisionHandoff: ViewModifier {
                     showingDecision = true
                 }
             }
-            // Split, a card's open request lands in the column; the sheet never presents.
+            // Split, a card's open request lands in the column; the compact stack stays at its root.
             .onChange(of: showingDecision) { _, showing in
                 guard isSplit, showing else { return }
                 columnDecision = decisionID
@@ -90,7 +90,7 @@ private struct SelectedDecisionKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The decision open in the detail column; nil in one column, where a sheet covers the cards.
+    /// The decision open in the detail column; nil in one column, where the decision is pushed.
     var selectedDecision: MessageID? {
         get { self[SelectedDecisionKey.self] }
         set { self[SelectedDecisionKey.self] = newValue }
