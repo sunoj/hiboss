@@ -34,7 +34,7 @@ final class SidebarSessionLayoutTests: XCTestCase {
                 let probe = LayoutProbe()
                 let sidebar = OverviewSidebar(snapshot: snapshot(), selection: .session("long"),
                     historyState: .loaded, connectionState: .connected,
-                    onSelect: { _ in }, onSettings: {}, onRefresh: {})
+                    onSelect: { _ in }, onRefresh: {})
                     .environment(\.projectSessions, inventory).environment(\.colorScheme, scheme)
                     .environment(\.layoutProbe, probe)
                 let host = NSHostingView(rootView: sidebar)

@@ -123,8 +123,8 @@ final class BoxMainWindowLayoutTests: XCTestCase {
     private func checkToolbar(_ window: NSWindow, probe: LayoutProbe, compact: Bool) throws {
         let toolbar = try XCTUnwrap(window.toolbar)
         let visibleItems = try XCTUnwrap(toolbar.visibleItems)
-        let ids = compact ? ["box.compact-filters", "workspace.live", "workspace.refresh", "workspace.settings"]
-            : ["box.filters", "box.source", "workspace.live", "workspace.refresh", "workspace.settings"]
+        let ids = compact ? ["box.compact-filters", "workspace.live", "workspace.refresh"]
+            : ["box.filters", "box.source", "workspace.live", "workspace.refresh"]
         var controls: [(String, NSRect)] = []
         var anchors: [NSView] = []
         for id in ids {
@@ -145,7 +145,8 @@ final class BoxMainWindowLayoutTests: XCTestCase {
         } else {
             XCTAssertTrue(toolbar.items.contains { $0.label == "Search" })
         }
-        XCTAssertGreaterThanOrEqual(controls.count, compact ? 1 : 6)
+        XCTAssertNil(probe.anchors["workspace.settings"])
+        XCTAssertGreaterThanOrEqual(controls.count, compact ? 1 : ids.count + 1)
         for item in visibleItems {
             guard let view = item.view, view.window === window, !view.isHiddenOrHasHiddenAncestor,
                   !view.bounds.isEmpty,

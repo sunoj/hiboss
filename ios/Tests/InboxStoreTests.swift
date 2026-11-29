@@ -23,7 +23,7 @@ final class InboxStoreTests: XCTestCase {
         let appeared = expectation(description: "Today appeared")
         window.rootViewController = UIHostingController(rootView:
             HomeView(inbox: store, sessionAPI: nil, panels: panels, decisionID: .constant(nil),
-                     showingDecision: .constant(false), showsDecisionInline: false)
+                     showingDecision: .constant(false), showsDecisionInline: false, watchingVisible: .constant(false))
                 .onAppear { appeared.fulfill() }
         )
         window.makeKeyAndVisible()

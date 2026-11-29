@@ -116,7 +116,8 @@ final class SessionThreadsUITests: XCTestCase {
         XCTAssertTrue(merged.staticTexts["Release notes are ready."].exists)
         XCTAssertTrue(lastUpdate.isHittable)
         XCTAssertEqual(merged.staticTexts.matching(identifier: "orchestrator-01").count, 1)
-        XCTAssertFalse(merged.buttons["Details"].exists)
+        // Short updates say everything in their preview, so a merged card offers no Show more.
+        XCTAssertFalse(merged.buttons["session-message-more"].exists)
         keep(app, "\(appearance)-\(largeText ? "large" : "standard")-merged")
     }
 

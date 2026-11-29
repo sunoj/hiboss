@@ -52,7 +52,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertTrue(question.appears(timeout: 5), "detail opens from Home")
         XCTAssertEqual(question.label, Self.c5Question)
         XCTAssertTrue(app.navigationBars["prod-release"].exists, "detail title is the session")
-        XCTAssertFalse(app.tabBars.firstMatch.isHittable, "the decision sheet covers the tab shell")
+        XCTAssertTrue(app.tabBars.buttons["今天"].isHittable, "a pushed decision keeps the tabs")
 
         XCTAssertTrue(timing("c5").label.contains(Self.autoSelectCopy), "detail repeats Home's timing copy")
         XCTAssertTrue(timing("c5").label.contains("内未回答"))
@@ -61,7 +61,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["message-more-information"].exists)
         XCTAssertFalse(app.staticTexts["方向"].exists, "routing facts stay collapsed")
 
-        app.navigationBars.buttons["完成"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
         XCTAssertTrue(app.buttons["home-message-c5"].appears(timeout: 5), "back returns to Home")
         XCTAssertTrue(app.tabBars.buttons["今天"].isSelected)
         XCTAssertFalse(question.exists)
@@ -72,6 +72,9 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home-message-c5"].appears(timeout: 10))
         app.buttons["home-message-c5"].tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
+        let disclosure = app.buttons["message-more-information"].firstMatch
+        for _ in 0..<6 where !disclosure.isHittable { app.swipeUp() }
+        disclosure.tap()
         for _ in 0..<6 where !app.staticTexts["优先级"].exists { app.swipeUp() }
         for label in ["详情", "智能体", "会话", "分支", "提问时间", "优先级"] {
             XCTAssertTrue(app.staticTexts[label].exists, "missing localized label \(label)")
@@ -142,7 +145,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["今天"].isSelected)
-        app.navigationBars.buttons["完成"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
         XCTAssertTrue(row.appears(timeout: 5))
         XCTAssertEqual(row.frame.minY, originalY, accuracy: 3, "back preserves Home scroll position")
         XCTAssertTrue(app.tabBars.buttons["今天"].isSelected)
@@ -184,6 +187,24 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertTrue(choice.label.contains("更大的色块能突出每条公告。"))
         XCTAssertTrue(app.staticTexts["更小的格子能同时放下更多公告。"].firstMatch.exists)
         keepScreenshot("descriptions-detail-\(style)-\(arguments.isEmpty ? "default" : "large")")
+    }
+
+    func testRichDecisionPreservesKeysImagesAndMessageBodyOnPush() {
+        launch(["HIBOSS_DEMO_OPTION_MEDIA": "1", "HIBOSS_DEMO_STABLE_DEADLINES": "1"],
+               arguments: ["-AppleInterfaceStyle", "Dark"])
+        XCTAssertTrue(app.images["option-media-image-粗网格"].appears(timeout: 10))
+        keepScreenshot("folded-rich-options")
+        app.buttons["home-message-c5"].tap()
+        XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
+        XCTAssertTrue(app.staticTexts["为横幅布局选择密度。"].firstMatch.isHittable)
+        for (key, label, detail) in [("A", "粗网格", "更大的色块能突出每条公告。"),
+                                      ("B", "细网格", "更小的格子能同时放下更多公告。")] {
+            let choice = app.buttons[label]
+            XCTAssertTrue(choice.label.hasPrefix(key + ". "))
+            XCTAssertTrue(choice.label.contains(detail) && choice.isHittable)
+            XCTAssertTrue(app.images["option-media-image-\(label)"].exists)
+        }
+        keepScreenshot("folded-rich-message-detail")
     }
 
     private func advanceDeck(from ids: [String]) {

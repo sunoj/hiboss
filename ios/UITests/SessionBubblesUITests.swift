@@ -42,7 +42,7 @@ final class SessionBubblesUITests: XCTestCase {
             app.descendants(matching: .any)["session-system-line"].appears(timeout: 5),
             "expanding the run shows each step's detail"
         )
-        XCTAssertTrue(app.buttons["Show more"].exists, "long tool output must offer expand")
+        XCTAssertTrue(app.buttons["system-line-expand"].exists, "long tool output must offer expand")
     }
 
     func testPendingDecisionIsAnsweredInPlace() {
@@ -69,7 +69,7 @@ final class SessionBubblesUITests: XCTestCase {
         XCTAssertTrue(earlierAnswer.isHittable, "the earlier answer remains reachable in the transcript")
     }
 
-    func testPendingDecisionUsesOneCardWithOptionsBeforeDefaultAndOnlyTheSessionComposer() {
+    @MainActor func testPendingDecisionUsesOneCardWithOptionsBeforeDefaultAndOnlyTheSessionComposer() {
         app.expandPinnedDecision("c1")
         let card = app.descendants(matching: .any)["transcript-decision-c1"]
         for _ in 0..<4 where !card.exists { app.swipeUp() }
@@ -89,7 +89,11 @@ final class SessionBubblesUITests: XCTestCase {
         app.revealSessionControl(details)
         details.tap()
         XCTAssertTrue(changes.appears(timeout: 5))
-        app.buttons["Done"].tap()
+        captureDemoScreenshot(app, name: "session-expanded-evidence", test: self)
+        let hide = card.buttons["Hide details"]
+        app.revealSessionControl(hide)
+        hide.tap()
+        XCTAssertFalse(changes.exists)
         XCTAssertEqual(card.descendants(matching: .any)
             .matching(identifier: "session-bubble-incoming").count, 0)
         XCTAssertTrue(app.textFields["session-reply-draft"].isHittable)

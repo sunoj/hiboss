@@ -58,6 +58,11 @@ final class SessionAttachmentTests: XCTestCase {
         XCTAssertEqual(RemoteImagePixels.bucket(for: CGSize(width: 430, height: 932), scale: 3), 4096)
     }
 
+    func testSmallerBucketsAreTheCachedFallbacksLargestFirst() {
+        XCTAssertEqual(RemoteImagePixels.smaller(than: 2048), [1536, 1024, 768, 512])
+        XCTAssertEqual(RemoteImagePixels.smaller(than: 512), [])
+    }
+
     private func message(url: String, direction: String = "agent_to_boss",
                          kind: String = "message") -> SessionEvent {
         SessionEvent(id: "event", sessionId: "session", sequence: 1, kind: kind,

@@ -13,29 +13,29 @@ struct DecisionActivityControls: View {
         VStack(alignment: .leading, spacing: 4) {
             if state.replyFailed != true {
                 if state.options.isEmpty {
-                    Link(destination: decisionActivityAppURL) {
+                    Link(destination: DecisionActivityRoute.url(for: messageID)) {
                         Label("Reply in HiBoss", systemImage: "text.bubble")
-                            .modifier(DecisionActivityButtonStyle(isPrimary: false))
+                            .modifier(DecisionActivityButtonStyle())
                     }
                 } else {
                     options
                 }
                 if state.options.count > 2 {
-                    Link("+\(state.options.count - 2) more · Open HiBoss", destination: decisionActivityAppURL)
+                    Link("+\(state.options.count - 2) more · Open HiBoss", destination: DecisionActivityRoute.url(for: messageID))
                         .font(.footnote.weight(.semibold))
                         .padding(.vertical, 4)
                 }
             }
-            DecisionSubmissionNotice(state: state)
+            DecisionSubmissionNotice(state: state, messageID: messageID)
         }
     }
 
     private var options: some View {
         HStack(spacing: 8) {
-            ForEach(Array(state.options.prefix(2).enumerated()), id: \.offset) { index, option in
+            ForEach(state.options.prefix(2), id: \.self) { option in
                 Button(intent: RespondDecisionIntent(messageID: messageID, choice: option)) {
                     optionLabel(option)
-                        .modifier(DecisionActivityButtonStyle(isPrimary: index == 0))
+                        .modifier(DecisionActivityButtonStyle())
                 }
                 .buttonStyle(DecisionActivityOptionStyle())
             }
@@ -65,19 +65,16 @@ private struct DecisionActivityOptionStyle: ButtonStyle {
 }
 
 private struct DecisionActivityButtonStyle: ViewModifier {
-    var isPrimary: Bool
-
     func body(content: Content) -> some View {
-        let ink: Color = isPrimary ? .black : .white
         content
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(ink)
-            .tint(ink)
+            .foregroundStyle(.white)
+            .tint(.white)
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(.white.opacity(isPrimary ? 0.94 : 0.14), in: RoundedRectangle(cornerRadius: 12))
+            .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -96,12 +93,18 @@ struct DecisionActivityCard: View {
                     Text(verbatim: content).font(.footnote).lineLimit(2).foregroundStyle(.white.opacity(0.7))
                 }
                 DecisionActivityControls(messageID: attributes.messageID, state: state).layoutPriority(3)
-                if let option = state.defaultOption, !option.isEmpty, let deadline = state.deadline {
-                    let time = DecisionActivityCountdown.time(until: deadline)
-                    Text("No answer in \(time) picks “\(option)”. That is not approval.")
-                        .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .layoutPriority(2)
+                if let deadline = state.deadline {
+                    let time = deadline.formatted(date: .omitted, time: .shortened)
+                    Group {
+                        if let option = state.defaultOption, !option.isEmpty {
+                            Text("No answer by \(time) picks “\(option)”. That is not approval.")
+                        } else {
+                            Text("No default: if unanswered, it expires at \(time).")
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .layoutPriority(2)
                 }
             }
         }
@@ -124,7 +127,7 @@ struct DecisionActivityCard: View {
                     .lineLimit(1)
                     .textCase(.uppercase)
                 if let deadline = state.deadline {
-                    DecisionActivityCountdown(deadline: deadline)
+                    DecisionActivityCountdown(deadline: deadline).foregroundStyle(.secondary)
                 }
             }
             .foregroundStyle(DecisionActivityPriority.color(state.priority))
@@ -204,7 +207,7 @@ private struct DecisionActivityCountdown: View {
 
     var body: some View {
         Self.time(until: deadline)
-            .font(.footnote.weight(.semibold).monospacedDigit())
+            .font(.footnote.monospacedDigit())
             .multilineTextAlignment(.trailing)
             .frame(width: 52)
     }

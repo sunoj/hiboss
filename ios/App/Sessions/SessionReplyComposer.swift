@@ -9,21 +9,20 @@ struct SessionReplyComposer: View {
     let targets: [SessionReplyTarget]
     let primaryDecision: MessageID?
     @ObservedObject var store: InboxStore
+    @ObservedObject var thread: SessionThreadState
     let sessionID: String
     let canCreateNotes: Bool
     let onNoteSent: (SessionNote) -> Void
     @Binding var selectedReplyID: MessageID?
-    @State private var choseNote = false
     private var noteMode: Bool {
         sessionID != SessionGrouping.directSessionID
-            && (choseNote || (store.requiredInputLoaded && selectedReply == nil && replyDraft.pinned == nil
+            && (thread.choseNote || (store.requiredInputLoaded && selectedReply == nil && replyDraft.pinned == nil
                              && !targets.contains { $0.isDecision }))
     }
     private var replyDraft: SessionReplyDraft {
-        get { store.sessionReplyDraft }
-        nonmutating set { store.sessionReplyDraft = newValue }
+        get { thread.replyDraft }
+        nonmutating set { thread.replyDraft = newValue }
     }
-    @State private var attachmentTarget: SessionReplyTarget?
     @State private var note: String?
     @FocusState private var editing: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -43,15 +42,11 @@ struct SessionReplyComposer: View {
     private var draft: Binding<String> {
         Binding(get: { replyDraft.text }, set: { replyDraft.update($0, targets: target.map { [$0] } ?? []) })
     }
-    private var boxAPI: (any BoxServing)? {
-        isDemoMode ? DemoBoxAPI.shared : store.api as? any BoxServing
-    }
-
     var body: some View {
         if canCreateNotes {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 if noteMode, let api = store.api as? any SessionNotesServing {
-                    SessionNoteComposer(sessionID: sessionID, api: api, onSent: onNoteSent) { modePicker }
+                    SessionNoteComposer(sessionID: sessionID, api: api, thread: thread, onSent: onNoteSent) { modePicker }
                 } else {
                     replyControls
                 }
@@ -60,18 +55,9 @@ struct SessionReplyComposer: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("session-reply-composer")
             .onChange(of: selectedReplyID) { _, id in
-                if id != nil { choseNote = false }
+                if id != nil { thread.choseNote = false }
             }
-            .closesOnRouteTakeover { attachmentTarget = nil }
-            .sheet(item: $attachmentTarget) { candidate in
-                NavigationStack {
-                    BoxListView(api: boxAPI, onSelect: { attach($0, to: candidate) })
-                        .navigationTitle("Attach from Box")
-                        .toolbar { ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { attachmentTarget = nil }
-                        } }
-                }
-            }
+            .onChange(of: targets, initial: true) { thread.eligibleTargets = targets }
         }
     }
 
@@ -100,7 +86,12 @@ struct SessionReplyComposer: View {
     private var replyRow: some View {
         HStack(alignment: .center, spacing: 4) {
             modePicker
-            Button { attachmentTarget = target } label: {
+            Button {
+                if let target {
+                    editing = false
+                    store.threadAttachment = ThreadAttachmentRequest(sessionID: sessionID, target: target)
+                }
+            } label: {
                 Image(systemName: "plus")
                     .frame(width: 36, height: 36)
                     .background(.primary.opacity(0.08), in: Circle())
@@ -143,14 +134,14 @@ struct SessionReplyComposer: View {
         Menu {
             if sessionID != SessionGrouping.directSessionID {
                 Button("Leave a note for session") {
-                    choseNote = true
+                    thread.choseNote = true
                     selectedReplyID = nil
                 }
             }
             ForEach(targets, id: \.id) { candidate in
                 Button {
                     selectedReplyID = candidate.id
-                    choseNote = false
+                    thread.choseNote = false
                     replyDraft.select(candidate)
                 } label: { Text(verbatim: candidate.label) }
             }
@@ -183,16 +174,6 @@ struct SessionReplyComposer: View {
             return Text("That decision was answered. Choose another to reply to.")
         }
         return Text("No eligible agent message. Resolved decisions cannot receive replies.")
-    }
-
-    private func attach(_ item: BoxItem, to candidate: SessionReplyTarget) {
-        defer { attachmentTarget = nil }
-        guard let eligible = targets.first(where: { $0.id == candidate.id }),
-              replyDraft.pinned.map({ $0.id == eligible.id }) ?? true,
-              !store.replyGate.locksControls(for: eligible.id) else { return }
-        let reference = [item.boxTitle, item.url, "box:\(item.id)"].compactMap { $0 }.joined(separator: " · ")
-        replyDraft.update(replyDraft.text + (replyDraft.text.isEmpty ? "" : "\n") + reference,
-                          targets: [eligible])
     }
 
     private func send() {

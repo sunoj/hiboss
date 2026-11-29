@@ -38,33 +38,17 @@ struct TodayConnectionGlyph: View {
     let openSettings: () -> Void
 
     var body: some View {
-        let state = inbox.connectionState
-        let image: String
-        let tint: Color
-        switch state {
-        case .connected:
-            image = "dot.radiowaves.left.and.right"
-            tint = Theme.positive
-        case .connecting:
-            image = "arrow.trianglehead.clockwise"
-            tint = Theme.ink2
-        case .disconnected, .failed:
-            image = "wifi.slash"
-            tint = MessagePriority.critical.textColor
-        }
+        let label = ConnectionDot(state: inbox.connectionState, retriesFailures: inbox.isReady)
         return Group {
             if onRail {
-                Button(action: openSettings) { Image(systemName: image).foregroundStyle(tint) }
+                Button(action: openSettings) { label }
             } else {
                 Button(action: openSettings) {
-                    Image(systemName: image).foregroundStyle(tint)
-                        .frame(minWidth: 44, minHeight: 45)
-                        .contentShape(Rectangle())
+                    label.frame(minWidth: 44, minHeight: 45).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .accessibilityLabel(Text("Connection: \(state.label)"))
         .accessibilityIdentifier("today-connection")
     }
 }

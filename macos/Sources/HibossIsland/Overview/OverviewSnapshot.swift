@@ -47,7 +47,6 @@ enum OverviewDestination: Hashable {
     case category(OverviewCategory)
     case session(String)
     case today
-    case deviceRequests
     case box
     case progress
     case watching
@@ -109,7 +108,7 @@ struct OverviewSnapshot {
         switch destination {
         case .today:
             return attention.map(\.message)
-        case .deviceRequests, .box, .progress, .watching:
+        case .box, .progress, .watching:
             return []
         case let .session(id):
             return sessionMessages[id] ?? []
@@ -132,7 +131,6 @@ struct OverviewSnapshot {
         case let .category(category): category.title
         case let .session(id): sessions.first { $0.id == id }?.label ?? L("Session")
         case .today: L("Today")
-        case .deviceRequests: L("Device Requests")
         case .box: L("Box")
         case .progress: L("Progress")
         case .watching: L("Watching")

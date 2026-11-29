@@ -15,13 +15,13 @@ final class AlertSoundE2ETests: XCTestCase {
         let (flow, settings, player) = makeController(messages: [first, second])
 
         try await waitUntil { flow.activeMessage?.id == first.id }
-        XCTAssertEqual(player.played, [settings.alertSound])
+        XCTAssertEqual(player.played, [settings.sound(for: .normal)])
 
         await flow.choose("Ship", for: first.id)
         XCTAssertEqual(flow.presentationState, .resolved(answer: "Ship", source: "macOS"))
-        XCTAssertEqual(player.played, [settings.alertSound])
+        XCTAssertEqual(player.played, [settings.sound(for: .normal)])
         try await waitUntil(timeout: .seconds(4)) { flow.activeMessage?.id == second.id }
-        XCTAssertEqual(player.played, [settings.alertSound, settings.alertSound])
+        XCTAssertEqual(player.played, [settings.sound(for: .normal), settings.sound(for: .normal)])
     }
 
     func testSoundsForTheQueuedQuestionThatSurfacesBehindASkip() async throws {
@@ -33,7 +33,7 @@ final class AlertSoundE2ETests: XCTestCase {
         flow.skip()
 
         try await waitUntil { flow.activeMessage?.id == second.id }
-        XCTAssertEqual(player.played, [settings.alertSound, settings.alertSound])
+        XCTAssertEqual(player.played, [settings.sound(for: .normal), settings.sound(for: .normal)])
     }
 
     func testQuietHoursHoldTheDecisionArrivalSound() async throws {
@@ -55,10 +55,10 @@ final class AlertSoundE2ETests: XCTestCase {
         XCTAssertTrue(player.played.isEmpty)
     }
 
-    func testPlaysTheChosenSoundRatherThanTheDefault() async throws {
+    func testPlaysTheSoundChosenForTheQuestionsPriority() async throws {
         let message = OptionMessage.fixture(id: "chosen", options: ["Ship"])
         let (flow, _, player) = makeController(messages: [message]) { settings in
-            settings.alertSound = .submarine
+            settings.prioritySounds[.normal] = .submarine
         }
 
         try await waitUntil { flow.activeMessage?.id == message.id }

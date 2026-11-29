@@ -12,30 +12,14 @@ struct RootTabView: View {
     @ObservedObject var progress: ProgressFeedStore
     @ObservedObject var panels: PanelsModel
     @StateObject private var joinRequests: JoinRequestsModel
+    @State private var boxGridLayout = BoxGridLayout.phone
     @State private var joinRequestTarget: JoinRequestTarget?
     @ObservedObject private var router = AppRouter.shared
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Tab indices are referenced from playback gating and demo routing, so they are
-    /// named rather than written as literals — renumbering silently broke video
-    /// autoplay once, by leaving it pointed at whichever tab had inherited the index.
-    private static let homeTab = 0
-    private static let activityTab = 1
-    private static let boxTab = 2
-    private static let progressTab = 3
-
-    /// Demo and UI tests open one tab. Anything else, including an absent value, stays on Today.
-    private static var launchTab: Int {
-        switch ProcessInfo.processInfo.environment["HIBOSS_TAB"] {
-        case "sessions": activityTab
-        case "box": boxTab
-        case "progress": progressTab
-        default: homeTab
-        }
-    }
-
     @State private var tab = Self.launchTab
     @State private var homePath = NavigationPath()
+    @State private var watchingVisible = false
     @State private var activityPath = NavigationPath()
     @State private var decisionID: MessageID?
     @State private var showingDecision = false
@@ -79,6 +63,8 @@ struct RootTabView: View {
             } catch { return }
             todayBadgeDate = .now
         }
+        .environment(\.shellConnectionStatus,
+                     SettingsConnectionStatus(state: inbox.connectionState, configured: inbox.isReady))
         .environment(\.openConnectionSettings, {
             panels.closeDetail()
             showsSettings = true
@@ -101,6 +87,7 @@ struct RootTabView: View {
 
     private var routedTabs: some View {
         tabs
+        .modifier(ThreadAttachmentPicker(store: inbox))
         .sheet(isPresented: $showsSettings) { settingsSheet }
         .task(id: router.pendingMessageID) { await openPendingMessage() }
         .onChange(of: router.pendingJoinRequest, initial: true) { openPendingJoinRequest() }
@@ -124,6 +111,13 @@ struct RootTabView: View {
 
     var body: some View {
         routedTabs
+        .environment(\.boxGridLayout, boxGridLayout)
+        .onGeometryChange(for: BoxGridLayout.self) { proxy in
+            let insets = proxy.safeAreaInsets
+            let width = proxy.size.width + insets.leading + insets.trailing
+            return BoxGridLayout.window(width: width, rail: ColumnLayout.drawsRail(
+                leading: insets.leading, trailing: insets.trailing))
+        } action: { boxGridLayout = $0 }
         .measuresListColumnWidth($listWidth)
         .onChange(of: scenePhase) { _, phase in
             // iOS drops the SSE while backgrounded; on return, reload history so
@@ -153,7 +147,7 @@ struct RootTabView: View {
                     panels: panels,
                     decisionID: $decisionID,
                     showingDecision: $showingDecision,
-                    showsDecisionInline: listWidth != nil
+                    showsDecisionInline: listWidth != nil, watchingVisible: $watchingVisible
                 )
                 .hbReadableWidth()
                 .listColumnIgnoresRail()
@@ -168,8 +162,10 @@ struct RootTabView: View {
             .environment(\.selectedDecision, listWidth != nil ? selected : nil)
         } detail: {
             TodayDecisionColumn(inbox: inbox, decisionID: selected, sessionAPI: sessionStreamAPI,
-                                panels: panels)
+                                panels: panels, watchingVisible: watchingVisible)
         }
+        .modifier(HomePanelNavigation(model: panels, path: $homePath, wide: listWidth != nil,
+                                      active: tab == Self.homeTab))
         .handsOffDecision(isSplit: listWidth != nil, decisionID: $decisionID,
                           showingDecision: $showingDecision, columnDecision: $columnDecision)
         .tabItem { Label("Today", systemImage: "house") }
@@ -185,44 +181,29 @@ struct RootTabView: View {
     }
 
     private var progressTabView: some View {
-        NavigationStack { ProgressFeedView(store: progress).hbReadableWidth() }
+        ProgressFeedView(store: progress, listWidth: listWidth) { route in
+            tab = Self.activityTab
+            activityPath = NavigationPath([route])
+        }
             .tabItem { Label("Progress", systemImage: "calendar.day.timeline.leading") }
             .tag(Self.progressTab)
     }
 
     private var settingsSheet: some View {
-        NavigationStack {
-            SettingsView(
-                connection: connection,
-                connectionState: inbox.connectionState,
-                prefs: preferences,
-                joinRequests: joinRequests,
-                onReconnect: reconnect,
-                onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) }
-            )
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showsSettings = false } label: {
-                        Label("Close", systemImage: "xmark")
-                    }
-                    .accessibilityIdentifier("settings-close")
-                }
-                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
-            }
-        }
-        .environment(\.settingsConnectionStatus, SettingsConnectionStatus(
-            state: inbox.connectionState, configured: connection.isConfigured || isDemoMode))
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        SettingsSheet(content: SettingsView(
+            connection: connection,
+            connectionState: inbox.connectionState,
+            prefs: preferences,
+            joinRequests: joinRequests,
+            onReconnect: reconnect,
+            onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) },
+            listWidth: listWidth.map { min($0, 295) }
+        ))
     }
 
     private var boxTabView: some View {
-        NavigationStack {
-            BoxListView(api: isDemoMode ? DemoBoxAPI.shared : connection.makeAPI())
-                .hbReadableWidth()
-                .id(BoxStore.connectionIdentity(connection.config))
-                .navigationTitle("Box")
-        }
+        BoxColumns(api: isDemoMode ? DemoBoxAPI.shared : connection.makeAPI(), listWidth: listWidth)
+            .id(BoxStore.connectionIdentity(connection.config))
         .tabItem { Label("Box", systemImage: "shippingbox") }
         .tag(Self.boxTab)
     }

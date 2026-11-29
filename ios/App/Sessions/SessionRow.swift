@@ -13,6 +13,7 @@ extension TodaySession {
 
 struct SessionRow: View {
     let session: TodaySession
+    let priority: MessagePriority?
     @Environment(\.projectSessions) private var inventory
 
     private var identity: ProjectSession? { inventory.first { $0.id == session.id } }
@@ -24,7 +25,7 @@ struct SessionRow: View {
     /// The branch after the name; a default branch, or one the label already names, is not repeated.
     private var branchSuffix: String? {
         guard let branch = session.branch ?? identity?.branch, !branch.isEmpty,
-              !["main", "master"].contains(branch.lowercased()), !projectName.contains(branch) else { return nil }
+              !projectName.contains(branch) else { return nil }
         return " / " + branch
     }
 
@@ -35,14 +36,14 @@ struct SessionRow: View {
 
     /// One line under the name: what the session is doing, then who is doing it.
     private var subtitle: String {
-        [session.statusText, session.agentName ?? identity?.agentName ?? ""]
+        [priority.map { String(localized: $0.localizedTitle) } ?? session.statusText,
+         session.agentName ?? identity?.agentName ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     var body: some View {
         HStack(alignment: .center, spacing: Space.s) {
-            ProjectAvatarView(project: identity?.avatarProject ?? .fallback(session.localizedLabel),
-                              size: AvatarSize.row)
+            avatar
             VStack(alignment: .leading, spacing: Space.xxs) {
                 if typeSize.isAccessibilitySize {
                     stackedTitle
@@ -59,6 +60,33 @@ struct SessionRow: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The project tile with the session's state as a corner badge, as Today rows carry the agent.
+    private var avatar: some View {
+        ProjectAvatarView(project: identity?.avatarProject
+            ?? ProjectIdentity(id: session.id, slug: session.projectLabel, displayName: projectName),
+            size: AvatarSize.row)
+            .overlay(alignment: .bottomTrailing) {
+                // A fixed size: the badge's ring does not grow with Dynamic Type, so neither does it.
+                statusMark.font(.system(size: 10, weight: .bold))
+                    .frame(width: 16, height: 16)
+                    .background(Theme.surface, in: Circle())
+                    .offset(x: 4, y: 4)
+            }
+            .padding(.trailing, 4)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var statusMark: some View {
+        if let priority {
+            Image(systemName: priority == .critical ? "exclamationmark.octagon" : "exclamationmark.circle")
+                .foregroundStyle(priority.textColor)
+        } else if session.hasLiveWork(now: .now) {
+            Circle().fill(Theme.live).frame(width: 8, height: 8)
+        } else {
+            Image(systemName: session.status == "ended" ? "stop.circle" : "circle").foregroundStyle(Theme.ink3)
+        }
+    }
+
     private var stackedTitle: some View {
         VStack(alignment: .leading, spacing: Space.xxs) { nameLine; timeText }
     }
@@ -69,8 +97,7 @@ struct SessionRow: View {
                 .lineLimit(typeSize.isAccessibilitySize ? 2 : 1).truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true).layoutPriority(1)
             Spacer(minLength: Space.xxs)
-            SessionReadIndicator(sessionID: session.id, needsYou: session.needsYou,
-                                 window: session.decisionWindow)
+            SessionReadIndicator(sessionID: session.id, needsYou: session.needsYou)
         }
     }
 

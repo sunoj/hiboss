@@ -1,6 +1,241 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Archived": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Archived" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已归档" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "アーカイブ済み" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "보관됨" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เก็บถาวรแล้ว" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Archivados" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "संग्रहित" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "مؤرشف" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Arquivados" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Archivés" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В архиве" } }
+      }
+    },
+    "No matching posts": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No matching posts" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有符合条件的动态" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "一致する投稿がありません" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "일치하는 게시물이 없습니다" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ไม่มีโพสต์ที่ตรงกัน" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No hay publicaciones coincidentes" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "कोई मेल खाती पोस्ट नहीं" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا توجد منشورات مطابقة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Nenhuma publicação correspondente" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Aucune publication correspondante" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Подходящих публикаций нет" } }
+      }
+    },
+    "Remove filter: %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Remove filter: %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "移除筛选条件：%@" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "フィルタを削除：%@" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "필터 삭제: %@" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ลบตัวกรอง: %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Quitar filtro: %@" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "फ़िल्टर हटाएँ: %@" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إزالة عامل التصفية: %@" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Remover filtro: %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Supprimer le filtre : %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Удалить фильтр: %@" } }
+      }
+    },
+    "Hide details": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hide details" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "收起详情" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "詳細を隠す" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "세부사항 가리기" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ซ่อนรายละเอียด" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ocultar detalles" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "विवरण छिपाएँ" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إخفاء التفاصيل" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Ocultar detalhes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Masquer les détails" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Скрыть подробности" } }
+      }
+    },
+    "Delete post?": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Delete post?" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "删除这条进展？" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "投稿を削除しますか？" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "게시물을 삭제할까요?" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ลบโพสต์หรือไม่" } },
+        "es": { "stringUnit": { "state": "translated", "value": "¿Eliminar la publicación?" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "पोस्ट हटाएँ?" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "هل تريد حذف المنشور؟" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Excluir publicação?" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Supprimer la publication ?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Удалить публикацию?" } }
+      }
+    },
+    "Couldn't delete post": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn't delete post" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "未能删除这条进展" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "投稿を削除できませんでした" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "게시물을 삭제할 수 없습니다" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ลบโพสต์ไม่ได้" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo eliminar la publicación" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "पोस्ट नहीं हटाई जा सकी" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "تعذّر حذف المنشور" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Não foi possível excluir a publicação" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Impossible de supprimer la publication" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось удалить публикацию" } }
+      }
+    },
+    "Public link": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Public link" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "公开链接" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "公開リンク" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "공개 링크" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ลิงก์สาธารณะ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Enlace público" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "सार्वजनिक लिंक" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "رابط عام" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Link público" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Lien public" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Публичная ссылка" } }
+      }
+    },
+    "Create link": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Create link" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "创建链接" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "リンクを作成" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "링크 만들기" } },
+        "th": { "stringUnit": { "state": "translated", "value": "สร้างลิงก์" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Crear enlace" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "लिंक बनाएँ" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إنشاء رابط" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Criar link" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Créer un lien" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Создать ссылку" } }
+      }
+    },
+    "Revoke link": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Revoke link" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "撤销链接" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "リンクを無効にする" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "링크 취소" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เพิกถอนลิงก์" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Revocar enlace" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "लिंक रद्द करें" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إلغاء الرابط" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Revogar link" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Révoquer le lien" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отозвать ссылку" } }
+      }
+    },
+    "Revoke link?": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Revoke link?" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "撤销链接？" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "リンクを無効にしますか？" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "링크를 취소할까요?" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เพิกถอนลิงก์หรือไม่" } },
+        "es": { "stringUnit": { "state": "translated", "value": "¿Revocar el enlace?" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "लिंक रद्द करें?" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "هل تريد إلغاء الرابط؟" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Revogar link?" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Révoquer le lien ?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отозвать ссылку?" } }
+      }
+    },
+    "Anyone with the link can view this item until it expires or is revoked.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Anyone with the link can view this item until it expires or is revoked." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "链接到期或撤销前，任何获得链接的人都可以查看此项。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "リンクの有効期限が切れるか無効になるまで、リンクを持つ人はこの項目を閲覧できます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "링크가 만료되거나 취소될 때까지 링크가 있는 누구나 이 항목을 볼 수 있습니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "ผู้ที่มีลิงก์สามารถดูรายการนี้ได้จนกว่าลิงก์จะหมดอายุหรือถูกเพิกถอน" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cualquier persona con el enlace puede ver este elemento hasta que caduque o se revoque." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "लिंक की अवधि समाप्त होने या उसे रद्द करने तक, लिंक वाला कोई भी व्यक्ति यह आइटम देख सकता है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "يمكن لأي شخص لديه الرابط عرض هذا العنصر حتى تنتهي صلاحية الرابط أو يتم إلغاؤه." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Quem tiver o link poderá ver este item até o link expirar ou ser revogado." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Toute personne disposant du lien peut consulter cet élément jusqu’à son expiration ou sa révocation." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Любой, у кого есть ссылка, сможет просматривать этот объект до истечения срока действия или отзыва ссылки." } }
+      }
+    },
+    "No answer by %@ picks “%@”. That is not approval.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answer by %1$@ picks “%2$@”. That is not approval."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果在 %1$@ 前未收到回答，将选择“%2$@”。这不代表批准。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ までに回答がない場合は「%2$@」が選ばれます。承認を意味しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@까지 응답이 없으면 “%2$@” 항목이 선택됩니다. 승인을 뜻하지 않습니다."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin respuesta a las %1$@, se elige «%2$@». Esto no implica aprobación."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หากไม่ตอบภายใน %1$@ ระบบจะเลือก “%2$@” ซึ่งไม่ถือเป็นการอนุมัติ"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا لم يصل رد بحلول %1$@، فسيُختار «%2$@». لا يُعدّ هذا موافقة."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans réponse à %1$@, « %2$@ » sera choisi. Cela ne vaut pas approbation."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ तक जवाब न मिलने पर “%2$@” चुना जाएगा। इसे मंज़ूरी नहीं माना जाएगा।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem resposta até %1$@, a opção “%2$@” será escolhida. Isso não é aprovação."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если до %1$@ не будет ответа, будет выбран вариант «%2$@». Это не означает одобрения."
+          }
+        }
+      }
+    },
     "+%lld more · Open HiBoss": {
       "extractionState": "manual",
       "localizations": {
@@ -6005,6 +6240,77 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Этот сеанс больше недоступен. Показаны сохранённые сообщения." } }
       }
     },
+    "Reconnecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ إعادة الاتصال"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung wird wiederhergestellt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconectando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnexion"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से कनेक्ट हो रहा है"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再接続中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 연결 중"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconectando"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторное подключение"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重新连接"
+          }
+        }
+      }
+    },
     "Reconnecting transcript.": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Reconnecting transcript." } },
@@ -6018,6 +6324,21 @@
         "pt-BR": { "stringUnit": { "state": "translated", "value": "Reconectando a transcrição." } },
         "fr": { "stringUnit": { "state": "translated", "value": "Reconnexion de la transcription." } },
         "ru": { "stringUnit": { "state": "translated", "value": "Повторное подключение к журналу." } }
+      }
+    },
+    "Recent": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Recent" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "最近" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "最近" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "최근" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ล่าสุด" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Recientes" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "हाल के आइटम" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الأخيرة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Recentes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Récents" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Недавние" } }
       }
     },
     "Recent peers": {
@@ -6669,21 +6990,6 @@
             "value": "Непрочитанные"
           }
         }
-      }
-    },
-    "Needs you, %@ left": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Needs you, %@ left" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "需要你，剩余 %@" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "要対応・残り%@" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "확인 필요, %@ 남음" } },
-        "th": { "stringUnit": { "state": "translated", "value": "รอคุณ เหลือ %@" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Te necesita, quedan %@" } },
-        "hi": { "stringUnit": { "state": "translated", "value": "आपकी ज़रूरत, %@ शेष" } },
-        "ar": { "stringUnit": { "state": "translated", "value": "بحاجة إليك، متبقٍ %@" } },
-        "pt-BR": { "stringUnit": { "state": "translated", "value": "Precisa de você, faltam %@" } },
-        "fr": { "stringUnit": { "state": "translated", "value": "À traiter, reste %@" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Ждут вас, осталось %@" } }
       }
     },
     "Needs you": {

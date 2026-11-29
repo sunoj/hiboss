@@ -7,38 +7,34 @@ import SwiftUI
 struct SessionNoteComposer<ModePicker: View>: View {
     let sessionID: String
     let api: any SessionNotesServing
+    @ObservedObject var thread: SessionThreadState
     let onSent: (SessionNote) -> Void
     @ViewBuilder let modePicker: () -> ModePicker
-    @State private var bodyText = ""
     @FocusState private var editing: Bool
-    @State private var sending = false
-    @State private var error: String?
-    @State private var attempt: (body: String, images: [SessionNoteUpload], key: String)?
     @State private var selection: [PhotosPickerItem] = []
-    @State private var images: [SessionNoteUpload] = []
     @State private var loading = false
     /// The count appears from 90% of the 4000-character limit.
     private static var countShownFrom: Int { 3600 }
-    private var trimmed: String { bodyText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmed: String { thread.noteText.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             thumbnails
-            if let error { Text(verbatim: error).font(.caption).foregroundStyle(Theme.ink2) }
+            if let error = thread.sendError { Text(verbatim: error).font(.caption).foregroundStyle(Theme.ink2) }
             HStack(alignment: .center, spacing: 4) {
                 modePicker()
                 PhotosPicker(selection: $selection,
-                             maxSelectionCount: max(1, 4 - images.count), matching: .images) {
+                             maxSelectionCount: max(1, 4 - thread.images.count), matching: .images) {
                     Image(systemName: "plus")
                         .frame(width: 36, height: 36)
                         .background(.primary.opacity(0.08), in: Circle())
                         .frame(width: 44, height: 48)
                         .contentShape(Rectangle())
-                }.accessibilityLabel("Add images").disabled(sending || loading || images.count == 4)
+                }.accessibilityLabel("Add images").disabled(thread.sending || loading || thread.images.count == 4)
                 draftField
                 Button(action: send) {
                     Group {
-                        if sending { ProgressView() }
+                        if thread.sending { ProgressView() }
                         else { Image(systemName: "arrow.up") }
                     }
                     .frame(width: 36, height: 36)
@@ -46,14 +42,14 @@ struct SessionNoteComposer<ModePicker: View>: View {
                     .frame(width: 44, height: 48)
                     .contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityLabel("Send note")
-                    .disabled(sending || loading || (trimmed.isEmpty && images.isEmpty))
+                    .disabled(thread.sending || loading || (trimmed.isEmpty && thread.images.isEmpty))
                     .accessibilityIdentifier("send-session-note")
             }
             .background(Theme.surface, in: Capsule())
             .overlay { Capsule().strokeBorder(.primary.opacity(0.09)) }
             .fixedSize(horizontal: false, vertical: true)
-            if bodyText.unicodeScalars.count >= Self.countShownFrom {
-                Text(verbatim: "\(bodyText.unicodeScalars.count) / 4000")
+            if thread.noteText.unicodeScalars.count >= Self.countShownFrom {
+                Text(verbatim: "\(thread.noteText.unicodeScalars.count) / 4000")
                     .font(.caption2).foregroundStyle(Theme.ink2)
             }
         }
@@ -64,20 +60,20 @@ struct SessionNoteComposer<ModePicker: View>: View {
 
     @ViewBuilder
     private var thumbnails: some View {
-        if !images.isEmpty {
+        if !thread.images.isEmpty {
             ScrollView(.horizontal) {
                 HStack(spacing: Space.xs) {
-                    ForEach(images.indices, id: \.self) { index in
-                        if let image = UIImage(data: images[index].data) {
+                    ForEach(thread.images.indices, id: \.self) { index in
+                        if let image = UIImage(data: thread.images[index].data) {
                             Image(uiImage: image).resizable().scaledToFill().frame(width: 64, height: 64)
                                 .clipped().overlay(alignment: .topTrailing) {
-                                    Button { images.remove(at: index) } label: {
+                                    Button { thread.images.remove(at: index) } label: {
                                         Image(systemName: "xmark.circle.fill")
                                             .frame(width: ControlMetric.minTap, height: ControlMetric.minTap,
                                                    alignment: .topTrailing)
                                             .contentShape(Rectangle())
                                     }.buttonStyle(.plain).accessibilityLabel("Remove image")
-                                        .disabled(sending || loading)
+                                        .disabled(thread.sending || loading)
                                 }
                         }
                     }
@@ -87,15 +83,15 @@ struct SessionNoteComposer<ModePicker: View>: View {
     }
 
     private var draftField: some View {
-        TextField("", text: $bodyText,
+        TextField("", text: $thread.noteText,
                   prompt: Text("Write a note…").foregroundStyle(Theme.ink2), axis: .vertical)
             .lineLimit(editing ? 1...5 : 1...1).textFieldStyle(.plain)
             .padding(.horizontal, Space.s).padding(.vertical, Space.xs)
             .frame(minHeight: 48)
-            .accessibilityIdentifier("session-note-body").disabled(sending).focused($editing)
-            .onChange(of: bodyText) { _, value in
+            .accessibilityIdentifier("session-note-body").disabled(thread.sending).focused($editing)
+            .onChange(of: thread.noteText) { _, value in
                 if value.unicodeScalars.count > 4000 {
-                    bodyText = String(String.UnicodeScalarView(value.unicodeScalars.prefix(4000)))
+                    thread.noteText = String(String.UnicodeScalarView(value.unicodeScalars.prefix(4000)))
                 }
             }
     }
@@ -107,34 +103,34 @@ struct SessionNoteComposer<ModePicker: View>: View {
             selection = []
         }
         do {
-            for item in items where images.count < 4 {
+            for item in items where thread.images.count < 4 {
                 guard let data = try await item.loadTransferable(type: Data.self) else { continue }
-                images.append(try SessionNoteImagePreparation.prepare(data))
+                thread.images.append(try SessionNoteImagePreparation.prepare(data))
             }
-        } catch { self.error = error.localizedDescription }
+        } catch { thread.sendError = error.localizedDescription }
     }
 
     private func send() {
-        guard !sending, (!trimmed.isEmpty || !images.isEmpty),
+        guard !thread.sending, (!trimmed.isEmpty || !thread.images.isEmpty),
               trimmed.unicodeScalars.count <= 4000 else { return }
-        if attempt?.body != trimmed || attempt?.images != images {
-            attempt = (trimmed, images, UUID().uuidString)
+        if thread.attempt?.body != trimmed || thread.attempt?.images != thread.images {
+            thread.attempt = (trimmed, thread.images, UUID().uuidString)
         }
-        guard let attempt else { return }
-        sending = true
-        error = nil
+        guard let attempt = thread.attempt else { return }
+        thread.sending = true
+        thread.sendError = nil
         Task {
-            defer { sending = false }
+            defer { thread.sending = false }
             do {
                 let note = try await api.createSessionNote(
                     sessionID: sessionID, body: attempt.body, images: attempt.images,
                     idempotencyKey: attempt.key)
                 onSent(note)
                 editing = false
-                bodyText = ""
-                images = []
-                self.attempt = nil
-            } catch { self.error = error.localizedDescription }
+                thread.noteText = ""
+                thread.images = []
+                thread.attempt = nil
+            } catch { thread.sendError = error.localizedDescription }
         }
     }
 }

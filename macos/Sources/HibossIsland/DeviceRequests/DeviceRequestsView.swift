@@ -1,73 +1,38 @@
-// Device Requests surface in the main window: pending machines and their approval sheets.
-// Exports: DeviceRequestsView and JoinRequestTarget.
+// Pending machines at the top of the Devices pane.
+// Exports: DeviceRequestsView.
 // Dependencies: SwiftUI, HibossKit's JoinRequestsModel, and JoinRequestSheet.
 
 import HibossKit
 import SwiftUI
 
-struct JoinRequestTarget: Identifiable, Equatable {
-    let id: String
-}
-
 struct DeviceRequestsView: View {
     @ObservedObject var model: JoinRequestsModel
-    @Binding var focus: DeviceRequestsFocus?
-    let onSettings: () -> Void
-    @State private var target: JoinRequestTarget?
+    let review: (String) -> Void
 
     var body: some View {
-        content
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .sheet(item: $target) { JoinRequestSheet(requestID: $0.id, model: model) }
-            .onChange(of: focus?.id, initial: true) { openFocusedRequest() }
-            .task { await model.refresh() }
-            .toolbar {
-                ToolbarItem(placement: .status) {
-                    CachedReadStatus(isRefreshing: model.didLoad && model.isRefreshing,
-                        failure: failure, retry: { Task { await model.refresh() } })
+        Section(L("Device Requests")) {
+            if model.isForbidden {
+                Text(L("Only an admin can approve devices"))
+            } else if model.requests.isEmpty {
+                if !model.didLoad, case let .failed(reason) = model.state {
+                    Text(verbatim: reason)
+                    Button(L("Try again")) { Task { await model.refresh() } }
+                } else {
+                    Text(L("No device requests")).foregroundStyle(.secondary)
                 }
-                .quietStatusBackground()
-            }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if model.isForbidden {
-            ContentUnavailableView(L("Only an admin can approve devices"), systemImage: "person.badge.key",
-                description: Text(L("Ask an admin of this HiBoss server to approve new machines.")))
-        } else if model.requests.isEmpty {
-            emptyContent
-        } else {
-            List(model.requests) { request in
-                row(request)
+            } else {
+                ForEach(model.requests) { row($0) }
             }
         }
-    }
-
-    @ViewBuilder
-    private var emptyContent: some View {
-        switch model.didLoad ? JoinRequestsState.loaded : model.state {
-        case .idle:
-            ContentUnavailableView {
-                Label(L("Connect to HiBoss"), systemImage: "antenna.radiowaves.left.and.right.slash")
-            } description: {
-                Text(L("Connect to review device requests."))
-            } actions: {
-                Button(L("Settings"), action: onSettings)
+        .task { await model.refresh() }
+        .overlay(alignment: .topTrailing) {
+            if model.didLoad, case let .failed(reason) = model.state {
+                Button { Task { await model.refresh() } } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .help(reason)
+                .accessibilityLabel(L("Try again"))
             }
-        case .loading:
-            ProgressView(L("Loading device requests…"))
-        case let .failed(message):
-            ContentUnavailableView {
-                Label(L("Device requests unavailable"), systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(verbatim: message)
-            } actions: {
-                Button(L("Try again")) { Task { await model.refresh() } }
-            }
-        case .loaded, .forbidden:
-            ContentUnavailableView(L("No device requests"), systemImage: "desktopcomputer",
-                description: Text(L("A machine that runs hiboss setup with an invite appears here for approval.")))
         }
     }
 
@@ -86,7 +51,7 @@ struct DeviceRequestsView: View {
                 Text(created, format: .relative(presentation: .named))
                     .font(.callout).foregroundStyle(.secondary)
             }
-            Button(L("Review…")) { target = JoinRequestTarget(id: request.id) }
+            Button(L("Review…")) { review(request.id) }
                 .accessibilityIdentifier("join-request.review")
         }
         .padding(.vertical, 6)
@@ -96,16 +61,5 @@ struct DeviceRequestsView: View {
         [request.deviceHost, request.profiles.isEmpty ? nil : request.profileSummary]
             .compactMap { $0 }
             .joined(separator: " · ") // i18n-exempt: list separator
-    }
-
-    private var failure: String? {
-        if case let .failed(message) = model.state { return message }
-        return nil
-    }
-
-    private func openFocusedRequest() {
-        guard let focus else { return }
-        if let id = focus.requestID { target = JoinRequestTarget(id: id) }
-        self.focus = nil
     }
 }

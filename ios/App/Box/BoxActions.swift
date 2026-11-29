@@ -3,7 +3,9 @@
 // Dependencies: SwiftUI, UIKit, PDFKit, HibossKit and the Box stores.
 
 import HibossKit
+import LinkPresentation
 import PDFKit
+import UniformTypeIdentifiers
 import SwiftUI
 import UIKit
 
@@ -79,6 +81,34 @@ struct BoxDeleteConfirmation: ViewModifier {
     }
 }
 
+private final class BoxSharedFile: NSObject, UIActivityItemSource {
+    let url: URL
+    let type: UTType
+
+    init(url: URL, type: UTType) {
+        self.url = url
+        self.type = type
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { url }
+
+    func activityViewController(_ controller: UIActivityViewController,
+                                itemForActivityType activityType: UIActivity.ActivityType?) -> Any? { url }
+
+    func activityViewController(_ controller: UIActivityViewController,
+                                dataTypeIdentifierForActivityType activityType: UIActivity.ActivityType?) -> String {
+        type.identifier
+    }
+
+    func activityViewControllerLinkMetadata(_ controller: UIActivityViewController) -> LPLinkMetadata? {
+        let metadata = LPLinkMetadata()
+        metadata.title = [url.lastPathComponent, type.localizedDescription].compactMap { $0 }
+            .joined(separator: " · ")
+        metadata.originalURL = url
+        return metadata
+    }
+}
+
 struct BoxShareSheet: UIViewControllerRepresentable {
     let items: [Any]
 
@@ -96,7 +126,12 @@ struct BoxShareDestination: View {
     var body: some View {
         Group {
             if !item.hasMedia || media.resources[item.id] != nil {
-                BoxShareSheet(items: item.shareContent(media: media))
+                if item.kind == .file, let url = media.resources[item.id]?.url,
+                   let type = item.mediaType.flatMap({ UTType(mimeType: $0) }) {
+                    BoxShareSheet(items: [BoxSharedFile(url: url, type: type)])
+                } else {
+                    BoxShareSheet(items: item.shareContent(media: media))
+                }
             } else { BoxMediaWait(item: item, media: media).padding() }
         }.task { await media.load(item) }
     }

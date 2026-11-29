@@ -1,40 +1,44 @@
-// Toolbar connection status: silent when connected, a small localized label otherwise.
-// Exports: ConnectionDot used on the Activity and session transcript toolbars; a narrow
-// toolbar (the Duo's vertical rail) gets the icon alone. Dependencies: SwiftUI, HibossKit ConnectionState.
+// The localized connection symbol used by the shell's navigation bars and the Duo rail.
+// Each stream owner supplies its state and whether a failed connection will retry.
 
 import HibossKit
 import SwiftUI
 
 struct ConnectionDot: View {
     let state: ConnectionState
+    let retriesFailures: Bool
 
-    var body: some View {
+    private var title: LocalizedStringResource {
         switch state {
-        case .connected:
-            EmptyView()
-        case .connecting:
-            ViewThatFits(in: .horizontal) {
-                Text("Connecting…").font(.caption).fixedSize()
-                ProgressView().controlSize(.small)
-            }
-            .foregroundStyle(Theme.ink2)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Connection: \(state.label)"))
-        case .disconnected, .failed:
-            ViewThatFits(in: .horizontal) {
-                Label("Offline", systemImage: "wifi.slash").labelStyle(.titleAndIcon).fixedSize()
-                Image(systemName: "wifi.slash")
-            }
-            .font(.caption)
-            .foregroundStyle(tint)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Connection: \(state.label)"))
+        case .connected: "Live"
+        case .connecting: "Connecting"
+        case .failed where retriesFailures: "Reconnecting"
+        case .disconnected, .failed: "Offline"
         }
     }
 
-    /// Failure is the one state worth a warning tint; a plain disconnect stays quiet.
-    private var tint: Color {
-        if case .failed = state { return Theme.warn }
-        return Theme.ink2
+    private var symbol: String {
+        switch state {
+        case .connected: "dot.radiowaves.left.and.right"
+        case .connecting: "circle.dotted"
+        case .failed where retriesFailures: "arrow.trianglehead.clockwise"
+        case .disconnected, .failed: "wifi.slash"
+        }
+    }
+
+    private var color: Color {
+        switch state {
+        case .connected: Theme.positive
+        case .connecting: Theme.ink2
+        case .failed where retriesFailures: Theme.warn
+        case .disconnected, .failed: Theme.negative
+        }
+    }
+
+    var body: some View {
+        Label { Text(verbatim: String(localized: title)) } icon: { Image(systemName: symbol) }
+            .labelStyle(.iconOnly)
+            .foregroundStyle(color)
+            .accessibilityLabel(Text("Connection: \(String(localized: title))"))
     }
 }

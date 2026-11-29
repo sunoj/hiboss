@@ -10,13 +10,14 @@ struct SessionConversation: View {
     let sessionAgent: String?
     let onChoose: (String, MessageID) -> Void
     let onExpand: (MessageID) -> Void
+    var focusedMessage: MessageID?
     var notes: [SessionNote] = []
     var notesAPI: (any SessionNotesServing)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             if !presentation.needsYou.isEmpty {
-                SessionPinnedDecisions(threads: presentation.needsYou, onExpand: onExpand) {
+                SessionPinnedDecisions(threads: presentation.needsYou, focusedMessage: focusedMessage, onExpand: onExpand) {
                     pendingThread($0)
                 }
             }
@@ -31,7 +32,7 @@ struct SessionConversation: View {
                     case let .day(date):
                         if !singleDay || !Calendar.current.isDateInToday(date) { dayLabel(date) }
                     case let .card(card):
-                        SessionThreadCard(card: card, store: store, notes: notes)
+                        SessionThreadCard(card: card, store: store, notes: notes, sessionAgent: sessionAgent)
                     case let .note(note):
                         if let notesAPI { SessionNoteBubble(note: note, api: notesAPI) }
                     case let .asked(thread):
@@ -44,13 +45,13 @@ struct SessionConversation: View {
 
     @ViewBuilder private func pendingThread(_ thread: MessageThread) -> some View {
         if thread.entries.isEmpty {
-            pendingDecision(thread)
+            pendingDecision(thread).id(thread.id)
         } else {
             VStack(alignment: .leading, spacing: Space.xs) {
-                pendingDecision(thread)
+                pendingDecision(thread).id(thread.id)
                 ForEach(thread.entries) { entry in
                     SessionThreadCard(card: .init(threads: [thread]), store: store, notes: notes)
-                        .entryRow(entry, root: thread.message)
+                        .entryRow(entry, root: thread.message).id(entry.id)
                         .padding(.leading, Space.m).padding(.horizontal, Space.m)
                 }
             }
@@ -81,6 +82,8 @@ struct SessionThreadCard: View {
     let card: SessionThreads.Card
     @ObservedObject var store: InboxStore
     var notes: [SessionNote] = []
+    /// The session's own agent, already named in the header; its cards do not repeat the name.
+    var sessionAgent: String? = nil
 
     private var root: HistoryMessage { card.threads[0].message }
     private var isPlainUpdate: Bool {
@@ -91,7 +94,7 @@ struct SessionThreadCard: View {
         VStack(alignment: .leading, spacing: Space.s) {
             sender
             ForEach(card.threads) { thread in
-                messageRow(thread.message, showsTime: !isPlainUpdate || thread.id != card.id)
+                messageRow(thread.message, showsTime: !isPlainUpdate || thread.id != card.id).id(thread.id)
                 OptionMediaComparison(options: thread.message.options,
                                       media: thread.message.metadata?.optionMedia ?? [],
                                       metadata: thread.message.metadata,
@@ -101,7 +104,7 @@ struct SessionThreadCard: View {
                                        settlement: recordedAnswer(thread))
                 }
                 ForEach(thread.entries) { entry in
-                    entryRow(entry, root: thread.message).padding(.leading, Space.m)
+                    entryRow(entry, root: thread.message).id(entry.id).padding(.leading, Space.m)
                 }
                 if thread.replies.isEmpty, let settlement = store.settlement(for: thread.id) {
                     ResolvedBanner(settlement: settlement, date: nil)
@@ -112,26 +115,32 @@ struct SessionThreadCard: View {
                 }
             }
         }
-        .padding(isPlainUpdate ? 0 : Space.m)
+        .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isPlainUpdate ? .clear : Theme.surface, in: RoundedRectangle(cornerRadius: Radius.large))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.large))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(card.threads[0].message.isDecision
             ? "transcript-decision-\(card.id.rawValue)" : "thread-\(card.id.rawValue)")
     }
 
-    private var sender: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-            Text(verbatim: card.threads[0].isBoss ? String(localized: "You")
-                 : SessionAgentDisplay.name(root.agentName) ?? String(localized: "Agent"))
-                .font(.footnote.weight(.semibold))
-            if isPlainUpdate, let date = root.createdDate {
-                Text(verbatim: "·").accessibilityHidden(true)
-                RecordedTimeText(date: date)
+    /// Who wrote the card, only when it is not the session's own agent, then the time.
+    private var senderName: String? {
+        if card.threads[0].isBoss { return String(localized: "You") }
+        guard root.agentName != sessionAgent || sessionAgent == nil else { return nil }
+        return SessionAgentDisplay.name(root.agentName) ?? String(localized: "Agent")
+    }
+
+    @ViewBuilder private var sender: some View {
+        let date = isPlainUpdate ? root.createdDate : nil
+        if senderName != nil || date != nil {
+            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                if let senderName { Text(verbatim: senderName).font(.footnote.weight(.semibold)) }
+                if senderName != nil, date != nil { Text(verbatim: "·").accessibilityHidden(true) }
+                if let date { RecordedTimeText(date: date) }
             }
+            .font(.footnote)
+            .foregroundStyle(Theme.ink2)
         }
-        .font(.footnote)
-        .foregroundStyle(Theme.ink2)
     }
 
     @ViewBuilder fileprivate func entryRow(_ entry: HistoryMessage, root: HistoryMessage) -> some View {
@@ -144,7 +153,7 @@ struct SessionThreadCard: View {
                     MessageAttachmentView(attachment: attachment)
                 }
                 MessageReactions(message: entry)
-                ThreadMessageDetails(message: entry)
+                ThreadMessageBody(message: entry)
             }.accessibilityElement(children: .contain)
                 // A timeout default is the server's row, never the boss's outgoing bubble.
                 .accessibilityIdentifier(settlement.isAutoDefault
@@ -167,8 +176,8 @@ struct SessionThreadCard: View {
                 Text("Reply to note: \(quote)").font(.caption).foregroundStyle(Theme.ink2)
                     .lineLimit(1).accessibilityIdentifier("session-note-quote")
             }
-            Text(MessageMarkdown.plainLinks(message.body)).font(.subheadline).textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(MessageMarkdown.plainLinks(message.body)).font(.subheadline.weight(.semibold))
+                .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             if let attachment = message.metadata?.attachment {
                 MessageAttachmentView(attachment: attachment)
             }
@@ -176,7 +185,7 @@ struct SessionThreadCard: View {
             if showsTime, let date = message.createdDate {
                 RecordedTimeText(date: date).font(.caption).foregroundStyle(Theme.ink2)
             }
-            ThreadMessageDetails(message: message)
+            ThreadMessageBody(message: message)
         }.accessibilityElement(children: .contain)
             .accessibilityIdentifier("session-bubble-incoming")
     }
@@ -191,24 +200,5 @@ struct SessionThreadCard: View {
         var result = DecisionSettlement(reply: reply)
         if root.metadata?.isExpired == true { result?.isAutoDefault = true }
         return result
-    }
-}
-
-private struct ThreadMessageDetails: View {
-    let message: HistoryMessage
-
-    var body: some View {
-        if SessionThreads.hasDetails(message) {
-            DisclosureGroup {
-                if let content = message.content, content != message.body {
-                    MediaMarkdownView(content).font(.subheadline)
-                }
-                ForEach(message.metadata?.files ?? [], id: \.self) { file in
-                    Text(verbatim: file).font(.footnote)
-                }
-            } label: {
-                Text("Details").frame(minHeight: ControlMetric.minTap, alignment: .leading)
-            }
-        }
     }
 }

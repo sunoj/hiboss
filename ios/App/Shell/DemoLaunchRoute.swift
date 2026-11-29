@@ -64,3 +64,21 @@ extension AppRouter {
         }
     }
 }
+
+extension RootTabView {
+    /// Playback gating and demo routing share these tab indices.
+    static let homeTab = 0
+    static let activityTab = 1
+    static let boxTab = 2
+    static let progressTab = 3
+
+    /// Demo and UI tests open one tab. Anything else, including an absent value, stays on Today.
+    static var launchTab: Int {
+        switch ProcessInfo.processInfo.environment["HIBOSS_TAB"] {
+        case "sessions": activityTab
+        case "box": boxTab
+        case "progress": progressTab
+        default: homeTab
+        }
+    }
+}

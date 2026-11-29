@@ -9,7 +9,7 @@ import XCTest
 @MainActor
 final class WatchingRouteTests: XCTestCase {
     func testOpeningAPanelShowsWatchingExceptInsideASessionThread() {
-        for origin: OverviewDestination in [.today, .progress, .box, .deviceRequests, .category(.all)] {
+        for origin: OverviewDestination in [.today, .progress, .box, .category(.all)] {
             XCTAssertEqual(WatchingRoute.destination(openingPanelFrom: origin), .watching, "\(origin)")
         }
         XCTAssertNil(WatchingRoute.destination(openingPanelFrom: .watching))

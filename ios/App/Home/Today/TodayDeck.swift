@@ -18,7 +18,7 @@ struct TodayDeck: View {
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
-    @State private var selectedID: MessageID?
+    @Binding var selectedID: MessageID?
     @State private var receipt: Receipt?
     @State private var optionsLocked = false
     @State private var ticketHeight: CGFloat = 0
@@ -119,7 +119,7 @@ struct TodayDeck: View {
     private func makeTicket(_ item: AttentionItem, at index: Int) -> some View {
         let message = item.message
         let position = String(localized: "\(String(index + 1)) of \(String(items.count))")
-        let branch = message.sessionBranch.flatMap { $0 == item.project ? nil : $0 }
+        let branch = MessagePresentation.additionalBranch(message.sessionBranch, in: item.project)
         let project = [item.project, branch].compactMap { $0 }.joined(separator: " / ")
         let next: (() -> Void)? = index + 1 < items.count ? { move(1) } : nil
         let previous: (() -> Void)? = index > 0 ? { move(-1) } : nil
@@ -196,7 +196,7 @@ struct TodayDeck: View {
                 HStack(spacing: 3) {
                     Text(String(localized: priority.localizedTitle))
                     if let deadline = item.expiresAt {
-                        CountdownText(deadline: deadline, tint: priority.textColor, bare: true, ticketStyle: true)
+                        CountdownText(deadline: deadline, bare: true, ticketStyle: true)
                     } else {
                         Text("No deadline")
                     }

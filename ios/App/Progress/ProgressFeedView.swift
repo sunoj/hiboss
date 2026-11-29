@@ -7,6 +7,9 @@ import SwiftUI
 
 struct ProgressFeedView: View {
     @ObservedObject var store: ProgressFeedStore
+    let listWidth: CGFloat?
+    let openSession: (SessionRoute) -> Void
+    @State private var selectedPostID: String?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
     @State private var opened: MediaSession?
@@ -17,9 +20,67 @@ struct ProgressFeedView: View {
     }
 
     var body: some View {
+        TwoColumnSplit(listWidth: listWidth) {
+            NavigationStack {
+                timeline.hbReadableWidth().listColumnIgnoresRail()
+                    .navigationDestination(isPresented: compactPost) { postDetail }
+            }
+        } detail: {
+            NavigationStack { postDetail }
+        }
+        .task { await store.refresh() }
+        .onChange(of: scenePhase) { _, phase in
+            ProgressVideoPlayback.shared.sceneActive = phase == .active
+        }
+        .onChange(of: visiblePosts.map(\.id)) { _, ids in
+            if let selectedPostID, !ids.contains(selectedPostID) { self.selectedPostID = nil }
+        }
+        .onAppear { ProgressVideoPlayback.shared.feedVisible = true }
+        .onDisappear { ProgressVideoPlayback.shared.feedVisible = false }
+        .closesOnRouteTakeover {
+            opened = nil
+            selectedPostID = nil
+        }
+        .fullScreenCover(item: $opened) { session in
+            MediaViewer(items: session.items, startIndex: session.index)
+                .onAppear { ProgressVideoPlayback.shared.feedVisible = false }
+                .onDisappear { ProgressVideoPlayback.shared.feedVisible = true }
+        }
+    }
+
+    private var compactPost: Binding<Bool> {
+        Binding(get: { listWidth == nil && selectedPostID != nil },
+                set: { if !$0 { selectedPostID = nil } })
+    }
+
+    private var selectedPost: ProgressPost? {
+        visiblePosts.first { $0.id == selectedPostID } ?? visiblePosts.first
+    }
+
+    @ViewBuilder private var postDetail: some View {
+        if let post = selectedPost {
+            ScrollView { card(post).padding(Space.m) }
+                .accessibilityIdentifier("progress-detail-\(post.id)")
+                .hbReadableWidth()
+                .navigationTitle(Text(verbatim: post.project))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(.visible, for: .tabBar)
+                .modifier(ProgressPostActions(post: post, store: store, openSession: openSession))
+        } else {
+            ContentUnavailableView("No progress yet", systemImage: "calendar.day.timeline.leading")
+        }
+    }
+
+    private var timeline: some View {
         Group {
             if store.didLoad {
-                feedList
+                VStack(alignment: .leading, spacing: 0) {
+                    if selectedTag != nil || store.selectedProject != nil {
+                        ProgressFilterSummary(project: projectFilter, tag: $selectedTag)
+                            .padding(.horizontal, Space.m)
+                    }
+                    feedList
+                }
             } else {
                 initialState
             }
@@ -27,18 +88,9 @@ struct ProgressFeedView: View {
         .refreshable { await store.refresh() }
         .navigationTitle("Progress")
         .toolbarTitleDisplayMode(.inlineLarge)
-        .toolbar { filterMenu }
-        .task { await store.refresh() }
-        .onChange(of: scenePhase) { _, phase in
-            ProgressVideoPlayback.shared.sceneActive = phase == .active
-        }
-        .onAppear { ProgressVideoPlayback.shared.feedVisible = true }
-        .onDisappear { ProgressVideoPlayback.shared.feedVisible = false }
-        .closesOnRouteTakeover { opened = nil }
-        .fullScreenCover(item: $opened) { session in
-            MediaViewer(items: session.items, startIndex: session.index)
-                .onAppear { ProgressVideoPlayback.shared.feedVisible = false }
-                .onDisappear { ProgressVideoPlayback.shared.feedVisible = true }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
+            filterMenu
         }
     }
 
@@ -97,13 +149,25 @@ struct ProgressFeedView: View {
     }
 
     private func postRow(_ post: ProgressPost) -> some View {
-        ProgressPostCard(post: post, isLiking: store.likingIDs.contains(post.id),
-                         likeError: store.likeErrors[post.id], onOpenMedia: { openMedia($0, in: post) }) {
-            Task { await store.toggleLike(id: post.id) }
+        Group {
+            if listWidth != nil {
+                ProgressTimelineRow(post: post, selected: selectedPost?.id == post.id) {
+                    selectedPostID = post.id
+                }
+            } else {
+                card(post, onOpen: { selectedPostID = post.id })
+            }
         }
-        .listRowInsets(EdgeInsets(top: .zero, leading: Space.m, bottom: Space.s, trailing: Space.m))
+        .listRowInsets(EdgeInsets(top: 0, leading: Space.m, bottom: Space.s, trailing: Space.m))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
+    }
+
+    private func card(_ post: ProgressPost, onOpen: (() -> Void)? = nil) -> some View {
+        ProgressPostCard(post: post, isLiking: store.likingIDs.contains(post.id),
+                         likeError: store.likeErrors[post.id], onOpen: onOpen, onOpenMedia: { openMedia($0, in: post) }) {
+            Task { await store.toggleLike(id: post.id) }
+        }
     }
 
     private func openMedia(_ media: ProgressMedia, in post: ProgressPost) {
@@ -170,9 +234,10 @@ struct ProgressFeedView: View {
                 .task(id: store.posts.last?.id) { await store.loadMore() }
         } else if visiblePosts.isEmpty {
             ContentUnavailableView(
-                String(localized: "No progress yet"),
+                selectedTag != nil || store.selectedProject != nil
+                    ? String(localized: "No matching posts") : String(localized: "No progress yet"),
                 systemImage: "calendar.day.timeline.leading",
-                description: selectedTag == nil ? Text(verbatim: emptyDetail) : nil
+                description: selectedTag == nil && store.selectedProject == nil ? Text(verbatim: emptyDetail) : nil
             )
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -228,10 +293,4 @@ struct ProgressFeedView: View {
             }
         )
     }
-}
-
-private struct ProgressDay: Identifiable {
-    let date: Date?
-    let posts: [ProgressPost]
-    var id: Date? { date }
 }

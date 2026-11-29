@@ -1,6 +1,210 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "No answer by %@ picks “%@”. That is not approval.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answer by %1$@ picks “%2$@”. That is not approval."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果在 %1$@ 前未收到回答，将选择“%2$@”。这不代表批准。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ までに回答がない場合は「%2$@」が選ばれます。承認を意味しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@까지 응답이 없으면 “%2$@” 항목이 선택됩니다. 승인을 뜻하지 않습니다."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin respuesta a las %1$@, se elige «%2$@». Esto no implica aprobación."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หากไม่ตอบภายใน %1$@ ระบบจะเลือก “%2$@” ซึ่งไม่ถือเป็นการอนุมัติ"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا لم يصل رد بحلول %1$@، فسيُختار «%2$@». لا يُعدّ هذا موافقة."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans réponse à %1$@, « %2$@ » sera choisi. Cela ne vaut pas approbation."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ तक जवाब न मिलने पर “%2$@” चुना जाएगा। इसे मंज़ूरी नहीं माना जाएगा।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem resposta até %1$@, a opção “%2$@” será escolhida. Isso não é aprovação."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если до %1$@ не будет ответа, будет выбран вариант «%2$@». Это не означает одобрения."
+          }
+        }
+      }
+    },
+    "Completed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료됨"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เสร็จสิ้น"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completada"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पूरा हुआ"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكتملة"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concluída"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершено"
+          }
+        }
+      }
+    },
+    "No default: if unanswered, it expires at %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No default: if unanswered, it expires at %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无默认选项：如果没有回答，将在 %@ 过期。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "既定の選択肢はありません。未回答の場合、%@ に期限切れになります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본값 없음: 답변이 없으면 %@에 만료됩니다."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีตัวเลือกเริ่มต้น หากไม่ตอบ จะหมดอายุเวลา %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin opción predeterminada. Si no hay respuesta, vence a las %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोई डिफ़ॉल्ट विकल्प नहीं है। जवाब न मिलने पर %@ पर समय सीमा समाप्त होगी।"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد خيار افتراضي. ينتهي الطلب عند %@ إن لم يُجب عنه."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem opção padrão. Sem resposta, expira às %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun choix par défaut. Sans réponse, la demande expire à %@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Варианта по умолчанию нет. Без ответа срок истечёт в %@."
+          }
+        }
+      }
+    },
     "+%lld more · Open HiBoss": {
       "extractionState": "manual",
       "localizations": {

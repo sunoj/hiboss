@@ -45,7 +45,7 @@ struct MediaViewer: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .top) { if chromeVisible && itemActions == nil { topBar } }
-        .overlay(alignment: .bottom) { if chromeVisible && itemActions == nil { captionArea } }
+        .overlay(alignment: .bottom) { if chromeVisible && itemActions == nil && hasCaptionArea { captionArea } }
         .safeAreaInset(edge: .top, spacing: .zero) {
             if chromeVisible && itemActions != nil { topBar }
         }
@@ -192,24 +192,25 @@ struct MediaViewer: View {
         .background(Color.black)
     }
 
+    /// Over the image, an empty caption bar would only dim the photo.
+    private var hasCaptionArea: Bool {
+        guard let item = selectedItem else { return sharing.isLoading || sharing.error != nil }
+        return item.title != nil || item.caption != nil || item.kind == .video
+            || sharing.isLoading || sharing.error != nil
+    }
+
     private var captionArea: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             if let item = selectedItem {
                 muteControl(for: item)
                 if item.title != nil || item.caption != nil {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            if let title = item.title { Text(verbatim: title).font(.headline) }
-                            if let caption = item.caption { Text(verbatim: caption).font(.body) }
-                            if let itemActions {
-                                TimelineView(.everyMinute) { _ in
-                                    Text(verbatim: itemActions.metadata(item)).font(.caption)
-                                        .foregroundStyle(.white.opacity(0.8))
-                                }
-                            }
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                    }.frame(maxHeight: 160)
-                        .accessibilityIdentifier("media-viewer-caption")
+                    // As tall as the caption, up to 160 pt; only a longer one scrolls.
+                    ViewThatFits(in: .vertical) {
+                        captionText(item)
+                        ScrollView { captionText(item) }
+                    }
+                    .frame(maxHeight: 160)
+                    .accessibilityIdentifier("media-viewer-caption")
                 }
                 if let itemActions {
                     actionBar(item, actions: itemActions)
@@ -227,7 +228,21 @@ struct MediaViewer: View {
             }
         }
         .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.black)
+        // Over the image (Progress), the bar lets the picture show through instead of hiding its lower part.
+        .background(itemActions == nil ? Color.black.opacity(0.55) : Color.black)
+    }
+
+    private func captionText(_ item: MediaItem) -> some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            if let title = item.title { Text(verbatim: title).font(.headline) }
+            if let caption = item.caption { Text(verbatim: caption).font(.body) }
+            if let itemActions {
+                TimelineView(.everyMinute) { _ in
+                    Text(verbatim: itemActions.metadata(item)).font(.caption)
+                        .foregroundStyle(.white.opacity(0.8))
+                }
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder

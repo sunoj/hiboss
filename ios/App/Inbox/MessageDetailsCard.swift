@@ -10,21 +10,20 @@ struct MessageDetailsCard: View {
     @State private var showsMore = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
-            Text("Details").hbLabel().foregroundStyle(Theme.ink2)
-                .padding(.horizontal, Space.m)
-            VStack(alignment: .leading, spacing: Space.s) {
-                primaryRows
-                Divider()
-                DisclosureGroup(isExpanded: $showsMore) {
-                    VStack(alignment: .leading, spacing: Space.s) { moreRows }
-                        .padding(.top, Space.s)
-                } label: {
-                    Text("More information").frame(minHeight: ControlMetric.minTap, alignment: .leading)
-                }
-                .accessibilityIdentifier("message-more-information")
-            }
-            .hbCard()
+        DisclosureGroup(isExpanded: $showsMore) {
+            rows.padding(.top, Space.s)
+        } label: {
+            Text("Details").frame(minHeight: ControlMetric.minTap, alignment: .leading)
+        }
+        .accessibilityIdentifier("message-more-information")
+        .hbCard()
+    }
+
+    var rows: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            primaryRows
+            Divider()
+            moreRows
         }
     }
 

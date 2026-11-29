@@ -21,6 +21,11 @@ function check(sql: string): { status: number | null; output: string } {
 }
 
 describe('consolidated schema', () => {
+  it('backfills only changed terminal preferences and performs no writes on replay', () => {
+    const result = spawnSync('python3', ['-B', 'scripts/panel-ended-backfill.py'], { encoding: 'utf8' });
+    expect(result.status, result.stderr || result.stdout).toBe(0);
+  });
+
   it('preserves native deliveries and message history when migrating chat data', () => {
     const result = spawnSync('python3', ['-B', 'scripts/remove-chat-channels.py'], { encoding: 'utf8' });
     expect(result.status, result.stderr || result.stdout).toBe(0);

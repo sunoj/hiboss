@@ -12,7 +12,7 @@ struct MainMessageSurface: View {
     @ObservedObject var reply: AttentionReplyState
     let isPreview: Bool
     let onChoose: (String, MessageID) async -> ReplyFeedback?
-    let onSettings: () -> Void
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         if snapshot.history.isEmpty, flow.connectionState == .disconnected, !isPreview {
@@ -21,7 +21,7 @@ struct MainMessageSurface: View {
             } description: {
                 Text(L("Connect to receive agent messages."))
             } actions: {
-                Button(L("Settings"), action: onSettings)
+                Button(L("Settings")) { openWindow(id: "settings") }
             }
         } else if case let .category(category) = destination, category.isAttention {
             AttentionView(flow: flow, reply: reply, category: category,

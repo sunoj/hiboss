@@ -6,15 +6,9 @@ import SwiftUI
 
 struct CountdownText: View {
     let deadline: Date
-    var tint: Color = Theme.ink2
-    /// A row's trailing clock drops the word "left"; the colour already says it is a deadline.
+    /// A row's trailing clock drops the word "left"; the surrounding row supplies the context.
     var bare = false
     var ticketStyle = false
-
-    /// Under two minutes the clock reads as a live emergency, not metadata.
-    private let urgentWindow: TimeInterval = 120
-    /// Under five minutes it should still pull the eye.
-    private let warnWindow: TimeInterval = 300
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -27,16 +21,7 @@ struct CountdownText: View {
         return Text(verbatim: remaining <= 0 ? String(localized: "Expired")
                     : bare ? format(remaining) : String(localized: "\(format(remaining)) left"))
             .monospacedDigit()
-            .fontWeight(ticketStyle || (remaining > 0 && remaining <= warnWindow) ? .semibold : .regular)
-            .foregroundStyle(color(for: remaining))
-    }
-
-    private func color(for remaining: TimeInterval) -> Color {
-        if remaining <= 0 { return Theme.ink2 }
-        if ticketStyle { return tint }
-        if remaining <= urgentWindow { return Theme.warn }
-        if remaining <= warnWindow { return Theme.warn }
-        return tint
+            .foregroundStyle(Theme.ink2)
     }
 
     /// h:mm:ss for long windows, m:ss otherwise — never a bare minute overflow.

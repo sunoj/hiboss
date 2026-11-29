@@ -16,6 +16,19 @@ final class DecisionActivityContentTests: XCTestCase {
         XCTAssertEqual(state.options, ["Yes"])
     }
 
+    func testActivityLinksRoundTripMessageIDsAndRejectPairingLinks() {
+        for id in ["c5", "task/with spaces", "decision?two&three"] {
+            XCTAssertEqual(DecisionActivityRoute.messageID(in: DecisionActivityRoute.url(for: id)), id)
+        }
+        XCTAssertNil(DecisionActivityRoute.messageID(in: URL(string: "hiboss://pair?id=c5")!))
+        XCTAssertNil(DecisionActivityRoute.messageID(in: URL(string: "hiboss://message?id=")!))
+    }
+
+    func testLimitedIslandUsesMinutesWithoutSeconds() {
+        XCTAssertEqual(DecisionActivityBadge.shortTime(seconds: 0), 0.formatted())
+        XCTAssertEqual(DecisionActivityBadge.shortTime(seconds: 821), 14.formatted())
+    }
+
     func testRingUsesOriginalIntervalAndRejectsMissingOrInvertedBounds() {
         let asked = Date(timeIntervalSince1970: 100)
         let now = asked.addingTimeInterval(20)

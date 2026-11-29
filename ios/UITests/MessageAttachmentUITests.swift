@@ -60,7 +60,7 @@ final class MessageAttachmentUITests: XCTestCase {
         attachment.name = "markdown-preview-\(appearance)"
         attachment.lifetime = .keepAlways
         add(attachment)
-        app.buttons["Done"].tap()
+        app.buttons["Close"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["message-attachment-file"].appears(timeout: 5))
     }
 
@@ -122,8 +122,10 @@ final class MessageAttachmentUITests: XCTestCase {
         let details = decision.buttons["Details"]
         app.revealSessionControl(details)
         details.tap()
-        assertViewer(app.scrollViews["decision-ticket-details"].buttons["message-attachment-open"])
-        app.buttons["Done"].tap()
+        assertViewer(decision.buttons["message-attachment-open"])
+        let collapse = decision.buttons["Hide details"]
+        app.revealSessionControl(collapse)
+        collapse.tap()
         XCTAssertTrue(app.descendants(matching: .any)["message-attachment-file"].exists)
     }
 
@@ -147,7 +149,7 @@ final class MessageAttachmentUITests: XCTestCase {
         add(screenshot)
         assertViewer(attachment)
         XCTAssertTrue(question.isHittable)
-        app.navigationBars.buttons["Done"].tap()
+        app.navigationBars.buttons["Close"].tap()
         XCTAssertTrue(decision.appears(timeout: 5))
         XCTAssertTrue(decision.isHittable)
     }
@@ -181,17 +183,25 @@ final class MessageAttachmentUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
     }
 
+    private func revealPreview(_ button: XCUIElement, in transcript: XCUIElement) {
+        let viewport = transcript.frame
+        for _ in 0..<22 {
+            let point = button.frame.midY
+            if button.isHittable, point >= viewport.minY + 8, point <= viewport.maxY - 8 { return }
+            let direction: CGFloat = point < viewport.midY ? 0.25 : -0.25
+            let start = transcript.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = transcript.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5 + direction))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+    }
+
     private func assertViewer(_ button: XCUIElement) {
         XCTAssertTrue(button.appears(timeout: 15))
-        let navigation = app.navigationBars.firstMatch
-        let composer = app.descendants(matching: .any)["session-reply-composer"].firstMatch
-        for _ in 0..<8 {
-            if navigation.exists && button.frame.midY < navigation.frame.maxY + 24 {
-                app.swipeDown()
-            } else if composer.exists && button.frame.midY > composer.frame.minY - 24 {
-                app.swipeUp()
-            } else if !button.isHittable { app.swipeUp() }
-            else { break }
+        let transcript = app.scrollViews["session-transcript"].firstMatch
+        if transcript.exists {
+            revealPreview(button, in: transcript)
+        } else {
+            for _ in 0..<8 where !button.isHittable { app.swipeUp() }
         }
         XCTAssertTrue(button.isHittable)
         button.tap()

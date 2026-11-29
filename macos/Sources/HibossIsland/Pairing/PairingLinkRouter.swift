@@ -16,6 +16,7 @@ struct PairingSheetRequest: Identifiable, Equatable {
 /// the sheet does that only after the boss clicks a confirm button naming the server host.
 @MainActor
 final class PairingLinkRouter: ObservableObject {
+    @Published var devicesRequest: UUID?
     @Published var request: PairingSheetRequest?
     private var openSettings: (@MainActor () -> Void)?
     private var opensWhenInstalled = false
@@ -43,6 +44,10 @@ final class PairingLinkRouter: ObservableObject {
 
     func present(link: String = "") {
         request = PairingSheetRequest(link: link)
+        showSettings()
+    }
+
+    func showSettings() {
         activate()
         guard let openSettings else {
             opensWhenInstalled = true

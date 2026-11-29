@@ -36,7 +36,7 @@ struct ResolvedRoute: Hashable {}
 struct ResolvedDecisionsView: View {
     @ObservedObject var store: InboxStore
 
-    private var cards: [HistoryMessage] {
+    var cards: [HistoryMessage] {
         if ProcessInfo.processInfo.environment["HIBOSS_DEMO_RESOLVED_EMPTY"] == "1" {
             return []
         }
@@ -67,7 +67,7 @@ struct ResolvedDecisionsView: View {
             ForEach(groups) { group in
                 Section {
                     ForEach(group.messages) { message in
-                        NavigationLink(value: message.id) {
+                        RouteLink(value: message.id) {
                             ResolvedDecisionRow(
                                 message: message,
                                 settlement: store.settlement(for: message.id),

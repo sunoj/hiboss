@@ -36,6 +36,7 @@ pub(crate) fn mime_from_ext(filename: &str) -> String {
         "gif" => "image/gif",
         "webp" => "image/webp",
         "svg" => "image/svg+xml",
+        "mp4" => "video/mp4",
         "pdf" => "application/pdf",
         "json" => "application/json",
         "txt" | "log" => "text/plain",

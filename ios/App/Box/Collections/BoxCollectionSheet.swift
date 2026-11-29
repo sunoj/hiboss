@@ -38,7 +38,7 @@ struct BoxCollectionSheet: View {
             }
             .navigationTitle("Add to Collection")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { SheetCloseItem { dismiss() } }
             .sheet(isPresented: $creating) { BoxCollectionEditor(store: store, adding: item) }
             .task { await store.loadCollections() }
         }.presentationDetents([.medium, .large])

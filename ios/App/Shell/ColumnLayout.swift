@@ -1,5 +1,5 @@
 // The width rule for a two-column Today and Sessions: list on the left, the selected item's detail beside it.
-// Exports: ColumnLayout, TwoColumnSplit, RouteSelection, RouteLink, keepsTabBar,
+// Exports: ColumnLayout, TwoColumnSplit, RouteSelection, RouteLink,
 // View.measuresListColumnWidth(_:), View.listColumnIgnoresRail(), View.measuresSideRail(_:).
 // Dependencies: SwiftUI, UIKit; RootTabView measures the window and passes the list width down.
 
@@ -11,13 +11,6 @@ enum ColumnLayout {
     /// and an iPad mini in landscape (1133) qualify; every portrait iPhone and iPad mini do not.
     static let twoColumnMinWidth: CGFloat = 900
     static let maxListWidth: CGFloat = 420
-
-    /// Demo-only `-HibossTwoColumnMinWidth <pt>` lowers the threshold so a folded Duo simulator, which
-    /// draws the side rail, shows two columns; no simulator can unfold a Duo.
-    static var minWidth: CGFloat {
-        let override = isDemoMode ? UserDefaults.standard.double(forKey: "HibossTwoColumnMinWidth") : 0
-        return override > 0 ? override : twoColumnMinWidth
-    }
 
     /// The negative extra inset that brings a side inset a column received down to the part of the
     /// window's safe area its frame really overlaps; zero when it received no more than that.
@@ -32,26 +25,31 @@ enum ColumnLayout {
     }
 
     /// The list column's width, or nil when the window shows one column.
-    static func listWidth(forAvailableWidth width: CGFloat, minWidth: CGFloat = twoColumnMinWidth) -> CGFloat? {
-        guard width >= minWidth else { return nil }
+    static func listWidth(forAvailableWidth width: CGFloat) -> CGFloat? {
+        guard width >= twoColumnMinWidth else { return nil }
         return min(maxListWidth, (width * 0.4).rounded())
     }
 }
 
-/// The list at a fixed width with a detail column beside it; with no width, only the list, unchanged.
-/// The list keeps its place in the hierarchy either way, so rotating keeps its state.
+/// Wide windows use the system sidebar and detail. Compact windows keep their tab's pushing stack.
 struct TwoColumnSplit<List: View, Detail: View>: View {
     let listWidth: CGFloat?
     @ViewBuilder let list: List
     @ViewBuilder let detail: Detail
+    @Environment(\.horizontalSizeClass) private var windowSizeClass
 
     var body: some View {
-        HStack(spacing: 0) {
-            list.frame(width: listWidth)
-            if listWidth != nil {
-                Divider().ignoresSafeArea()
-                detail
+        if let listWidth {
+            NavigationSplitView(columnVisibility: .constant(.all)) {
+                list.environment(\.horizontalSizeClass, windowSizeClass)
+                    .navigationSplitViewColumnWidth(listWidth)
+            } detail: {
+                detail.environment(\.horizontalSizeClass, windowSizeClass)
             }
+            .navigationSplitViewStyle(.balanced)
+            .environment(\.horizontalSizeClass, .regular)
+        } else {
+            list
         }
     }
 }
@@ -66,20 +64,10 @@ private struct RouteSelectionKey: EnvironmentKey {
     static var defaultValue: RouteSelection? { nil }
 }
 
-private struct KeepsTabBarKey: EnvironmentKey {
-    static var defaultValue: Bool { false }
-}
-
 extension EnvironmentValues {
     var routeSelection: RouteSelection? {
         get { self[RouteSelectionKey.self] }
         set { self[RouteSelectionKey.self] = newValue }
-    }
-
-    /// True in a detail column beside a list: its screens keep the tabs instead of hiding them.
-    var keepsTabBar: Bool {
-        get { self[KeepsTabBarKey.self] }
-        set { self[KeepsTabBarKey.self] = newValue }
     }
 }
 
@@ -124,8 +112,8 @@ extension View {
     func measuresListColumnWidth(_ width: Binding<CGFloat?>) -> some View {
         onGeometryChange(for: CGFloat?.self) { proxy in
             let insets = proxy.safeAreaInsets
-            return ColumnLayout.listWidth(forAvailableWidth: proxy.size.width + insets.leading + insets.trailing,
-                                          minWidth: ColumnLayout.minWidth)
+            let windowWidth = proxy.size.width + insets.leading + insets.trailing
+            return ColumnLayout.listWidth(forAvailableWidth: windowWidth)
         } action: { width.wrappedValue = $0 }
     }
 }

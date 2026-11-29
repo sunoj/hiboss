@@ -44,7 +44,15 @@ final class InboxStore: ObservableObject {
     private var gateObservation: AnyCancellable?
     private var authorizationObservation: AnyCancellable?
     @Published var messageDrafts: [MessageID: String] = [:]
-    @Published var sessionReplyDraft = SessionReplyDraft()
+    @Published var threadAttachment: ThreadAttachmentRequest?
+    private var threadStates: [String: SessionThreadState] = [:]
+
+    func threadState(for sessionID: String) -> SessionThreadState {
+        if let existing = threadStates[sessionID] { return existing }
+        let state = SessionThreadState()
+        threadStates[sessionID] = state
+        return state
+    }
 
     var api: (any BossServing)?
     let agentAvatars = AgentAvatarStore()
@@ -181,7 +189,8 @@ final class InboxStore: ObservableObject {
         localResolutions = [:]
         openedMessages = [:]
         messageDrafts = [:]
-        sessionReplyDraft = SessionReplyDraft()
+        threadAttachment = nil
+        threadStates.removeAll()
         didLoad = false
         historyCheckedAt = nil
         isRefreshing = false

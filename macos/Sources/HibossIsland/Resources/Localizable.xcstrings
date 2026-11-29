@@ -711,77 +711,6 @@
         }
       }
     },
-    "Critical questions can still alert during Do Not Disturb.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Critical questions can still alert during Do Not Disturb."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "勿扰模式下，紧急问题仍会提醒。"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "おやすみモード中も、緊急の質問は通知されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "방해 금지 모드에서도 긴급 질문은 알림을 보냅니다."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "คำถามเร่งด่วนยังแจ้งเตือนได้ระหว่างโหมดห้ามรบกวน"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las preguntas críticas pueden avisar incluso en No molestar."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "परेशान न करें के दौरान भी गंभीर प्रश्न सूचित कर सकते हैं।"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمكن للأسئلة الحرجة أن تنبّه حتى أثناء وضع عدم الإزعاج."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Perguntas críticas ainda podem alertar durante o Não Perturbe."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les questions critiques peuvent toujours alerter en mode Ne pas déranger."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Критические вопросы могут оповещать даже в режиме «Не беспокоить»."
-          }
-        }
-      }
-    },
     "HiBoss stays reachable from the Dock or the menu bar, so one of them stays on.": {
       "extractionState": "manual",
       "localizations": {
@@ -2979,6 +2908,361 @@
           "stringUnit": {
             "state": "translated",
             "value": "Добавлено"
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高级"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고급"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขั้นสูง"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanzado"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उन्नत"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متقدم"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avançado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avancé"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дополнительно"
+          }
+        }
+      }
+    },
+    "Later": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภายหลัง"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más tarde"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बाद में"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لاحقًا"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais tarde"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позже"
+          }
+        }
+      }
+    },
+    "Pair another device…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair another device…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对另一台设备…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のデバイスをペアリング…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 기기 페어링…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จับคู่อุปกรณ์อื่น…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlazar otro dispositivo…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दूसरा डिवाइस पेयर करें…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إقران جهاز آخر…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emparelhar outro dispositivo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jumeler un autre appareil…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключить другое устройство…"
+          }
+        }
+      }
+    },
+    "Critical bypasses Focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Critical bypasses Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紧急提醒可绕过专注模式"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "緊急通知は集中モードを無視"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "긴급 알림은 집중 모드 무시"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การแจ้งเตือนสำคัญข้ามโหมดโฟกัส"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las alertas críticas omiten Concentración"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गंभीर अलर्ट फ़ोकस को बायपास करते हैं"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتجاوز التنبيهات الحرجة نمط التركيز"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alertas críticos ignoram o Foco"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les alertes critiques ignorent Concentration"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Критические оповещения обходят фокусирование"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การตั้งค่า…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सेटिंग्स…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعدادات…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки…"
           }
         }
       }
@@ -19004,70 +19288,6 @@
         }
       }
     },
-    "Default sound": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "默认声音"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "デフォルトのサウンド"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "기본 사운드"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "เสียงเริ่มต้น"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonido predeterminado"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "डिफ़ॉल्ट ध्वनि"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الصوت الافتراضي"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Som padrão"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son par défaut"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Звук по умолчанию"
-          }
-        }
-      }
-    },
     "Alerts": {
       "localizations": {
         "zh-Hans": {
@@ -28968,6 +29188,36 @@
             "value": "취소"
           }
         }
+      }
+    },
+    "Device request from %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Device request from %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "来自 %@ 的设备请求" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%@ からのデバイスリクエスト" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%@의 기기 요청" } },
+        "th": { "stringUnit": { "state": "translated", "value": "คำขออุปกรณ์จาก %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Solicitud de dispositivo de %@" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "%@ से डिवाइस अनुरोध" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "طلب جهاز من %@" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Solicitação de dispositivo de %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Demande d’appareil de %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Запрос устройства от %@" } }
+      }
+    },
+    "Critical questions can still alert during Focus.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Critical questions can still alert during Focus." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "专注模式下，紧急问题仍会提醒。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "集中モード中も、緊急の質問は通知されます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "집중 모드에서도 긴급 질문은 알림을 보냅니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "คำถามเร่งด่วนยังแจ้งเตือนได้ระหว่างโหมดโฟกัส" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Las preguntas críticas pueden avisar incluso en modo de concentración." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "फ़ोकस के दौरान भी गंभीर प्रश्न सूचित कर सकते हैं।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "يمكن للأسئلة الحرجة أن تنبّه حتى أثناء وضع التركيز." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Perguntas críticas ainda podem alertar durante o Foco." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Les questions critiques peuvent toujours alerter en mode Concentration." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Критические вопросы могут оповещать даже в режиме фокусирования." } }
       }
     },
     "Device Requests": {

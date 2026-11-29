@@ -1,5 +1,5 @@
 // Sessions list grouped Needs you / Working / Idle, with History (messages, completed) in the toolbar.
-// Exports: ActivityView, HistoryRoute and AllMessagesRoute; the shell owns the path for deep links.
+// Exports: ActivityView and HistoryRoute; the shell owns the path for deep links.
 // Dependencies: SwiftUI, HibossKit SessionDirectory/SessionGrouping, InboxStore, and SessionRow.
 
 import HibossKit
@@ -7,17 +7,17 @@ import SwiftUI
 
 /// The Sessions history list: all messages and completed decisions.
 struct HistoryRoute: Hashable {}
-/// Every message, newest first, pushed from History.
-struct AllMessagesRoute: Hashable {}
 
 struct ActivityView: View {
     @ObservedObject var store: InboxStore
     @ObservedObject var connection: ConnectionStore
+    let onFirstSession: (SessionRoute) -> Void
 
+    @Environment(\.routeSelection) private var routeSelection
     @Environment(\.projectSessions) private var inventory
 
-    @State private var search = ""
-    @State private var showsAllIdle = false
+    @Binding var search: String
+    @Binding var showsAllIdle: Bool
     /// Idle sessions shown before "Show more"; idle is the longest and least urgent group.
     private static let idleLimit = 3
 
@@ -28,27 +28,33 @@ struct ActivityView: View {
         }
     }
 
-    private var directory: SessionDirectory { store.todaySnapshot(now: .now).sessionDirectory }
     private func isEmpty(_ directory: SessionDirectory) -> Bool {
         ProcessInfo.processInfo.environment["HIBOSS_DEMO_SESSIONS_EMPTY"] == "1"
             || (directory.needsYou + directory.working + directory.idle).isEmpty
     }
 
     var body: some View {
-        // A fixed view above the list, as the segment was, keeps the large title on a cold open.
+        let snapshot = store.todaySnapshot(now: .now)
+        let directory = snapshot.sessionDirectory
         VStack(spacing: 0) {
-            Color.clear.frame(height: Space.xs).accessibilityHidden(true)
-            sessions
+            if isEmpty(directory) && store.history.isEmpty && search.isEmpty {
+                sessions(snapshot)
+            } else {
+                sessions(snapshot)
+                    .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always),
+                                prompt: "Search sessions and messages")
+            }
         }
         .navigationTitle("Sessions")
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Search sessions and messages")
         .background(Theme.paper)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { ConnectionDot(state: store.connectionState) }
             ToolbarItem(placement: .topBarTrailing) {
-                RouteLink(value: HistoryRoute()) { Image(systemName: "clock.arrow.circlepath") }
+                ConnectionDot(state: store.connectionState, retriesFailures: store.isReady)
+                    .accessibilityIdentifier("sessions-connection")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: HistoryRoute()) { Image(systemName: "clock.arrow.circlepath") }
                     .accessibilityLabel("History")
                     .accessibilityIdentifier("sessions-history")
             }
@@ -58,19 +64,18 @@ struct ActivityView: View {
     /// An empty bucket shows nothing: a lone "Needs you" header with no rows reads as a fault.
     @ViewBuilder
     private func sessionSection(
-        _ title: Text, sessions: [TodaySession], limit: Int? = nil
+        _ title: Text, sessions: [TodaySession], decisions: [AttentionItem] = [], limit: Int? = nil
     ) -> some View {
-        let matches = sessions.filter { session in
-            search.isEmpty || [session.localizedLabel, session.branch, session.agentName, session.statusText,
-                inventory.first { $0.id == session.id }?.nickname]
-                .compactMap { $0 }.joined(separator: " ").localizedCaseInsensitiveContains(search)
-        }
+        let matches = sessions.filter(matchesSearch)
         if !matches.isEmpty {
             let shown = limit.map { Array(matches.prefix($0)) } ?? matches
             Section {
                 ForEach(shown) { session in
                     RouteLink(value: SessionRoute(id: session.id, label: session.localizedLabel)) {
-                        SessionRow(session: session)
+                        let priority = decisions.first {
+                            SessionGrouping.sessionKey(for: $0.message) == session.id
+                        }?.message.priorityValue
+                        SessionRow(session: session, priority: priority)
                     }
                     .accessibilityIdentifier("activity-session-\(session.id)")
                     .accessibilityHint("Opens the session")
@@ -90,26 +95,47 @@ struct ActivityView: View {
         }
     }
 
-    private var sessions: some View {
-        // Built once per redraw: every access rebuilds the whole Today projection.
-        let directory = self.directory
+    private func matchesSearch(_ session: TodaySession) -> Bool {
+        search.isEmpty || [session.localizedLabel, session.branch, session.agentName, session.statusText,
+                           inventory.first { $0.id == session.id }?.nickname]
+            .compactMap { $0 }.joined(separator: " ").localizedCaseInsensitiveContains(search)
+    }
+
+    private func sessions(_ snapshot: TodaySnapshot) -> some View {
+        let directory = snapshot.sessionDirectory
+        let first = directory.needsYou.first ?? directory.working.first ?? directory.idle.first
+        let initialRoute = routeSelection != nil && !isEmpty(directory)
+            ? first.map { SessionRoute(id: $0.id, label: $0.localizedLabel) } : nil
         return ListStateView(
             isLoading: !store.didLoad || store.isRefreshing,
             error: store.loadError,
-            isEmpty: isEmpty(directory),
+            isEmpty: isEmpty(directory) && search.isEmpty,
             emptyIcon: "square.stack.3d.up",
             emptyTitle: String(localized: "No sessions yet"),
-            emptyDetail: String(localized: "Agent sessions appear here as they report in."),
+            emptyDetail: String(localized: "Agent sessions appear here as they report in.")
+                + "\n\nhiboss setup hooks --global",
             loadingTitle: String(localized: "Loading sessions…"),
             hasLoaded: store.didLoad,
             onRetry: { await store.refresh() }
         ) {
             List {
-                sessionSection(Text("Needs you"), sessions: directory.needsYou)
+                if search.isEmpty {
+                    HStack(spacing: Space.xs) {
+                        Text(verbatim: (directory.needsYou.count + directory.working.count).formatted())
+                        Text("Active")
+                        Text(verbatim: "·")
+                        Text(directory.idle.count, format: .number)
+                        Text("Idle")
+                    }
+                    .font(.subheadline).foregroundStyle(Theme.ink2)
+                    .accessibilityElement(children: .combine)
+                    .listRowBackground(Color.clear)
+                }
+                sessionSection(Text("Needs you"), sessions: directory.needsYou, decisions: snapshot.decisions)
                 sessionSection(Text("Working"), sessions: directory.working)
                 sessionSection(Text("Idle"), sessions: directory.idle,
                                limit: search.isEmpty && !showsAllIdle ? Self.idleLimit : nil)
-                if !search.isEmpty {
+                if !search.isEmpty && !matchingMessages.isEmpty {
                     Section("Messages") {
                         ForEach(matchingMessages) { message in
                             RouteLink(value: message.id) {
@@ -122,6 +148,16 @@ struct ActivityView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .overlay {
+                if !search.isEmpty, matchingMessages.isEmpty,
+                   !(directory.needsYou + directory.working + directory.idle).contains(where: matchesSearch) {
+                    ContentUnavailableView.search(text: search)
+                        .accessibilityIdentifier("sessions-search-empty")
+                }
+            }
+        }
+        .onChange(of: initialRoute, initial: true) { _, route in
+            if let route { onFirstSession(route) }
         }
         .refreshable { await store.refresh() }
     }

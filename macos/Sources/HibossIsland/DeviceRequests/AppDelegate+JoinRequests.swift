@@ -13,7 +13,16 @@ extension AppDelegate {
             await notifications.prepareAuthorization()
             return notifications.authorization == .authorized || notifications.authorization == .provisional
         }
-        joinRequests.onNewRequests = { requests in
+        // `didLoad` is set on every successful load, before new requests are announced.
+        joinRequests.$didLoad
+            .filter { $0 }
+            .sink { [weak self] _ in
+                guard let self else { return }
+                reviews.loaded(pending: joinRequests.requests.map(\.id))
+            }
+            .store(in: &cancellables)
+        joinRequests.onNewRequests = { [weak self] requests in
+            for request in requests { self?.openReview(request.id, automatic: true) }
             Task { await notifier.announce(requests) }
         }
         flow.$connectionState
@@ -21,10 +30,12 @@ extension AppDelegate {
             .removeDuplicates()
             .sink { [weak self] isConnected in self?.setJoinRequestPolling(isConnected) }
             .store(in: &cancellables)
-        Publishers.CombineLatest(joinRequests.$requests, joinRequests.$state)
-            .map { requests, _ in requests.count }
+        joinRequests.$requests
+            .map { $0.map(\.id) }
             .removeDuplicates()
-            .sink { [weak self] _ in self?.refreshStatusMenu() }
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.refreshStatusMenu() }
+            }
             .store(in: &cancellables)
     }
 
@@ -32,7 +43,28 @@ extension AppDelegate {
         let count = joinRequests.pendingCount
         let item = menuItem(L("Device Requests"), action: #selector(showDeviceRequests))
         item.badge = count > 0 ? NSMenuItemBadge(count: count) : nil
+        if count > 0 {
+            let submenu = NSMenu()
+            for request in joinRequests.requests {
+                let row = menuItem(request.deviceLabel, action: #selector(reviewMenuItem(_:)))
+                row.representedObject = request.id
+                submenu.addItem(row)
+            }
+            item.submenu = submenu
+        }
         return item
+    }
+
+    func openReview(_ id: String) {
+        openReview(id, automatic: false)
+    }
+
+    func openReview(_ id: String, automatic: Bool) {
+        reviews.present(id, automatic: automatic, model: joinRequests)
+    }
+
+    @objc private func reviewMenuItem(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? String { openReview(id) }
     }
 
     private func setJoinRequestPolling(_ isConnected: Bool) {
@@ -41,6 +73,7 @@ extension AppDelegate {
     }
 
     @objc private func showDeviceRequests() {
-        notificationNavigation.openDeviceRequests()
+        pairingLinks.devicesRequest = UUID()
+        pairingLinks.showSettings()
     }
 }

@@ -33,12 +33,7 @@ struct HomeContent: View {
             .onChange(of: inbox.didLoad) { _, loaded in
                 if !loaded { hasCompletedCoverage = false }
             }
-            .sheet(isPresented: Binding(
-                get: { panels.selectedTile != nil },
-                set: { if !$0 { panels.closeDetail() } }
-            )) {
-                if let tile = panels.selectedTile { HomePanelDetail(tile: tile, model: panels) }
-            }
+
     }
 
     @ViewBuilder
@@ -102,7 +97,7 @@ struct HomeContent: View {
                           offline: inbox.connectionState != .connected, wide: isWidePortrait,
                           open: openDecision,
                           openSession: { sessionRoute = $0 }, reportError: { actionNote = $0 },
-                          showsReceipt: $showsReceipt)
+                          showsReceipt: $showsReceipt, selectedID: $decisionID)
             }
             ForEach(expired) { TodayExpiredDecisionRow(item: $0) }
             if !showsReceipt, allClear || (attention.count == 0 && expired.isEmpty && !blocksCoverage) {
@@ -129,6 +124,7 @@ struct HomeContent: View {
     }
 
     private func openDecision(_ id: MessageID) {
+        panels.closeDetail()
         decisionID = id
         showingDecision = true
     }

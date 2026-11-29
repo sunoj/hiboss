@@ -66,7 +66,7 @@ struct TodayDecisionRow: View {
 
     @ViewBuilder private var deadline: some View {
         if let deadline = item.expiresAt {
-            CountdownText(deadline: deadline, tint: Theme.warn, bare: true).font(.footnote.weight(.semibold))
+            CountdownText(deadline: deadline, bare: true).font(.footnote.weight(.semibold))
                 .lineLimit(1).fixedSize()
         } else {
             Text("No deadline").font(.footnote).foregroundStyle(Theme.ink3).lineLimit(1).fixedSize()
@@ -81,7 +81,7 @@ struct TodayDecisionRow: View {
     /// "project · branch · what answering takes", most specific first.
     private var meta: String {
         let session = inventory.first { $0.id == item.message.sessionId }?.namedLabel ?? item.project
-        let branch = item.message.sessionBranch.flatMap { $0 == session ? nil : $0 }
+        let branch = MessagePresentation.additionalBranch(item.message.sessionBranch, in: session)
         return [session, branch, kind].compactMap { value -> String? in
             guard let value, !value.isEmpty else { return nil }
             return value

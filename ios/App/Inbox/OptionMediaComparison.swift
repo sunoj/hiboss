@@ -11,6 +11,7 @@ struct OptionMediaComparison: View {
     var metadata: MessageMetadata? = nil
     var settlement: DecisionSettlement? = nil
     var compact = false
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var selectedMedia: MediaSession?
 
     private var orderedMedia: [OptionMedia] {
@@ -24,11 +25,18 @@ struct OptionMediaComparison: View {
 
     @ViewBuilder
     var body: some View {
-        if !orderedMedia.isEmpty {
-            HStack(alignment: .top, spacing: Space.xs) {
-                ForEach(orderedMedia) { media in
-                    OptionMediaTile(media: media, description: metadata?.optionDescription(for: media.label),
-                                    settlement: selection(for: media), compact: compact) { open(media) }
+        let ordered = orderedMedia
+        let columns = textSize.isAccessibilitySize ? 1 : 2
+        if !ordered.isEmpty {
+            Grid(alignment: .topLeading, horizontalSpacing: Space.xs, verticalSpacing: Space.s) {
+                ForEach(Array(stride(from: 0, to: ordered.count, by: columns)), id: \.self) { start in
+                    GridRow {
+                        ForEach(ordered[start..<min(start + columns, ordered.count)]) { media in
+                            OptionMediaTile(media: media,
+                                            description: metadata?.optionDescription(for: media.label),
+                                            settlement: selection(for: media), compact: compact) { open(media) }
+                        }
+                    }
                 }
             }
             .frame(maxWidth: .infinity)

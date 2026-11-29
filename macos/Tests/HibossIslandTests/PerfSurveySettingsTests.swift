@@ -3,12 +3,42 @@
 // Dependencies: the real SettingsScene shell and its default-preserving initialPane seam.
 
 import AppKit
+import SwiftUI
 import HibossKit
 import XCTest
 @testable import HibossIsland
 
 @MainActor
 final class PerfSurveySettingsTests: XCTestCase {
+    func testPaneWindowCaptures() async throws {
+        guard let directory = ProcessInfo.processInfo.environment["HIBOSS_SETTINGS_SHOTS"] else {
+            throw XCTSkip("Settings capture directory was not supplied")
+        }
+        let settings = PerfSurveyFixtures.settings()
+        let model = JoinRequestsModel { PendingJoinService(lists: [[DeviceRequestsTests.mini]]) }
+        await model.refresh()
+        let preferences = BossPreferencesStore(api: PerfSurveyPreferences())
+        for pane in SettingsPane.allCases {
+            for scheme in [ColorScheme.light, .dark] {
+                let scene = SettingsScene(settings: settings, flow: OptionFlowStore(),
+                    preferencesStore: preferences,
+                    notifications: MessageNotificationStore(center: PerfSurveyNotificationCenter()),
+                    joinRequests: model, initialPane: pane)
+                let window = NSWindow(contentViewController: NSHostingController(rootView:
+                    scene.environment(\.colorScheme, scheme)))
+                window.isReleasedWhenClosed = false
+                window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
+                window.center()
+                window.makeKeyAndOrderFront(nil)
+                defer { window.close() }
+                try await SettingsWindowCapture.write(window, directory: directory,
+                    name: "\(pane.rawValue)-\(scheme == .light ? "light" : "dark")")
+                XCTAssertEqual(window.toolbar?.items.count, 6)
+                XCTAssertEqual(window.title, pane.title)
+            }
+        }
+    }
+
     func testSettingsPanes() async throws {
         try PerfSurveyMetrics.enabled()
         for pane in SettingsPane.allCases {

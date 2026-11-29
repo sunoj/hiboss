@@ -34,11 +34,12 @@ App/Settings/Devices/DeviceRequestsView.swift | unlocalized-var | .accessibility
 App/Home/Today/FocusMessagePreview.swift | unlocalized-var | Text(preview) | preview is an AttributedString parsed from message content
 App/Inbox/SessionTranscriptViews.swift | unlocalized-var | Text(MessageMarkdown.plainLinks(text.title)) | parsed agent-authored AttributedString
 App/Inbox/SessionTranscriptViews.swift | unlocalized-var | Text(MessageMarkdown.plainLinks(event.displayBody)) | parsed agent-authored AttributedString
+App/Messages/SessionMessagePreview.swift | unlocalized-var | Text(MessageMarkdown.inline(preview)).font(.subheadline).foregroundStyle(Theme.ink2) | parsed agent-authored AttributedString
 App/Messages/SessionThreadCard.swift | unlocalized-var | Text(MessageMarkdown.plainLinks(message.body)) | parsed agent-authored AttributedString
 App/Progress/ProgressPostCard.swift | unlocalized-var | Text(MessageMarkdown.plainLinks(post.body)) | parsed agent-authored AttributedString
 App/Sessions/SessionNoteBubble.swift | unlocalized-var | Text(MessageMarkdown.plainLinks(note.body)) | parsed user-authored AttributedString
 App/Box/Collections/BoxCollectionEditor.swift | unlocalized-var | .navigationTitle(existing == nil | both branches use catalog literals
 App/LiveActivity/LiveActivityTokenRegistrar.swift | hand-format | String(format: "%02x", $0) | APNs activity token wire encoding
-App/SessionReads/DecisionCountdownRing.swift | unlocalized-var | .accessibilityLabel(label(at: context.date)) | helper returns localized Text
 App/Shared/PendingStateView.swift | unlocalized-var | Text(title).padding(.horizontal, 20) | LocalizedStringKey passed to SwiftUI
 App/Sessions/SessionReplyComposer.swift | unlocalized-var | .accessibilityLabel(targetLabelText) | helper returns localized Text
+App/Box/BoxRow.swift | unlocalized-var | Text(value) | AttributedString highlights literal content from the saved item.

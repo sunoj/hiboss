@@ -29,7 +29,7 @@ struct MacSigninView: View {
                 if !isShowingCode {
                     ToolbarItem(placement: .topBarLeading) { SettingsBackButton() }
                 }
-                ToolbarItem(placement: .topBarTrailing) { SettingsConnectionToolbar() }
+                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
             }
             .sheet(isPresented: $scanning) {
                 PairingScannerView(

@@ -10,34 +10,35 @@ struct PresentationSettingsPane: View {
     let soundPlayer: any SoundPlaying
 
     var body: some View {
-        Form {
+        Group {
             Section {
                 Toggle(L("Play sounds"), isOn: $settings.playsSound)
-                Picker(L("Default sound"), selection: $settings.alertSound) {
-                    ForEach(OptionSound.allCases) { sound in
-                        Text(sound.label).tag(sound)
-                    }
-                }
-                .disabled(!settings.playsSound)
-                .onChange(of: settings.alertSound) { soundPlayer.play($1) }
-                // One sound per priority; these were beside the removed channel matrix.
                 ForEach(MessagePriority.allCases, id: \.self) { priority in
-                    Picker(priority.localizedTitle, selection: soundBinding(for: priority)) {
+                    Picker(selection: soundBinding(for: priority)) {
                         ForEach(OptionSound.allCases) { sound in
                             Text(sound.label).tag(sound)
                         }
+                    } label: {
+                        let style = priorityStyle(priority)
+                        Label(priority.localizedTitle, systemImage: style.symbol)
+                            .foregroundStyle(style.color)
                     }
                     .disabled(!settings.playsSound)
                     .accessibilityIdentifier("settings.sound.\(priority.rawValue)")
                 }
             } header: {
                 Text(L("Alerts"))
-            } footer: {
-                Text(L("Fallback sound for alerts without a priority rule."))
-                    .foregroundStyle(.secondary)
             }
         }
-        .formStyle(.grouped)
+    }
+
+    private func priorityStyle(_ priority: MessagePriority) -> (symbol: String, color: Color) {
+        switch priority {
+        case .critical: ("exclamationmark.triangle.fill", DesignTokens.Priority.critical)
+        case .high: ("exclamationmark.circle", DesignTokens.Priority.high)
+        case .normal: ("circle", DesignTokens.Priority.normal)
+        case .low: ("arrow.down.circle", DesignTokens.Priority.low)
+        }
     }
 
     private func soundBinding(for priority: MessagePriority) -> Binding<OptionSound> {

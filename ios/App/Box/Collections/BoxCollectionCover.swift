@@ -30,3 +30,43 @@ struct BoxCollectionCover: View {
         }
     }
 }
+
+
+struct BoxCollectionMosaic: View {
+    let collection: BoxCollection
+    @ObservedObject var store: BoxStore
+    @ObservedObject var media: BoxMediaStore
+
+    private var members: [BoxItem] {
+        Array(store.items.filter { $0.collectionIDs.contains(collection.id) && $0.id != collection.coverItemID }
+            .prefix(collection.coverItemID == nil ? 4 : 3))
+    }
+
+    private var ids: [String] { [collection.coverItemID].compactMap { $0 } + members.map(\.id) }
+
+    var body: some View {
+        let ids = ids
+        if ids.isEmpty {
+            Image(systemName: "rectangle.stack").foregroundStyle(Theme.ink2)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.surface2)
+        } else {
+            GeometryReader { proxy in
+                let columns = min(ids.count, 2)
+                let rows = (ids.count + columns - 1) / columns
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: columns), spacing: 2) {
+                    ForEach(ids, id: \.self) { id in
+                        Group {
+                            if let item = store.items.first(where: { $0.id == id }) {
+                                BoxThumbnail(item: item, media: media)
+                            } else {
+                                BoxCollectionCover(id: id, api: store.api, media: media)
+                            }
+                        }
+                        .frame(height: (proxy.size.height - CGFloat(rows - 1) * 2) / CGFloat(rows))
+                        .clipped()
+                    }
+                }
+            }
+        }
+    }
+}

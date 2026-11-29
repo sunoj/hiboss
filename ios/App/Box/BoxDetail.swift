@@ -11,9 +11,11 @@ struct BoxDetail: View {
     let original: BoxItem
     @ObservedObject var store: BoxStore
     @ObservedObject var media: BoxMediaStore
+    var onDeleted: (() -> Void)?
     @State private var previewURL: URL?
     @State private var shareURL: URL?
     @State private var sharing = false
+    @State private var managesLinks = false
     @State private var openedMedia: MediaSession?
     @State private var pendingDelete: BoxItem?
     @State private var viewerDelete: BoxItem?
@@ -41,14 +43,34 @@ struct BoxDetail: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding()
         }
+        .accessibilityIdentifier("box-detail")
         .navigationTitle("")
+        .toolbar {
+            if store.api is any BoxShareServing {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Public link", systemImage: "link") { managesLinks = true }
+                        .accessibilityIdentifier("box-public-links")
+                }
+            }
+        }
+        .sheet(isPresented: $managesLinks) {
+            if let api = store.api as? any BoxShareServing {
+                BoxShareLinksView(itemID: item.id, api: api, store: store)
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar { ToolbarItemGroup(placement: .bottomBar) { actions } }
+        .toolbar(.visible, for: .tabBar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 0) { actions }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .background(.bar)
+        }
         .alert("Couldn't open link", isPresented: $openingError) {
             Button("OK", role: .cancel) {}
         }
-        .accessibilityIdentifier("box-detail")
         .task {
             await media.load(item)
             await store.loadCollections()
@@ -59,6 +81,7 @@ struct BoxDetail: View {
             openedMedia = nil
             shareURL = nil
             sharing = false
+            managesLinks = false
             choosingCollection = false
             editing = false
             pendingDelete = nil
@@ -69,7 +92,7 @@ struct BoxDetail: View {
                 .modifier(BoxDeleteConfirmation(item: $viewerDelete, store: store, media: media,
                                                 onDeleted: {
                                                     openedMedia = nil
-                                                    dismiss()
+                                                    finishDeletion()
                                                 }))
         }
         .sheet(isPresented: Binding(
@@ -81,7 +104,11 @@ struct BoxDetail: View {
         .sheet(isPresented: $choosingCollection) { BoxCollectionSheet(original: item, store: store) }
         .sheet(isPresented: $editing) { BoxNoteEditor(item: item, store: store) }
         .modifier(BoxDeleteConfirmation(item: $pendingDelete, store: store, media: media,
-                                        onDeleted: { dismiss() }))
+                                        onDeleted: finishDeletion))
+    }
+
+    private func finishDeletion() {
+        if let onDeleted { onDeleted() } else { dismiss() }
     }
 
     @ViewBuilder private var preview: some View {
