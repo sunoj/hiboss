@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "No matching posts": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No matching posts" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有符合条件的动态" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "一致する投稿がありません" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "일치하는 게시물이 없습니다" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ไม่มีโพสต์ที่ตรงกัน" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No hay publicaciones coincidentes" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "कोई मेल खाती पोस्ट नहीं" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا توجد منشورات مطابقة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Nenhuma publicação correspondente" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Aucune publication correspondante" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Подходящих публикаций нет" } }
+      }
+    },
+    "Remove filter: %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Remove filter: %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "移除筛选条件：%@" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "フィルタを削除：%@" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "필터 삭제: %@" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ลบตัวกรอง: %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Quitar filtro: %@" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "फ़िल्टर हटाएँ: %@" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إزالة عامل التصفية: %@" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Remover filtro: %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Supprimer le filtre : %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Удалить фильтр: %@" } }
+      }
+    },
     "Hide details": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Hide details" } },

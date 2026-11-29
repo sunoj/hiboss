@@ -33,20 +33,27 @@ struct ShellConnectionSymbol: View {
 struct SettingsSheet: View {
     let content: SettingsView
     var body: some View {
-        if #available(iOS 18, *), content.listWidth != nil {
-            content.presentationSizing(.page).presentationDragIndicator(.visible)
+        content.adaptivePageSheet(wide: content.listWidth != nil)
+    }
+}
+
+extension View {
+    @ViewBuilder func adaptivePageSheet(wide: Bool) -> some View {
+        if #available(iOS 18, *), wide {
+            presentationSizing(.page).presentationDragIndicator(.visible)
         } else {
-            content.presentationDetents([.large]).presentationDragIndicator(.visible)
+            presentationDetents([.large]).presentationDragIndicator(.visible)
         }
     }
 }
 
 private struct SettingsPage: ViewModifier {
     @ObservedObject var preferences: PreferencesStore
+    let showsBack: Bool
 
     func body(content: Content) -> some View {
         content
-            .settingsBackToolbar()
+            .settingsBackToolbar(showsBack: showsBack)
             .toolbar {
                 if preferences.isDirty || preferences.isSaving {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -139,24 +146,24 @@ private struct SettingsWindowInsets: UIViewRepresentable {
 extension View {
     func settingsContentWidth() -> some View { modifier(SettingsContentWidth()) }
 
-    func settingsPage() -> some View {
-        settingsBackToolbar()
+    func settingsPage(showsBack: Bool = true) -> some View {
+        settingsBackToolbar(showsBack: showsBack)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
             }
     }
 
-    func settingsPage(preferences: PreferencesStore) -> some View {
-        modifier(SettingsPage(preferences: preferences))
+    func settingsPage(preferences: PreferencesStore, showsBack: Bool = true) -> some View {
+        modifier(SettingsPage(preferences: preferences, showsBack: showsBack))
     }
 
-    fileprivate func settingsBackToolbar() -> some View {
+    fileprivate func settingsBackToolbar(showsBack: Bool) -> some View {
         settingsContentWidth()
             .background { SettingsSafeAreaProbe() }
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { SettingsBackButton() }
+                if showsBack { ToolbarItem(placement: .topBarLeading) { SettingsBackButton() } }
             }
     }
 }

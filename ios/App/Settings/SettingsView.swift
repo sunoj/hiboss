@@ -57,14 +57,14 @@ struct SettingsView: View {
         switch page {
         case .connection:
             SettingsConnectionView(connection: connection, connectionState: connectionState,
-                                   onReconnect: onReconnect)
+                                   onReconnect: onReconnect, showsBack: listWidth == nil)
         case .devices:
-            SettingsDevicesView(connection: connection, joinRequests: joinRequests)
+            SettingsDevicesView(connection: connection, joinRequests: joinRequests, showsBack: listWidth == nil)
         case .notifications:
             SettingsNotificationsView(store: prefs, push: push, api: connection.makeAPI(),
-                                      onDecisionAlertsChanged: onDecisionAlertsChanged)
+                                      onDecisionAlertsChanged: onDecisionAlertsChanged, showsBack: listWidth == nil)
         case .about:
-            SettingsAboutView(serverAddress: serverHost ?? "—")
+            SettingsAboutView(serverAddress: serverHost ?? "—", showsBack: listWidth == nil)
         }
     }
 
@@ -93,7 +93,10 @@ struct SettingsView: View {
             Section {
                 pageButton(.about) {
                     SettingsSummaryRow(title: "About", icon: "info.circle") {
-                        Text(verbatim: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
+                        let info = Bundle.main.infoDictionary
+                        let version = info?["CFBundleShortVersionString"] as? String ?? "—"
+                        let build = info?["CFBundleVersion"] as? String ?? "—"
+                        Text(verbatim: "\(version) (\(build))")
                     }
                 }
                 .accessibilityIdentifier("settings-about")

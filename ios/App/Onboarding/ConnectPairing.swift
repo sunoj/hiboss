@@ -6,61 +6,73 @@ import SwiftUI
 
 extension ConnectView {
     var pairingContent: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
+        Group {
             if let error = onboarding.error, let pairingPayload = onboarding.pairingPayload {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.title2).foregroundStyle(Theme.warn)
-                Text("Couldn’t pair").font(.hbH2)
-                errorMessage(error)
-                Spacer(minLength: Space.xl)
-                Text("Create a new code on the other device using Pair another device.")
-                    .font(.hbSmall).foregroundStyle(Theme.ink2)
-                Text(verbatim: pairingPayload.code)
-                    .font(.hbMono)
-                    .textSelection(.enabled)
-                    .hbCard(padding: Space.s)
-                Button("Try again") { pair(pairingPayload) }
-                    .buttonStyle(FirstRunActionStyle())
-                Button("Scan a new code") {
-                    onboarding.pairingPayload = nil
-                    onboarding.error = nil
-                    showingScanner = true
-                }
-                .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
-                Button("Enter the code") {
-                    codePrefill = pairingPayload
-                    onboarding.pairingPayload = nil
-                    onboarding.error = nil
-                    showingCodeEntry = true
-                }
-                .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
+                failedPairing(error, payload: pairingPayload)
             } else {
-                DelayedProgressView(tint: Theme.ink2)
-                Text("Pairing this iPhone…").font(.hbH2)
-                    .accessibilityIdentifier("connect-pairing-pending")
-                Text("Redeeming the pairing code with your HiBoss server.")
-                    .font(.hbSmall).foregroundStyle(Theme.ink2)
-                Spacer(minLength: Space.xl)
-                if onboarding.canCancelPairing {
-                    Button("Cancel pairing", action: cancelPairing)
-                        .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .accessibilityIdentifier("connect-cancel-pairing")
-                }
+                pendingPairing
+            }
+        }
+    }
+
+    private func failedPairing(_ error: String, payload pairingPayload: PairingPayload) -> some View {
+        PairingStep {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.title2).foregroundStyle(Theme.warn)
+            Text("Couldn’t pair").font(.hbH2)
+            errorMessage(error)
+        } actions: {
+            Text("Create a new code on the other device using Pair another device.")
+                .font(.hbSmall).foregroundStyle(Theme.ink2)
+            Text(verbatim: pairingPayload.code)
+                .font(.hbMono)
+                .textSelection(.enabled)
+                .hbCard(padding: Space.s)
+            Button("Try again") { pair(pairingPayload) }
+                .buttonStyle(FirstRunActionStyle())
+            Button("Scan a new code") {
+                onboarding.pairingPayload = nil
+                onboarding.error = nil
+                showingScanner = true
+            }
+            .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
+            Button("Enter the code") {
+                codePrefill = pairingPayload
+                onboarding.pairingPayload = nil
+                onboarding.error = nil
+                showingCodeEntry = true
+            }
+            .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
+        }
+    }
+
+    private var pendingPairing: some View {
+        PairingStep {
+            DelayedProgressView(tint: Theme.ink2)
+            Text("Pairing this iPhone…").font(.hbH2)
+                .accessibilityIdentifier("connect-pairing-pending")
+            Text("Redeeming the pairing code with your HiBoss server.")
+                .font(.hbSmall).foregroundStyle(Theme.ink2)
+        } actions: {
+            if onboarding.canCancelPairing {
+                Button("Cancel pairing", action: cancelPairing)
+                    .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .accessibilityIdentifier("connect-cancel-pairing")
             }
         }
     }
 
     var pairedContent: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
+        PairingStep {
             Image(systemName: "checkmark.circle.fill")
                 .font(.title2).foregroundStyle(Theme.positive)
             Text("Paired").font(.hbH2)
                 .accessibilityIdentifier("connect-pairing-complete")
             Text("This iPhone is connected and signs its replies with its own key.")
                 .font(.hbSmall).foregroundStyle(Theme.ink2)
-            Spacer(minLength: Space.xl)
+        } actions: {
             VStack(spacing: Space.xs) {
                 LabeledContent("Server") { Text(verbatim: connection.serverAddress) }
                 if let signer = connection.messageSigner {

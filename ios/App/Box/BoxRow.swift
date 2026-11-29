@@ -12,6 +12,19 @@ struct BoxTile: View {
     var squarePreview = false
 
     var body: some View {
+        Group {
+            if squarePreview && !textSize.isAccessibilitySize {
+                preview.clipShape(RoundedRectangle(cornerRadius: Radius.small))
+            } else {
+                captionedTile
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: accessibilitySummary))
+    }
+
+    private var captionedTile: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             preview
                 .frame(maxWidth: .infinity)
@@ -35,9 +48,7 @@ struct BoxTile: View {
         .padding(Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.medium))
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: accessibilitySummary))
+
     }
 
     private var title: String {

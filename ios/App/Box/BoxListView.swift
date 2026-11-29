@@ -123,7 +123,7 @@ struct BoxListView: View {
         VStack(spacing: Space.xxs) {
             BoxFilterChips(selection: $filter, author: $author, liked: $liked)
             BoxOrganizationError(store: store)
-            BoxResultsView(items: matches, searching: !search.isEmpty) {
+            BoxResultsView(items: matches, searching: !search.isEmpty, mediaOnly: filter == .image || filter == .video) {
                 if isMainBox && search.isEmpty && filter == .all {
                     BoxCollectionStrip(store: store, media: media)
                 }

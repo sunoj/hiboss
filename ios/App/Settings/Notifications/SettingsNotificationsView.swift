@@ -11,6 +11,8 @@ struct SettingsNotificationsView: View {
     let api: HibossAPI?
     let onDecisionAlertsChanged: (Bool) -> Void
 
+    var showsBack = true
+
     var body: some View {
         Form {
             SettingsPermissionSection(push: push)
@@ -38,7 +40,7 @@ struct SettingsNotificationsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Notifications")
-        .settingsPage(preferences: store)
+        .settingsPage(preferences: store, showsBack: showsBack)
     }
 
     private var decisionSection: some View {

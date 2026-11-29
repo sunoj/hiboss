@@ -21,6 +21,7 @@ final class BoxShareLinksUITests: XCTestCase {
         create.tap()
         let url = app.staticTexts["box-share-url"]
         XCTAssertTrue(url.appears(timeout: 5))
+        captureDemoScreenshot(app, name: "box-created-link", test: self)
         let issuedURL = url.label
         XCTAssertTrue(issuedURL.hasPrefix("https://example.invalid/s/"))
         app.buttons["Close"].firstMatch.tap()

@@ -44,12 +44,10 @@ struct BoxCollectionStrip: View {
 
     private func card(_ collection: BoxCollection) -> some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            if let id = collection.coverItemID {
-                BoxCollectionCover(id: id, api: store.api, media: media)
-                    .frame(height: 60)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
-                    .accessibilityHidden(true)
-            }
+            BoxCollectionMosaic(collection: collection, store: store, media: media)
+                .frame(height: 60)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                .accessibilityHidden(true)
             Text(verbatim: collection.name).font(.subheadline.weight(.semibold))
                 .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             Text("\(collection.itemCount) items").font(.caption).foregroundStyle(Theme.ink2)
@@ -120,13 +118,9 @@ struct BoxCollectionsView: View {
 
     private func tile(_ collection: BoxCollection) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let coverID = collection.coverItemID {
-                BoxCollectionCover(id: coverID, api: store.api, media: media).frame(height: 140)
-            } else {
-                Image(systemName: "rectangle.stack").font(.largeTitle)
-                    .frame(maxWidth: .infinity).frame(height: 140)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-            }
+            BoxCollectionMosaic(collection: collection, store: store, media: media)
+                .frame(height: 140)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.small))
             Text(verbatim: collection.name).font(.headline)
             Text(collection.itemCount, format: .number).font(.subheadline).foregroundStyle(.secondary)
         }.frame(maxWidth: .infinity, alignment: .leading)

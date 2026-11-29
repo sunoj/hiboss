@@ -89,7 +89,10 @@ final class SessionBubblesUITests: XCTestCase {
         app.revealSessionControl(details)
         details.tap()
         XCTAssertTrue(changes.appears(timeout: 5))
-        card.buttons["Hide details"].tap()
+        captureDemoScreenshot(app, name: "session-expanded-evidence", test: self)
+        let hide = card.buttons["Hide details"]
+        app.revealSessionControl(hide)
+        hide.tap()
         XCTAssertFalse(changes.exists)
         XCTAssertEqual(card.descendants(matching: .any)
             .matching(identifier: "session-bubble-incoming").count, 0)

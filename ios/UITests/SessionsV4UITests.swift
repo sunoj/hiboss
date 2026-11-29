@@ -137,6 +137,17 @@ final class SessionsV4UITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
     }
 
+    func testSearchShowsAnEmptyResultAndRestoresTheDirectory() {
+        let app = launch()
+        app.buttons["Sessions"].firstMatch.tap()
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("zzz-unmatched-session")
+        XCTAssertTrue(app.descendants(matching: .any)["sessions-search-empty"].appears(timeout: 5))
+        search.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["activity-session-sess-deploy"].appears(timeout: 5))
+    }
+
     func testReplyCanAttachBoxReferenceAndSendInSession() {
         let app = launch(extra: ["HIBOSS_DEMO_SESSION": "1"])
         let field = app.textFields["session-reply-draft"].firstMatch

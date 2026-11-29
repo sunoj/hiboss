@@ -144,6 +144,7 @@ final class TwoColumnUITests: XCTestCase {
         let version = app.staticTexts["Version"].firstMatch
         XCTAssertTrue(version.appears(timeout: 5))
         XCTAssertLessThan(about.frame.maxX, version.frame.midX)
+        XCTAssertFalse(app.buttons["settings-back"].exists)
         shot("settings-wide-about")
     }
 

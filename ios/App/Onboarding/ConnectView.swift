@@ -16,6 +16,7 @@ struct ConnectView: View {
     @State var codePrefill: PairingPayload?
     @ObservedObject private var links = PairingLinkInbox.shared
     @FocusState var focus: Field?
+    @State private var listWidth: CGFloat?
     @Environment(\.openURL) private var openURL
 
     enum Field { case server, token, deviceLabel }
@@ -36,6 +37,7 @@ struct ConnectView: View {
                 welcomeContent
             }
         }
+        .measuresListColumnWidth($listWidth)
         .sheet(isPresented: $showingScanner) {
             PairingScannerView { payload in
                 showingScanner = false
@@ -47,6 +49,7 @@ struct ConnectView: View {
                 showingCodeEntry = false
                 pair(payload)
             }
+            .adaptivePageSheet(wide: listWidth != nil)
         }
         .onAppear {
             pairDemoPayloadIfPresent()
@@ -57,13 +60,13 @@ struct ConnectView: View {
     }
 
     private var welcomeContent: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
+        PairingStep {
             HiBossBrandIcon(size: 60)
             Text(verbatim: "HiBoss").font(.hbH2)
             Text("Your agents ask, you decide. Pair this iPhone with your HiBoss server to start.")
                 .font(.hbSmall).foregroundStyle(Theme.ink2)
             if let error = onboarding.error { errorMessage(error) }
-            Spacer(minLength: Space.xl)
+        } actions: {
             scanButton
             enterCodeButton
             Button("Use a Boss Token instead") {

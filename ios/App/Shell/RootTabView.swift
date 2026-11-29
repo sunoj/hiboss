@@ -12,6 +12,7 @@ struct RootTabView: View {
     @ObservedObject var progress: ProgressFeedStore
     @ObservedObject var panels: PanelsModel
     @StateObject private var joinRequests: JoinRequestsModel
+    @State private var boxGridLayout = BoxGridLayout.phone
     @State private var joinRequestTarget: JoinRequestTarget?
     @ObservedObject private var router = AppRouter.shared
     @Environment(\.scenePhase) private var scenePhase
@@ -125,6 +126,13 @@ struct RootTabView: View {
 
     var body: some View {
         routedTabs
+        .environment(\.boxGridLayout, boxGridLayout)
+        .onGeometryChange(for: BoxGridLayout.self) { proxy in
+            let insets = proxy.safeAreaInsets
+            let width = proxy.size.width + insets.leading + insets.trailing
+            return BoxGridLayout.window(width: width, rail: ColumnLayout.drawsRail(
+                leading: insets.leading, trailing: insets.trailing))
+        } action: { boxGridLayout = $0 }
         .measuresListColumnWidth($listWidth)
         .onChange(of: scenePhase) { _, phase in
             // iOS drops the SSE while backgrounded; on return, reload history so

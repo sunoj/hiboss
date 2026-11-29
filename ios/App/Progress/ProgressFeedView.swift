@@ -122,6 +122,9 @@ struct ProgressFeedView: View {
 
     private var feedList: some View {
         List {
+            if selectedTag != nil || store.selectedProject != nil {
+                ProgressFilterSummary(project: projectFilter, tag: $selectedTag)
+            }
             if store.loadError != nil, let loadedAt = store.loadedAt {
                 retryRow(loadedAt: loadedAt)
             }
@@ -228,9 +231,10 @@ struct ProgressFeedView: View {
                 .task(id: store.posts.last?.id) { await store.loadMore() }
         } else if visiblePosts.isEmpty {
             ContentUnavailableView(
-                String(localized: "No progress yet"),
+                selectedTag != nil || store.selectedProject != nil
+                    ? String(localized: "No matching posts") : String(localized: "No progress yet"),
                 systemImage: "calendar.day.timeline.leading",
-                description: selectedTag == nil ? Text(verbatim: emptyDetail) : nil
+                description: selectedTag == nil && store.selectedProject == nil ? Text(verbatim: emptyDetail) : nil
             )
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)

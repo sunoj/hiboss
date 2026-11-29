@@ -3,7 +3,9 @@
 // Dependencies: SwiftUI, UIKit, PDFKit, HibossKit and the Box stores.
 
 import HibossKit
+import LinkPresentation
 import PDFKit
+import UniformTypeIdentifiers
 import SwiftUI
 import UIKit
 
@@ -76,6 +78,34 @@ struct BoxDeleteConfirmation: ViewModifier {
             media.remove(id: target.id)
             onDeleted()
         } else if store.deleteError != nil { showsDeleteError = true }
+    }
+}
+
+private final class BoxSharedFile: NSObject, UIActivityItemSource {
+    let url: URL
+    let type: UTType
+
+    init(url: URL, type: UTType) {
+        self.url = url
+        self.type = type
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { url }
+
+    func activityViewController(_ controller: UIActivityViewController,
+                                itemForActivityType activityType: UIActivity.ActivityType?) -> Any? { url }
+
+    func activityViewController(_ controller: UIActivityViewController,
+                                dataTypeIdentifierForActivityType activityType: UIActivity.ActivityType?) -> String {
+        type.identifier
+    }
+
+    func activityViewControllerLinkMetadata(_ controller: UIActivityViewController) -> LPLinkMetadata? {
+        let metadata = LPLinkMetadata()
+        metadata.title = [url.lastPathComponent, type.localizedDescription].compactMap { $0 }
+            .joined(separator: " · ")
+        metadata.originalURL = url
+        return metadata
     }
 }
 
@@ -153,7 +183,11 @@ extension BoxItem {
 
     @MainActor func shareContent(media: BoxMediaStore) -> [Any] {
         if [.image, .video, .file].contains(kind) {
-            return media.resources[id].map { [$0.url] } ?? []
+            guard let url = media.resources[id]?.url else { return [] }
+            if kind == .file, let type = mediaType.flatMap({ UTType(mimeType: $0) }) {
+                return [BoxSharedFile(url: url, type: type)]
+            }
+            return [url]
         }
         if let url = url.flatMap(URL.init(string:)) { return [url] }
         return [text ?? note ?? boxTitle]

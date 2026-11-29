@@ -86,9 +86,9 @@ final class BoxV2UITests: XCTestCase {
         XCTAssertLessThanOrEqual(agent.frame.maxY, text.frame.minY)
     }
 
-    func testImageGridHasTwoColumnsAndCombinesAuthorFilters() {
+    func testImageGridFitsTheDeviceAndCombinesAuthorFilters() {
         setFilter("image")
-        assertTwoColumns()
+        assertPhotoColumns()
         setAuthor("agents")
         XCTAssertTrue(app.buttons["box-item-demo-grid-3"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["box-item-demo-image"].exists)
@@ -270,7 +270,7 @@ final class BoxV2UITests: XCTestCase {
         XCTAssertEqual(menu.label, label)
     }
 
-    private func assertTwoColumns() {
+    private func assertPhotoColumns() {
         let grid = app.scrollViews["box-grid"]
         let first = grid.buttons["box-item-demo-image"]
         let second = grid.buttons["box-item-demo-grid-1"]
@@ -281,6 +281,16 @@ final class BoxV2UITests: XCTestCase {
         XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 2)
         XCTAssertLessThanOrEqual(first.frame.maxX, second.frame.minX)
         app.revealBoxTile(third)
-        XCTAssertEqual(first.frame.minX, third.frame.minX, accuracy: 2)
+        XCTAssertEqual(first.frame.minY, third.frame.minY, accuracy: 2)
+        XCTAssertLessThanOrEqual(second.frame.maxX, third.frame.minX)
+        XCTAssertEqual(first.frame.width, first.frame.height, accuracy: 2)
+        let fourth = grid.buttons["box-item-demo-grid-3"]
+        XCTAssertTrue(fourth.exists)
+        if app.windows.firstMatch.frame.width < 450 {
+            XCTAssertEqual(first.frame.minX, fourth.frame.minX, accuracy: 2)
+            XCTAssertGreaterThan(fourth.frame.minY, first.frame.minY)
+        } else {
+            XCTAssertEqual(first.frame.minY, fourth.frame.minY, accuracy: 2)
+        }
     }
 }
