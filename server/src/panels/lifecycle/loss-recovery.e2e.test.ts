@@ -126,6 +126,7 @@ it('selects at most fifty eligible panels and repairs paused panels of completed
   await settleSilentPanels({ ...env, PANEL_ROOM: namespace as unknown as DurableObjectNamespace });
   expect(calls).toHaveLength(50);
   expect(calls.every(call => call.reason === 'session_ended' && call.panelId.startsWith('batch-'))).toBe(true);
+  await env.DB.prepare("DELETE FROM panels WHERE panel_id GLOB 'batch-[0-9]*'").run();
 });
 
 it('keeps the producer of a panel published into a completed session', async () => {
@@ -137,6 +138,9 @@ it('keeps the producer of a panel published into a completed session', async () 
   });
   await settleSilentPanels(env);
   expect(await version(id)).toBe(1);
+  const observed = await env.DB.prepare(`SELECT json_extract(lifecycle_json, '$.lastObservedAt') AS observed
+    FROM panels WHERE panel_id = ?`).bind(id).first<string>('observed');
+  expect(observed).toEqual(expect.any(String));
   await runInDurableObject(room(), async (_, { storage }) => {
     expect(await storage.get(`lease:${id}`)).toBeDefined();
   });
