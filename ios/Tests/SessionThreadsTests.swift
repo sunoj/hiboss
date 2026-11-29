@@ -220,11 +220,11 @@ final class SessionThreadsTests: XCTestCase {
         ```
         Nothing ends them.
         """
-        let preview = SessionMessagePreview.text(message("m", at: 0, metadata: MessageMetadata(content: details)))
+        let preview = SessionMessagePreview.text(message("m", at: 0, metadata: MessageMetadata(options: [], content: details)))
         XCTAssertEqual(preview, "Evidence\n- The wall hides **lapsed** cards.\nNothing ends them.")
-        XCTAssertNil(SessionMessagePreview.text(message("same", at: 0, metadata: MessageMetadata(content: "Body"))))
+        XCTAssertNil(SessionMessagePreview.text(message("same", at: 0, metadata: MessageMetadata(options: [], content: "Body"))))
         XCTAssertNil(SessionMessagePreview.text(message("table", at: 0,
-            metadata: MessageMetadata(content: "| a | b |\n|---|---|"))))
+            metadata: MessageMetadata(options: [], content: "| a | b |\n|---|---|"))))
     }
 
     private func note(_ id: String, at date: String) -> SessionNote {
