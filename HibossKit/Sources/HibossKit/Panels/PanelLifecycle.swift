@@ -5,13 +5,16 @@
 import Foundation
 
 public enum PanelTaskState: String, Codable, Sendable {
-    case running, paused, completed, failed, cancelled
+    case running, paused, completed, failed, cancelled, lost
     public var isTerminal: Bool { self == .completed || self == .failed || self == .cancelled }
+    public var isEnded: Bool { isTerminal || self == .lost }
+    public var requiresAcknowledgement: Bool { self == .failed || self == .lost }
     public var title: String {
         switch self {
         case .running: kitL("Running")
         case .paused: kitL("Paused")
         case .completed: kitL("Completed")
+        case .lost: kitL("Lost contact")
         case .failed: kitL("Failed")
         case .cancelled: kitL("Cancelled")
         }
@@ -21,6 +24,7 @@ public enum PanelTaskState: String, Codable, Sendable {
         case .running: "dot.radiowaves.left.and.right"
         case .paused: "pause.circle"
         case .completed: "checkmark.circle.fill"
+        case .lost: "antenna.radiowaves.left.and.right.slash"
         case .failed: "exclamationmark.circle.fill"
         case .cancelled: "xmark.circle"
         }
@@ -35,13 +39,13 @@ public struct PanelLifecycle: Codable, Equatable, Sendable {
     public let taskState: PanelTaskState
     public let mode: String
     public let expectedUpdateIntervalSeconds: Int
-    public let expiresAt: String?
+    public let lastObservedAt: String?
     public let terminalAt: String?
-    public let dismissAt: String?
-    public let dismissalPolicy: String?
+    public let lostAt: String?
+    public let lostReason: String?
     public let result: PanelResult?
     public static let running = PanelLifecycle(taskState: .running, mode: "run", expectedUpdateIntervalSeconds: 15,
-        expiresAt: nil, terminalAt: nil, dismissAt: nil, dismissalPolicy: nil, result: nil)
+        lastObservedAt: nil, terminalAt: nil, lostAt: nil, lostReason: nil, result: nil)
 }
 public enum PanelPlacement: String, Codable, Sendable { case automatic, pinned, archived }
 public struct PanelPreference: Codable, Equatable, Sendable {
@@ -64,10 +68,9 @@ public struct PanelPreferenceCommand: Encodable, Sendable {
     }
 }
 public enum PanelWallSection: String, CaseIterable, Identifiable {
-    case all = "All"
+    case now = "Now"
     case needsInput = "Needs input"
-    case active = "Active"
-    case results = "Results"
+    case ended = "Ended"
     case archived = "Archived"
     public var id: String { rawValue }
 }

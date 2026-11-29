@@ -78,22 +78,22 @@ final class PanelWallTests: XCTestCase {
         var publications = 0
         let subscription = model.objectWillChange.sink { publications += 1 }
         defer { subscription.cancel(); model.clockTask?.cancel() }
-        if case .live = model.freshness(for: tile) {} else { XCTFail("Expected live data before deadline") }
+        if case .updated = model.freshness(for: tile) {} else { XCTFail("Expected live data before deadline") }
 
         try await Task.sleep(for: .milliseconds(1200))
 
         XCTAssertEqual(publications, 0, "Freshness ticks must not invalidate the wall")
-        if case .stale = model.freshness(for: tile) {} else { XCTFail("Freshness must still advance") }
+        if case .quiet = model.freshness(for: tile) {} else { XCTFail("Freshness must still advance") }
         XCTAssertEqual(model.visibleTiles.map(\.id), [tile.id])
     }
 
-    func testClockStillPublishesWhenAVisibleTileExpires() async throws {
+    func testClockKeepsVisibleTileWhenLeaseExpires() async throws {
         let model = PanelsModel(api: try WallPanelsService(), demoMode: false, autoload: false)
         await model.load()
         let tile = try XCTUnwrap(model.tiles.first)
         let expiry = timestamp(Date().addingTimeInterval(0.5))
         model.receive(.snapshot(PanelRelaySnapshot(panelID: tile.id, definitionRevision: 1, epoch: "live", sequence: 0,
-            task: .object(["done": .number(3)]), expiresAt: expiry)), for: tile.id)
+            task: .object(["done": .number(3)]), leaseExpiresAt: expiry)), for: tile.id)
         model.clockTask?.cancel()
         model.startClock()
         await Task.yield()
@@ -104,13 +104,13 @@ final class PanelWallTests: XCTestCase {
 
         try await Task.sleep(for: .milliseconds(2200))
 
-        XCTAssertEqual(publications, 1, "Only the membership change should invalidate the wall")
-        XCTAssertTrue(model.visibleTiles.isEmpty)
+        XCTAssertEqual(publications, 0, "Lease expiry leaves wall membership unchanged")
+        XCTAssertEqual(model.visibleTiles.map(\.id), [tile.id])
         XCTAssertTrue(model.tiles.first?.store === tile.store)
     }
 
     func testQuestionnaireExpiryPublishesOnceWithUnchangedActiveTiles() async throws {
-        try await assertQuestionnaireExpiry(in: .active)
+        try await assertQuestionnaireExpiry(in: .now)
     }
 
     func testQuestionnaireExpiryPublishesOnceWithUnchangedNeedsInputTiles() async throws {
@@ -118,7 +118,7 @@ final class PanelWallTests: XCTestCase {
     }
 
     func testHiddenQuestionnaireExpiryPublishesOnceForNeedsInputTotal() async throws {
-        try await assertQuestionnaireExpiry(in: .results)
+        try await assertQuestionnaireExpiry(in: .ended)
     }
 
     private func assertQuestionnaireExpiry(in section: PanelWallSection) async throws {

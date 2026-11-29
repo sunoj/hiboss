@@ -150,7 +150,7 @@ struct HomeContent: View {
         }
         if let error = inbox.requiredInputError ?? inbox.loadError
             ?? panels.questionnaireError ?? panels.failureMessage {
-            if !inbox.requiredInputs.isEmpty || !panels.visibleTiles.isEmpty {
+            if !inbox.requiredInputs.isEmpty || !panels.nowTiles.isEmpty {
                 let failure = String(
                     localized: "Couldn't check all requests. Showing earlier results. \(error)")
                 return namedFailure(failure)

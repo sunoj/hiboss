@@ -59,7 +59,7 @@ final class HomePendingCoverageTests: XCTestCase {
                 leaseExpiresAt: now.addingTimeInterval(leaseOffset).ISO8601Format()
             )), for: tile.id)
             switch panels.freshness(for: tile) {
-            case .offline, .stale: break
+            case .asOf, .quiet: break
             default: XCTFail("The producer must retain its offline or stale state")
             }
             XCTAssertNil(home.attentionStatus, "A checked producer's age is not an unfinished connection")

@@ -7,7 +7,7 @@ import XCTest
 
 @MainActor
 final class QuestionnairePresentationTests: XCTestCase {
-    func testPendingFilterFindsArchivedAndVisibilityExpiredPanels() throws {
+    func testArchiveOverridesPendingAndAutomaticPlacementShowsBlockingInput() throws {
         let model = PanelsModel(demoMode: false, autoload: false)
         model.clockTask?.cancel()
         let tile = try tile(placement: .archived)
@@ -15,12 +15,12 @@ final class QuestionnairePresentationTests: XCTestCase {
         model.pendingQuestionnaires = [pending("optional", blocking: false), pending("required"), pending("expired", expiresAt: "2000-01-01T00:00:00Z")]
         XCTAssertEqual(model.visibleTiles.count, 0)
         model.section = .needsInput
-        XCTAssertEqual(model.visibleTiles.map(\.id), [tile.id])
+        XCTAssertTrue(model.visibleTiles.isEmpty)
         XCTAssertEqual(model.pendingQuestionnaireCount, 2)
         model.tiles = [try self.tile(placement: .automatic)]
         XCTAssertEqual(model.visibleTiles.count, 1)
-        model.section = .active
-        XCTAssertEqual(model.visibleTiles.count, 0)
+        model.section = .now
+        XCTAssertEqual(model.visibleTiles.count, 1)
     }
 
     func testTerminalPanelsCannotKeepStalePendingBadges() throws {
@@ -30,7 +30,7 @@ final class QuestionnairePresentationTests: XCTestCase {
         model.pendingQuestionnaires = [pending("required")]
         model.section = .needsInput
         XCTAssertEqual(model.pendingQuestionnaireCount, 0)
-        XCTAssertTrue(model.visibleTiles.isEmpty)
+        XCTAssertEqual(model.visibleTiles.count, 1)
     }
 
     func testAcceptedChoicesUseLabelsAndKeepAdditionalAnswersReadable() {
@@ -64,7 +64,7 @@ final class QuestionnairePresentationTests: XCTestCase {
     private func tile(placement: PanelPlacement = .automatic, state: PanelTaskState = .running) throws -> PanelTile {
         let fixture = try XCTUnwrap(PanelFixtures.load().all.first)
         let lifecycle = PanelLifecycle(taskState: state, mode: "run", expectedUpdateIntervalSeconds: 15,
-            expiresAt: "2000-01-01T00:00:00Z", terminalAt: nil, dismissAt: nil, dismissalPolicy: nil, result: nil)
+            lastObservedAt: nil, terminalAt: nil, lostAt: nil, lostReason: nil, result: nil)
         let metadata = PanelMetadata(serverTime: 0, lifecycle: lifecycle, preference: PanelPreference(preferenceVersion: 1, placement: placement),
             finalSnapshot: nil, supersedesPanelId: nil, panelId: "panel", agentId: "agent", agentName: nil, targetBossId: "boss",
             taskKey: "task", sessionId: "session", sessionLabel: nil, title: "Settings", catalogId: "hiboss.panel", catalogVersion: 1,

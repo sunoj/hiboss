@@ -6,7 +6,7 @@ import XCTest
 final class TodayWatchingUITests: XCTestCase {
     @MainActor func testWatchingScreenOpensPanelDetail() {
         let app = XCUIApplication()
-        app.configureDemoLaunch(["HIBOSS_DEMO_NATIVE_PANEL": "1"])
+        app.configureDemoLaunch(["HIBOSS_DEMO_NATIVE_PANEL": "1", "HIBOSS_DEMO_PANEL_ENDINGS": "1"])
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchConfiguredDemo()
         let all = app.buttons["today-watching-all"].firstMatch

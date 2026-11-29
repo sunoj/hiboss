@@ -10,6 +10,7 @@ import SwiftUI
 struct WatchingScreen: View {
     @ObservedObject var model: PanelsModel
 
+    var initialSection: PanelWallSection = .now
     @State private var enteredWall = false
 
     var body: some View {
@@ -19,7 +20,7 @@ struct WatchingScreen: View {
         .background(Theme.paper)
         .onAppear {
             if !enteredWall {
-                model.section = .all
+                model.section = initialSection
                 enteredWall = true
             }
         }
@@ -45,7 +46,7 @@ struct HomePanelWall: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     private var tiles: [PanelTile] {
-        archived ? model.tiles(in: .archived) : model.watchingTiles
+        archived ? model.tiles(in: .archived) : model.visibleTiles
     }
 
     var body: some View {
@@ -53,7 +54,7 @@ struct HomePanelWall: View {
             if model.isDemoMode {
                 Text("Sample data").font(.hbCaption).foregroundStyle(Theme.ink2)
             }
-            if !archived { PanelWallFilter(model: model, sections: [.all, .needsInput, .active, .results]) }
+            if !archived { PanelWallFilter(model: model, sections: [.now, .needsInput, .ended]) }
             if !tiles.isEmpty {
                 wall
             } else if model.isLoading && !model.didLoadPanels {
@@ -77,36 +78,12 @@ struct HomePanelWall: View {
             ForEach(tiles) { tile in
                 PanelDashboardCard(
                     tile: tile, freshness: displayedPanelFreshness(tile, model: model),
-                    pendingCount: model.pendingCount(for: tile)
+                    pendingCount: model.pendingCount(for: tile), clock: { model.serverNow(for: tile.id) }
                 ) { model.open(tile.id) }
                     .contextMenu { PanelLifecycleMenu(tile: tile, model: model) }
                 }
             }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-extension PanelsModel {
-    var watchingTiles: [PanelTile] {
-        visibleTiles.enumerated().sorted { lhs, rhs in
-            let left = watchingPriority(lhs.element)
-            let right = watchingPriority(rhs.element)
-            return left == right ? lhs.offset < rhs.offset : left < right
-        }.map(\.element)
-    }
-
-    private func watchingPriority(_ tile: PanelTile) -> Int {
-        if pendingCount(for: tile) > 0 { return 0 }
-        if tile.lifecycle.taskState == .failed { return 1 }
-        switch displayedPanelFreshness(tile, model: self) {
-        case .stale, .offline: return 2
-        default: break
-        }
-        switch tile.lifecycle.taskState {
-        case .running: return 3
-        case .paused: return 4
-        default: return 5
-        }
     }
 }
 
@@ -127,7 +104,7 @@ struct HomePanelDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text(verbatim: tile.sourceLabel).font(.callout).foregroundStyle(Theme.ink2)
-                PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model))
+                PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model), lostReason: tile.lifecycle.lostReason)
                     .font(.caption)
                 PanelPendingNotice(freshness: displayedPanelFreshness(tile, model: model),
                                    retry: { await model.retryLoading() })
@@ -163,7 +140,6 @@ struct HomePanelDetail: View {
         .toolbarTitleMenu {
             PanelLifecycleMenu(tile: tile, model: model)
             Text(verbatim: tile.sourceLabel)
-            if let expiry = model.expiry(for: tile) { Text(expiry, style: .date) }
         }
         .toolbar(.visible, for: .tabBar)
     }

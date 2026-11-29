@@ -36,27 +36,88 @@ final class PanelRelayTests: XCTestCase {
         let wrong = PanelRelaySnapshot(panelID: "other", definitionRevision: 1, epoch: nil, sequence: 0, task: .null)
         XCTAssertEqual(state.apply(.snapshot(wrong)), .rejected)
     }
-    func testLapsedRunningOrPausedCardLeavesActiveWall() {
-        let expired = Date(timeIntervalSince1970: 100)
-        let serverTime = Date(timeIntervalSince1970: 101)
-        XCTAssertFalse(panelIsVisibleInActiveWall(taskState: .running, placement: .automatic, expiresAt: expired, serverTime: serverTime))
-        XCTAssertFalse(panelIsVisibleInActiveWall(taskState: .paused, placement: .automatic, expiresAt: expired, serverTime: serverTime))
+    @MainActor func testRunningAndPausedStayOnWall() throws {
+        for (state, group) in [(PanelTaskState.running, PanelWallGroup.running), (.paused, .paused)] {
+            XCTAssertEqual(try place(state), .now(group))
+        }
     }
-    func testPinnedCardSurvivesExpiry() {
-        XCTAssertTrue(panelIsVisibleInActiveWall(taskState: .running, placement: .pinned,
-            expiresAt: Date(timeIntervalSince1970: 100), serverTime: Date(timeIntervalSince1970: 101)))
+
+    @MainActor func testPlacementPrecedesLifecycle() throws {
+        XCTAssertEqual(try place(.lost, .archived, requests: 1), .archived)
+        XCTAssertEqual(try place(.failed, .pinned, requests: 1), .now(.needsInput))
+        XCTAssertEqual(try place(.cancelled, .pinned, seen: 3), .now(.cancelled))
     }
-    func testTerminalCardIsUnaffectedByExpiry() {
-        XCTAssertTrue(panelIsVisibleInActiveWall(taskState: .completed, placement: .automatic,
-            expiresAt: Date(timeIntervalSince1970: 100), serverTime: Date(timeIntervalSince1970: 101)))
+
+    @MainActor func testCompletedAndCancelledLeaveOnceSeen() throws {
+        for (state, group) in [(PanelTaskState.completed, PanelWallGroup.completed), (.cancelled, .cancelled)] {
+            XCTAssertEqual(try place(state, seen: 2, ack: 3), .now(group))
+            XCTAssertEqual(try place(state, seen: 3), .ended)
+        }
     }
-    func testRenewedExpiryMakesCardVisibleAgain() {
-        XCTAssertTrue(panelIsVisibleInActiveWall(taskState: .running, placement: .automatic,
-            expiresAt: Date(timeIntervalSince1970: 102), serverTime: Date(timeIntervalSince1970: 101)))
+
+    @MainActor func testLostAndFailedLeaveOnceAcknowledged() throws {
+        for (state, group) in [(PanelTaskState.failed, PanelWallGroup.failed), (.lost, .lost)] {
+            XCTAssertEqual(try place(state, seen: 3, ack: 2), .now(group))
+            XCTAssertEqual(try place(state, ack: 3), .ended)
+        }
     }
-    func testMissingExpiryNeverHidesCard() {
-        XCTAssertTrue(panelIsVisibleInActiveWall(taskState: .running, placement: .automatic, expiresAt: nil,
-            serverTime: Date(timeIntervalSince1970: 101)))
+
+    @MainActor func testLegacyTTLFieldsAndLostDecode() throws {
+        let tile = try wallTile(.lost)
+        XCTAssertEqual(tile.lifecycle.lostReason, "no_contact")
+        XCTAssertTrue(tile.lifecycle.taskState.isEnded)
+        XCTAssertFalse(tile.lifecycle.taskState.isTerminal)
+        XCTAssertEqual(try wallTile(.running).lifecycle.taskState, .running)
+    }
+
+    @MainActor func testOrderAndNeedsLookCount() throws {
+        let model = PanelsModel(demoMode: false, autoload: false)
+        model.tiles = try [.cancelled, .completed, .paused, .running, .lost, .failed, .running]
+            .enumerated().map { try wallTile($0.element, order: $0.offset) }
+        model.pendingQuestionnaires = [.init(requestId: "q", panelId: "6", requestRevision: 1,
+            title: "Question", blocking: true, expiresAt: nil, createdAt: "")]
+        XCTAssertEqual(model.nowTiles.map(\.order), [6, 5, 4, 3, 2, 1, 0])
+        XCTAssertEqual(model.needsLookCount, 3)
+        XCTAssertEqual(model.tiles(in: .ended).map(\.order), [5, 4, 1, 0])
+        model.tiles[5].metadata?.preference.acknowledgedTerminalVersion = 3
+        XCTAssertEqual(model.tiles(in: .ended).map(\.order), [4, 5, 1, 0])
+    }
+
+    @MainActor func testObservationPhrases() throws {
+        let model = PanelsModel(demoMode: false, autoload: false)
+        let tile = try wallTile(.running)
+        model.tiles = [tile]
+        let date = try XCTUnwrap(panelDate(tile.metadata?.createdAt))
+        XCTAssertEqual(model.freshness(for: tile), .asOf(date))
+        model.liveSubscriptions.insert(tile.id)
+        XCTAssertEqual(model.freshness(for: tile), .waitingForFirstUpdate(published: date))
+        XCTAssertEqual(model.freshness(for: try wallTile(.paused)), .paused(nil))
+        XCTAssertEqual(model.freshness(for: try wallTile(.lost)), .ended(.lost, date))
+    }
+
+    @MainActor private func place(_ state: PanelTaskState, _ placement: PanelPlacement = .automatic,
+                                  requests: Int = 0, seen: Int? = nil, ack: Int? = nil) throws -> PanelWallPlace {
+        var tile = try wallTile(state)
+        tile.metadata?.preference.placement = placement
+        tile.metadata?.preference.seenTerminalVersion = seen
+        tile.metadata?.preference.acknowledgedTerminalVersion = ack
+        return PanelWall.place(tile, pendingRequests: requests)
+    }
+
+    @MainActor private func wallTile(_ state: PanelTaskState, order: Int = 0) throws -> PanelTile {
+        let json = """
+        {"panelId":"\(order)","agentId":"a","targetBossId":"b","taskKey":"t","sessionId":"s",
+         "title":"Test","catalogId":"panel","catalogVersion":1,"definitionRevision":1,"metadataVersion":3,
+         "serverTime":1000,"summary":{},"createdAt":"2026-01-01T00:00:00Z",
+         "preference":{"placement":"automatic","preferenceVersion":0},
+         "lifecycle":{"taskState":"\(state.rawValue)","mode":"run","expectedUpdateIntervalSeconds":15,
+         "terminalAt":"2026-01-01T00:00:0\(order)Z","lostReason":"no_contact","expiresAt":"old","dismissAt":"old"}}
+        """
+        let metadata = try JSONDecoder().decode(PanelMetadata.self, from: Data(json.utf8))
+        let fixture = try XCTUnwrap(PanelFixtures.load().all.first)
+        return PanelTile(id: metadata.id, fixture: fixture, store: PanelStore(fixture: fixture), producer: nil,
+                         agentID: "a", agentName: nil, sessionLabel: nil, definitionRevision: 1,
+                         order: order, metadata: metadata)
     }
     @MainActor
     func testTaskSnapshotDoesNotReplaceLocalFormDraft() throws {

@@ -6,7 +6,7 @@ import HibossKit
 import SwiftUI
 
 /// Pushes the full panel wall from Today.
-struct WatchingRoute: Hashable {}
+struct WatchingRoute: Hashable { var section: PanelWallSection = .now }
 
 enum TodayWatchingLine {
     /// "label value unit · label value unit" from the panel's first two headline metrics.
@@ -25,10 +25,7 @@ struct TodayWatchingSummary: View {
     static let limit = 2
 
     var body: some View {
-        let visible = model.visibleTiles
-        let tiles = visible.filter { $0.lifecycle.taskState == .failed }
-            + visible.filter { $0.lifecycle.taskState == .running }
-            + visible.filter { $0.lifecycle.taskState != .failed && $0.lifecycle.taskState != .running }
+        let tiles = model.nowTiles
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Watching").hbSectionHeader()
@@ -65,7 +62,7 @@ struct TodayWatchingSummary: View {
 struct TodayWatchingTile: View {
     let tile: PanelTile
     @ObservedObject var store: PanelStore
-    let freshness: () -> PanelFreshness
+    let freshness: () -> PanelFreshnessPhrase
     let open: () -> Void
 
     var body: some View {
@@ -81,7 +78,7 @@ struct TodayWatchingTile: View {
                     TodaySparkline(values: series.values).stroke(tint, lineWidth: 1.5).frame(height: 14)
                         .accessibilityHidden(true)
                 }
-                PanelFreshnessLabel(freshness: freshness()).font(.caption).foregroundStyle(Theme.ink3)
+                PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason).font(.caption).foregroundStyle(Theme.ink3)
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 114, alignment: .topLeading)
@@ -94,6 +91,7 @@ struct TodayWatchingTile: View {
     private var tint: Color {
         switch tile.lifecycle.taskState {
         case .failed: MessagePriority.critical.textColor
+        case .lost: .orange
         case .paused: Theme.ink3
         default: Theme.live
         }
@@ -101,7 +99,7 @@ struct TodayWatchingTile: View {
 
     @ViewBuilder private func value(_ content: PanelDashboardContent) -> some View {
         let state = tile.lifecycle.taskState
-        if state == .failed || state == .paused {
+        if state.requiresAcknowledgement || state == .paused {
             Label { Text(verbatim: state.title) } icon: { Image(systemName: state.symbol) }
                 .font(.headline).foregroundStyle(tint)
         } else {

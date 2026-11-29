@@ -10,11 +10,11 @@ struct TodayWatchingSummary: View {
     let onShowAll: () -> Void
 
     var body: some View {
-        let running = WatchingRoute.running(panels.tiles)
+        let running = panels.nowTiles
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(L("Watching")).font(.headline)
-                Text(verbatim: running.count.formatted())
+                Text(L("\(running.count) on the wall · \(panels.needsLookCount) need a look"))
                     .foregroundStyle(TodayStyle.secondary).monospacedDigit()
                 Spacer()
                 Button(L("Show all"), action: onShowAll)

@@ -17,8 +17,9 @@ final class WatchingRouteTests: XCTestCase {
     }
 
     func testRunningExcludesFinishedAndArchivedPanels() {
-        let tiles = PanelsModel(demoMode: true, autoload: false).tiles
-        let running = WatchingRoute.running(tiles)
+        let model = PanelsModel(demoMode: true, autoload: false)
+        let tiles = model.tiles
+        let running = model.nowTiles
         XCTAssertFalse(running.isEmpty)
         XCTAssertTrue(running.allSatisfy { !$0.lifecycle.taskState.isTerminal })
         XCTAssertTrue(running.allSatisfy { $0.preference.placement != .archived })

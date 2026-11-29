@@ -33,6 +33,6 @@ final class PanelRemoteStateTests: XCTestCase {
         let tile = try XCTUnwrap(model.tiles.first)
         model.receive(.snapshot(PanelRelaySnapshot(panelID: tile.id, definitionRevision: 1, epoch: "e1", sequence: 0, task: .object([:]))), for: tile.id)
         XCTAssertEqual(panelValue(at: "/task", in: tile.store.state), .object([:]))
-        if case .awaitingData = model.freshness(for: tile) {} else { XCTFail("No observation was received") }
+        if case .waitingForFirstUpdate = model.freshness(for: tile) {} else { XCTFail("No observation was received") }
     }
 }

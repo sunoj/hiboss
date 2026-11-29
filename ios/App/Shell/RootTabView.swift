@@ -260,6 +260,7 @@ struct RootTabView: View {
         let opened = await panels.openWhenLoaded(route.panelID)
         guard !Task.isCancelled, router.pendingPanel == route else { return }
         if !opened {
+            homePath.append(WatchingRoute(section: .needsInput))
             panels.section = .needsInput
             panelRouteNote = String(
                 localized:

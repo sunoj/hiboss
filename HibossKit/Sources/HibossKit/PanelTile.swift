@@ -1,21 +1,8 @@
 // Shared panel tile metadata and relay freshness presentation state.
-// Exports: PanelTile and PanelFreshness.
+// Exports: PanelTile and PanelFreshnessPhrase.
 // Dependencies: PanelFixture, PanelStore, PanelDemoProducer, and SwiftUI Color.
 
 import SwiftUI
-
-public func panelIsVisibleInActiveWall(
-    taskState: PanelTaskState,
-    placement: PanelPlacement,
-    expiresAt: Date?,
-    serverTime: Date
-) -> Bool {
-    guard placement != .archived else { return false }
-    guard placement == .pinned || taskState.isTerminal else {
-        return expiresAt.map { $0 > serverTime } ?? true
-    }
-    return true
-}
 
 @MainActor
 public struct PanelTile: Identifiable {
@@ -56,44 +43,14 @@ public struct PanelTile: Identifiable {
         self.order = order
     }
 
+    public var needsAcknowledgement: Bool {
+        lifecycle.taskState.requiresAcknowledgement && preference.acknowledgedTerminalVersion != metadata?.metadataVersion
+    }
+
     public var sourceLabel: String {
         if let producer { return producer.name }
         let who = agentName ?? agentID.map { kitL("agent \(String($0.prefix(8)))") } ?? kitL("Unattributed")
         guard let sessionLabel, !sessionLabel.isEmpty else { return who }
         return "\(who) · \(sessionLabel)"
-    }
-}
-
-public enum PanelFreshness {
-    case live, stale, offline, awaitingData, task(PanelTaskState)
-
-    public var title: String {
-        switch self {
-        case .awaitingData: kitL("Awaiting data")
-        case let .task(state): state.title
-        case .live: kitL("Live")
-        case .stale: kitL("Stale")
-        case .offline: kitL("Offline")
-        }
-    }
-
-    public var symbol: String {
-        switch self {
-        case .awaitingData: "hourglass"
-        case let .task(state): state.symbol
-        case .live: "dot.radiowaves.left.and.right"
-        case .stale: "clock.badge.exclamationmark"
-        case .offline: "wifi.slash"
-        }
-    }
-
-    public var color: Color {
-        switch self {
-        case .awaitingData: .secondary
-        case let .task(state): state == .failed ? .red : state == .completed ? .green : .secondary
-        case .live: .green
-        case .stale: .orange
-        case .offline: .secondary
-        }
     }
 }

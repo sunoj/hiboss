@@ -58,10 +58,15 @@ struct PanelWall: View {
     var body: some View {
         PanelWallLayout {
             ForEach(Self.scopedTiles(model.visibleTiles, sessionID: sessionID)) { tile in
-                PanelDashboardCard(tile: tile, freshness: model.freshness(for: tile),
-                    pendingCount: model.pendingCount(for: tile)) { model.open(tile.id) }
+                VStack(alignment: .leading) {
+                    PanelDashboardCard(tile: tile, freshness: model.freshness(for: tile),
+                    pendingCount: model.pendingCount(for: tile), clock: { model.serverNow(for: tile.id) }) { model.open(tile.id) }
                     .background(TodayStyle.surface, in: RoundedRectangle(cornerRadius: 24))
                     .contextMenu { PanelLifecycleMenu(tile: tile, model: model) }
+                    if tile.needsAcknowledgement {
+                        Button(L("Acknowledge")) { Task { await model.setPreference(tile, acknowledge: true) } }
+                    }
+                }
                     .layoutValue(key: PanelTileSizeLayoutValueKey.self, value: tile.fixture.spec.tileSize)
                 }
             }
@@ -78,7 +83,7 @@ struct DashboardPanelDetail: View {
             HStack {
                 Button(L("Close panel"), systemImage: "xmark") { model.closeDetail() }
                 Spacer()
-                PanelFreshnessLabel(freshness: model.freshness(for: tile))
+                PanelFreshnessLabel(freshness: model.freshness(for: tile), lostReason: tile.lifecycle.lostReason)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(tile.fixture.title).font(.title.bold())
