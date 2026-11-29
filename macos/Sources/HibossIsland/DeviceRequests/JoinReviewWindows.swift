@@ -4,6 +4,7 @@
 // can never reach it; approval stays a click.
 
 import AppKit
+import CryptoKit
 import HibossKit
 import SwiftUI
 
@@ -35,9 +36,17 @@ final class JoinReviewWindows: NSObject, NSWindowDelegate {
         }
     }
 
-    /// Closes open reviews when the connection changes. Only a different server starts unseeded,
-    /// so its waiting requests do not all pop up at once; a relaunch or a new token for the same
-    /// server keeps what was seen, and a request that arrived while HiBoss was closed still opens.
+    /// The seed's scope: the server and a digest of the token, so another boss on the same server
+    /// (always another token) starts unseeded. The token itself is never stored.
+    nonisolated static func scope(for config: ConnectionConfig?) -> String? {
+        guard let config else { return nil }
+        let digest = SHA256.hash(data: Data(config.bossToken.utf8)).prefix(12)
+        return config.serverURL.absoluteString + "#" + digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Closes open reviews when the connection changes. A different scope starts unseeded, so its
+    /// waiting requests do not all pop up at once; a relaunch keeps the scope, so a request that
+    /// arrived while HiBoss was closed still opens.
     func enterScope(_ scope: String?) {
         closeAll()
         guard let scope, scope != defaults.string(forKey: scopeKey) else { return }

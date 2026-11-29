@@ -227,4 +227,15 @@ final class PendingJoinService: JoinRequestServing, @unchecked Sendable {
 
     func approveJoinRequest(id: String) async throws -> JoinApproval { throw JoinRequestError.notFound }
     func rejectJoinRequest(id: String) async throws { throw JoinRequestError.notFound }
+
+    func testScopeSeparatesBossesOnOneServerWithoutStoringTheToken() throws {
+        let server = try XCTUnwrap(URL(string: "https://one.example"))
+        let first = JoinReviewWindows.scope(for: ConnectionConfig(serverURL: server, bossToken: "token-a"))
+        let again = JoinReviewWindows.scope(for: ConnectionConfig(serverURL: server, bossToken: "token-a"))
+        let other = JoinReviewWindows.scope(for: ConnectionConfig(serverURL: server, bossToken: "token-b"))
+        XCTAssertEqual(first, again)
+        XCTAssertNotEqual(first, other)
+        XCTAssertFalse(first?.contains("token-a") ?? true)
+        XCTAssertNil(JoinReviewWindows.scope(for: nil))
+    }
 }
