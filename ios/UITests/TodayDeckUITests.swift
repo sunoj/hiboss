@@ -119,7 +119,8 @@ final class TodayDeckUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Release checklist"].exists)
     }
 
-    func testSwipeDuringReplyKeepsOtherChoicesLockedAndShowsReceipt() {
+    /// A reply that lands after the boss swiped on does not pull the deck back to the answered ticket.
+    func testSwipeDuringReplyKeepsOtherChoicesLockedUntilTheReplyLands() {
         let app = launch([
             "HIBOSS_DEMO_STABLE_DEADLINES": "1",
             "HIBOSS_DEMO_REPLY_DELAY_MS": "10000"
@@ -131,16 +132,29 @@ final class TodayDeckUITests: XCTestCase {
         let second = app.buttons["Approve"]
         XCTAssertTrue(second.appears(timeout: 5))
         XCTAssertFalse(second.isEnabled)
+        let canAnswer = NSPredicate { _, _ in second.exists && second.isEnabled }
+        let enabled = XCTNSPredicateExpectation(predicate: canAnswer, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 15), .completed)
+        XCTAssertFalse(app.descendants(matching: .any)["today-ticket-resolved"].exists)
+        XCTAssertFalse(app.buttons["home-message-c5"].exists)
+    }
+
+    /// Answering the ticket on screen settles it in place with "Reply sent.", then the next one rises.
+    func testLocalAnswerSettlesInPlaceThenAdvances() {
+        let app = launch(["HIBOSS_DEMO_STABLE_DEADLINES": "1"])
+        let first = app.buttons["Coarse grid"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        first.tap()
         let resolved = app.descendants(matching: .any)["today-ticket-resolved"].firstMatch
-        XCTAssertTrue(resolved.appears(timeout: 12))
+        XCTAssertTrue(resolved.appears(timeout: 8))
         let chosen = resolved.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Coarse grid")).firstMatch
         XCTAssertTrue(chosen.waitUntilSelected(), resolved.debugDescription)
         let attribution = app.descendants(matching: .any)["today-ticket-attribution"].firstMatch
         XCTAssertTrue(attribution.label.contains("Reply sent."), attribution.label)
-        let canAnswer = NSPredicate { _, _ in second.exists && second.isEnabled }
-        let enabled = XCTNSPredicateExpectation(predicate: canAnswer, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: resolved)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed)
+        XCTAssertFalse(app.buttons["home-message-c5"].exists)
     }
 
     /// An answer from another device settles the ticket in place, names the device, then the next one rises.

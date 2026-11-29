@@ -8,8 +8,8 @@ import SwiftUI
 
 struct DecisionTicketResolution {
     let answer: String
-    /// "Reply sent." on this iPhone, "Answered on Mac mini" for another device.
-    let attribution: Text
+    /// "Reply sent." on this iPhone, "Answered on Mac mini" for another device, already localized.
+    let attribution: String
     let isAutoDefault: Bool
 }
 
@@ -32,7 +32,7 @@ struct DecisionTicketResolved: View {
             } else {
                 row(answer, key: nil, chosen: true)
             }
-            Label { resolution.attribution } icon: {
+            Label { Text(verbatim: resolution.attribution) } icon: {
                 Image(systemName: resolution.isAutoDefault ? "clock.arrow.circlepath" : "checkmark")
             }
             .font(.footnote.weight(.semibold))
@@ -40,7 +40,7 @@ struct DecisionTicketResolved: View {
             .opacity(showsAttribution ? 1 : 0)
             .offset(y: showsAttribution ? 0 : 4)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(resolution.attribution)
+            .accessibilityLabel(Text(verbatim: resolution.attribution))
             .accessibilityIdentifier("today-ticket-attribution")
         }
         .accessibilityElement(children: .contain)
@@ -65,7 +65,8 @@ struct DecisionTicketResolved: View {
 
     private func row(_ title: String, key: String?, chosen: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14)
-        let lit = chosen && settled
+        // A timeout default is never drawn as the boss's choice: no green, no selected trait.
+        let lit = chosen && settled && !resolution.isAutoDefault
         let detail = key == nil ? nil : message.metadata?.optionDescription(for: title)
         // Same anatomy as DecisionTicketOption, so settling never changes the ticket's height.
         return HStack(spacing: 10) {
@@ -104,9 +105,9 @@ struct DecisionTicketResolved: View {
                     .offset(x: 6, y: -6)
             }
         }
-        .opacity(!chosen && settled ? 0.38 : 1)
+        .opacity(!chosen && settled && !resolution.isAutoDefault ? 0.38 : 1)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityAddTraits(chosen && !resolution.isAutoDefault ? .isSelected : [])
     }
 
     @ViewBuilder private func keycap(_ key: String?) -> some View {

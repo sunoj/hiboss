@@ -43,4 +43,3 @@ App/LiveActivity/LiveActivityTokenRegistrar.swift | hand-format | String(format:
 App/Shared/PendingStateView.swift | unlocalized-var | Text(title).padding(.horizontal, 20) | LocalizedStringKey passed to SwiftUI
 App/Sessions/SessionReplyComposer.swift | unlocalized-var | .accessibilityLabel(targetLabelText) | helper returns localized Text
 App/Box/BoxRow.swift | unlocalized-var | Text(value) | AttributedString highlights literal content from the saved item.
-App/Decision/DecisionTicketResolved.swift | unlocalized-var | .accessibilityLabel(resolution.attribution) | a Text built from catalog strings, not a String

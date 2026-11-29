@@ -30,6 +30,7 @@ struct TodayDeck: View {
 
     /// The answered ticket held in place until the next one rises.
     private struct Resolved {
+        let token = UUID()
         let item: AttentionItem
         let position: Int
         let count: Int
@@ -57,9 +58,8 @@ struct TodayDeck: View {
                 slot
                     .background(alignment: .bottom) { peeks(peekCount) }
                     .padding(.bottom, CGFloat(peekCount * 12))
-                if resolved == nil {
-                    TodayDeckSummary(others: others, questionnaireCount: questionnaireCount)
-                }
+                // Kept through the settle, so the content below the deck does not jump up and back.
+                TodayDeckSummary(others: others, questionnaireCount: questionnaireCount)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -105,7 +105,9 @@ struct TodayDeck: View {
     }
 
     @ViewBuilder private func swipeable<Content: View>(_ content: Content) -> some View {
-        if items.count == 1 || resolved != nil {
+        // The gesture stays attached while a ticket settles (showDrag ignores it then), so the view is not
+        // rebuilt and a drag cut short by a remote answer still ends and resets.
+        if items.count == 1 {
             content
         } else if #available(iOS 18, *) {
             content.gesture(TodayDeckPan(changed: showDrag, ended: finishDrag))
@@ -124,7 +126,7 @@ struct TodayDeck: View {
     }
 
     private func showDrag(_ offset: CGFloat) {
-        guard items.indices.contains(index + step(for: offset)) else { return }
+        guard resolved == nil, items.indices.contains(index + step(for: offset)) else { return }
         drag = offset
     }
 
@@ -218,15 +220,17 @@ struct TodayDeck: View {
             guard let settlement = inbox.settlement(for: item.id),
                   !settlement.isAutoDefault,
                   settlement.answer == choice.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-            let resolution = DecisionTicketResolution(answer: choice, attribution: Text("Reply sent."),
+            // The boss already moved on to another ticket: do not pull them back to this one.
+            guard selectedID == item.id else { return }
+            let resolution = DecisionTicketResolution(answer: choice, attribution: String(localized: "Reply sent."),
                                                       isAutoDefault: false)
-            await present(shownAt, resolution: resolution, linger: .seconds(1.4))
+            await present(begin(shownAt, resolution: resolution), linger: .seconds(1.4))
         }
     }
 
     private func remember() {
-        guard resolved == nil, items.indices.contains(index) else { return }
-        shown = Shown(item: items[index], position: index, count: items.count)
+        guard resolved == nil else { return }
+        shown = items.indices.contains(index) ? Shown(item: items[index], position: index, count: items.count) : nil
     }
 
     /// The ticket on screen left the deck without a choice made here: another device answered it,
@@ -236,23 +240,37 @@ struct TodayDeck: View {
         guard let shown, resolved == nil, choosingID != shown.item.id,
               !items.contains(where: { $0.id == shown.item.id }),
               let settlement = inbox.settlement(for: shown.item.id) else { return }
-        let resolution = DecisionTicketResolution(answer: settlement.answer, attribution: settlement.attribution,
+        let resolution = DecisionTicketResolution(answer: settlement.answer, attribution: settlement.attributionText,
                                                   isAutoDefault: settlement.isAutoDefault)
-        Task { await present(shown, resolution: resolution, linger: .seconds(2.2)) }
+        let token = begin(shown, resolution: resolution)
+        AccessibilityNotification.Announcement("\(settlement.answer). \(settlement.attributionText)").post()
+        let linger: Duration = UIAccessibility.isVoiceOverRunning ? .seconds(6) : .seconds(2.2)
+        Task { await present(token, linger: linger) }
     }
 
-    private func present(_ shown: Shown, resolution: DecisionTicketResolution, linger: Duration) async {
+    /// Settles the ticket in place, synchronously, so no other ticket renders in between.
+    private func begin(_ shown: Shown, resolution: DecisionTicketResolution) -> UUID {
+        drag = 0
         showsReceipt = true
-        resolved = Resolved(item: shown.item, position: shown.position, count: shown.count,
-                            resolution: resolution, height: ticketHeight)
+        let settled = Resolved(item: shown.item, position: shown.position, count: shown.count,
+                               resolution: resolution, height: ticketHeight)
+        resolved = settled
+        return settled.token
+    }
+
+    private func present(_ token: UUID, linger: Duration) async {
         try? await Task.sleep(for: linger)
-        let rest = items.filter { $0.id != shown.item.id }
+        // Only the presentation that is still on screen advances the deck.
+        guard let settled = resolved, settled.token == token else { return }
+        let rest = items.filter { $0.id != settled.item.id }
         advancing = true
         withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.86)) {
-            selectedID = rest.indices.contains(shown.position) ? rest[shown.position].id : rest.first?.id
+            selectedID = rest.indices.contains(settled.position) ? rest[settled.position].id : rest.first?.id
             resolved = nil
             showsReceipt = false
         }
+        // An emptied deck keeps `selectedID` nil, so no onChange fires; forget the answered ticket here.
+        remember()
     }
 
     /// The answered ticket lifts away; the next one rises from the stack behind it.
