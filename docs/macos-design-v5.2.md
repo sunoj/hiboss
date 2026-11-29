@@ -1,8 +1,10 @@
 # macOS design v5.2 — live panel lifecycle
 
 v5.2 changes how a live panel lives and leaves, on the server, the CLI, the shared
-`HibossKit` projection and the Mac. Layout, colours, type and `DesignTokens` stay as in v5.1.
-The canvas is the reference for every screen named here. `docs/live-panels/lifecycle.md`
+`HibossKit` projection and the Mac. Colours, type and `DesignTokens` stay as they are. The
+sidebar stays the current app's (`OverviewSidebar`: Workspace, Sessions grouped Needs you /
+Working / Idle with search, History), not v5.1's destinations-only list. The canvas
+("HiBoss macOS UI v5.2 — live panel lifecycle") is the reference for every screen named here. `docs/live-panels/lifecycle.md`
 is updated in package 1 to match this document and stays the protocol's owner.
 
 ## Why
@@ -13,7 +15,7 @@ panels had all left the wall. Four faults follow from the v2 contract, not from 
 
 1. **A lapsed running panel is shown nowhere.** Active hides it by TTL, Results holds only
    terminal panels, Archived only archived ones. Today and the sidebar count it anyway
-   (`WatchingRoute.running` ignores expiry), so the count says 8 and the wall shows 1.
+   (`WatchingRoute.running` ignores expiry), so the sidebar counts 9 and the wall shows 1.
 2. **A panel never ends.** Lease and TTL expiry never change task state, and a session end
    expires its asks (`abandoned-asks.ts`) but skips its panels (`routes/sessions.ts`). An
    agent that stops without `panel complete` leaves a card that is running forever.
@@ -122,8 +124,8 @@ while offline every tile's phrase reads "as of 9:32".
 | Lost tile | Grey values, "Lost contact" with the reason ("session ended 11:58" or "no update since 9:38") and "Nothing was reported as done." |
 | Panel detail | Footer replaces "On the wall until 10:31" with the lifecycle line: started, last update, how it ended; Acknowledge / Pin / Archive in the toolbar |
 | Ended | A list, newest ending first, unacknowledged failed and lost on top, with Acknowledge all |
-| Today | Watching summary uses the Now projection; its count equals the sidebar's |
-| Sidebar | Watching count is the Now count; a badge only for needs input, failed and lost |
+| Today | Watching summary shows the first three Now cards and links with the wall's count ("All 9"); its header names "9 on the wall · 3 need a look" |
+| Sidebar | Current layout kept; the Watching badge counts what needs a look on the wall (needs input, failed, lost), from the same projection |
 
 The Island and notifications do not change.
 
@@ -133,7 +135,7 @@ Each package lands on its own branch and merges only when the app is coherent wi
 
 | # | Package | Change | Status |
 |---|---|---|---|
-| 0 | Design | This document and the v5.2 canvas | in progress |
+| 0 | Design | This document and the v5.2 canvas (8 boards) | done |
 | 1 | Server | `lost`, session-end settlement, the no-contact sweep (registered in the read-budget gate), late report over `lost`, protocol v3, TTL/renew/dismissal removed; `lifecycle.md` rewritten | |
 | 2 | CLI and guides | v3 bodies, `renew` and `--ttl` removed, `lost` shown by `show`/`list`; panel guide and CLAUDE.md say a session end settles open cards | |
 | 3 | HibossKit | `PanelWall.place`, freshness phrases, seen-on-visible, acknowledge all; iOS compiles and renders `lost` | |
