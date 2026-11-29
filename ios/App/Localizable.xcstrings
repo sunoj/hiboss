@@ -6091,6 +6091,21 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Повторное подключение к журналу." } }
       }
     },
+    "Recent": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Recent" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "最近" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "最近" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "최근" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ล่าสุด" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Recientes" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "हाल के आइटम" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الأخيرة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Recentes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Récents" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Недавние" } }
+      }
+    },
     "Recent peers": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Recent peers" } },

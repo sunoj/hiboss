@@ -1,12 +1,13 @@
 // Native sectioned grid for Box results, with one column at accessibility text sizes.
-// Exports BoxResultsView, with recency grouping and pagination.
-// Dependencies: SwiftUI, HibossKit and BoxDayGroup.
+// Exports BoxResultsView, with a recent-items section and pagination.
+// Dependencies: SwiftUI, HibossKit and the shared theme.
 
 import HibossKit
 import SwiftUI
 
 struct BoxResultsView<Header: View, Row: View, Footer: View>: View {
     let items: [BoxItem]
+    let searching: Bool
     @ViewBuilder let header: () -> Header
     @ViewBuilder let row: (BoxItem) -> Row
     @ViewBuilder let footer: () -> Footer
@@ -14,24 +15,20 @@ struct BoxResultsView<Header: View, Row: View, Footer: View>: View {
 
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: Space.s, alignment: .top),
-              count: textSize.isAccessibilitySize ? 1 : 2)
+              count: searching || textSize.isAccessibilitySize ? 1 : 2)
     }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.m) {
                 header()
-                ForEach(BoxDayGroup.allCases, id: \.self) { group in
-                    let matches = items.filter { BoxDayGroup.group($0) == group }
-                    if !matches.isEmpty {
-                        Section {
-                            LazyVGrid(columns: columns, spacing: Space.s) {
-                                ForEach(matches) { row($0) }
-                            }
-                        } header: {
-                            Text(verbatim: group.title).font(.headline)
-                                .accessibilityAddTraits(.isHeader)
+                if !items.isEmpty {
+                    Section {
+                        LazyVGrid(columns: columns, spacing: Space.s) {
+                            ForEach(items) { row($0) }
                         }
+                    } header: {
+                        if !searching { Text("Recent").font(.headline).accessibilityAddTraits(.isHeader) }
                     }
                 }
                 footer()

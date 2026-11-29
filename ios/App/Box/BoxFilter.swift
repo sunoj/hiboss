@@ -54,8 +54,7 @@ struct BoxFilterChips: View {
         ScrollView(.horizontal) {
             HStack(spacing: Space.xs) {
                 chip(.all)
-                ForEach([BoxAuthorFilter.mine, .agents], id: \.self) { option in authorChip(option) }
-                ForEach([BoxFilter.image, .link, .text, .file, .video], id: \.self) { option in
+                ForEach([BoxFilter.link, .text, .image, .video, .file], id: \.self) { option in
                     chip(option)
                 }
                 likedChip
@@ -94,14 +93,23 @@ struct BoxFilterChips: View {
         .accessibilityIdentifier("box-filter-\(filter.rawValue)")
     }
 
-    private func authorChip(_ option: BoxAuthorFilter) -> some View {
-        Button { author = author == option ? .all : option } label: {
-            Text(verbatim: option.title)
-                .modifier(BoxChipStyle(selected: author == option))
+}
+
+struct BoxAuthorMenu: View {
+    @Binding var author: BoxAuthorFilter
+
+    var body: some View {
+        Menu {
+            Picker("Author", selection: $author) {
+                ForEach(BoxAuthorFilter.allCases, id: \.self) { option in
+                    Text(verbatim: option.title).tag(option)
+                }
+            }
+        } label: {
+            Label("Author", systemImage: author == .all ? "person.crop.circle" : "person.crop.circle.fill")
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(author == option ? .isSelected : [])
-        .accessibilityIdentifier("box-author-\(option.rawValue)")
+        .accessibilityValue(Text(verbatim: author.title))
+        .accessibilityIdentifier("box-author-menu")
     }
 }
 

@@ -132,6 +132,21 @@ final class TwoColumnUITests: XCTestCase {
         shot("two-column-history")
     }
 
+    func testBoxSelectsTheFirstReferenceAndKeepsTheGridBesideItsDetail() {
+        launch(["HIBOSS_TAB": "box"])
+        let first = app.buttons["box-item-demo-agent-text"]
+        let next = app.buttons["box-item-demo-image"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        XCTAssertTrue(first.isSelected)
+        next.tap()
+        XCTAssertTrue(app.scrollViews["box-detail"].appears(timeout: 5))
+        let preview = app.buttons["Open media"]
+        XCTAssertTrue(preview.isHittable)
+        XCTAssertLessThanOrEqual(next.frame.maxX, preview.frame.minX)
+        XCTAssertTrue(next.isSelected)
+        shot("two-column-box")
+    }
+
     func testProgressOpensTheNewestPostAndKeepsTheTimelineBesideASelection() {
         launch(["HIBOSS_TAB": "progress"])
         let first = app.buttons["progress-row-pp-wide"]

@@ -202,12 +202,8 @@ struct RootTabView: View {
     }
 
     private var boxTabView: some View {
-        NavigationStack {
-            BoxListView(api: isDemoMode ? DemoBoxAPI.shared : connection.makeAPI())
-                .hbReadableWidth()
-                .id(BoxStore.connectionIdentity(connection.config))
-                .navigationTitle("Box")
-        }
+        BoxColumns(api: isDemoMode ? DemoBoxAPI.shared : connection.makeAPI(), listWidth: listWidth)
+            .id(BoxStore.connectionIdentity(connection.config))
         .tabItem { Label("Box", systemImage: "shippingbox") }
         .tag(Self.boxTab)
     }

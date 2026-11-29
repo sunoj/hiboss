@@ -11,6 +11,7 @@ struct BoxDetail: View {
     let original: BoxItem
     @ObservedObject var store: BoxStore
     @ObservedObject var media: BoxMediaStore
+    var onDeleted: (() -> Void)?
     @State private var previewURL: URL?
     @State private var shareURL: URL?
     @State private var sharing = false
@@ -76,7 +77,7 @@ struct BoxDetail: View {
                 .modifier(BoxDeleteConfirmation(item: $viewerDelete, store: store, media: media,
                                                 onDeleted: {
                                                     openedMedia = nil
-                                                    dismiss()
+                                                    finishDeletion()
                                                 }))
         }
         .sheet(isPresented: Binding(
@@ -88,7 +89,11 @@ struct BoxDetail: View {
         .sheet(isPresented: $choosingCollection) { BoxCollectionSheet(original: item, store: store) }
         .sheet(isPresented: $editing) { BoxNoteEditor(item: item, store: store) }
         .modifier(BoxDeleteConfirmation(item: $pendingDelete, store: store, media: media,
-                                        onDeleted: { dismiss() }))
+                                        onDeleted: finishDeletion))
+    }
+
+    private func finishDeletion() {
+        if let onDeleted { onDeleted() } else { dismiss() }
     }
 
     @ViewBuilder private var preview: some View {

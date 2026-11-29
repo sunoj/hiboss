@@ -44,6 +44,12 @@ struct BoxCollectionStrip: View {
 
     private func card(_ collection: BoxCollection) -> some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
+            if let id = collection.coverItemID {
+                BoxCollectionCover(id: id, api: store.api, media: media)
+                    .frame(height: 60)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .accessibilityHidden(true)
+            }
             Text(verbatim: collection.name).font(.subheadline.weight(.semibold))
                 .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             Text("\(collection.itemCount) items").font(.caption).foregroundStyle(Theme.ink2)

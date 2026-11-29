@@ -42,3 +42,4 @@ App/LiveActivity/LiveActivityTokenRegistrar.swift | hand-format | String(format:
 App/SessionReads/DecisionCountdownRing.swift | unlocalized-var | .accessibilityLabel(label(at: context.date)) | helper returns localized Text
 App/Shared/PendingStateView.swift | unlocalized-var | Text(title).padding(.horizontal, 20) | LocalizedStringKey passed to SwiftUI
 App/Sessions/SessionReplyComposer.swift | unlocalized-var | .accessibilityLabel(targetLabelText) | helper returns localized Text
+App/Box/BoxRow.swift | unlocalized-var | Text(value) | AttributedString highlights literal content from the saved item.

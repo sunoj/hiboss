@@ -263,7 +263,11 @@ final class BoxV2UITests: XCTestCase {
     }
 
     private func setAuthor(_ author: String) {
-        app.tapBoxChip("box-author-\(author)")
+        let menu = app.buttons["box-author-menu"]
+        menu.tap()
+        let label = author == "agents" ? "From agents" : "From me"
+        app.buttons[label].tap()
+        XCTAssertEqual(menu.value as? String, label)
     }
 
     private func assertTwoColumns() {
