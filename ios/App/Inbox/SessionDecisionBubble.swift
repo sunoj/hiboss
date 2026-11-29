@@ -94,7 +94,7 @@ private struct SessionDecisionHeader: View {
                 }
                 Spacer(minLength: 8)
                 if let deadline = message.expirationDate {
-                    CountdownText(deadline: deadline, tint: Theme.warn).font(.footnote)
+                    CountdownText(deadline: deadline).font(.footnote)
                 } else {
                     Text("No deadline").font(.footnote).foregroundStyle(Theme.ink3)
                 }

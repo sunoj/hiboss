@@ -66,7 +66,7 @@ struct TodayDecisionRow: View {
 
     @ViewBuilder private var deadline: some View {
         if let deadline = item.expiresAt {
-            CountdownText(deadline: deadline, tint: Theme.warn, bare: true).font(.footnote.weight(.semibold))
+            CountdownText(deadline: deadline, bare: true).font(.footnote.weight(.semibold))
                 .lineLimit(1).fixedSize()
         } else {
             Text("No deadline").font(.footnote).foregroundStyle(Theme.ink3).lineLimit(1).fixedSize()

@@ -196,7 +196,7 @@ struct TodayDeck: View {
                 HStack(spacing: 3) {
                     Text(String(localized: priority.localizedTitle))
                     if let deadline = item.expiresAt {
-                        CountdownText(deadline: deadline, tint: priority.textColor, bare: true, ticketStyle: true)
+                        CountdownText(deadline: deadline, bare: true, ticketStyle: true)
                     } else {
                         Text("No deadline")
                     }

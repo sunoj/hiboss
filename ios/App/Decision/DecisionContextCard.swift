@@ -21,11 +21,9 @@ struct DecisionProvenance: View {
                         .lineLimit(1).truncationMode(.middle)
                 }
                 Spacer(minLength: Space.xs)
-                // An open question's deadline sits where the eye lands first; the default line
-                // under the choices says what happens when it passes.
                 if message.direction == "agent_to_boss", let deadline = message.expirationDate, deadline > .now {
-                    CountdownText(deadline: deadline, tint: Theme.warn)
-                        .font(.footnote.weight(.semibold)).lineLimit(1).fixedSize()
+                    CountdownText(deadline: deadline)
+                        .font(.footnote).lineLimit(1).fixedSize()
                         .accessibilityIdentifier("decision-deadline")
                 }
             }

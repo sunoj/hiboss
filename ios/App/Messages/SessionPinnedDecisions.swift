@@ -36,7 +36,7 @@ struct SessionPinnedDecisions<Card: View>: View {
                     .font(.hbSmall.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let deadline = thread.message.expirationDate {
-                    CountdownText(deadline: deadline, tint: Theme.warn).font(.footnote).fixedSize()
+                    CountdownText(deadline: deadline).font(.footnote).fixedSize()
                 } else {
                     Text("No deadline").font(.footnote).foregroundStyle(Theme.ink3).fixedSize()
                 }

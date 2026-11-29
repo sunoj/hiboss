@@ -45,12 +45,12 @@ struct DecisionTicket: View {
     private func ticket(timing: DecisionTiming, now: Date) -> some View {
         VStack(alignment: .leading, spacing: today == nil ? 8 : 6) {
             header
-            DecisionTicketClock(timing: timing, now: now, tint: tint)
             let provenance = [projectLine, agent].compactMap { $0 }.joined(separator: " · ")
             if !provenance.isEmpty {
                 Text(verbatim: provenance).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1)
             }
             question
+            DecisionTicketClock(timing: timing, now: now)
             if today?.showsContext == true, let content = message.messageText.content, !content.isEmpty {
                 Text(verbatim: content).font(.subheadline)
                     .lineLimit(textSize.isAccessibilitySize ? nil : 2)

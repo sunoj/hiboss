@@ -27,8 +27,8 @@ so iOS packages do not change the Mac app.
 
 - True black ground; colour marks only priority (critical red, high amber, normal and low grey,
   always with the word) and connection status.
-- A decision is a **ticket**: the priority word and glyph, the countdown as the largest number,
-  the project line, the question, then **equal keyed option tiles** (A, B, C), none pre-filled.
+- A decision is a **ticket**: the priority word and glyph, the project line and the question,
+  with the countdown and deadline in secondary text, then **equal keyed option tiles** (A, B, C), none pre-filled.
   The default line names the key and label and says that a timeout is not an approval.
 - On one-column screens Today shows the decisions as a **deck**: the first ticket with the next
   ones peeking behind it, "1 of N", and one line naming the others with priority and countdown.

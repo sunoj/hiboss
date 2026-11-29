@@ -7,28 +7,26 @@ import SwiftUI
 struct DecisionTicketClock: View {
     let timing: DecisionTiming
     let now: Date
-    let tint: Color
-    @ScaledMetric(relativeTo: .largeTitle) private var clockSize: CGFloat = 44
 
     var body: some View {
         if let deadline = timing.deadline {
             let time = deadline.formatted(date: .omitted, time: .shortened)
-            HStack(spacing: 10) {
-                CountdownText(deadline: deadline, tint: tint, bare: true, ticketStyle: true).text(at: now)
-                    .font(.system(size: clockSize, weight: .semibold))
-                    .minimumScaleFactor(0.65)
-                    .lineLimit(1)
-                    .accessibilityIdentifier("decision-deadline")
-                if timing.expiresAt != nil {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("left")
-                        Text("answer by \(time)")
-                    }
-                    .font(.footnote).foregroundStyle(Theme.ink2)
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) { timingLabels(deadline, time: time) }
+                VStack(alignment: .leading, spacing: 2) { timingLabels(deadline, time: time) }
             }
+            .font(.footnote)
+            .foregroundStyle(Theme.ink2)
         } else {
             Text("No deadline").font(.footnote).foregroundStyle(Theme.ink2)
+        }
+    }
+
+    @ViewBuilder private func timingLabels(_ deadline: Date, time: String) -> some View {
+        CountdownText(deadline: deadline, ticketStyle: true).text(at: now)
+            .accessibilityIdentifier("decision-deadline")
+        if timing.expiresAt != nil {
+            Text("answer by \(time)")
         }
     }
 }

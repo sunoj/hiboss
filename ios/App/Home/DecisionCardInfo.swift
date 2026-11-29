@@ -35,7 +35,7 @@ struct DecisionCardInfo: View {
 
     @ViewBuilder private var deadline: some View {
         if let deadline = message.expirationDate {
-            CountdownText(deadline: deadline, tint: Theme.warn).font(.footnote)
+            CountdownText(deadline: deadline).font(.footnote)
                 .lineLimit(1).fixedSize()
         } else {
             Text("No deadline").font(.footnote).foregroundStyle(Theme.ink3)

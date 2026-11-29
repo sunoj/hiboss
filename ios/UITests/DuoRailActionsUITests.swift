@@ -94,6 +94,10 @@ final class DuoRailActionsUITests: XCTestCase {
         let question = app.buttons["home-message-c1"]
         let rail = app.buttons["today-connection"]
         XCTAssertTrue(question.appears(timeout: 5))
+        let deadline = app.staticTexts["decision-deadline"].firstMatch
+        XCTAssertTrue(deadline.isHittable)
+        XCTAssertLessThanOrEqual(question.frame.maxY, deadline.frame.minY)
+        XCTAssertLessThan(deadline.frame.height, 28, "default-size timing occupies a secondary text line")
         XCTAssertGreaterThan(question.frame.width, app.frame.width / 2)
         XCTAssertTrue(rail.isHittable)
         XCTAssertLessThan(question.frame.maxX, rail.frame.minX)
