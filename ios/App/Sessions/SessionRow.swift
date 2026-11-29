@@ -66,7 +66,8 @@ struct SessionRow: View {
             ?? ProjectIdentity(id: session.id, slug: session.projectLabel, displayName: projectName),
             size: AvatarSize.row)
             .overlay(alignment: .bottomTrailing) {
-                statusMark.font(.caption2.weight(.bold))
+                // A fixed size: the badge's ring does not grow with Dynamic Type, so neither does it.
+                statusMark.font(.system(size: 10, weight: .bold))
                     .frame(width: 16, height: 16)
                     .background(Theme.surface, in: Circle())
                     .offset(x: 4, y: 4)

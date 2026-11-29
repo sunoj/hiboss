@@ -227,6 +227,17 @@ final class SessionThreadsTests: XCTestCase {
             metadata: MessageMetadata(options: [], content: "| a | b |\n|---|---|"))))
     }
 
+    func testPreviewDropsARestatedTitleAndKnowsWhenItSaysEverything() {
+        let restated = message("r", at: 0, metadata: MessageMetadata(options: [], content: "# Body\n\nShipped to staging."))
+        XCTAssertEqual(SessionMessagePreview.text(restated), "Shipped to staging.")
+        XCTAssertTrue(SessionMessagePreview.isComplete(restated))
+        let long = message("l", at: 0, metadata: MessageMetadata(options: [],
+            content: "One.\n\nTwo.\n\nThree.\n\nFour."))
+        XCTAssertFalse(SessionMessagePreview.isComplete(long))
+        let code = message("c", at: 0, metadata: MessageMetadata(options: [], content: "Run it:\n```\nmake\n```"))
+        XCTAssertFalse(SessionMessagePreview.isComplete(code))
+    }
+
     private func note(_ id: String, at date: String) -> SessionNote {
         SessionNote(id: id, sessionID: "session", agentID: "agent", bossName: "Boss",
                     body: id, status: .pending, createdAt: date)

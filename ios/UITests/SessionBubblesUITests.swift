@@ -42,7 +42,7 @@ final class SessionBubblesUITests: XCTestCase {
             app.descendants(matching: .any)["session-system-line"].appears(timeout: 5),
             "expanding the run shows each step's detail"
         )
-        XCTAssertTrue(app.buttons["Show more"].exists, "long tool output must offer expand")
+        XCTAssertTrue(app.buttons["system-line-expand"].exists, "long tool output must offer expand")
     }
 
     func testPendingDecisionIsAnsweredInPlace() {

@@ -13,6 +13,7 @@ enum SessionMessagePreview {
               !content.isEmpty, content != message.body.trimmingCharacters(in: .whitespacesAndNewlines) else {
             return nil
         }
+        let title = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
         let lines = MessageMarkdown.blocks(content).flatMap { block -> [String] in
             switch block.kind {
             case .paragraph, .heading, .quote:
@@ -24,8 +25,20 @@ enum SessionMessagePreview {
             }
         }
         .map { $0.trimmingCharacters(in: .whitespaces) }
-        .filter { !$0.isEmpty && !$0.hasPrefix("|") }
+        // A heading or first line that restates the title would repeat it under itself.
+        .filter { !$0.isEmpty && !$0.hasPrefix("|") && !$0.hasPrefix("![") && $0 != "---" && $0 != title }
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    /// The preview already says everything: short prose only, nothing filtered out, no files.
+    static func isComplete(_ message: HistoryMessage) -> Bool {
+        guard let preview = text(message), message.metadata?.files.isEmpty ?? true,
+              let content = message.content else { return false }
+        let prose = MessageMarkdown.blocks(content).allSatisfy {
+            switch $0.kind { case .paragraph, .heading, .quote, .item: true; default: false }
+        }
+        return prose && !content.contains("|") && !content.contains("![")
+            && preview.split(separator: "\n").count <= 3 && preview.count <= 160
     }
 }
 
@@ -51,10 +64,15 @@ struct ThreadMessageBody: View {
                         .lineLimit(3).fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("session-message-preview")
                 }
-                Button { expanded.toggle() } label: { expanded ? Text("Show less") : Text("Show more") }
-                    .font(.footnote.weight(.semibold))
-                    .frame(minHeight: ControlMetric.minTap, alignment: .leading)
+                if !SessionMessagePreview.isComplete(message) {
+                    Button { expanded.toggle() } label: {
+                        (expanded ? Text("Show less") : Text("Show more"))
+                            .font(.footnote.weight(.semibold))
+                            .frame(minHeight: ControlMetric.minTap, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
                     .accessibilityIdentifier("session-message-more")
+                }
             }
         }
     }

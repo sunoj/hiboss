@@ -47,7 +47,8 @@ struct RemoteImage<Content: View>: View {
             return RemoteImagePixels.image(hit)
         }
         if let preview, preview.url == previewURL { return preview.image }
-        guard cacheReady else { return nil }
+        // A failed full-size load shows the unavailable state with Retry, not a blurry stand-in.
+        guard cacheReady, !failed else { return nil }
         // The feed's smaller decode of the same image, shown at once while this size loads.
         for smaller in RemoteImagePixels.smaller(than: pixels) {
             if let hit = ImagePipeline.shared.cachedImage(for: url, maxPixelSize: smaller) {

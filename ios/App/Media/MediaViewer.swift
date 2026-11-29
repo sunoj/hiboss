@@ -45,7 +45,7 @@ struct MediaViewer: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .top) { if chromeVisible && itemActions == nil { topBar } }
-        .overlay(alignment: .bottom) { if chromeVisible && itemActions == nil { captionArea } }
+        .overlay(alignment: .bottom) { if chromeVisible && itemActions == nil && hasCaptionArea { captionArea } }
         .safeAreaInset(edge: .top, spacing: .zero) {
             if chromeVisible && itemActions != nil { topBar }
         }
@@ -190,6 +190,13 @@ struct MediaViewer: View {
         }
         .padding(.horizontal, Space.m).padding(.vertical, Space.xs)
         .background(Color.black)
+    }
+
+    /// Over the image, an empty caption bar would only dim the photo.
+    private var hasCaptionArea: Bool {
+        guard let item = selectedItem else { return sharing.isLoading || sharing.error != nil }
+        return item.title != nil || item.caption != nil || item.kind == .video
+            || sharing.isLoading || sharing.error != nil
     }
 
     private var captionArea: some View {

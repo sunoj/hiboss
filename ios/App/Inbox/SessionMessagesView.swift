@@ -290,8 +290,10 @@ struct SessionMessagesView: View {
 
     private var sessionAgent: String? {
         guard route.id != SessionGrouping.directSessionID else { return nil }
-        return facts.session?.agentName ?? SessionGrouping.groupBySession(store.history)
-            .first { $0.id == route.id }?.agentName
+        // The shared inventory is usually loaded before a session opens, so cards do not gain or
+        // lose sender rows when this session's own facts arrive.
+        return facts.session?.agentName ?? inventory.first { $0.id == route.id }?.agentName
+            ?? SessionGrouping.groupBySession(store.history).first { $0.id == route.id }?.agentName
     }
 
     private var jumpToLiveButton: some View {
