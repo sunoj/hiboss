@@ -119,7 +119,7 @@ struct ActivityView: View {
             List {
                 if search.isEmpty {
                     HStack(spacing: Space.xs) {
-                        Text(directory.needsYou.count + directory.working.count, format: .number)
+                        Text(verbatim: (directory.needsYou.count + directory.working.count).formatted())
                         Text("Active")
                         Text(verbatim: "·")
                         Text(directory.idle.count, format: .number)
