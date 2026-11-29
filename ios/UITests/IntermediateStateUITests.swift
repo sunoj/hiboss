@@ -64,7 +64,7 @@ final class IntermediateStateUITests: IntermediateCaptureCase {
 
     func testReplies() {
         launch(["HIBOSS_DEMO_REPLY_DELAY_MS": "60000"])
-        // Today answers only its focus card in place.
+        // Today sends the active ticket’s answer in place.
         let choice = app.buttons[fineGrid].firstMatch
         reveal(choice)
         choice.tap()

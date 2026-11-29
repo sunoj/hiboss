@@ -19,9 +19,9 @@ extension InboxStore {
         if openedMessages[message.id] != detail { openedMessages[message.id] = detail }
     }
 
-    func message(for id: MessageID) -> HistoryMessage? {
+    func message(for id: MessageID, includingOpened: Bool = true) -> HistoryMessage? {
         history.first { $0.id == id } ?? requiredInputs.first { $0.id == id }
-            ?? openedMessages[id]?.message
+            ?? (includingOpened ? openedMessages[id]?.message : nil)
     }
 
     func reply(to id: MessageID) -> HistoryMessage? {

@@ -55,6 +55,9 @@ final class StableSurfaceUITests: IntermediateCaptureCase {
         XCTAssertTrue(choice.appears(timeout: 10))
         pause(6)
         let frame = choice.frame
+        let position = app.staticTexts["today-ticket-position"]
+        XCTAssertTrue(position.exists)
+        let positionBefore = position.label
         capture("home-settled")
         pullToRefresh(app)
         pause(9)
@@ -62,6 +65,7 @@ final class StableSurfaceUITests: IntermediateCaptureCase {
         XCTAssertTrue(choice.exists)
         XCTAssertTrue(choice.isEnabled)
         XCTAssertEqual(choice.frame, frame)
+        XCTAssertEqual(position.label, positionBefore)
     }
 
     func testActivityAndMessagesKeepTheirViewport() {

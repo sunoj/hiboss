@@ -97,3 +97,23 @@ struct TodayDecisionRow: View {
         return String(localized: "\(item.options.count) choices")
     }
 }
+
+struct TodayExpiredDecisionRow: View {
+    let item: AttentionItem
+
+    var body: some View {
+        if let deadline = item.expiresAt {
+            let time = deadline.formatted(.dateTime.hour().minute())
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(verbatim: item.message.messageText.title)
+                    .font(.hbSmall.weight(.semibold))
+                Text("Expired at \(time) · waiting for the outcome")
+                    .font(.hbFootnote).foregroundStyle(Theme.ink2)
+                    .accessibilityIdentifier("today-expired-\(item.id.rawValue)")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Space.s)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.medium))
+        }
+    }
+}

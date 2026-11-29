@@ -45,3 +45,31 @@ struct HomeAttentionSnapshot {
         }
     }
 }
+
+extension PanelsModel {
+    func todayDeadlines(_ inbox: InboxStore) -> [Date] {
+        (inbox.history + inbox.requiredInputs).compactMap(\.expirationDate)
+            + pendingQuestionnaires.compactMap { $0.expiresAt.flatMap(ISODate.parse) }
+    }
+
+
+    func todayAttention(_ snapshot: TodaySnapshot, now: Date) -> HomeAttentionSnapshot {
+        HomeAttentionSnapshot(
+            messages: [], questionnaires: pendingQuestionnaires, decisions: snapshot.decisions,
+            terminalPanelIDs: Set(tiles.filter { $0.lifecycle.taskState.isTerminal }.map(\.id)),
+            now: now, panelNow: { self.serverNow(for: $0) }
+        )
+    }
+}
+
+extension HomeAttentionSnapshot {
+    /// The deck orders by priority, then by the deadline. Preserve stable ranking for ties.
+    var deckItems: [AttentionItem] {
+        groups.flatMap(\.items).sorted {
+            let left = MessagePriority(raw: $0.message.priority).rank
+            let right = MessagePriority(raw: $1.message.priority).rank
+            if left != right { return left > right }
+            return ($0.expiresAt ?? .distantFuture) < ($1.expiresAt ?? .distantFuture)
+        }
+    }
+}

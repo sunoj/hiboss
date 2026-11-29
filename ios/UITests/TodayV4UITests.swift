@@ -27,7 +27,7 @@ final class TodayV4UITests: XCTestCase {
         shot(app, "Light-slow-panels")
     }
 
-    func testPanelCompletionKeepsLoadedWorkingRowsInPlace() {
+    func testPanelCompletionKeepsWorkingRowsInPlace() {
         let app = launch("Light", extra: ["HIBOSS_DEMO_EMPTY": "1",
                                           "HIBOSS_DEMO_PANELS_DELAY_MS": "15000"])
         defer { app.terminate() }
@@ -63,12 +63,13 @@ final class TodayV4UITests: XCTestCase {
         expectation(for: NSPredicate { _, _ in Date().timeIntervalSince(started) >= 6 }, evaluatedWith: app)
         waitForExpectations(timeout: 8)
         pullToRefresh(app)
-        XCTAssertTrue(app.staticTexts["Refreshing…"].firstMatch.appears(timeout: 5))
+        let notices = app.staticTexts.matching(identifier: "home-connection-status")
+        XCTAssertTrue(notices.firstMatch.appears(timeout: 15))
         XCTAssertTrue(status.exists, "A refresh must retain the verified idle layout")
         if status.exists { XCTAssertEqual(status.frame.height, originalHeight, accuracy: 1) }
         XCTAssertFalse(app.staticTexts["Checking coverage"].exists)
-        let coverage = app.descendants(matching: .any).matching(identifier: "home-connection-status").firstMatch
-        XCTAssertFalse(coverage.exists)
+        XCTAssertEqual(notices.count, 1)
+        XCTAssertGreaterThanOrEqual(notices.firstMatch.frame.minY, status.frame.maxY)
         shot(app, "Light-compact-refresh")
         app.terminate()
     }

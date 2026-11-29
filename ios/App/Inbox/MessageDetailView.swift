@@ -9,6 +9,8 @@ import UIKit
 struct MessageDetailView: View {
     @ObservedObject var store: InboxStore
     let messageID: MessageID
+    var showsTodayTicket = false
+    var fromToday = false
     var onOpenSession: ((SessionRoute) -> Void)? = nil
     @StateObject private var facts = SessionFactsStore()
     private var replyDraft: String {
@@ -27,7 +29,9 @@ struct MessageDetailView: View {
     /// What to show when the message isn't (yet) in history.
     enum Fallback { case loading, missing, failed(String) }
 
-    private var message: HistoryMessage? { store.message(for: messageID) }
+    private var message: HistoryMessage? {
+        store.message(for: messageID, includingOpened: !fromToday)
+    }
 
     /// The reply in flight for this decision from any surface (Home, transcript, a notification).
     private var submitting: String? { store.replying[messageID] }
@@ -46,8 +50,15 @@ struct MessageDetailView: View {
         if let message {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    DecisionProvenance(message: message, session: facts.session)
-                    question(for: message)
+                    let open = showsTodayTicket && store.answerability(for: message.id) == .open
+                    let openTicket = open
+                        && message.metadata?.form == nil && !message.options.isEmpty
+                    if openTicket {
+                        TodayColumnTicket(store: store, message: message, reportError: { actionNote = $0 })
+                    } else {
+                        DecisionProvenance(message: message, session: facts.session)
+                        question(for: message)
+                    }
                     DecisionContextCard(message: message)
                     if !(message.metadata?.reactionGroups.isEmpty ?? true) {
                         MessageReactions(message: message)
@@ -57,7 +68,11 @@ struct MessageDetailView: View {
                             .foregroundStyle(Theme.warn)
                             .font(.hbCallout)
                     }
-                    decisionSection(for: message)
+                    if openTicket {
+                        replyField(for: message).disabled(store.connectionState != .connected)
+                    } else {
+                        decisionSection(for: message)
+                    }
                     sessionLink(for: message)
                     MessageDetailsCard(message: message)
                 }
@@ -68,7 +83,7 @@ struct MessageDetailView: View {
             .accessibilityIdentifier("decision-detail")
             .background(Theme.paper)
             .onChange(of: message, initial: true) { _, current in
-                store.retainOpenMessage(current)
+                if !fromToday { store.retainOpenMessage(current) }
             }
             .task(id: message.sessionId) {
                 if let id = message.sessionId {

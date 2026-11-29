@@ -1,6 +1,6 @@
 // Home content: the attention surface, the only Home view that observes the stores.
 // Exports: HomeContent; its store-driven redraws stay below the shell's refresh action.
-// Dependencies: SwiftUI, InboxStore, AttentionModel, HomeAttentionSection, and PanelsModel.
+// Dependencies: SwiftUI, InboxStore, AttentionModel, TodayDeck, and PanelsModel.
 
 import HibossKit
 import SwiftUI
@@ -12,17 +12,18 @@ struct HomeContent: View {
     @Binding var decisionID: MessageID?
     @Binding var showingDecision: Bool
     @Binding var sessionRoute: SessionRoute?
+    @Environment(\.projectSessions) private var inventory
     @Environment(\.openConnectionSettings) private var openSettings
     @State private var hasCompletedCoverage = false
-    @State private var datesInSubtitle = false
+    let isSplit: Bool
+    @State private var isWidePortrait = false
+    @State private var showsReceipt = false
 
     var body: some View {
         content
-            // Full height, bars included, so moving the date cannot feed back into the decision.
             .onGeometryChange(for: Bool.self) {
-                TodayHeaderLayout.movesDate(
-                    containerHeight: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom)
-            } action: { datesInSubtitle = $0 }
+                $0.size.width >= 550 && $0.size.height > $0.size.width
+            } action: { isWidePortrait = $0 }
             .onChange(of: attentionStatus == nil, initial: true) { _, complete in
                 if complete {
                     hasCompletedCoverage = true
@@ -43,95 +44,93 @@ struct HomeContent: View {
     @ViewBuilder
     private var content: some View {
         ScrollView {
-            LazyVStack(spacing: Space.xl) {
-                TimelineView(HomeRefreshSchedule(deadlines: refreshDeadlines)) { context in
+            VStack(spacing: 0) {
+                TimelineView(HomeRefreshSchedule(deadlines: panels.todayDeadlines(inbox))) { context in
                     todayContent(now: context.date)
                 }
             }
-            .padding(.vertical, Space.s)
+            .padding(.bottom, Space.m)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            CompactRefreshNotice(isRefreshing: isRefreshingKnownContent,
-                                 error: hasCompletedCoverage && hasCoverageFailure && !connectionLost
-                                     ? attentionStatus : nil,
+            CompactRefreshNotice(isRefreshing: isRefreshingKnownContent && !connectionLost,
+                                 error: nil,
                                  title: attentionStatus ?? String(localized: "Refreshing…"),
                                  onRetry: { await retryCoverage() },
                                  statusIdentifier: "home-connection-status", revealsWhenSlow: true)
         }
     }
 
-    /// Expiry moments that change the ranking; countdown text ticks on its own.
-    private var refreshDeadlines: [Date] {
-        (inbox.history + inbox.requiredInputs).compactMap(\.expirationDate)
-            + panels.pendingQuestionnaires.compactMap { $0.expiresAt.flatMap(ISODate.parse) }
-    }
-
     private func todayContent(now: Date) -> some View {
-        let refreshing = isRefreshingKnownContent
         let today = inbox.todaySnapshot(now: now, coverageComplete: attentionStatus == nil)
-        let attention = HomeAttentionSnapshot(
-            messages: [], withdrawn: inbox.withdrawn, questionnaires: panels.pendingQuestionnaires,
-            decisions: today.decisions,
-            terminalPanelIDs: Set(panels.tiles.filter { $0.lifecycle.taskState.isTerminal }.map(\.id)),
-            now: now, panelNow: { panels.serverNow(for: $0) }
-        )
-        let onRetry: (() async -> Void)? = inbox.isReady ? { await retryCoverage() } : nil
-        let isAllClear = TodayPanelCoverage.showsAllClear(
-            noDecisions: today.decisions.isEmpty,
+        let expired = inbox.expiredTodayTickets(now: now)
+        let attention = panels.todayAttention(today, now: now)
+        let allClear = TodayPanelCoverage.showsAllClear(
+            noDecisions: today.decisions.isEmpty && expired.isEmpty,
             requiredInputsCurrent: inbox.hasLiveRequiredSnapshot,
             questionnairesCurrent: panels.hasQuestionnaireDisplayCoverage,
             panelsLoaded: panels.loadState == .loaded,
             questionnairesPending: !attention.questionnaires.isEmpty,
             connected: !connectionLost && inbox.connectionState == .connected)
-        return VStack(spacing: Space.l) {
-            TodayHeader(snapshot: today, requestCount: attention.count,
-                        inputsLoaded: inbox.requiredInputLoaded || !inbox.isReady, isRefreshing: refreshing,
-                        now: now, showsDate: !datesInSubtitle, onSettings: openSettings)
-                .todayDateSubtitle(now, shown: datesInSubtitle)
-            // An empty section under a failure would still take two stack gaps from the results.
-            if attention.count > 0 || isAllClear || !blocksCoverage {
-                HomeAttentionSection(
-                    snapshot: attention, hasPanels: !panels.visibleTiles.isEmpty,
-                    isAllClear: isAllClear,
-                    reservesAllClearSpace: attention.count == 0 && !blocksCoverage,
-                    isRefreshing: refreshing, status: refreshing ? nil : attentionStatus,
-                    statusIsFailure: hasCoverageFailure,
-                    onRetry: onRetry, onSettings: openSettings,
-                    replying: inbox.replying,
-                    verifying: inbox.replyGate.verifying,
-                    verificationTimedOut: inbox.replyGate.verificationTimedOut,
-                    answerability: Dictionary(uniqueKeysWithValues: today.decisions.map {
-                        ($0.id, inbox.answerability(for: $0.id, now: now))
-                    }), inputsLoaded: inbox.requiredInputLoaded, onChoose: handleReply,
-                    onOpenPanel: openPanel, onOpenSession: { sessionRoute = $0 },
-                    onOpenDecision: {
-                        decisionID = $0
-                        showingDecision = true
-                    }
-                )
+        let firstRun = allClear && inbox.didLoad && inbox.history.isEmpty
+            && panels.tiles.isEmpty && inventory.isEmpty
+        let results = !today.working.isEmpty || !today.delivered.isEmpty
+        return VStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: 10) {
+                TodayHeader(requestCount: attention.count, working: today.working.count,
+                            allClear: allClear, firstRun: firstRun,
+                            checking: !blocksCoverage && attention.count == 0 && expired.isEmpty && !allClear)
+                connectionRow
+                if firstRun { TodayWelcome(onSettings: openSettings) }
+                decisions(attention, expired: expired, allClear: allClear, firstRun: firstRun)
             }
-            // A failure owns the space under the header: recovery must not sit below the results.
-            if blocksCoverage { coverageStatus(placeholder: false) }
+            .padding(.horizontal, Space.m)
             if !panels.tiles.isEmpty { TodayWatchingSummary(model: panels) }
-            TodayResults(snapshot: today)
-            if !blocksCoverage {
-                coverageStatus(placeholder: attention.count == 0 && panels.tiles.isEmpty
-                    && today.working.isEmpty && today.delivered.isEmpty)
+            if results { TodayResults(snapshot: today, limit: isSplit ? .max : (isWidePortrait ? 5 : 4)) }
+        }
+    }
+
+    @ViewBuilder
+    private func decisions(_ attention: HomeAttentionSnapshot, expired: [AttentionItem],
+                           allClear: Bool, firstRun: Bool) -> some View {
+        let items = attention.deckItems
+        if !firstRun {
+            if isSplit, !items.isEmpty {
+                Text("Your call").hbSectionHeader()
+                TodayDecisionRows(items: items, onOpenDecision: openDecision)
+            } else if !isSplit {
+                TodayDeck(items: items, inbox: inbox, questionnaireCount: attention.questionnaires.count,
+                          offline: inbox.connectionState != .connected, wide: isWidePortrait,
+                          open: openDecision,
+                          openSession: { sessionRoute = $0 }, reportError: { actionNote = $0 },
+                          showsReceipt: $showsReceipt)
+            }
+            ForEach(expired) { TodayExpiredDecisionRow(item: $0) }
+            if !showsReceipt, allClear || (attention.count == 0 && expired.isEmpty && !blocksCoverage) {
+                TodayVerdict(allClear: allClear, status: attentionStatus)
+            }
+            ForEach(attention.questionnaires) { request in
+                TodayQuestionnaireRow(request: request, open: { openPanel(request.panelId) })
             }
         }
     }
 
-    /// Coverage wait or failure before the first complete check, or a lost connection at any
-    /// time. Retry needs a started connection; without one only Settings can recover.
-    @ViewBuilder private func coverageStatus(placeholder: Bool) -> some View {
-        if !hasCompletedCoverage || connectionLost, let attentionStatus {
-            PendingStateView(title: attentionStatus, showsPlaceholder: placeholder,
-                             isFailure: blocksCoverage,
-                             statusIdentifier: "home-connection-status",
-                             onRetry: inbox.isReady ? { await retryCoverage() } : nil,
-                             onSettings: openSettings)
-                .padding(.horizontal, Space.m)
+    @ViewBuilder private var connectionRow: some View {
+        if connectionLost || inbox.connectionState == .connecting
+            || (hasCoverageFailure && !isRefreshingKnownContent), let attentionStatus {
+            TodayConnectionRow(state: inbox.connectionState, status: attentionStatus,
+                               checkedAt: inbox.historyCheckedAt, retry: connectionRetry,
+                               offersSettings: !inbox.isReady)
         }
+    }
+
+    private var connectionRetry: (() async -> Void)? {
+        guard inbox.isReady, inbox.connectionState != .disconnected, inbox.connectionState != .connecting else { return nil }
+        return { await retryCoverage() }
+    }
+
+    private func openDecision(_ id: MessageID) {
+        decisionID = id
+        showingDecision = true
     }
 
     /// Nothing more will load until the boss acts: not connected, or a check failed.
@@ -215,9 +214,4 @@ struct HomeContent: View {
         panels.open(id)
     }
 
-    private func handleReply(_ choice: String, to id: MessageID) {
-        Task {
-            if let note = await inbox.replyWithFeedback(choice, to: id) { actionNote = note }
-        }
-    }
 }

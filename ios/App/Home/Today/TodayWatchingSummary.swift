@@ -25,9 +25,10 @@ struct TodayWatchingSummary: View {
     static let limit = 2
 
     var body: some View {
-        // Running panels first: two offline or finished cards say nothing about what is live.
-        let tiles = model.visibleTiles.filter { $0.lifecycle.taskState == .running }
-            + model.visibleTiles.filter { $0.lifecycle.taskState != .running }
+        let visible = model.visibleTiles
+        let tiles = visible.filter { $0.lifecycle.taskState == .failed }
+            + visible.filter { $0.lifecycle.taskState == .running }
+            + visible.filter { $0.lifecycle.taskState != .failed && $0.lifecycle.taskState != .running }
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Watching").hbSectionHeader()
@@ -35,19 +36,16 @@ struct TodayWatchingSummary: View {
                 NavigationLink(value: WatchingRoute()) {
                     // The wall it opens shows the filtered panels, so the count matches that.
                     Text("All \(String(tiles.count))").font(.hbSmall)
-                        .frame(minHeight: ControlMetric.minTap)
+                        .frame(minHeight: 45)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("today-watching-all")
             }
-            .padding(.horizontal, Space.m)
             if tiles.isEmpty {
                 Text("No panels match the current filter.").font(.hbFootnote).foregroundStyle(Theme.ink2)
                     .padding(.horizontal, Space.m)
             } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: Space.s) { cards(tiles) }
-                    VStack(spacing: Space.s) { cards(tiles) }
-                }
+                HStack(alignment: .top, spacing: 8) { cards(tiles) }
             }
         }
         .padding(.horizontal, Space.m)
@@ -76,16 +74,64 @@ struct TodayWatchingTile: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(verbatim: tile.fixture.title).font(.hbSmall.weight(.semibold))
                     .foregroundStyle(Theme.ink).lineLimit(1)
-                Text(verbatim: TodayWatchingLine.text(content, state: store.state) ?? tile.sourceLabel)
-                    .font(.hbFootnote.monospacedDigit()).foregroundStyle(Theme.ink2).lineLimit(2)
+                value(content)
+                if let progress = content.progress {
+                    ProgressView(value: progress.fraction).tint(tint).accessibilityLabel(Text(verbatim: progress.label))
+                } else if let series = content.series {
+                    TodaySparkline(values: series.values).stroke(tint, lineWidth: 1.5).frame(height: 14)
+                        .accessibilityHidden(true)
+                }
                 PanelFreshnessLabel(freshness: freshness()).font(.caption).foregroundStyle(Theme.ink3)
             }
-            .padding(Space.s)
-            .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap, alignment: .topLeading)
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 114, alignment: .topLeading)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.large, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("today-watching-\(tile.id)")
+    }
+    private var tint: Color {
+        switch tile.lifecycle.taskState {
+        case .failed: MessagePriority.critical.textColor
+        case .paused: Theme.ink3
+        default: Theme.live
+        }
+    }
+
+    @ViewBuilder private func value(_ content: PanelDashboardContent) -> some View {
+        let state = tile.lifecycle.taskState
+        if state == .failed || state == .paused {
+            Label { Text(verbatim: state.title) } icon: { Image(systemName: state.symbol) }
+                .font(.headline).foregroundStyle(tint)
+        } else {
+            let metric = content.metrics.first
+            let value = metric.map { [$0.displayValue(in: store.state), $0.unit].compactMap { $0 }
+                .joined(separator: " ") }
+            Text(verbatim: value ?? tile.sourceLabel)
+                .font(.headline.monospacedDigit()).foregroundStyle(Theme.ink).lineLimit(2)
+        }
+    }
+
+}
+
+private struct TodaySparkline: Shape {
+    let values: [Double?]
+
+    func path(in rect: CGRect) -> Path {
+        let readings = values.compactMap { $0 }.filter(\.isFinite)
+        guard let min = readings.min(), let max = readings.max(), values.count > 1 else { return Path() }
+        let range = max - min
+        var path = Path()
+        var continuing = false
+        for (index, reading) in values.enumerated() {
+            guard let reading, reading.isFinite else { continuing = false; continue }
+            let x = rect.width * CGFloat(index) / CGFloat(values.count - 1)
+            let fraction = range == 0 ? 0.5 : (reading - min) / range
+            let point = CGPoint(x: x, y: rect.height * (1 - fraction))
+            if continuing { path.addLine(to: point) } else { path.move(to: point) }
+            continuing = true
+        }
+        return path
     }
 }

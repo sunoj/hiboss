@@ -140,10 +140,16 @@ final class SessionBubblesUITests: XCTestCase {
         app.configureDemoLaunch()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchConfiguredDemo()
+        for id in ["c5", "c1", "c2"] {
+            let question = app.buttons["home-message-\(id)"]
+            XCTAssertTrue(question.appears(timeout: 5))
+            question.swipeLeft()
+        }
         let card = app.buttons["home-message-c3"]
         for _ in 0..<8 where !card.isHittable { app.swipeUp() }
         XCTAssertTrue(card.appears(timeout: 10))
-        XCTAssertEqual(card.label.components(separatedBy: "No deadline").count - 1, 1)
+        let ticket = app.descendants(matching: .any)["transcript-decision-c3"]
+        XCTAssertEqual(ticket.staticTexts.matching(identifier: "No deadline").count, 1)
         let timing = app.descendants(matching: .any)["decision-timing-c3"]
         card.tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))

@@ -19,7 +19,7 @@ final class HomeAttentionFlowTests: XCTestCase {
         panels.clockTask?.cancel()
         let home = HomeContent(inbox: inbox, panels: panels, actionNote: .constant(nil),
                                decisionID: .constant(nil), showingDecision: .constant(false),
-                               sessionRoute: .constant(nil))
+                               sessionRoute: .constant(nil), isSplit: false)
         await panels.load()
         XCTAssertTrue(inbox.hasCompleteRequiredInputs)
         XCTAssertNil(home.attentionStatus)
@@ -180,6 +180,39 @@ final class HomeAttentionFlowTests: XCTestCase {
         XCTAssertEqual(store.answerability(for: option.id), .closed, "a stale refetch cannot reopen it")
     }
 
+    func testRevokedExpiredDecisionLeavesTodayAndDetailsAfterSnapshotAndHistoryDrop() async {
+        let decision = deadlineDecision(status: "delivered")
+        let api = TextReplyAPI(messages: [decision])
+        let store = InboxStore(decisionAlertsEnabled: false)
+        store.start(api: api)
+        defer { store.stop() }
+        await store.refresh()
+        await waitUntil { store.hasCompleteRequiredInputs }
+        let afterDeadline = now.addingTimeInterval(1)
+        let beforeDeadline = store.todaySnapshot(now: now.addingTimeInterval(-1))
+        XCTAssertEqual(beforeDeadline.decisions.map(\.id), [decision.id])
+        XCTAssertTrue(store.todaySnapshot(now: afterDeadline).decisions.isEmpty)
+        XCTAssertEqual(store.expiredTodayTickets(now: afterDeadline).map(\.id), [decision.id])
+        XCTAssertEqual(store.answerability(for: decision.id, now: afterDeadline), .closed)
+
+        api.messages = []
+        await store.refresh()
+        XCTAssertTrue(store.expiredTodayTickets(now: afterDeadline).isEmpty)
+        XCTAssertNil(store.message(for: decision.id))
+        store.retainOpenMessage(decision)
+        XCTAssertNil(store.message(for: decision.id, includingOpened: false))
+
+        store.history = [deadlineDecision(status: "expired")]
+        XCTAssertTrue(store.expiredTodayTickets(now: afterDeadline).isEmpty)
+    }
+
+    private func deadlineDecision(status: String) -> HistoryMessage {
+        HistoryMessage(id: "deadline", body: "Ship now?", direction: "agent_to_boss", status: status,
+                       priority: "critical", mode: "blocking",
+                       metadata: MessageMetadata(options: ["Ship", "Hold"], defaultOption: "Hold"),
+                       expiresAt: now.ISO8601Format(), createdAt: now.addingTimeInterval(-60).ISO8601Format())
+    }
+
     private func snapshot(_ store: InboxStore) -> HomeAttentionSnapshot {
         HomeAttentionSnapshot(
             messages: store.requiredInputs, withdrawn: store.withdrawn, questionnaires: [], now: now)
@@ -199,7 +232,7 @@ final class HomeAttentionFlowTests: XCTestCase {
     }
 }
 
-private final class TextReplyAPI: BossServing, RequiredInputServing, @unchecked Sendable {
+final class TextReplyAPI: BossServing, RequiredInputServing, @unchecked Sendable {
     var messages: [HistoryMessage]
     var answer: String?
     var fails = false

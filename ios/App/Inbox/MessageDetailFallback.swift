@@ -11,7 +11,7 @@ extension MessageDetailView {
     /// successful fetch re-renders into the message branch above. Only a genuinely
     /// absent message (after a clean load) or exhausted retries shows "not found".
     @ViewBuilder var fallbackView: some View {
-        switch fallback {
+        switch fromToday ? .missing : fallback {
         case .loading:
             ScrollView {
                 PendingStateView(
@@ -44,7 +44,7 @@ extension MessageDetailView {
         } description: {
             Text(verbatim: description)
         } actions: {
-            RetryButton(action: restartLookup)
+            if !fromToday { RetryButton(action: restartLookup) }
         }
         // Without its own mode the bar adopts the tab's large title only on a later redraw,
         // such as a Retry tap, moving the centred result by half the title's height.

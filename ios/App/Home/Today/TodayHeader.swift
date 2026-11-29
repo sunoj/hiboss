@@ -1,103 +1,38 @@
-// Today date, one summary line of counts and the connection chip; HomeView owns the title.
-// Exports TodayHeader and TodayHeaderLayout; counts come directly from the shared snapshot.
-// Dependencies: SwiftUI, HibossKit TodaySnapshot, and Theme.
+// Today’s large title and one localized line of counts.
+// Dependencies: SwiftUI and the shared theme.
 
-import HibossKit
 import SwiftUI
 
 struct TodayHeader: View {
-    let snapshot: TodaySnapshot
     let requestCount: Int
-    var inputsLoaded = true
-    var isRefreshing = false
-    let now: Date
-    /// A short container moves the date into the navigation subtitle (see TodayHeaderLayout).
-    var showsDate = true
-    let onSettings: () -> Void
-    @State private var refreshVisible = false
+    let working: Int
+    let allClear: Bool
+    let firstRun: Bool
+    let checking: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
-            if showsDate {
-                Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .font(.footnote).foregroundStyle(Theme.ink3)
-            }
-            // One line when it fits; the connection chip drops below the counts otherwise.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Space.s) {
-                    summary
-                    Spacer(minLength: Space.xs)
-                    healthChip
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Today").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 4) {
+                if firstRun { Text("No agents yet") }
+                else if requestCount > 0 {
+                    Text("\(String(requestCount)) need you").fontWeight(.semibold).foregroundStyle(Theme.ink)
+                } else if allClear {
+                    Text("All clear").fontWeight(.semibold).foregroundStyle(Theme.ink)
+                } else if checking {
+                    Text("Checking…")
                 }
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    summary
-                    healthChip
+                if !firstRun {
+                    if working > 0 || requestCount > 0 || allClear {
+                        if requestCount > 0 || allClear || checking { Text(verbatim: "·") }
+                        Text("\(String(working)) working")
+                    }
                 }
             }
+            .font(.subheadline).foregroundStyle(Theme.ink2).lineLimit(1)
+            .frame(minHeight: 20, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Space.m)
-        .task(id: isRefreshing) {
-            refreshVisible = false
-            guard isRefreshing else { return }
-            do { try await Task.sleep(for: PendingTiming.revealDelay) }
-            catch { return }
-            refreshVisible = true
-        }
-    }
-
-    /// "3 need you · 2 working": each count is its own text, coloured by its meaning.
-    @ViewBuilder private var summary: some View {
-        let parts = summaryParts
-        if !parts.isEmpty {
-            HStack(spacing: Space.xxs) {
-                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                    if index > 0 { Text(verbatim: "·").foregroundStyle(Theme.ink3).accessibilityHidden(true) }
-                    part
-                }
-            }
-            .font(.hbSmall.weight(.semibold))
-            .lineLimit(1)
-        }
-    }
-
-    private var summaryParts: [Text] {
-        var parts: [Text] = []
-        if !inputsLoaded {
-            parts.append(Text("Loading").foregroundColor(Theme.ink3))
-        } else if requestCount > 0 {
-            parts.append(Text("\(String(requestCount)) need you").foregroundColor(Theme.warn))
-        }
-        if !snapshot.working.isEmpty {
-            parts.append(Text("\(String(snapshot.working.count)) working").foregroundColor(Theme.live))
-        }
-        return parts
-    }
-
-    @ViewBuilder private var healthChip: some View {
-        if refreshVisible {
-            chip(Text("Refreshing…"), color: Theme.live)
-        } else if case .live(let checkedAt) = snapshot.health, snapshot.coverageComplete {
-            chip(Text("Live") + Text(verbatim: " · ") + Text(verbatim: RelativeTime.short(from: checkedAt,
-                                                                                     now: now)),
-                 color: Theme.positive)
-        } else {
-            switch snapshot.health {
-            case .connecting: chip(Text("Connecting…"), color: Theme.ink3)
-            case .offline: chip(Text("Not connected"), color: Theme.warn)
-            case .loading, .live: chip(Text("Checking coverage"), color: Theme.ink3)
-            }
-        }
-    }
-
-    private func chip(_ label: Text, color: Color) -> some View {
-        HStack(spacing: Space.xs) {
-            Circle().fill(color).frame(width: Space.xs, height: Space.xs).accessibilityHidden(true)
-            label.fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.footnote).foregroundStyle(Theme.ink2)
-        .padding(.horizontal, Space.s).padding(.vertical, Space.xs)
-        .background(Theme.surface, in: Capsule())
     }
 }
 
@@ -115,16 +50,5 @@ enum TodayHeaderLayout {
     static func movesDate(containerHeight: CGFloat) -> Bool {
         guard #available(iOS 26, *) else { return false }
         return isCompact(containerHeight: containerHeight)
-    }
-}
-
-extension View {
-    /// Shows Today's date as the navigation subtitle when the header has given it up.
-    @ViewBuilder func todayDateSubtitle(_ date: Date, shown: Bool) -> some View {
-        if shown, #available(iOS 26, *) {
-            navigationSubtitle(Text(date, format: .dateTime.weekday(.wide).day().month(.wide)))
-        } else {
-            self
-        }
     }
 }

@@ -56,9 +56,11 @@ final class SessionsV4UITests: XCTestCase {
         XCTAssertTrue(app.textFields["session-reply-draft"].label.hasPrefix("Reply:"))
     }
 
-    func testTodayShowsLoadingBeforeRequiredInputsLoad() {
+    func testTodayShowsCheckingBeforeRequiredInputsLoad() {
         let app = launch(extra: ["HIBOSS_DEMO_REQUESTS_DELAY_MS": "20000"])
-        XCTAssertTrue(app.staticTexts["Loading"].appears(timeout: 10))
+        let checking = app.descendants(matching: .any)["today-checking"].firstMatch
+        XCTAssertTrue(checking.appears(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Checking for questions…"].exists)
         XCTAssertFalse(app.staticTexts["0 need you"].exists)
         XCTAssertFalse(app.staticTexts["Nothing needs you"].exists)
     }
@@ -108,6 +110,9 @@ final class SessionsV4UITests: XCTestCase {
         shot(app, "\(appearance)-thread-image")
         app.terminate()
         app = launch(appearance)
+        let first = app.buttons["home-message-c5"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        first.swipeLeft()
         let decision = app.buttons["home-message-c1"]
         XCTAssertTrue(decision.appears(timeout: 10))
         for _ in 0..<8 where !decision.isHittable { app.swipeUp() }

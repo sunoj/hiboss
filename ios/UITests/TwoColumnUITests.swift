@@ -35,12 +35,21 @@ final class TwoColumnUITests: XCTestCase {
     }
 
     func testTodayShowsTheSelectedDecisionBesideTheCardsAcrossRotation() {
-        launch()
-        XCTAssertTrue(element("today-detail-placeholder").appears(timeout: 10))
-        let card = app.buttons["home-message-c5"]
-        XCTAssertTrue(card.appears(timeout: 5))
+        launch(["HIBOSS_DEMO_OPTION_MEDIA": "1"])
+        let card = app.buttons["home-message-c1"]
+        XCTAssertTrue(card.appears(timeout: 10))
+        XCTAssertTrue(element("transcript-decision-c5").appears(timeout: 5),
+                      "the wide layout selects the first ticket")
+        XCTAssertFalse(card.isSelected)
+        for option in ["Coarse grid", "Fine grid"] {
+            let thumbnail = app.buttons["Open image for \(option)"]
+            XCTAssertTrue(thumbnail.appears(timeout: 5))
+            XCTAssertLessThanOrEqual(thumbnail.frame.maxY, app.buttons[option].frame.minY)
+        }
         card.tap()
-        let question = app.staticTexts["message-question"]
+        XCTAssertTrue(element("transcript-decision-c1").appears(timeout: 5))
+        XCTAssertFalse(element("transcript-decision-c5").exists)
+        let question = app.buttons["decision-ticket-open"]
         XCTAssertTrue(question.appears(timeout: 5), "the decision opens in the detail column")
         XCTAssertFalse(element("today-detail-placeholder").exists)
         XCTAssertTrue(card.isSelected, "the cards mark the decision on the right")
@@ -48,11 +57,12 @@ final class TwoColumnUITests: XCTestCase {
 
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(app.buttons["Done"].appears(timeout: 5), "one column shows it in its sheet")
-        XCTAssertTrue(question.exists, "rotating keeps the selected decision")
+        XCTAssertTrue(app.staticTexts["message-question"].exists, "rotating keeps the selected decision")
 
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(element("today-detail-placeholder").disappears(timeout: 5))
         XCTAssertTrue(question.appears(timeout: 5), "rotating back keeps it in the column")
+        XCTAssertTrue(element("transcript-decision-c1").exists)
         XCTAssertTrue(card.isHittable)
     }
 
@@ -98,9 +108,10 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertTrue(today.exists, "the tabs stay beside the feed")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(today.frame), "the Today tab lies on screen")
         today.tap()
-        XCTAssertTrue(element("today-detail-placeholder").appears(timeout: 5),
-                      "tapping Today switches tabs")
-        XCTAssertTrue(app.buttons["home-message-c5"].isHittable)
+        let card = app.buttons["home-message-c5"]
+        XCTAssertTrue(card.appears(timeout: 5), "tapping Today switches tabs")
+        XCTAssertTrue(element("transcript-decision-c5").exists)
+        XCTAssertTrue(card.isHittable)
     }
 
     func testSessionDeepLinkLandsInTheDetailColumnAndSurvivesRotation() {
@@ -143,7 +154,7 @@ final class TwoColumnUITests: XCTestCase {
             let card = app.buttons["home-message-c5"]
             XCTAssertTrue(card.appears(timeout: 10))
             card.tap()
-            XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
+            XCTAssertTrue(app.buttons["decision-ticket-open"].appears(timeout: 5))
             shot("two-column-\(appearance)-today")
             sessionsTab.tap()
             app.buttons["activity-session-sess-deploy"].tap()

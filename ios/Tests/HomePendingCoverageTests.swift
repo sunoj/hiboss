@@ -26,7 +26,7 @@ final class HomePendingCoverageTests: XCTestCase {
         XCTAssertFalse(panels.tiles.isEmpty)
         let home = HomeContent(inbox: inbox, panels: panels, actionNote: .constant(nil),
                                decisionID: .constant(nil), showingDecision: .constant(false),
-                               sessionRoute: .constant(nil))
+                               sessionRoute: .constant(nil), isSplit: false)
         XCTAssertNil(home.attentionStatus, "no panel holds a questionnaire, so none can change the verdict")
     }
 
@@ -48,7 +48,7 @@ final class HomePendingCoverageTests: XCTestCase {
         panels.hasCompleteQuestionnaires = true
         let home = HomeContent(inbox: inbox, panels: panels, actionNote: .constant(nil),
                                decisionID: .constant(nil), showingDecision: .constant(false),
-                               sessionRoute: .constant(nil))
+                               sessionRoute: .constant(nil), isSplit: false)
         XCTAssertNil(home.attentionStatus, "A panel without a questionnaire does not hold Today")
         let now = Date()
         for leaseOffset in [-60.0, 60.0] {

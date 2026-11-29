@@ -36,16 +36,16 @@ final class HomeDecisionDetailUITests: XCTestCase {
 
     func testChineseHomeOpensDetailOnHomeStackAndBackReturnsHome() {
         launch()
-        XCTAssertTrue(app.staticTexts["由你决定"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["home-message-c5"].appears(timeout: 10))
         XCTAssertTrue(app.staticTexts["4 项需要你"].exists, "count uses the localized plural")
         XCTAssertFalse(app.staticTexts["即将自动决定"].exists, "cards already describe their deadlines")
 
         XCTAssertTrue(timing("c5").appears(timeout: 5))
-        XCTAssertTrue(timing("c5").label.contains(Self.autoSelectCopy), timing("c5").label)
-        XCTAssertTrue(timing("c5").label.contains("内未回答"))
-        XCTAssertEqual(app.buttons["粗网格"].value as? String, "默认", "Home marks the live default")
+        XCTAssertTrue(timing("c5").label.contains("这不代表批准"), timing("c5").label)
+        XCTAssertTrue(timing("c5").label.contains("粗网格"))
+        XCTAssertEqual(app.buttons["粗网格"].value as? String, "默认")
         XCTAssertNotEqual(app.buttons["细网格"].value as? String, "默认")
-        assertFullWidth("粗网格", "细网格")
+        assertSideBySide("粗网格", "细网格")
 
         app.buttons["home-message-c5"].tap()
         let question = app.staticTexts["message-question"]
@@ -62,7 +62,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["方向"].exists, "routing facts stay collapsed")
 
         app.navigationBars.buttons["完成"].tap()
-        XCTAssertTrue(app.staticTexts["由你决定"].appears(timeout: 5), "back returns to Home")
+        XCTAssertTrue(app.buttons["home-message-c5"].appears(timeout: 5), "back returns to Home")
         XCTAssertTrue(app.tabBars.buttons["今天"].isSelected)
         XCTAssertFalse(question.exists)
     }
@@ -80,16 +80,19 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Priority"].exists)
     }
 
-    /// Measured on iPhone 17 at Accessibility XXXL: the full c1 question makes its Home row ~10
-    /// answer-button heights tall and its detail text ~8; a three-line clip stays under ~5.
+    /// Both the ticket and the detail keep the complete question at Accessibility XXXL.
     func testFullQuestionAtAccessibilitySizeOnHomeAndDetail() {
         launch(arguments: Self.accessibilityXXXL)
+        let first = app.buttons["home-message-c5"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        revealQuestion(first)
+        first.swipeLeft()
         let row = app.buttons["home-message-c1"]
-        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.appears(timeout: 10))
+        revealQuestion(row)
         XCTAssertTrue(row.label.contains(Self.c1Question))
         keepScreenshot("accessibility-home-question")
-        // A one-line row wraps its question at accessibility sizes instead of truncating it.
+        // The ticket wraps its question at accessibility sizes.
         XCTAssertGreaterThan(row.frame.height, 44 * 3, "Home question must not truncate")
 
         row.tap()
@@ -119,7 +122,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
 
     func testNoPanelControlsWithoutPanels() {
         launch()
-        XCTAssertTrue(app.staticTexts["由你决定"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["home-message-c5"].appears(timeout: 10))
         assertNoPanelControls()
 
         app.terminate()
@@ -130,8 +133,8 @@ final class HomeDecisionDetailUITests: XCTestCase {
 
     func testBackRestoresScrolledHomeLocation() {
         launch()
+        advanceDeck(from: ["c5", "c1"])
         let row = app.buttons["home-message-c2"]
-        XCTAssertTrue(app.staticTexts["由你决定"].appears(timeout: 10))
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.appears(timeout: 10))
         XCTAssertTrue(row.isHittable)
@@ -147,13 +150,12 @@ final class HomeDecisionDetailUITests: XCTestCase {
 
     func testWaitingTimingWithoutDeadlineAgreesOnHomeAndDetail() {
         launch()
+        advanceDeck(from: ["c5", "c1", "c2"])
         let row = app.buttons["home-message-c3"]
-        XCTAssertTrue(app.staticTexts["由你决定"].appears(timeout: 10))
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.appears(timeout: 10))
-        // Today's one-line row names the missing deadline; it never promises an automatic choice.
-        XCTAssertTrue(row.label.contains("无截止时间"))
-        XCTAssertFalse(row.label.contains("自动选择"))
+        XCTAssertTrue(app.staticTexts["无截止时间"].exists)
+        XCTAssertFalse(timing("c3").exists)
         row.tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
         XCTAssertTrue(timing("c3").label.contains("已等待"))
@@ -184,6 +186,22 @@ final class HomeDecisionDetailUITests: XCTestCase {
         keepScreenshot("descriptions-detail-\(style)-\(arguments.isEmpty ? "default" : "large")")
     }
 
+    private func advanceDeck(from ids: [String]) {
+        for id in ids {
+            let card = app.buttons["home-message-\(id)"]
+            XCTAssertTrue(card.appears(timeout: 10))
+            for _ in 0..<5 where !card.isHittable { app.swipeUp() }
+            card.swipeLeft()
+        }
+    }
+
+    private func revealQuestion(_ question: XCUIElement) {
+        let tabBarTop = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<4 where question.frame.midY >= tabBarTop { app.swipeUp() }
+        XCTAssertTrue(question.isHittable)
+        XCTAssertLessThan(question.frame.midY, tabBarTop)
+    }
+
     private func keepScreenshot(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
@@ -202,11 +220,9 @@ final class HomeDecisionDetailUITests: XCTestCase {
         let row = app.buttons["home-message-c5"]
         XCTAssertTrue(row.appears(timeout: 10))
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
-        let project = row.staticTexts["prod-release"]
-        XCTAssertTrue(project.exists, "Project must have its own untruncated text view")
-        XCTAssertGreaterThan(project.frame.width, 70)
-        let branchAndAgent = (large ? "" : "· ") + "release/v2.4 · worker-design"
-        XCTAssertTrue(row.staticTexts[branchAndAgent].exists)
+        let provenance = app.staticTexts["prod-release / release/v2.4 · worker-design"]
+        XCTAssertTrue(provenance.exists)
+        XCTAssertGreaterThan(provenance.frame.width, 70)
         keepScreenshot("round2-today-\(style)-\(large ? "AX" : "standard")")
         row.tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))

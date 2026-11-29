@@ -10,9 +10,25 @@ struct DecisionTicket: View {
     var agent: String?
     @ObservedObject var store: InboxStore
     let onChoose: (String) -> Void
+    var today: TodayPresentation?
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var showsDetails = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.openConnectionSettings) private var openSettings
+
+    struct TodayPresentation {
+        var position: String?
+        var questionIdentifier = "decision-ticket-open"
+        var minimumHeight: CGFloat = 0
+        var showsContext = false
+        var locked = false
+        var offline = false
+        var unavailable: String?
+        let open: () -> Void
+        var openSession: (() -> Void)?
+        var next: (() -> Void)?
+        var previous: (() -> Void)?
+    }
 
     private var priority: MessagePriority { MessagePriority(raw: message.priority) }
     private var tint: Color { priority.textColor }
@@ -27,26 +43,69 @@ struct DecisionTicket: View {
     }
 
     private func ticket(timing: DecisionTiming, now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: today == nil ? 8 : 6) {
             header
             DecisionTicketClock(timing: timing, now: now, tint: tint)
             let provenance = [projectLine, agent].compactMap { $0 }.joined(separator: " · ")
             if !provenance.isEmpty {
                 Text(verbatim: provenance).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1)
             }
-            Text(verbatim: message.messageText.title)
-                .font(.headline).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("decision-ticket-question")
+            question
+            if today?.showsContext == true, let content = message.messageText.content, !content.isEmpty {
+                Text(verbatim: content).font(.subheadline)
+                    .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+            }
+            if today != nil, let attachment = message.metadata?.attachment {
+                MessageAttachmentView(attachment: attachment)
+            }
+            // Every answer surface shows option images before its choices (Today and the session thread).
+            if let media = message.metadata?.optionMedia, !media.isEmpty {
+                OptionMediaComparison(options: message.options, media: media, metadata: message.metadata,
+                                      compact: today?.showsContext != true)
+            }
             choices(timing: timing).padding(.top, 4)
                 .disabled(timing.deadline != nil && timing.expiresAt == nil)
             DecisionTicketDefault(message: message, timing: timing)
+            if today?.offline == true {
+                Text("Answers resume when HiBoss reconnects.").font(.footnote).foregroundStyle(Theme.ink2)
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minHeight: today?.minimumHeight ?? 0, alignment: .topLeading)
         .background(ground, in: shape)
         .overlay { shape.strokeBorder(tint.opacity(priority.isUrgent ? 0.32 : 0.18)) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("transcript-decision-\(message.id.rawValue)")
+    }
+
+    private var question: some View {
+        let title = Text(verbatim: message.messageText.title)
+            .font(.headline).fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("decision-ticket-question")
+        return Group {
+            if let today {
+                Button(action: today.open) {
+                    title.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(today.questionIdentifier)
+                .contextMenu {
+                    if let openSession = today.openSession {
+                        Button("View session", systemImage: "text.alignleft", action: openSession)
+                            .accessibilityIdentifier("home-session-\(message.id.rawValue)")
+                    }
+                }
+                .accessibilityActions {
+                    if let openSession = today.openSession { Button("View session", action: openSession) }
+                    if let next = today.next { Button("Next", action: next) }
+                    if let previous = today.previous { Button("Previous", action: previous) }
+                }
+            } else {
+                title
+            }
+        }
     }
 
     private var ground: Color {
@@ -69,9 +128,18 @@ struct DecisionTicket: View {
             }
             .font(.caption.weight(.bold)).foregroundStyle(tint)
             Spacer()
-            Button("Details") { showsDetails = true }
-                .font(.footnote.weight(.semibold))
-                .buttonStyle(.plain).foregroundStyle(Theme.link)
+            if let position = today?.position {
+                Text(verbatim: position).font(.footnote).foregroundStyle(Theme.ink2)
+                    .accessibilityIdentifier("today-ticket-position")
+            }
+            Button {
+                if let today { today.open() } else { showsDetails = true }
+            } label: {
+                Text("Details").font(.footnote.weight(.semibold))
+                    .frame(minHeight: today == nil ? 24 : 45)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).foregroundStyle(Theme.link)
         }
         .frame(minHeight: 24)
     }
@@ -86,24 +154,34 @@ struct DecisionTicket: View {
     }
 
     @ViewBuilder private func choices(timing: DecisionTiming) -> some View {
-        if let form = message.metadata?.form {
+        if let today, let unavailable = today.unavailable, timing.deadline == nil || timing.expiresAt != nil {
+            Text(verbatim: unavailable).font(.footnote).foregroundStyle(Theme.ink2)
+        } else if let today, message.metadata?.form != nil || message.options.isEmpty {
+            Button(action: today.open) {
+                if message.metadata?.form == nil { Text("Reply…") } else { Text("Answer…") }
+            }
+            .hbButton(.secondary).disabled(today.offline || today.locked)
+        } else if let form = message.metadata?.form {
             AskFormView(form: form, isSubmitting: store.replying[message.id] != nil) { answers, summary in
                 if case .sent = await store.reply(summary, answers: answers, to: message.id) { return true }
                 return false
             }
         } else {
-            DecisionTicketOptionStack {
+            let twoAcross = today != nil && message.options.count == 2 && !textSize.isAccessibilitySize
+            DecisionTicketOptionStack(sideBySide: twoAcross) {
                 ForEach(Array(message.options.enumerated()), id: \.offset) { index, option in
-                    DecisionTicketOption(key: DecisionTicketOption.key(at: index), option: option,
+                    let choice = option.trimmingCharacters(in: .whitespacesAndNewlines)
+                    DecisionTicketOption(key: DecisionTicketOption.key(at: index), option: choice,
                                          detail: message.metadata?.optionDescription(for: option),
                                          isDefault: timing.isAutoDefault(option),
-                                         submitting: store.replying[message.id] ==
-                                            option.trimmingCharacters(in: .whitespacesAndNewlines)) {
-                        onChoose(option)
+                                         submitting: store.replying[message.id] == choice,
+                                         compactTile: twoAcross) {
+                        onChoose(choice)
                     }
                 }
             }
-            .disabled(store.replying[message.id] != nil && store.replyGate.locksControls(for: message.id))
+            .disabled(today?.locked == true || today?.offline == true
+                || (store.replying[message.id] != nil && store.replyGate.locksControls(for: message.id)))
         }
         if store.replyGate.verificationTimedOut.contains(message.id) {
             Text("This is taking longer than expected.").font(.footnote).foregroundStyle(Theme.ink2)

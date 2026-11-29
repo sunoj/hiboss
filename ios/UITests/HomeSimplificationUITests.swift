@@ -23,9 +23,8 @@ final class HomeSimplificationUITests: XCTestCase {
 
     func testFailedHomeNamesTheCauseAndKeepsLoadedResultsAboveTheFold() {
         let app = launchRecoveryState("failed")
-        XCTAssertTrue(app.staticTexts["Not connected"].appears(timeout: 5))
         let status = app.staticTexts["home-connection-status"]
-        XCTAssertTrue(status.label.contains("Couldn't reach the server."))
+        XCTAssertEqual(status.label, "Can’t reach HiBoss")
         XCTAssertFalse(app.staticTexts["Checking coverage"].exists)
         XCTAssertFalse(app.staticTexts["Nothing needs you"].exists)
         let retry = app.buttons["pending-retry"]
@@ -53,13 +52,12 @@ final class HomeSimplificationUITests: XCTestCase {
                 let app = launchRecoveryState("failed", language: language, appearance: appearance,
                                               largeText: true)
                 let chinese = language == "zh-Hans"
-                XCTAssertTrue(app.staticTexts[chinese ? "未连接" : "Not connected"].exists)
                 let status = app.staticTexts["home-connection-status"]
-                XCTAssertTrue(status.label.contains(chinese ? "无法连接服务器。" : "Couldn't reach the server."))
+                XCTAssertEqual(status.label, chinese ? "无法连接 HiBoss" : "Can’t reach HiBoss")
                 let retry = app.buttons["pending-retry"]
                 XCTAssertTrue(retry.isHittable)
                 XCTAssertGreaterThanOrEqual(retry.frame.height, 44)
-                let settings = recoverySettings(app, language: language)
+                let settings = app.buttons["today-settings"]
                 XCTAssertTrue(settings.isHittable)
                 XCTAssertGreaterThanOrEqual(settings.frame.height, 44)
                 XCTAssertLessThan(settings.frame.maxY, app.tabBars.firstMatch.frame.minY)
@@ -133,10 +131,11 @@ final class HomeSimplificationUITests: XCTestCase {
             XCTAssertTrue(app.buttons[english ? "Coarse grid" : "粗网格"].isHittable)
             XCTAssertTrue(app.buttons[english ? "Fine grid" : "细网格"].isHittable)
             let timing = app.descendants(matching: .any)["decision-timing-c5"].firstMatch
-            XCTAssertTrue(timing.label.contains(language == "en" ? "That is not approval" : "这不代表批准"))
-            // Later decisions are one-line rows; their choices are in the decision sheet.
+            XCTAssertTrue(timing.label.contains(language == "en" ? "This is not an approval" : "这不代表批准"))
+            // The next ticket stays answerable in the deck and opens its detail.
+            first.swipeLeft()
             let row = app.buttons["home-message-c1"]
-            for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+            XCTAssertTrue(row.appears(timeout: 5))
             row.tap()
             for _ in 0..<8 where !app.buttons[reject].isHittable { app.swipeUp() }
             XCTAssertTrue(app.buttons[approve].isHittable)

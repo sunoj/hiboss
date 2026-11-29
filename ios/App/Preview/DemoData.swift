@@ -67,10 +67,13 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
     func fetchRequiredInputs() async throws -> [HistoryMessage] {
         if Date().timeIntervalSince(started) > 5 { try await DemoDelay.wait("REFRESH") }
         try await DemoDelay.wait("REQUESTS")
-        let retired = ProcessInfo.processInfo.environment["HIBOSS_DEMO_RETIRED_ID"]
+        let retired = ProcessInfo.processInfo.environment["HIBOSS_DEMO_RETIRED_ID"] ?? ""
+        let retiredIDs = Set(retired.split(separator: ",").map(String.init))
+        let keepsGridOpen = ProcessInfo.processInfo.environment["HIBOSS_DEMO_GRID_DEADLINE_SECONDS"]?.isEmpty == false
         return messages.filter {
-            $0.id.rawValue != retired
-                && ($0.isPendingDecision || AttentionModel.needsTextReply($0, now: .now))
+            !retiredIDs.contains($0.id.rawValue)
+                && ($0.isPendingDecision || AttentionModel.needsTextReply($0, now: .now)
+                    || (keepsGridOpen && $0.id == "c5" && !$0.hasClosedDecisionStatus))
         }
     }
 
@@ -142,7 +145,7 @@ enum DemoFixtures {
         HistoryMessage(
             id: "c5", body: demoCopy("Which release banner grid should ship — coarse blocks or a fine weave?", zh: "发布横幅该用哪种网格：粗块还是细密编织？"),
             agentName: "worker-design", direction: "agent_to_boss", status: "delivered",
-            priority: "high", channel: "telegram", mode: "blocking", type: "approval_request",
+            priority: "critical", channel: "telegram", mode: "blocking", type: "approval_request",
             metadata: MessageMetadata(
                 options: DemoOptionMedia.gridOptions,
                 optionMedia: DemoOptionMedia.images,

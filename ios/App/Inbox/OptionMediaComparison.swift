@@ -10,6 +10,7 @@ struct OptionMediaComparison: View {
     let media: [OptionMedia]
     var metadata: MessageMetadata? = nil
     var settlement: DecisionSettlement? = nil
+    var compact = false
     @State private var selectedMedia: MediaSession?
 
     private var orderedMedia: [OptionMedia] {
@@ -27,7 +28,7 @@ struct OptionMediaComparison: View {
             HStack(alignment: .top, spacing: Space.xs) {
                 ForEach(orderedMedia) { media in
                     OptionMediaTile(media: media, description: metadata?.optionDescription(for: media.label),
-                                    settlement: selection(for: media)) { open(media) }
+                                    settlement: selection(for: media), compact: compact) { open(media) }
                 }
             }
             .frame(maxWidth: .infinity)
@@ -61,40 +62,41 @@ private struct OptionMediaTile: View {
     let media: OptionMedia
     let description: String?
     let settlement: DecisionSettlement?
+    let compact: Bool
     let open: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(verbatim: media.label)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            OptionDescriptionText(text: description)
-                // A flexible surface owns the aspect ratio; the loaded image stays
-                // in its overlay so its intrinsic width cannot expand the card.
-                Rectangle().fill(Theme.surface2)
-                    .aspectRatio(1.35, contentMode: .fit)
-                    .overlay {
-                        Button(action: open) { Color.clear.contentShape(Rectangle()) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier(String(localized: "Open image for \(media.label)"))
-                            .accessibilityLabel(Text("Open image for \(media.label)")
-                                + Text(verbatim: description.map { ". \($0)" } ?? ""))
-                            .accessibilityValue(Text(verbatim: selectionValue))
-                    }
-                    .overlay {
-                        thumbnail
-                    }
-                    .background(Theme.surface2)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous))
-            .frame(minWidth: ControlMetric.minTap, minHeight: ControlMetric.minTap)
+            if !compact {
+                Text(verbatim: media.label)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                OptionDescriptionText(text: description)
+            }
+            preview
+                .overlay {
+                    Button(action: open) { Color.clear.contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier(String(localized: "Open image for \(media.label)"))
+                        .accessibilityLabel(Text("Open image for \(media.label)")
+                            + Text(verbatim: description.map { ". \($0)" } ?? ""))
+                        .accessibilityValue(Text(verbatim: selectionValue))
+                }
+                .overlay { thumbnail }
+                .overlay(alignment: .bottomLeading) {
+                    if compact { thumbnailLabel }
+                }
+                .background(Theme.surface2)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.medium, style: .continuous))
+                .frame(minWidth: ControlMetric.minTap, minHeight: ControlMetric.minTap)
             if let settlement {
                 Label { Text(verbatim: selectionValue) } icon: { Image(systemName: settlement.symbol) }
                     .font(.caption)
                     .foregroundStyle(Theme.accent)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let caption = media.caption, !caption.isEmpty {
+            if !compact, let caption = media.caption, !caption.isEmpty {
                 Text(verbatim: caption)
                     .font(.caption)
                     .foregroundStyle(Theme.ink2)
@@ -102,6 +104,27 @@ private struct OptionMediaTile: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var thumbnailLabel: some View {
+        Text(verbatim: media.label)
+            .font(.caption2.weight(.semibold))
+            .lineLimit(1)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 4)
+            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 4))
+            .padding(4)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private var preview: some View {
+        let surface = Rectangle().fill(Theme.surface2)
+        if compact {
+            surface.frame(height: ControlMetric.minTap)
+        } else {
+            surface.aspectRatio(1.35, contentMode: .fit)
+        }
     }
 
     private var selectionValue: String {
