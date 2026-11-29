@@ -51,6 +51,7 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertFalse(element("transcript-decision-c5").exists)
         let question = app.buttons["decision-ticket-open"]
         XCTAssertTrue(question.appears(timeout: 5), "the decision opens in the detail column")
+        XCTAssertLessThanOrEqual(card.frame.maxX, question.frame.minX)
         XCTAssertFalse(element("today-detail-placeholder").exists)
         XCTAssertTrue(card.isSelected, "the cards mark the decision on the right")
         XCTAssertTrue(card.isHittable, "the cards stay beside the detail, not under a sheet")

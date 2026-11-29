@@ -12,13 +12,6 @@ enum ColumnLayout {
     static let twoColumnMinWidth: CGFloat = 900
     static let maxListWidth: CGFloat = 420
 
-    /// Demo-only `-HibossTwoColumnMinWidth <pt>` lowers the threshold so a folded Duo simulator, which
-    /// draws the side rail, shows two columns; no simulator can unfold a Duo.
-    static var minWidth: CGFloat {
-        let override = isDemoMode ? UserDefaults.standard.double(forKey: "HibossTwoColumnMinWidth") : 0
-        return override > 0 ? override : twoColumnMinWidth
-    }
-
     /// The negative extra inset that brings a side inset a column received down to the part of the
     /// window's safe area its frame really overlaps; zero when it received no more than that.
     static func insetCorrection(received: CGFloat, overlap: CGFloat) -> CGFloat {
@@ -32,8 +25,8 @@ enum ColumnLayout {
     }
 
     /// The list column's width, or nil when the window shows one column.
-    static func listWidth(forAvailableWidth width: CGFloat, minWidth: CGFloat = twoColumnMinWidth) -> CGFloat? {
-        guard width >= minWidth else { return nil }
+    static func listWidth(forAvailableWidth width: CGFloat) -> CGFloat? {
+        guard width >= twoColumnMinWidth else { return nil }
         return min(maxListWidth, (width * 0.4).rounded())
     }
 }
@@ -51,9 +44,7 @@ struct TwoColumnSplit<List: View, Detail: View>: View {
                 list.environment(\.horizontalSizeClass, windowSizeClass)
                     .navigationSplitViewColumnWidth(listWidth)
             } detail: {
-                // A narrow preview needs a secondary minimum or the system overlays its sidebar.
                 detail.environment(\.horizontalSizeClass, windowSizeClass)
-                    .navigationSplitViewColumnWidth(min: 100, ideal: listWidth * 1.5)
             }
             .navigationSplitViewStyle(.balanced)
             .environment(\.horizontalSizeClass, .regular)
@@ -121,8 +112,8 @@ extension View {
     func measuresListColumnWidth(_ width: Binding<CGFloat?>) -> some View {
         onGeometryChange(for: CGFloat?.self) { proxy in
             let insets = proxy.safeAreaInsets
-            return ColumnLayout.listWidth(forAvailableWidth: proxy.size.width + insets.leading + insets.trailing,
-                                          minWidth: ColumnLayout.minWidth)
+            let windowWidth = proxy.size.width + insets.leading + insets.trailing
+            return ColumnLayout.listWidth(forAvailableWidth: windowWidth)
         } action: { width.wrappedValue = $0 }
     }
 }

@@ -2,9 +2,10 @@ KB consulted: “A navigation stack in a side column inherits the far edge's saf
 
 # iOS split-view geometry
 
-The folded Duo simulator has a 466-point window and a trailing system rail. The demo width override
-exercises the two-column layout inside that window. The unfolded landscape target is 951 points
-wide. Measurements from the folded preview describe that preview only.
+The 466-point folded Duo uses one content column with a trailing system rail. The 951-point
+unfolded landscape design uses two columns. An earlier experiment lowered the breakpoint to fit
+both columns on the outer display. This clipped row titles, the countdown and decision choices.
+The measurements below describe that experiment.
 
 On the folded simulator the adaptive SwiftUI split selected the requested Today row. With a regular
 horizontal size class the row's right edge was 188.3 points and the detail button's left edge was
@@ -38,8 +39,7 @@ The probe uses public UIKit APIs. The secondary minimum-width property requires 
 
 ## HiBoss verification
 
-Setting a 100-point secondary minimum on the SwiftUI detail column let the same system split tile
-the Today list beside the decision card. On the folded Duo preview, the card for a newly selected
-row opened to the right of that row and the row remained selected. The UI test records the
-screenshot and compares the right edge of the row with the left edge of the decision button.
-The app continues to use one column on the folded display with normal settings.
+The app and demo both use a 900-point window breakpoint. The folded Duo test swipes to the
+second decision in the single-column deck and checks that the question and both reply choices
+fit beside the rail. The iPad landscape test selects a row and compares its right edge with
+the left edge of the detail button. The unfolded Duo's physical display remains unverified.

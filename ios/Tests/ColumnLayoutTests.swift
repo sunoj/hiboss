@@ -39,8 +39,8 @@ final class ColumnLayoutTests: XCTestCase {
         XCTAssertFalse(ColumnLayout.drawsRail(leading: 62, trailing: 62), "landscape iPhone")
     }
 
-    func testALowerThresholdSplitsANarrowerWindow() {
-        XCTAssertEqual(ColumnLayout.listWidth(forAvailableWidth: 466, minWidth: 400), 186)
+    func testFoldedDisplayStaysCompactAndTheBreakpointIsInclusive() {
         XCTAssertNil(ColumnLayout.listWidth(forAvailableWidth: 466))
+        XCTAssertEqual(ColumnLayout.listWidth(forAvailableWidth: 900), 360)
     }
 }

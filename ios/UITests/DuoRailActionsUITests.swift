@@ -79,22 +79,38 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertFalse(app.textFields["session-note-body"].exists)
     }
 
-    func testWideDemoKeepsTodayRowsBesideTheSelectedTicketOnTheRailDevice() throws {
+    func testFoldedTodayKeepsOneCardBesideTheRailWithAnOldDemoArgument() throws {
         let app = XCUIApplication()
-        app.configureDemoLaunch()
-        app.launchArguments += ["-HibossTwoColumnMinWidth", "400"]
+        app.configureDemoLaunch(["HIBOSS_DEMO_RETIRED_ID": "c3", "HIBOSS_PANELS_DEMO": "1"])
+        app.launchArguments += ["-HibossTwoColumnMinWidth", "400", "-AppleLanguages", "(en)",
+                                "-AppleInterfaceStyle", "Dark"]
         app.launchConfiguredDemo()
         try XCTSkipUnless(app.frame.size == Self.foldedDuo, "needs the folded Duo's side rail")
 
-        let row = app.buttons["home-message-c1"]
-        XCTAssertTrue(row.appears(timeout: 10))
-        XCTAssertTrue(row.isHittable)
-        row.tap()
-        let ticket = app.buttons["decision-ticket-open"]
-        XCTAssertTrue(ticket.appears(timeout: 5))
-        XCTAssertTrue(row.isSelected)
-        XCTAssertLessThanOrEqual(row.frame.maxX, ticket.frame.minX)
-        captureDemoScreenshot(app, name: "duo-forced-two-columns", test: self)
+        let first = app.buttons["home-message-c5"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        XCTAssertTrue(app.staticTexts["today-ticket-position"].exists, "the outer display shows the card deck")
+        first.swipeLeft()
+        let question = app.buttons["home-message-c1"]
+        let rail = app.buttons["today-connection"]
+        XCTAssertTrue(question.appears(timeout: 5))
+        XCTAssertGreaterThan(question.frame.width, app.frame.width / 2)
+        XCTAssertTrue(rail.isHittable)
+        XCTAssertLessThan(question.frame.maxX, rail.frame.minX)
+        for choice in ["Approve", "Reject"] {
+            let button = app.buttons[choice]
+            XCTAssertTrue(button.isHittable, choice)
+            XCTAssertTrue(app.frame.contains(button.frame), choice)
+        }
+        let watching = app.descendants(matching: .any)["today-watching"].firstMatch
+        let tiles = watching.buttons.allElementsBoundByIndex.filter { $0.identifier != "today-watching-all" }
+        XCTAssertEqual(tiles.count, 2)
+        for tile in tiles {
+            XCTAssertTrue(app.frame.contains(tile.frame))
+            XCTAssertLessThanOrEqual(tile.frame.maxX, rail.frame.minX)
+        }
+        XCTAssertFalse(app.buttons["decision-ticket-open"].exists)
+        captureDemoScreenshot(app, name: "duo-folded-today", test: self)
     }
 
     private func launch(_ environment: [String: String]) throws -> XCUIApplication {
