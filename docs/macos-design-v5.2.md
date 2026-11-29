@@ -49,21 +49,30 @@ was reported. It is never a success and never implies an answer to an open reque
 
 | Trigger | When | `result.code` |
 |---|---|---|
-| Session end | `PATCH /api/sessions/:id` to `completed`, or `DELETE /api/sessions/:id`, settles every running or paused panel of that session in the same D1 batch, as asks are expired today | `session_ended` |
-| No contact | Hourly sweep: a running panel with no unexpired lease and no accepted write for `max(2 h, 4 × expectedUpdateIntervalSeconds)` since its last contact (last observation, last lease renewal, else creation) | `no_contact` |
+| Session end | The owning session is explicitly ended (`PATCH /api/sessions/:id` to `completed`, or `DELETE`). Each running or paused panel of it is settled through the per-panel ending path after the session's end commits | `session_ended` |
+| No contact | Hourly sweep: a running panel with no panel write (observation, lease, lifecycle command) **and** no heartbeat from its session for 24 h, and no open blocking request | `no_contact` |
 
-A paused panel becomes `lost` only on session end; pausing for days is legitimate.
+Facts behind the triggers (checked 2026-11-29): no CLI path ends a session today. The Claude
+Code Stop hook marks the session `waiting` because Stop fires on every turn boundary
+(`cli/src/commands/hook.rs`), and a gone session only falls out of the active window by the
+server's 15-minute `last_seen_at` cutoff. So session end fires only once a client sends it (a
+SessionEnd hook is package 2's question), and no contact carries the 9 cards found. A one-shot
+`hiboss panel update` sets `lastObservedAt` and releases its lease; those 9 were never updated
+after publication. A paused panel becomes `lost` only on session end.
 
-The settlement is a terminal transition like any other: it persists a final checkpoint
-(provenance `initial` when nothing was observed), withdraws open requests with the reason
-"The agent's session ended", fences the producer epoch and writes the outbox event. It runs
-through the same per-panel prepare/commit path as `complete`, never as a bare UPDATE.
+The settlement is a terminal transition like any other and runs through the same per-panel
+prepare/commit path as `complete` (`lifecycle.md` §7): the DO freezes the final checkpoint
+(provenance `initial` when nothing was observed) and fences the epoch, then one conditional D1
+batch commits the ending, withdraws open requests with the reason "The agent's session ended"
+and writes the outbox event. It never runs as a bare UPDATE beside the session's own batch.
 
-**A late report wins once.** The owning agent may still send `complete`, `fail` or `cancel`
-to a `lost` panel; that replaces `lost` with the reported outcome and records both times.
-Producer state writes and `resume` stay rejected: continuing work republishes with
-`supersedesPanelId`. A network partition therefore costs a temporary "Lost contact", not a
-wrong outcome.
+**The agent can always come back** (recommended; open decision 2). Any write from the owning
+agent replaces `lost`: an observation or lease claim returns the panel to `running` under a
+new epoch, so a task handed to a new session keeps its card (`lifecycle.md` §2: `sessionId`
+attributes work and does not own its lifetime); `complete`, `fail` or `cancel` ends it with
+that outcome. Both times are recorded. A revived card that the boss had acknowledged returns
+to the wall. The alternative keeps `lost` final and makes continuing work republish with
+`supersedesPanelId`, which turns every handoff into a Lost card plus a new one.
 
 ### Removed
 
@@ -74,6 +83,8 @@ wrong outcome.
 
 Publication and lifecycle commands carry `protocolVersion: 3`. A v2 body is rejected with
 `unsupported_protocol`, so the server deploy and the CLI release ship together (package 2).
+Cost: an agent on another machine with an older CLI cannot publish or update panels until
+it upgrades; its existing cards keep rendering.
 
 ### Kept
 
@@ -128,6 +139,20 @@ while offline every tile's phrase reads "as of 9:32".
 | Sidebar | Current layout kept; the Watching badge counts what needs a look on the wall (needs input, failed, lost), from the same projection |
 
 The Island and notifications do not change.
+
+Baseline: v5.2 starts from the shipped app, not from the v5.1 canvas. It adopts from v5.1
+only the wall tile anatomy (state word and glyph first, value, one footer line, an even grid)
+and the panel detail layout. The sidebar, Today's layout, the toolbar chip and the Island stay
+as shipped; the boards draw v5.1-style Today and toolbar chrome only as context, and where it
+differs from the shipped app the shipped app wins and only the Watching content changes.
+
+## Open decisions
+
+1. **No-contact rule.** Recommended: 24 h with neither a panel write nor a session heartbeat,
+   never while a blocking request is open. A shorter window marks a status card lost while its
+   agent waits on the boss; a longer one leaves ghosts on the wall longer.
+2. **Lost is reversible by its owner.** Recommended: yes, any owner write revives it. The
+   alternative keeps it final and requires a superseding card per handoff.
 
 ## Packages
 
