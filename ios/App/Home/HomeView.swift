@@ -22,6 +22,7 @@ struct HomeView: View {
     @State private var drawsRail = false
     @State private var actionNote: String?
     @State private var sessionRoute: SessionRoute?
+    @State private var detailSession: SessionRoute?
 
     var body: some View {
         HomeContent(inbox: inbox, panels: panels, actionNote: $actionNote, decisionID: $decisionID,
@@ -67,11 +68,18 @@ struct HomeView: View {
             }
             .navigationDestination(isPresented: presentsDecision) {
                 if let decisionID {
-                    MessageDetailView(store: inbox, messageID: decisionID, fromToday: true)
+                    MessageDetailView(store: inbox, messageID: decisionID, fromToday: true,
+                                      openSession: { detailSession = $0 })
+                        .navigationDestination(item: $detailSession) { route in
+                            SessionMessagesView(route: route, api: sessionAPI, store: inbox, panels: panels)
+                        }
                         .toolbar(.visible, for: .tabBar)
                 }
             }
-            .closesOnRouteTakeover { showingDecision = false }
+            .closesOnRouteTakeover {
+                detailSession = nil
+                showingDecision = false
+            }
             .alert(
                 "Heads up",
                 isPresented: Binding(get: { actionNote != nil }, set: { if !$0 { actionNote = nil } }),

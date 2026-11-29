@@ -40,6 +40,11 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertTrue(card.appears(timeout: 10))
         XCTAssertTrue(element("transcript-decision-c5").appears(timeout: 5),
                       "the wide layout selects the first ticket")
+        let detail = element("decision-detail")
+        XCTAssertFalse(detail.buttons["message-more-information"].exists)
+        detail.buttons["Details"].tap()
+        XCTAssertTrue(detail.staticTexts["Priority"].exists)
+        detail.buttons["Hide details"].tap()
         XCTAssertFalse(card.isSelected)
         for option in ["Coarse grid", "Fine grid"] {
             let thumbnail = app.buttons["Open image for \(option)"]

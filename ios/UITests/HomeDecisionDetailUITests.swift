@@ -72,6 +72,9 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home-message-c5"].appears(timeout: 10))
         app.buttons["home-message-c5"].tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
+        let disclosure = app.buttons["message-more-information"].firstMatch
+        for _ in 0..<6 where !disclosure.isHittable { app.swipeUp() }
+        disclosure.tap()
         for _ in 0..<6 where !app.staticTexts["优先级"].exists { app.swipeUp() }
         for label in ["详情", "智能体", "会话", "分支", "提问时间", "优先级"] {
             XCTAssertTrue(app.staticTexts[label].exists, "missing localized label \(label)")

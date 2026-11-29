@@ -101,7 +101,7 @@ struct DecisionMetaLine: Equatable {
 
     init(project: String, branch: String?, agent: String?) {
         self.project = project
-        let branch = Self.clean(branch).flatMap { $0 == project ? nil : $0 }
+        let branch = MessagePresentation.additionalBranch(branch, in: project)
         let agent = Self.clean(agent)
         switch (branch, agent) {
         case let (branch?, agent?): tails = ["\(branch) · \(agent)", agent]

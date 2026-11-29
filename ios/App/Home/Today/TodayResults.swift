@@ -75,7 +75,7 @@ struct TodayResults: View {
     /// Content first: the latest status leads, one meta line carries who and when.
     private func sessionRow(_ session: TodaySession) -> some View {
         let project = inventory.first { $0.id == session.id }?.label ?? session.projectLabel
-        let branch = session.branch.flatMap { $0 == project ? nil : $0 }
+        let branch = MessagePresentation.additionalBranch(session.branch, in: project)
         let title = [project, branch].compactMap { $0 }.joined(separator: " / ")
         return HStack(spacing: 12) {
             Circle().fill(Theme.live).frame(width: 8, height: 8).accessibilityHidden(true)

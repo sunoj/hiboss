@@ -43,10 +43,14 @@ struct TodayColumnTicket: View {
     let reportError: (String?) -> Void
 
     var body: some View {
-        DecisionTicket(message: message, projectLine: message.sessionLabel, agent: message.displayName,
+        let title = message.detailNavigationTitle
+        let branch = MessagePresentation.additionalBranch(message.sessionBranch, in: title)
+        let agent = MessagePresentation.agentLine(agent: message.displayName, host: nil, title: title)
+        DecisionTicket(message: message, projectLine: branch, agent: agent,
                        store: store, onChoose: { choice in
                            Task { reportError(await store.replyWithFeedback(choice, to: message.id)) }
-                       }, today: .init(showsContext: true, offline: store.connectionState != .connected))
+                       }, today: .init(showsContext: true, isMessageDetail: true,
+                                       offline: store.connectionState != .connected))
     }
 }
 

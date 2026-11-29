@@ -11,6 +11,7 @@ struct MessageDetailView: View {
     let messageID: MessageID
     var showsTodayTicket = false
     var fromToday = false
+    var openSession: ((SessionRoute) -> Void)?
     @StateObject private var facts = SessionFactsStore()
     private var replyDraft: String {
         get { store.messageDrafts[messageID] ?? "" }
@@ -55,7 +56,8 @@ struct MessageDetailView: View {
                     if openTicket {
                         TodayColumnTicket(store: store, message: message, reportError: { actionNote = $0 })
                     } else {
-                        DecisionProvenance(message: message, session: facts.session)
+                        DecisionProvenance(message: message, session: facts.session,
+                                           showsDeadline: store.answerability(for: message.id) == .open)
                         question(for: message)
                         DecisionContextCard(message: message)
                     }
@@ -73,7 +75,7 @@ struct MessageDetailView: View {
                         decisionSection(for: message)
                     }
                     sessionLink(for: message)
-                    MessageDetailsCard(message: message)
+                    if !openTicket { MessageDetailsCard(message: message).id(message.id) }
                 }
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.s)
@@ -90,7 +92,7 @@ struct MessageDetailView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(Text(verbatim: title(for: message)))
+            .navigationTitle(Text(verbatim: message.detailNavigationTitle))
             .navigationBarTitleDisplayMode(.inline)
         } else {
             fallbackView
@@ -99,9 +101,12 @@ struct MessageDetailView: View {
 
     @ViewBuilder private func sessionLink(for message: HistoryMessage) -> some View {
         if let session = sessionRoute(for: message) {
-            NavigationLink(value: session) {
-                Label("Open session", systemImage: "text.alignleft")
-            }.hbButton(.secondary)
+            let label = Label("Open session", systemImage: "text.alignleft")
+            if let openSession {
+                Button { openSession(session) } label: { label }.hbButton(.secondary)
+            } else {
+                NavigationLink(value: session) { label }.hbButton(.secondary)
+            }
         }
     }
 
@@ -118,13 +123,6 @@ struct MessageDetailView: View {
                 MessageAttachmentView(attachment: attachment)
             }
         }
-    }
-
-    /// Session, then project, then agent: where the question came from, not who typed it.
-    private func title(for message: HistoryMessage) -> String {
-        let session = message.sessionLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let project = message.project?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return !session.isEmpty ? session : (!project.isEmpty ? project : message.displayName)
     }
 
     /// Pending: shared timing, choices, and a free-text reply. Resolved: a read-only

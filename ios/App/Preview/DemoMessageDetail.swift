@@ -55,7 +55,7 @@ enum DemoMarkdown {
             \(imageMarkdown)
             """),
             createdAt: Date().ISO8601Format(), sessionId: withImages ? "sess-deploy" : "sess-markdown",
-            sessionLabel: "house", sessionBranch: "fix/report", sessionStatus: "working"
+            sessionLabel: "house/fix/report", sessionBranch: "fix/report", sessionStatus: "working"
         )]
     }
 }

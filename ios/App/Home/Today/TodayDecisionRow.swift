@@ -81,7 +81,7 @@ struct TodayDecisionRow: View {
     /// "project · branch · what answering takes", most specific first.
     private var meta: String {
         let session = inventory.first { $0.id == item.message.sessionId }?.namedLabel ?? item.project
-        let branch = item.message.sessionBranch.flatMap { $0 == session ? nil : $0 }
+        let branch = MessagePresentation.additionalBranch(item.message.sessionBranch, in: session)
         return [session, branch, kind].compactMap { value -> String? in
             guard let value, !value.isEmpty else { return nil }
             return value

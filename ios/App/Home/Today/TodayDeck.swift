@@ -119,7 +119,7 @@ struct TodayDeck: View {
     private func makeTicket(_ item: AttentionItem, at index: Int) -> some View {
         let message = item.message
         let position = String(localized: "\(String(index + 1)) of \(String(items.count))")
-        let branch = message.sessionBranch.flatMap { $0 == item.project ? nil : $0 }
+        let branch = MessagePresentation.additionalBranch(message.sessionBranch, in: item.project)
         let project = [item.project, branch].compactMap { $0 }.joined(separator: " / ")
         let next: (() -> Void)? = index + 1 < items.count ? { move(1) } : nil
         let previous: (() -> Void)? = index > 0 ? { move(-1) } : nil

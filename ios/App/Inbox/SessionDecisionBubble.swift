@@ -102,9 +102,7 @@ private struct SessionDecisionHeader: View {
             Text(verbatim: message.messageText.title).font(.headline).foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             MessageReactions(message: message)
-            if let content = message.messageText.content,
-               !content.isEmpty,
-               content != message.body.trimmingCharacters(in: .whitespacesAndNewlines) {
+            if let content = message.supplementalContent {
                 MediaMarkdownView(content).font(.subheadline).foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -21,6 +21,7 @@ struct DecisionTicket: View {
         var questionIdentifier = "decision-ticket-open"
         var minimumHeight: CGFloat = 0
         var showsContext = false
+        var isMessageDetail = false
         var locked = false
         var offline = false
         var unavailable: String?
@@ -52,7 +53,7 @@ struct DecisionTicket: View {
             question
             DecisionTicketClock(timing: timing, now: now)
             if showsDetails {
-                DecisionTicketDetails(message: message)
+                DecisionTicketDetails(message: message, isMessageDetail: today?.isMessageDetail == true)
             }
             if today != nil || showsDetails, let attachment = message.metadata?.attachment {
                 MessageAttachmentView(attachment: attachment)
