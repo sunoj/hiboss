@@ -69,7 +69,7 @@ struct TodayWatchingTile: View {
                     if case let .rows(rows) = chart {
                         TodayRowsLegend(rows: rows).font(.caption).foregroundStyle(Theme.ink2)
                     }
-                } else if let caption = glance.caption {
+                } else if let caption = glance.caption ?? (glance.headline == nil ? tile.sourceLabel : nil) {
                     Text(verbatim: caption).font(.caption).foregroundStyle(Theme.ink2).lineLimit(3)
                 }
                 Spacer(minLength: 0)

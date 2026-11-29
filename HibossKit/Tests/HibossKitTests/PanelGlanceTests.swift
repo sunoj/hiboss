@@ -9,7 +9,7 @@ final class PanelGlanceTests: XCTestCase {
             "running": .active, "进行中": .active, "修复中": .active,
             "failed": .failed,
             "waiting on you": .needsYou, "done, to review": .needsYou,
-            "pending": .other, "未开始": .other, "待开工": .other, "等待": .other, "waiting": .other,
+            "pending": .other, "未开始": .other, "blocked": .needsYou, "阻塞": .needsYou, "failing": .failed, "待开工": .other, "等待": .other, "waiting": .other,
             "held": .other, "等第 1 批合并": .other, "部分等你决定": .other, "前面几批完成后再做": .other,
             "第四轮后重跑": .other, "简化必填检查中": .other, "": .other, " Passed ": .done
         ]
@@ -60,7 +60,18 @@ final class PanelGlanceTests: XCTestCase {
         "bar":{"type":"Progress","props":{"value":{"$state":"/task/n"},"max":4},"children":[]},
         "rows":{"type":"Table","props":{"columns":[{"id":"status"}],"rows":[{"status":"done"}]},"children":[]}
         """, state: #"{"task":{"n":1}}"#)
-        XCTAssertEqual(glance.chart, .progress(0.25))
+        XCTAssertEqual(glance.chart, .progress(0.25, label: "Progress"))
+    }
+
+    func testUnrecognisedStatusWordsFallBackToTheCaption() throws {
+        let glance = try glance(elements: """
+        "main":{"type":"Stack","props":{},"children":["stage","rows"]},
+        "stage":{"type":"Status","props":{"label":"Stage","message":"Soak test"},"children":[]},
+        "rows":{"type":"Table","props":{"columns":[{"id":"status"}],
+          "rows":[{"status":"healthy"},{"status":"green"}]},"children":[]}
+        """, state: "{}")
+        XCTAssertNil(glance.chart)
+        XCTAssertEqual(glance.caption, "Soak test")
     }
 
     func testCountsKeepDisplayOrderAndSkipEmpty() {

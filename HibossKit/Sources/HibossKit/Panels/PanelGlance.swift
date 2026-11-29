@@ -18,20 +18,19 @@ public enum PanelRowStatus: Int, CaseIterable, Sendable {
         .done: ["passed", "pass", "done", "complete", "completed", "success", "succeeded", "ok",
                 "deployed", "merged", "shipped", "released", "fixed", "完成", "已完成", "通过",
                 "已通过", "已合并", "已部署", "已上线", "已修复", "✓", "✅"],
-        .failed: ["failed", "fail", "failure", "error", "errored", "broken", "blocked",
-                  "失败", "出错", "阻塞", "❌"],
+        .failed: ["failed", "fail", "failing", "failure", "error", "errored", "broken", "失败", "出错", "❌"],
         .active: ["running", "active", "in progress", "in_progress", "working", "fixing",
                   "进行中", "运行中", "修复中", "测试中", "处理中", "开发中"],
         .needsYou: ["waiting on you", "needs you", "needs input", "needs review", "to review",
-                    "done, to review", "等你", "等你决定", "待确认", "待审核"]
+                    "done, to review", "blocked", "等你", "等你决定", "待确认", "待审核", "阻塞"]
     ]
 }
 
 public enum PanelMiniChart: Equatable, Sendable {
     /// A line or bar series; `nil` is a gap, never a zero.
     case series([Double?], isBar: Bool)
-    /// A fraction with a real denominator, 0...1.
-    case progress(Double)
+    /// A fraction with a real denominator, 0...1, and what it measures.
+    case progress(Double, label: String)
     /// One status per table row, in row order.
     case rows([PanelRowStatus])
 }
@@ -51,8 +50,9 @@ public struct PanelGlance: Equatable, Sendable {
         if let series = content.series, series.values.contains(where: { $0 != nil }) {
             chart = .series(series.values, isBar: series.isBar)
         } else if let progress = content.progress {
-            chart = .progress(progress.fraction)
-        } else if let rows = Self.rowStatuses(elements, state: state), !rows.isEmpty {
+            chart = .progress(progress.fraction, label: progress.label)
+        } else if let rows = Self.rowStatuses(elements, state: state), rows.contains(where: { $0 != .other }) {
+            // A strip of only unrecognised words would read as "nothing done"; the caption says more.
             chart = .rows(rows)
         } else {
             chart = nil

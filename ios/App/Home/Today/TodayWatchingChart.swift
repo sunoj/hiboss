@@ -25,7 +25,7 @@ struct TodayWatchingChart: View {
                 }
                 .frame(height: 26)
             }
-        case let .progress(fraction):
+        case let .progress(fraction, label):
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(tint.opacity(0.18))
@@ -33,6 +33,9 @@ struct TodayWatchingChart: View {
                 }
             }
             .frame(height: 6)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
         }
     }
 }
@@ -98,11 +101,17 @@ private struct TodaySparkline: Shape {
 
     func path(in rect: CGRect) -> Path {
         let readings = values.compactMap { $0 }.filter(\.isFinite)
-        guard let low = readings.min(), let high = readings.max(), values.count > 1 else { return Path() }
+        guard let low = readings.min(), let high = readings.max(), !values.isEmpty else { return Path() }
         var path = Path()
         var run: [CGPoint] = []
         func flush() {
             guard let first = run.first, let last = run.last else { return }
+            if run.count == 1 {
+                // A lone reading between gaps is a dot, not nothing.
+                path.addEllipse(in: CGRect(x: first.x - 1.5, y: first.y - 1.5, width: 3, height: 3))
+                run.removeAll()
+                return
+            }
             path.move(to: first)
             run.dropFirst().forEach { path.addLine(to: $0) }
             if closed {
@@ -114,7 +123,7 @@ private struct TodaySparkline: Shape {
         }
         for (index, reading) in values.enumerated() {
             guard let reading, reading.isFinite else { flush(); continue }
-            let x = rect.width * CGFloat(index) / CGFloat(values.count - 1)
+            let x = values.count == 1 ? rect.midX : rect.width * CGFloat(index) / CGFloat(values.count - 1)
             let fraction = high == low ? 0.5 : (reading - low) / (high - low)
             run.append(CGPoint(x: x, y: rect.height * (1 - fraction)))
         }
@@ -123,18 +132,24 @@ private struct TodaySparkline: Shape {
     }
 }
 
+/// Bars grow from zero, up for positive and down for negative; zero is a hairline and a gap is nothing.
 private struct TodayBars: Shape {
     let values: [Double?]
 
     func path(in rect: CGRect) -> Path {
         let readings = values.compactMap { $0 }.filter(\.isFinite)
-        guard let high = readings.max(), high > 0, !values.isEmpty else { return Path() }
+        guard let lowest = readings.min(), let highest = readings.max(), !values.isEmpty else { return Path() }
+        let low = min(0, lowest)
+        let span = max(0, highest) - low
+        guard span > 0 else { return Path() }
+        let zero = rect.maxY - rect.height * CGFloat(-low / span)
         let slot = rect.width / CGFloat(values.count)
         var path = Path()
         for (index, value) in values.enumerated() {
-            guard let value, value.isFinite, value > 0 else { continue }
-            let height = max(1, rect.height * value / high)
-            path.addRoundedRect(in: CGRect(x: CGFloat(index) * slot + slot * 0.15, y: rect.maxY - height,
+            guard let value, value.isFinite else { continue }
+            let y = rect.maxY - rect.height * CGFloat((value - low) / span)
+            let top = min(y, zero), height = max(1, abs(zero - y))
+            path.addRoundedRect(in: CGRect(x: CGFloat(index) * slot + slot * 0.15, y: top,
                                            width: slot * 0.7, height: height),
                                 cornerSize: CGSize(width: 1.5, height: 1.5))
         }
