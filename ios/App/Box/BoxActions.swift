@@ -126,7 +126,12 @@ struct BoxShareDestination: View {
     var body: some View {
         Group {
             if !item.hasMedia || media.resources[item.id] != nil {
-                BoxShareSheet(items: item.shareContent(media: media))
+                if item.kind == .file, let url = media.resources[item.id]?.url,
+                   let type = item.mediaType.flatMap({ UTType(mimeType: $0) }) {
+                    BoxShareSheet(items: [BoxSharedFile(url: url, type: type)])
+                } else {
+                    BoxShareSheet(items: item.shareContent(media: media))
+                }
             } else { BoxMediaWait(item: item, media: media).padding() }
         }.task { await media.load(item) }
     }
@@ -183,11 +188,7 @@ extension BoxItem {
 
     @MainActor func shareContent(media: BoxMediaStore) -> [Any] {
         if [.image, .video, .file].contains(kind) {
-            guard let url = media.resources[id]?.url else { return [] }
-            if kind == .file, let type = mediaType.flatMap({ UTType(mimeType: $0) }) {
-                return [BoxSharedFile(url: url, type: type)]
-            }
-            return [url]
+            return media.resources[id].map { [$0.url] } ?? []
         }
         if let url = url.flatMap(URL.init(string:)) { return [url] }
         return [text ?? note ?? boxTitle]

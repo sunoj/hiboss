@@ -149,7 +149,8 @@ struct SessionMessagesView: View {
     private func composer(messages: [HistoryMessage], primaryDecision: MessageID?) -> some View {
         SessionReplyComposer(targets: SessionReplyTarget.eligible(events: transcriptEvents, store: store,
                                                                   messages: messages),
-                             primaryDecision: primaryDecision, store: store, sessionID: route.id,
+                             primaryDecision: primaryDecision, store: store, thread: store.threadState(for: route.id),
+                             sessionID: route.id,
                              canCreateNotes: canCreateNotes,
                              onNoteSent: { note in
                                  notes.removeAll { $0.id == note.id }
@@ -244,10 +245,13 @@ struct SessionMessagesView: View {
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.xs)
             }
+            .keepsThreadPosition(store.threadState(for: route.id), restore: route.focusedMessage == nil) {
+                stream.readerScrolledAway()
+            }
             .frame(maxHeight: .infinity)
             .accessibilityIdentifier("session-transcript")
             .coordinateSpace(name: "transcript")
-            .simultaneousGesture(readerGesture)
+            .simultaneousGesture(threadReaderGesture(stream))
             .onChange(of: layout.historyTarget(route.focusedMessage), initial: true) { _, target in
                 guard let target, focusedHistoryMessage != target else { return }
                 focusedHistoryMessage = target
@@ -258,17 +262,12 @@ struct SessionMessagesView: View {
                 if let id { proxy.scrollTo(id, anchor: .bottom) }
             }
             .onChange(of: jumpToLatestRequest) { _, _ in
+                store.threadState(for: route.id).readingOffset = 0
                 proxy.scrollTo("conversation-start", anchor: .top)
             }
             .onChange(of: stream.events) { previous, _ in
                 if !previous.isEmpty, stream.isFollowingLive, layout.needsYou.isEmpty { proxy.scrollTo("conversation-start", anchor: .top) }
             }
-        }
-    }
-
-    private var readerGesture: some Gesture {
-        DragGesture(minimumDistance: 8).onChanged { value in
-            if value.translation.height > 12 { stream.readerScrolledAway() }
         }
     }
 

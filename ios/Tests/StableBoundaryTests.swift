@@ -13,6 +13,21 @@ final class StableBoundaryTests: XCTestCase {
         try await super.tearDown()
     }
 
+    func testSessionDraftsKeepTheirRecipientAcrossColumnChanges() {
+        let store = InboxStore()
+        let first = store.threadState(for: "first")
+        first.replyDraft.update("First reply", targets: [])
+        first.readingOffset = 72
+        let second = store.threadState(for: "second")
+        second.noteText = "Second note"
+        XCTAssertTrue(second.replyDraft.text.isEmpty)
+        XCTAssertEqual(store.threadState(for: "first").readingOffset, 72)
+        XCTAssertEqual(store.threadState(for: "first").replyDraft.text, "First reply")
+        XCTAssertTrue(store.threadState(for: "first").noteText.isEmpty)
+        store.stop()
+        XCTAssertFalse(store.threadState(for: "second").isEditing)
+    }
+
     func testTargetedReadRejectionClearsInboxAndPreferenceDraft() async {
         let status = 401
         let api = BoundaryAPI()
@@ -21,7 +36,7 @@ final class StableBoundaryTests: XCTestCase {
         await preferences.load(api: api)
         preferences.setPrivatePush(true)
         store.messageDrafts["decision"] = "Account draft"
-        store.sessionReplyDraft.update("Session draft", targets: [])
+        store.threadState(for: "session").replyDraft.update("Session draft", targets: [])
         api.failure = status
         _ = await store.loadMessage("decision")
         XCTAssertTrue(store.history.isEmpty)
@@ -29,7 +44,7 @@ final class StableBoundaryTests: XCTestCase {
         XCTAssertFalse(preferences.hasLoaded)
         XCTAssertFalse(preferences.isDirty)
         XCTAssertTrue(store.messageDrafts.isEmpty)
-        XCTAssertTrue(store.sessionReplyDraft.text.isEmpty)
+        XCTAssertTrue(store.threadState(for: "session").replyDraft.text.isEmpty)
         store.stop()
     }
 

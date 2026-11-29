@@ -196,6 +196,27 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertTrue(card.isHittable)
     }
 
+    func testFoldKeepsTheAttachmentSheetAndReplyInTheSameThread() {
+        launch(["HIBOSS_DEMO_SESSION": "1"])
+        let draft = app.textFields["session-reply-draft"].firstMatch
+        XCTAssertTrue(draft.appears(timeout: 10))
+        draft.tap()
+        draft.typeText("Keep this reply")
+        let recipient = draft.label
+        app.buttons["Attach from Box"].tap()
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.appears(timeout: 5))
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(cancel.appears(timeout: 5))
+        cancel.tap()
+        XCTAssertTrue(draft.appears(timeout: 5))
+        XCTAssertEqual(draft.value as? String, "Keep this reply")
+        XCTAssertEqual(draft.label, recipient)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.buttons["activity-session-sess-deploy"].appears(timeout: 5))
+        XCTAssertEqual(draft.value as? String, "Keep this reply")
+    }
+
     func testSessionDeepLinkLandsInTheDetailColumnAndSurvivesRotation() {
         launch(["HIBOSS_DEMO_SESSION": "1"])
         XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))

@@ -36,7 +36,7 @@ struct SessionsColumns: View {
             }
         }
         .onChange(of: isSplit) { _, split in
-            if !split, path.isEmpty, !inbox.sessionReplyDraft.text.isEmpty, let automaticSession {
+            if !split, path.isEmpty, let automaticSession, inbox.threadState(for: automaticSession.id).isEditing {
                 select(automaticSession)
             }
         }
