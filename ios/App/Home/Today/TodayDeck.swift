@@ -27,6 +27,8 @@ struct TodayDeck: View {
     @State private var ticketHeight: CGFloat = 0
     @State private var drag: CGFloat = 0
     @State private var advancing = false
+    /// Set when a settle's linger ends; the advance then runs in the view with the live `items`.
+    @State private var finishedToken: UUID?
 
     /// The answered ticket held in place until the next one rises.
     private struct Resolved {
@@ -66,6 +68,7 @@ struct TodayDeck: View {
         .onAppear(perform: remember)
         .onChange(of: selectedID) { remember() }
         .onChange(of: items) { settleVanished() }
+        .onChange(of: finishedToken) { advance() }
     }
 
     @ViewBuilder private var slot: some View {
@@ -107,7 +110,7 @@ struct TodayDeck: View {
     @ViewBuilder private func swipeable<Content: View>(_ content: Content) -> some View {
         // The gesture stays attached while a ticket settles (showDrag ignores it then), so the view is not
         // rebuilt and a drag cut short by a remote answer still ends and resets.
-        if items.count == 1 {
+        if (resolved?.count ?? items.count) == 1 {
             content
         } else if #available(iOS 18, *) {
             content.gesture(TodayDeckPan(changed: showDrag, ended: finishDrag))
@@ -258,10 +261,21 @@ struct TodayDeck: View {
         return settled.token
     }
 
+    /// Waits out the linger, then hands the advance to the view. A Task holds a copy of this struct,
+    /// so it must not read `items` itself: by now that copy may be stale.
     private func present(_ token: UUID, linger: Duration) async {
         try? await Task.sleep(for: linger)
+        finishedToken = token
+    }
+
+    private func advance() {
+        guard let token = finishedToken else { return }
+        finishedToken = nil
         // Only the presentation that is still on screen advances the deck.
-        guard let settled = resolved, settled.token == token else { return }
+        guard let settled = resolved, settled.token == token else {
+            if resolved == nil { showsReceipt = false }
+            return
+        }
         let rest = items.filter { $0.id != settled.item.id }
         advancing = true
         withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.86)) {

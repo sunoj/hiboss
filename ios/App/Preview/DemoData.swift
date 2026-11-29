@@ -47,6 +47,7 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
             }
             continuation.onTermination = { _ in }
             Self.scheduleRemoteAnswer(on: continuation)
+
         }
     }
 
@@ -74,7 +75,17 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
         let rawDelay = ProcessInfo.processInfo.environment["HIBOSS_DEMO_HISTORY_DELAY_MS"] ?? "0"
         let delay = UInt64(rawDelay) ?? 0
         if delay > 0 { try await Task.sleep(for: .milliseconds(delay)) }
-        return messages
+        return messages.filter { !isHiddenLateDecision($0) }
+    }
+
+    /// `HIBOSS_DEMO_LATE_DECISION_MS=<ms>`: the deploy decision (c1) arrives only after that delay.
+    private func isHiddenLateDecision(_ message: HistoryMessage) -> Bool {
+        guard message.id == "c1", let delay = Self.lateDecisionDelay else { return false }
+        return Date().timeIntervalSince(started) * 1000 < Double(delay)
+    }
+
+    private static var lateDecisionDelay: Int? {
+        Int(ProcessInfo.processInfo.environment["HIBOSS_DEMO_LATE_DECISION_MS"] ?? "").flatMap { $0 > 0 ? $0 : nil }
     }
 
     func fetchRequiredInputs() async throws -> [HistoryMessage] {
@@ -84,7 +95,7 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
         let retiredIDs = Set(retired.split(separator: ",").map(String.init))
         let keepsGridOpen = ProcessInfo.processInfo.environment["HIBOSS_DEMO_GRID_DEADLINE_SECONDS"]?.isEmpty == false
         return messages.filter {
-            !retiredIDs.contains($0.id.rawValue)
+            !retiredIDs.contains($0.id.rawValue) && !isHiddenLateDecision($0)
                 && ($0.isPendingDecision || AttentionModel.needsTextReply($0, now: .now)
                     || (keepsGridOpen && $0.id == "c5" && !$0.hasClosedDecisionStatus))
         }
@@ -93,10 +104,17 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
     func requiredInputStream() async -> AsyncThrowingStream<RequiredInputEvent, Error> {
         try? await DemoDelay.wait("REQUESTS_READY")
         let mode = ProcessInfo.processInfo.environment["HIBOSS_DEMO_REQUESTS_STREAM"]
+        let late = messages.first { $0.id == "c1" }
         return AsyncThrowingStream { continuation in
             if mode == "ends" { continuation.finish(); return }
             if mode != "silent" { continuation.yield(.ready) }
             continuation.onTermination = { _ in }
+            if let delay = Self.lateDecisionDelay, let late {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(delay))
+                    continuation.yield(.message(late))
+                }
+            }
         }
     }
 

@@ -175,6 +175,31 @@ final class TodayDeckUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["today-ticket-position"].label.hasPrefix("1 of"))
     }
 
+    /// After the last ticket settles, a new decision shows as itself, never as a replay of the answered one.
+    func testNewDecisionAfterAnEmptiedDeckIsNotAReplay() {
+        let app = launch(["HIBOSS_DEMO_STABLE_DEADLINES": "1", "HIBOSS_DEMO_RETIRED_ID": "c2,c3",
+                          "HIBOSS_DEMO_REMOTE_ANSWER_MS": "3000", "HIBOSS_DEMO_LATE_DECISION_MS": "9000"])
+        XCTAssertTrue(app.buttons["Coarse grid"].appears(timeout: 10))
+        let resolved = app.descendants(matching: .any)["today-ticket-resolved"].firstMatch
+        XCTAssertTrue(resolved.appears(timeout: 8))
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: resolved)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 6), .completed)
+        // Watch continuously from the emptied deck until the new ticket has been up a while:
+        // a replay of the answered ticket shows before the new one does.
+        let approve = app.buttons["Approve"]
+        var approveSince: Date?
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline {
+            XCTAssertFalse(resolved.exists, "the answered grid ticket replayed")
+            if resolved.exists { break }
+            if approveSince == nil, approve.exists { approveSince = Date() }
+            if let since = approveSince, Date().timeIntervalSince(since) > 3 { break }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        XCTAssertNotNil(approveSince, "the late decision arrives")
+        XCTAssertTrue(approve.isEnabled)
+    }
+
     func testDeadlineLeavesAReadOnlyRowUntilServerReconciliation() {
         let app = launch([
             "HIBOSS_DEMO_RETIRED_ID": "c1,c2,c3",
