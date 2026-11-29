@@ -83,3 +83,14 @@ fn post_args_no_flags_defaults_to_none() {
     assert!(pa.agent.is_none());
     assert!(pa.model.is_none());
 }
+
+#[test]
+fn video_path_must_be_mp4() {
+    assert!(progress_upload::check_video_path("clip.mp4").is_ok());
+    assert!(progress_upload::check_video_path("CLIP.MP4").is_ok());
+    for path in ["clip.mov", "clip.webm", "clip.m4v", "clip"] {
+        let err = progress_upload::check_video_path(path).expect_err(path).to_string();
+        assert!(err.contains(".mp4") && err.contains(path), "{err}");
+    }
+}
+
