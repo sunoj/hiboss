@@ -227,4 +227,5 @@ final class PendingJoinService: JoinRequestServing, @unchecked Sendable {
 
     func approveJoinRequest(id: String) async throws -> JoinApproval { throw JoinRequestError.notFound }
     func rejectJoinRequest(id: String) async throws { throw JoinRequestError.notFound }
+
 }
