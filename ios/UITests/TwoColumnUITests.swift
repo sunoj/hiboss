@@ -132,6 +132,21 @@ final class TwoColumnUITests: XCTestCase {
         shot("two-column-history")
     }
 
+    func testSettingsKeepsTheRootBesideTheSelectedPage() {
+        launch([:])
+        app.buttons["today-settings"].tap()
+        let connection = app.buttons["settings-connection"]
+        let about = app.buttons["settings-about"]
+        XCTAssertTrue(connection.appears(timeout: 8))
+        XCTAssertTrue(connection.isSelected)
+        about.tap()
+        XCTAssertTrue(about.isSelected)
+        let version = app.staticTexts["Version"].firstMatch
+        XCTAssertTrue(version.appears(timeout: 5))
+        XCTAssertLessThan(about.frame.maxX, version.frame.midX)
+        shot("settings-wide-about")
+    }
+
     func testBoxSelectsTheFirstReferenceAndKeepsTheGridBesideItsDetail() {
         launch(["HIBOSS_TAB": "box"])
         let first = app.buttons["box-item-demo-agent-text"]

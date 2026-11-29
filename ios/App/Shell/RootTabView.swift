@@ -200,7 +200,8 @@ struct RootTabView: View {
             prefs: preferences,
             joinRequests: joinRequests,
             onReconnect: reconnect,
-            onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) }
+            onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) },
+            listWidth: listWidth.map { min($0, 295) }
         ))
     }
 

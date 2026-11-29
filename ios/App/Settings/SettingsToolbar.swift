@@ -32,20 +32,12 @@ struct ShellConnectionSymbol: View {
 
 struct SettingsSheet: View {
     let content: SettingsView
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
-        NavigationStack {
-            content.toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                        .accessibilityIdentifier("settings-close")
-                }
-                ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
-            }
+        if #available(iOS 18, *), content.listWidth != nil {
+            content.presentationSizing(.page).presentationDragIndicator(.visible)
+        } else {
+            content.presentationDetents([.large]).presentationDragIndicator(.visible)
         }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
     }
 }
 
