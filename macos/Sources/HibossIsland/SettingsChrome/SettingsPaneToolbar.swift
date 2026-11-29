@@ -21,25 +21,36 @@ struct SettingsPaneToolbar: NSViewRepresentable {
 final class PaneToolbarHost: NSView, NSToolbarDelegate {
     var select: ((SettingsPane) -> Void)?
     var pane = SettingsPane.connection
+    private var titleObservation: NSKeyValueObservation?
     private let paneToolbar = NSToolbar(identifier: "HiBoss.Settings")
     private let identifiers = SettingsPane.allCases.map { NSToolbarItem.Identifier($0.rawValue) }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        titleObservation = nil
         guard let window else { return }
         paneToolbar.delegate = self
         paneToolbar.allowsUserCustomization = false
         paneToolbar.displayMode = .iconAndLabel
         window.toolbarStyle = .preference
         window.toolbar = paneToolbar
+        // A hosting controller may supply its initial window title after the view attaches.
+        titleObservation = window.observe(\.title, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.syncTitle() }
+        }
         window.standardWindowButton(.miniaturizeButton)?.isEnabled = false
         window.standardWindowButton(.zoomButton)?.isEnabled = false
         updateSelection()
     }
 
     func updateSelection() {
-        window?.title = pane.title
+        syncTitle()
         paneToolbar.selectedItemIdentifier = NSToolbarItem.Identifier(pane.rawValue)
+    }
+
+    private func syncTitle() {
+        guard let window, window.toolbar === paneToolbar, window.title != pane.title else { return }
+        window.title = pane.title
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { identifiers }
