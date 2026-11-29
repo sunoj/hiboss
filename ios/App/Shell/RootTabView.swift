@@ -17,22 +17,6 @@ struct RootTabView: View {
     @ObservedObject private var router = AppRouter.shared
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Playback gating and demo routing share these tab indices.
-    private static let homeTab = 0
-    private static let activityTab = 1
-    private static let boxTab = 2
-    private static let progressTab = 3
-
-    /// Demo and UI tests open one tab. Anything else, including an absent value, stays on Today.
-    private static var launchTab: Int {
-        switch ProcessInfo.processInfo.environment["HIBOSS_TAB"] {
-        case "sessions": activityTab
-        case "box": boxTab
-        case "progress": progressTab
-        default: homeTab
-        }
-    }
-
     @State private var tab = Self.launchTab
     @State private var homePath = NavigationPath()
     @State private var watchingVisible = false

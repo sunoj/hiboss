@@ -180,3 +180,9 @@ struct ProgressTimelineRow: View {
         .accessibilityIdentifier("progress-row-\(post.id)")
     }
 }
+
+struct ProgressDay: Identifiable {
+    let date: Date?
+    let posts: [ProgressPost]
+    var id: Date? { date }
+}

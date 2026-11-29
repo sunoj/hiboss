@@ -79,6 +79,25 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertFalse(app.textFields["session-note-body"].exists)
     }
 
+    @MainActor func testFoldedBoxShowsFourSquarePreviewsAcrossTheSinglePage() throws {
+        let app = XCUIApplication()
+        app.configureDemoLaunch(["HIBOSS_TAB": "box", "HIBOSS_DEMO_BOX_V2": "1"])
+        app.launchConfiguredDemo()
+        try XCTSkipUnless(app.windows.firstMatch.frame.size == Self.foldedDuo)
+        app.tapBoxChip("box-filter-image")
+        let tiles = ["demo-image", "demo-grid-1", "demo-grid-2", "demo-grid-3"].map {
+            app.buttons["box-item-" + $0]
+        }
+        XCTAssertTrue(tiles[0].appears(timeout: 10))
+        for tile in tiles {
+            XCTAssertTrue(tile.isHittable)
+            XCTAssertEqual(tile.frame.minY, tiles[0].frame.minY, accuracy: 2)
+            XCTAssertEqual(tile.frame.width, tile.frame.height, accuracy: 2)
+        }
+        XCTAssertLessThan(tiles[2].frame.maxX, tiles[3].frame.midX)
+        captureDemoScreenshot(app, name: "folded-box-images", test: self)
+    }
+
     func testFoldedTodayKeepsOneCardBesideTheRailWithAnOldDemoArgument() throws {
         let app = XCUIApplication()
         app.configureDemoLaunch(["HIBOSS_DEMO_RETIRED_ID": "c3", "HIBOSS_PANELS_DEMO": "1"])

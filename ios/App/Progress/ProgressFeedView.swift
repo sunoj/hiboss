@@ -294,9 +294,3 @@ struct ProgressFeedView: View {
         )
     }
 }
-
-private struct ProgressDay: Identifiable {
-    let date: Date?
-    let posts: [ProgressPost]
-    var id: Date? { date }
-}
