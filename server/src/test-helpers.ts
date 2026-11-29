@@ -30,6 +30,7 @@ import sessionUpdatesMigration from '../migrations/0070_session_updates.sql?raw'
 import removeChatChannelsMigration from '../migrations/0072_remove_chat_channels.sql?raw';
 import integrationWebhooksMigration from '../migrations/0071_integration_webhooks.sql?raw';
 import pushOutcomesMigration from '../migrations/0073_push_outcomes.sql?raw';
+import panelEndedBackfill from '../migrations/0074_panel_ended_backfill.sql?raw';
 import agentSigningMigration from '../migrations/0055_agent_signing_keys.sql?raw';
 import signinMigration from '../migrations/0049_signin_requests.sql?raw';
 import projectsMigration from '../migrations/0043_projects.sql?raw';
@@ -171,7 +172,9 @@ async function seedFinalMigrations(): Promise<void> {
   const sessionUpdateStatements = sessionUpdatesMigration.replace(/^--.*$/gm, '').split(/;\s*\n\s*\n/)
     .map(value => value.trim()).filter(Boolean);
   await env.DB.batch(sessionUpdateStatements.map(sql => env.DB.prepare(sql)));
-  const finalStatements = `${integrationWebhooksMigration}\n${removeChatChannelsMigration}\n${pushOutcomesMigration}`.replace(/^--.*$/gm, '').split(';')
+  const migrations = [integrationWebhooksMigration, removeChatChannelsMigration, pushOutcomesMigration,
+    panelEndedBackfill];
+  const finalStatements = migrations.join('\n').replace(/^--.*$/gm, '').split(';')
     .map(value => value.trim()).filter(Boolean);
   await env.DB.batch(finalStatements.map(sql => env.DB.prepare(sql)));
 }
