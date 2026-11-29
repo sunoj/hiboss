@@ -13,6 +13,7 @@ struct SessionMessagesView: View {
     @ObservedObject var store: InboxStore
     let panels: PanelsModel?
     @StateObject private var facts = SessionFactsStore()
+    @Environment(\.projectSessions) private var inventory
     @StateObject private var stream: SessionStreamStore
     @Environment(\.scenePhase) private var scenePhase
     private var hasLoaded: Bool { stream.didLoad || stream.usesHistory }
@@ -128,10 +129,21 @@ struct SessionMessagesView: View {
         return "\(project) / \(branch)"
     }
 
+    /// The session's project, from the loaded facts or the shared inventory; the route's label
+    /// keeps the slot filled (initial and tint) until either arrives. Direct messages have none.
+    private var titleProject: ProjectIdentity? {
+        guard route.id != SessionGrouping.directSessionID else { return nil }
+        return (facts.session ?? inventory.first { $0.id == route.id })?.avatarProject
+            ?? ProjectIdentity(id: route.id, slug: route.label, displayName: route.label)
+    }
+
     @ToolbarContentBuilder private var threadToolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             Button { showsDetails = true } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: Space.xs) {
+                    if let titleProject {
+                        ProjectAvatarView(project: titleProject, size: AvatarSize.inline)
+                    }
                     Text(verbatim: threadTitle).font(.headline).lineLimit(1)
                     Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
                 }

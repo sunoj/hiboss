@@ -1,0 +1,61 @@
+// The readable start of a message's details, shown under its title in a session transcript.
+// Exports SessionMessagePreview (pure text) and ThreadMessageBody (preview, then the full details).
+// Dependencies: HibossKit MessageMarkdown, MediaMarkdownView and SessionThreads.hasDetails.
+
+import HibossKit
+import SwiftUI
+
+enum SessionMessagePreview {
+    /// Prose lines of the details, without code, copy blocks, embeds or table rows, which only
+    /// read well in full. nil when the details hold no prose.
+    static func text(_ message: HistoryMessage) -> String? {
+        guard let content = message.content?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !content.isEmpty, content != message.body.trimmingCharacters(in: .whitespacesAndNewlines) else {
+            return nil
+        }
+        let lines = MessageMarkdown.blocks(content).flatMap { block -> [String] in
+            switch block.kind {
+            case .paragraph, .heading, .quote:
+                return block.text.components(separatedBy: .newlines)
+            case let .item(marker):
+                return ["\(marker) \(block.text)"]
+            default:
+                return []
+            }
+        }
+        .map { $0.trimmingCharacters(in: .whitespaces) }
+        .filter { !$0.isEmpty && !$0.hasPrefix("|") }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+}
+
+/// Three lines of the details under the title; "Show more" opens the whole rendered content and
+/// its files in place.
+struct ThreadMessageBody: View {
+    let message: HistoryMessage
+    @State private var expanded = false
+
+    var body: some View {
+        if SessionThreads.hasDetails(message) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                if expanded {
+                    if let content = message.content, content != message.body {
+                        MediaMarkdownView(content).font(.subheadline)
+                    }
+                    ForEach(message.metadata?.files ?? [], id: \.self) { file in
+                        Label { Text(verbatim: file) } icon: { Image(systemName: "doc") }
+                            .font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                } else if let preview = SessionMessagePreview.text(message) {
+                    Text(MessageMarkdown.inline(preview)).font(.subheadline).foregroundStyle(Theme.ink2)
+                        .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("session-message-preview")
+                }
+                Button(expanded ? "Show less" : "Show more") { expanded.toggle() }
+                    .font(.footnote.weight(.semibold))
+                    .frame(minHeight: ControlMetric.minTap, alignment: .leading)
+                    .accessibilityIdentifier("session-message-more")
+            }
+        }
+    }
+}

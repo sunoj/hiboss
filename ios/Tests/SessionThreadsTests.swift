@@ -206,6 +206,27 @@ final class SessionThreadsTests: XCTestCase {
         XCTAssertEqual(groups, [["note-today", "today"], ["note-17", "reply", "note-16"], ["note-old"]])
     }
 
+    func testPreviewReadsTheDetailsProseAndSkipsTablesCodeAndTheRepeatedTitle() {
+        let details = """
+        ## Evidence
+
+        | State | Count |
+        |---|---|
+        | running | 9 |
+
+        - The wall hides **lapsed** cards.
+        ```
+        hiboss panel list
+        ```
+        Nothing ends them.
+        """
+        let preview = SessionMessagePreview.text(message("m", at: 0, metadata: MessageMetadata(content: details)))
+        XCTAssertEqual(preview, "Evidence\n- The wall hides **lapsed** cards.\nNothing ends them.")
+        XCTAssertNil(SessionMessagePreview.text(message("same", at: 0, metadata: MessageMetadata(content: "Body"))))
+        XCTAssertNil(SessionMessagePreview.text(message("table", at: 0,
+            metadata: MessageMetadata(content: "| a | b |\n|---|---|"))))
+    }
+
     private func note(_ id: String, at date: String) -> SessionNote {
         SessionNote(id: id, sessionID: "session", agentID: "agent", bossName: "Boss",
                     body: id, status: .pending, createdAt: date)

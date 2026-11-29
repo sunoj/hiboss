@@ -43,7 +43,7 @@ struct SessionRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: Space.s) {
-            statusMark.frame(width: 20).accessibilityHidden(true)
+            avatar
             VStack(alignment: .leading, spacing: Space.xxs) {
                 if typeSize.isAccessibilitySize {
                     stackedTitle
@@ -58,6 +58,21 @@ struct SessionRow: View {
         .padding(.vertical, Space.xs)
         .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The project tile with the session's state as a corner badge, as Today rows carry the agent.
+    private var avatar: some View {
+        ProjectAvatarView(project: identity?.avatarProject
+            ?? ProjectIdentity(id: session.id, slug: session.projectLabel, displayName: projectName),
+            size: AvatarSize.row)
+            .overlay(alignment: .bottomTrailing) {
+                statusMark.font(.caption2.weight(.bold))
+                    .frame(width: 16, height: 16)
+                    .background(Theme.surface, in: Circle())
+                    .offset(x: 4, y: 4)
+            }
+            .padding(.trailing, 4)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder private var statusMark: some View {
