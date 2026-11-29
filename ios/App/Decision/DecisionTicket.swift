@@ -24,7 +24,7 @@ struct DecisionTicket: View {
         var locked = false
         var offline = false
         var unavailable: String?
-        let open: () -> Void
+        var open: (() -> Void)?
         var openSession: (() -> Void)?
         var next: (() -> Void)?
         var previous: (() -> Void)?
@@ -39,7 +39,7 @@ struct DecisionTicket: View {
             ticket(timing: DecisionTiming(message: message, now: context.date), now: context.date)
         }
         .closesOnRouteTakeover { showsDetails = false }
-        .sheet(isPresented: $showsDetails) { DecisionTicketDetails(message: message) }
+        .onChange(of: message.id) { showsDetails = false }
     }
 
     private func ticket(timing: DecisionTiming, now: Date) -> some View {
@@ -51,11 +51,10 @@ struct DecisionTicket: View {
             }
             question
             DecisionTicketClock(timing: timing, now: now)
-            if today?.showsContext == true, let content = message.messageText.content, !content.isEmpty {
-                Text(verbatim: content).font(.subheadline)
-                    .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+            if showsDetails {
+                DecisionTicketDetails(message: message)
             }
-            if today != nil, let attachment = message.metadata?.attachment {
+            if today != nil || showsDetails, let attachment = message.metadata?.attachment {
                 MessageAttachmentView(attachment: attachment)
             }
             // Every answer surface shows option images before its choices (Today and the session thread).
@@ -86,7 +85,7 @@ struct DecisionTicket: View {
             .accessibilityIdentifier("decision-ticket-question")
         return Group {
             if let today {
-                Button(action: today.open) {
+                Button(action: openDetails) {
                     title.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -133,16 +132,18 @@ struct DecisionTicket: View {
                 Text(verbatim: position).font(.footnote).foregroundStyle(Theme.ink2)
                     .accessibilityIdentifier("today-ticket-position")
             }
-            Button {
-                if let today { today.open() } else { showsDetails = true }
-            } label: {
-                Text("Details").font(.footnote.weight(.semibold))
-                    .frame(minHeight: today == nil ? 24 : 45)
+            Button(action: openDetails) {
+                (showsDetails ? Text("Hide details") : Text("Details")).font(.footnote.weight(.semibold))
+                    .frame(minHeight: ControlMetric.minTap)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain).foregroundStyle(Theme.link)
         }
         .frame(minHeight: 24)
+    }
+
+    private func openDetails() {
+        if let open = today?.open { open() } else { showsDetails.toggle() }
     }
 
     private var glyph: String {
@@ -157,8 +158,8 @@ struct DecisionTicket: View {
     @ViewBuilder private func choices(timing: DecisionTiming) -> some View {
         if let today, let unavailable = today.unavailable, timing.deadline == nil || timing.expiresAt != nil {
             Text(verbatim: unavailable).font(.footnote).foregroundStyle(Theme.ink2)
-        } else if let today, message.metadata?.form != nil || message.options.isEmpty {
-            Button(action: today.open) {
+        } else if let today, let open = today.open, message.metadata?.form != nil || message.options.isEmpty {
+            Button(action: open) {
                 if message.metadata?.form == nil { Text("Reply…") } else { Text("Answer…") }
             }
             .hbButton(.secondary).disabled(today.offline || today.locked)

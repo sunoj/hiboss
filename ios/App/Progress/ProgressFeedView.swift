@@ -60,12 +60,12 @@ struct ProgressFeedView: View {
     @ViewBuilder private var postDetail: some View {
         if let post = selectedPost {
             ScrollView { card(post).padding(Space.m) }
+                .accessibilityIdentifier("progress-detail-\(post.id)")
                 .hbReadableWidth()
                 .navigationTitle(Text(verbatim: post.project))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(.visible, for: .tabBar)
                 .modifier(ProgressPostActions(post: post, store: store, openSession: openSession))
-                .accessibilityIdentifier("progress-detail-\(post.id)")
         } else {
             ContentUnavailableView("No progress yet", systemImage: "calendar.day.timeline.leading")
         }

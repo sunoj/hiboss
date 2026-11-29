@@ -14,6 +14,7 @@ struct SessionsColumns: View {
     @Binding var path: NavigationPath
     /// The first item in the path, highlighted in the list while two columns show.
     @State private var selected: AnyHashable?
+    @State private var automaticSession: SessionRoute?
     @State private var sidebarPath = NavigationPath()
     @State private var completedHistory = false
     @State private var search = ""
@@ -27,16 +28,31 @@ struct SessionsColumns: View {
             NavigationStack(path: isSplit ? $sidebarPath : $path) {
                 destinations(sessionList.listColumnIgnoresRail())
             }
-            .environment(\.routeSelection, isSplit ? RouteSelection(selected: selected, select: select) : nil)
+            .environment(\.routeSelection, isSplit ? RouteSelection(selected: selected ?? automaticSession.map(AnyHashable.init),
+                                                                         select: select) : nil)
         } detail: {
             NavigationStack(path: $path) {
-                destinations(ContentUnavailableView(
-                    "Select a session", systemImage: "bubble.left.and.bubble.right",
-                    description: Text("Its feed opens here.")
-                ).accessibilityIdentifier("sessions-detail-placeholder"))
+                destinations(automaticDetail)
+            }
+        }
+        .onChange(of: isSplit) { _, split in
+            if !split, path.isEmpty, !inbox.sessionReplyDraft.text.isEmpty, let automaticSession {
+                select(automaticSession)
             }
         }
         .onChange(of: path.isEmpty) { _, empty in if empty { selected = nil } }
+    }
+
+    @ViewBuilder private var automaticDetail: some View {
+        if let automaticSession {
+            SessionMessagesView(route: automaticSession, api: sessionAPI, store: inbox, panels: panels,
+                                showsConnectionIndicator: false)
+                .id(automaticSession.id)
+        } else {
+            ContentUnavailableView("Select a session", systemImage: "bubble.left.and.bubble.right",
+                                   description: Text("Its feed opens here."))
+                .accessibilityIdentifier("sessions-detail-placeholder")
+        }
     }
 
     private var sessionList: ActivityView {
@@ -46,7 +62,7 @@ struct SessionsColumns: View {
 
     private func selectFirst(_ route: SessionRoute) {
         guard isSplit, path.isEmpty else { return }
-        select(route)
+        automaticSession = route
     }
 
     private func select(_ value: any Hashable) {

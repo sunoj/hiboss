@@ -66,11 +66,7 @@ struct ActivityView: View {
     private func sessionSection(
         _ title: Text, sessions: [TodaySession], decisions: [AttentionItem] = [], limit: Int? = nil
     ) -> some View {
-        let matches = sessions.filter { session in
-            search.isEmpty || [session.localizedLabel, session.branch, session.agentName, session.statusText,
-                inventory.first { $0.id == session.id }?.nickname]
-                .compactMap { $0 }.joined(separator: " ").localizedCaseInsensitiveContains(search)
-        }
+        let matches = sessions.filter(matchesSearch)
         if !matches.isEmpty {
             let shown = limit.map { Array(matches.prefix($0)) } ?? matches
             Section {
@@ -99,6 +95,12 @@ struct ActivityView: View {
         }
     }
 
+    private func matchesSearch(_ session: TodaySession) -> Bool {
+        search.isEmpty || [session.localizedLabel, session.branch, session.agentName, session.statusText,
+                           inventory.first { $0.id == session.id }?.nickname]
+            .compactMap { $0 }.joined(separator: " ").localizedCaseInsensitiveContains(search)
+    }
+
     private func sessions(_ snapshot: TodaySnapshot) -> some View {
         let directory = snapshot.sessionDirectory
         let first = directory.needsYou.first ?? directory.working.first ?? directory.idle.first
@@ -107,7 +109,7 @@ struct ActivityView: View {
         return ListStateView(
             isLoading: !store.didLoad || store.isRefreshing,
             error: store.loadError,
-            isEmpty: isEmpty(directory),
+            isEmpty: isEmpty(directory) && search.isEmpty,
             emptyIcon: "square.stack.3d.up",
             emptyTitle: String(localized: "No sessions yet"),
             emptyDetail: String(localized: "Agent sessions appear here as they report in.")
@@ -133,7 +135,7 @@ struct ActivityView: View {
                 sessionSection(Text("Working"), sessions: directory.working)
                 sessionSection(Text("Idle"), sessions: directory.idle,
                                limit: search.isEmpty && !showsAllIdle ? Self.idleLimit : nil)
-                if !search.isEmpty {
+                if !search.isEmpty && !matchingMessages.isEmpty {
                     Section("Messages") {
                         ForEach(matchingMessages) { message in
                             RouteLink(value: message.id) {
@@ -146,6 +148,13 @@ struct ActivityView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .overlay {
+                if !search.isEmpty, matchingMessages.isEmpty,
+                   !(directory.needsYou + directory.working + directory.idle).contains(where: matchesSearch) {
+                    ContentUnavailableView.search(text: search)
+                        .accessibilityIdentifier("sessions-search-empty")
+                }
+            }
         }
         .onChange(of: initialRoute, initial: true) { _, route in
             if let route { onFirstSession(route) }

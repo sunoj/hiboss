@@ -122,8 +122,10 @@ final class MessageAttachmentUITests: XCTestCase {
         let details = decision.buttons["Details"]
         app.revealSessionControl(details)
         details.tap()
-        assertViewer(app.scrollViews["decision-ticket-details"].buttons["message-attachment-open"])
-        app.buttons["Close"].tap()
+        assertViewer(decision.buttons["message-attachment-open"])
+        let collapse = decision.buttons["Hide details"]
+        app.revealSessionControl(collapse)
+        collapse.tap()
         XCTAssertTrue(app.descendants(matching: .any)["message-attachment-file"].exists)
     }
 

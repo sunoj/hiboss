@@ -41,22 +41,12 @@ struct TodayColumnTicket: View {
     @ObservedObject var store: InboxStore
     let message: HistoryMessage
     let reportError: (String?) -> Void
-    @State private var showsDetails = false
 
     var body: some View {
         DecisionTicket(message: message, projectLine: message.sessionLabel, agent: message.displayName,
                        store: store, onChoose: { choice in
                            Task { reportError(await store.replyWithFeedback(choice, to: message.id)) }
-                       }, today: .init(showsContext: true, offline: store.connectionState != .connected,
-                                       open: { showsDetails = true }))
-            .sheet(isPresented: $showsDetails) {
-                NavigationStack {
-                    MessageDetailView(store: store, messageID: message.id)
-                        .toolbar {
-                            SheetCloseItem { showsDetails = false }
-                        }
-                }
-            }
+                       }, today: .init(showsContext: true, offline: store.connectionState != .connected))
     }
 }
 

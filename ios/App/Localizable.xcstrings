@@ -1,6 +1,21 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Hide details": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hide details" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "收起详情" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "詳細を隠す" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "세부사항 가리기" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ซ่อนรายละเอียด" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ocultar detalles" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "विवरण छिपाएँ" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إخفاء التفاصيل" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Ocultar detalhes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Masquer les détails" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Скрыть подробности" } }
+      }
+    },
     "Delete post?": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Delete post?" } },

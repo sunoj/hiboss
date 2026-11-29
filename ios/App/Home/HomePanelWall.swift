@@ -15,6 +15,7 @@ struct WatchingScreen: View {
             HomePanelWall(model: model, showsTitle: false).padding(.vertical, Space.s)
         }
         .background(Theme.paper)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() } }
         .navigationTitle("Watching")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await model.load() }
@@ -109,6 +110,17 @@ struct HomePanelDetail: View {
         }
         .navigationTitle(Text(verbatim: tile.fixture.title))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let id = tile.metadata?.sessionId {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: SessionRoute(id: id, label: tile.sourceLabel)) {
+                        Label("Open session", systemImage: "bubble.left.and.bubble.right")
+                    }
+                    .accessibilityIdentifier("panel-open-session")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
+        }
         .toolbar(.visible, for: .tabBar)
     }
 

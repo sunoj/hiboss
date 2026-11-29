@@ -57,8 +57,8 @@ struct MessageDetailView: View {
                     } else {
                         DecisionProvenance(message: message, session: facts.session)
                         question(for: message)
+                        DecisionContextCard(message: message)
                     }
-                    DecisionContextCard(message: message)
                     if !(message.metadata?.reactionGroups.isEmpty ?? true) {
                         MessageReactions(message: message)
                     }
