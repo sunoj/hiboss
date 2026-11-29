@@ -30,7 +30,8 @@ final class QuestionnairePresentationTests: XCTestCase {
         model.pendingQuestionnaires = [pending("required")]
         model.section = .needsInput
         XCTAssertEqual(model.pendingQuestionnaireCount, 0)
-        XCTAssertEqual(model.visibleTiles.count, 1)
+        XCTAssertTrue(model.visibleTiles.isEmpty)
+        XCTAssertEqual(model.nowTiles.map(\.id), model.tiles.map(\.id))
     }
 
     func testAcceptedChoicesUseLabelsAndKeepAdditionalAnswersReadable() {

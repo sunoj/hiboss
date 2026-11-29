@@ -91,8 +91,9 @@ extension PanelsModel {
     public func freshness(for tile: PanelTile, at reference: Date? = nil) -> PanelFreshnessPhrase {
         let checkpoint = tile.metadata?.finalSnapshot ?? relayStates[tile.id]?.checkpoint
         let published = panelDate(tile.metadata?.createdAt)
-        let observed = panelDate(checkpoint?.lastObservedAt) ?? panelDate(tile.lifecycle.lastObservedAt)
-            ?? lastUpdated[tile.id]
+        let recorded = panelDate(tile.lifecycle.lastObservedAt)
+        let received = panelDate(checkpoint?.lastObservedAt)
+        let observed = [recorded, received].compactMap { $0 }.max() ?? lastUpdated[tile.id]
         let state = tile.lifecycle.taskState
         if (wallConnection != nil && !isWallConnected)
             || (!isWallConnected && state == .running && tile.agentID != nil && !liveSubscriptions.contains(tile.id)) {
