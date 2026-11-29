@@ -132,6 +132,21 @@ final class TwoColumnUITests: XCTestCase {
         shot("two-column-history")
     }
 
+    func testProgressOpensTheNewestPostAndKeepsTheTimelineBesideASelection() {
+        launch(["HIBOSS_TAB": "progress"])
+        let first = app.buttons["progress-row-pp-wide"]
+        XCTAssertTrue(first.appears(timeout: 10))
+        XCTAssertTrue(first.isSelected)
+        let next = app.buttons["progress-row-pp-tall"]
+        XCTAssertTrue(next.isHittable)
+        next.tap()
+        let detail = element("progress-detail-pp-tall")
+        XCTAssertTrue(detail.appears(timeout: 5))
+        XCTAssertLessThanOrEqual(next.frame.maxX, detail.frame.minX)
+        XCTAssertTrue(next.isSelected)
+        shot("two-column-progress")
+    }
+
     func testEmptyDirectoryKeepsTheDetailPlaceholder() {
         launch(["HIBOSS_TAB": "sessions", "HIBOSS_DEMO_SESSIONS_EMPTY": "1"])
         XCTAssertTrue(app.staticTexts["No sessions yet"].appears(timeout: 10))

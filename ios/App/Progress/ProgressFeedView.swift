@@ -7,6 +7,8 @@ import SwiftUI
 
 struct ProgressFeedView: View {
     @ObservedObject var store: ProgressFeedStore
+    let listWidth: CGFloat?
+    @State private var selectedPostID: String?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
     @State private var opened: MediaSession?
@@ -17,6 +19,57 @@ struct ProgressFeedView: View {
     }
 
     var body: some View {
+        TwoColumnSplit(listWidth: listWidth) {
+            NavigationStack {
+                timeline.hbReadableWidth().listColumnIgnoresRail()
+                    .navigationDestination(isPresented: compactPost) { postDetail }
+            }
+        } detail: {
+            NavigationStack { postDetail }
+        }
+        .task { await store.refresh() }
+        .onChange(of: scenePhase) { _, phase in
+            ProgressVideoPlayback.shared.sceneActive = phase == .active
+        }
+        .onChange(of: visiblePosts.map(\.id)) { _, ids in
+            if let selectedPostID, !ids.contains(selectedPostID) { self.selectedPostID = nil }
+        }
+        .onAppear { ProgressVideoPlayback.shared.feedVisible = true }
+        .onDisappear { ProgressVideoPlayback.shared.feedVisible = false }
+        .closesOnRouteTakeover {
+            opened = nil
+            selectedPostID = nil
+        }
+        .fullScreenCover(item: $opened) { session in
+            MediaViewer(items: session.items, startIndex: session.index)
+                .onAppear { ProgressVideoPlayback.shared.feedVisible = false }
+                .onDisappear { ProgressVideoPlayback.shared.feedVisible = true }
+        }
+    }
+
+    private var compactPost: Binding<Bool> {
+        Binding(get: { listWidth == nil && selectedPostID != nil },
+                set: { if !$0 { selectedPostID = nil } })
+    }
+
+    private var selectedPost: ProgressPost? {
+        visiblePosts.first { $0.id == selectedPostID } ?? visiblePosts.first
+    }
+
+    @ViewBuilder private var postDetail: some View {
+        if let post = selectedPost {
+            ScrollView { card(post).padding(Space.m) }
+                .hbReadableWidth()
+                .navigationTitle(Text(verbatim: post.project))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(.visible, for: .tabBar)
+                .accessibilityIdentifier("progress-detail-\(post.id)")
+        } else {
+            ContentUnavailableView("No progress yet", systemImage: "calendar.day.timeline.leading")
+        }
+    }
+
+    private var timeline: some View {
         Group {
             if store.didLoad {
                 feedList
@@ -30,18 +83,6 @@ struct ProgressFeedView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { ShellConnectionSymbol() }
             filterMenu
-        }
-        .task { await store.refresh() }
-        .onChange(of: scenePhase) { _, phase in
-            ProgressVideoPlayback.shared.sceneActive = phase == .active
-        }
-        .onAppear { ProgressVideoPlayback.shared.feedVisible = true }
-        .onDisappear { ProgressVideoPlayback.shared.feedVisible = false }
-        .closesOnRouteTakeover { opened = nil }
-        .fullScreenCover(item: $opened) { session in
-            MediaViewer(items: session.items, startIndex: session.index)
-                .onAppear { ProgressVideoPlayback.shared.feedVisible = false }
-                .onDisappear { ProgressVideoPlayback.shared.feedVisible = true }
         }
     }
 
@@ -100,13 +141,25 @@ struct ProgressFeedView: View {
     }
 
     private func postRow(_ post: ProgressPost) -> some View {
-        ProgressPostCard(post: post, isLiking: store.likingIDs.contains(post.id),
-                         likeError: store.likeErrors[post.id], onOpenMedia: { openMedia($0, in: post) }) {
-            Task { await store.toggleLike(id: post.id) }
+        Group {
+            if listWidth != nil {
+                ProgressTimelineRow(post: post, selected: selectedPost?.id == post.id) {
+                    selectedPostID = post.id
+                }
+            } else {
+                card(post, onOpen: { selectedPostID = post.id })
+            }
         }
-        .listRowInsets(EdgeInsets(top: .zero, leading: Space.m, bottom: Space.s, trailing: Space.m))
+        .listRowInsets(EdgeInsets(top: 0, leading: Space.m, bottom: Space.s, trailing: Space.m))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
+    }
+
+    private func card(_ post: ProgressPost, onOpen: (() -> Void)? = nil) -> some View {
+        ProgressPostCard(post: post, isLiking: store.likingIDs.contains(post.id),
+                         likeError: store.likeErrors[post.id], onOpen: onOpen, onOpenMedia: { openMedia($0, in: post) }) {
+            Task { await store.toggleLike(id: post.id) }
+        }
     }
 
     private func openMedia(_ media: ProgressMedia, in post: ProgressPost) {

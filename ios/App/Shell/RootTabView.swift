@@ -185,7 +185,7 @@ struct RootTabView: View {
     }
 
     private var progressTabView: some View {
-        NavigationStack { ProgressFeedView(store: progress).hbReadableWidth() }
+        ProgressFeedView(store: progress, listWidth: listWidth)
             .tabItem { Label("Progress", systemImage: "calendar.day.timeline.leading") }
             .tag(Self.progressTab)
     }

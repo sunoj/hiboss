@@ -11,6 +11,7 @@ struct ProgressPostCard: View {
     let post: ProgressPost
     var isLiking = false
     var likeError: String? = nil
+    var onOpen: (() -> Void)?
     var onOpenMedia: (ProgressMedia) -> Void
     var onToggleLike: () -> Void
     @Environment(\.layoutDirection) private var layoutDirection
@@ -18,10 +19,12 @@ struct ProgressPostCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             header
-            Text(MessageMarkdown.plainLinks(post.body))
-                .font(.body)
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            if let onOpen {
+                Button(action: onOpen) { postText }.buttonStyle(.plain)
+                    .accessibilityIdentifier("progress-open-\(post.id)")
+            } else {
+                postText
+            }
             if !post.media.isEmpty {
                 ProgressMediaView(items: post.media, onOpen: onOpenMedia)
             }
@@ -56,6 +59,13 @@ struct ProgressPostCard: View {
     }
 
     @Environment(\.openConnectionSettings) private var openSettings
+
+    private var postText: some View {
+        Text(MessageMarkdown.plainLinks(post.body))
+            .font(.body)
+            .foregroundStyle(Theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
 
     private var header: some View {
         HStack(spacing: Space.s) {
@@ -145,5 +155,28 @@ struct ProgressLikeButton: View {
         .animation(.snappy, value: count)
         .accessibilityLabel(liked ? String(localized: "Unlike") : String(localized: "Like"))
         .accessibilityValue(String(localized: "\(count) likes"))
+    }
+}
+
+struct ProgressTimelineRow: View {
+    let post: ProgressPost
+    let selected: Bool
+    let select: () -> Void
+
+    var body: some View {
+        Button(action: select) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(verbatim: post.project).font(.headline)
+                Text(verbatim: post.body).lineLimit(2).foregroundStyle(Theme.ink2)
+                Text(verbatim: post.agentLabel ?? post.agentName).font(.caption)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Space.s)
+            .background(selected ? Theme.surface2 : .clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("progress-row-\(post.id)")
     }
 }
