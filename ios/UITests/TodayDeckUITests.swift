@@ -131,12 +131,34 @@ final class TodayDeckUITests: XCTestCase {
         let second = app.buttons["Approve"]
         XCTAssertTrue(second.appears(timeout: 5))
         XCTAssertFalse(second.isEnabled)
-        let receipt = app.descendants(matching: .any)["today-ticket-receipt"].firstMatch
-        XCTAssertTrue(receipt.appears(timeout: 12))
-        XCTAssertTrue(receipt.staticTexts["Coarse grid"].exists)
+        let resolved = app.descendants(matching: .any)["today-ticket-resolved"].firstMatch
+        XCTAssertTrue(resolved.appears(timeout: 12))
+        let chosen = resolved.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Coarse grid")).firstMatch
+        XCTAssertTrue(chosen.waitUntilSelected(), resolved.debugDescription)
+        let attribution = app.descendants(matching: .any)["today-ticket-attribution"].firstMatch
+        XCTAssertTrue(attribution.label.contains("Reply sent."), attribution.label)
         let canAnswer = NSPredicate { _, _ in second.exists && second.isEnabled }
         let enabled = XCTNSPredicateExpectation(predicate: canAnswer, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 5), .completed)
+    }
+
+    /// An answer from another device settles the ticket in place, names the device, then the next one rises.
+    func testAnswerOnAnotherDeviceShowsWhoAnsweredThenAdvances() {
+        let app = launch(["HIBOSS_DEMO_STABLE_DEADLINES": "1", "HIBOSS_DEMO_REMOTE_ANSWER_MS": "4000"])
+        XCTAssertTrue(app.buttons["Coarse grid"].appears(timeout: 10))
+        let attribution = app.descendants(matching: .any)["today-ticket-attribution"].firstMatch
+        XCTAssertTrue(attribution.appears(timeout: 10))
+        XCTAssertTrue(attribution.label.contains("Answered on Mac mini"), attribution.label)
+        let chosen = app.descendants(matching: .any)["today-ticket-resolved"].descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Fine grid")).firstMatch
+        XCTAssertTrue(chosen.waitUntilSelected())
+        XCTAssertFalse(app.buttons["Coarse grid"].exists, "a settled ticket offers no live choices")
+        captureDemoScreenshot(app, name: "today-answered-elsewhere", test: self)
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: attribution)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 6), .completed)
+        XCTAssertFalse(app.buttons["home-message-c5"].exists)
+        XCTAssertTrue(app.staticTexts["today-ticket-position"].label.hasPrefix("1 of"))
     }
 
     func testDeadlineLeavesAReadOnlyRowUntilServerReconciliation() {
@@ -235,7 +257,7 @@ final class TodayDeckUITests: XCTestCase {
         XCTAssertTrue(alert.appears(timeout: 12))
         alert.buttons["OK"].tap()
         XCTAssertTrue(second.isEnabled)
-        XCTAssertFalse(app.descendants(matching: .any)["today-ticket-receipt"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["today-ticket-resolved"].exists)
         app.buttons["home-message-c1"].swipeRight()
         XCTAssertTrue(first.appears(timeout: 5))
         XCTAssertTrue(first.isEnabled)
@@ -264,5 +286,13 @@ final class TodayDeckUITests: XCTestCase {
         attachment.name = "\(name)-frames"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+private extension XCUIElement {
+    /// The selected trait lands a frame after the settled ticket appears.
+    func waitUntilSelected(timeout: TimeInterval = 3) -> Bool {
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: self)
+        return XCTWaiter.wait(for: [selected], timeout: timeout) == .completed
     }
 }
