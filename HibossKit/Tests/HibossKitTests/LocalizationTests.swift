@@ -50,7 +50,8 @@ final class LocalizationTests: XCTestCase {
 
     func testPanelStatusCopyResolvesFromCatalog() {
         XCTAssertEqual(PanelTaskState.completed.title, kitL("Completed"))
-        XCTAssertEqual(PanelFreshnessPhrase.waitingForFirstUpdate(published: nil).title, kitL("Waiting for the first update"))
+        let phrase = PanelFreshnessPhrase.waitingForFirstUpdate(published: nil)
+        XCTAssertEqual(phrase.text(at: .distantPast), kitL("Waiting for the first update"))
         XCTAssertEqual(PanelValue.bool(true).displayText, kitL("On"))
         XCTAssertEqual(PanelValue.number(1234.5).formattedText, 1234.5.formatted())
         XCTAssertEqual(PanelValue.number(1234.5).displayText, "1234.5")
