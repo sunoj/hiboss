@@ -56,11 +56,11 @@ Geometry is asserted in UI tests (frames fully on screen and hittable), not just
 
 | # | Package | Change | Status |
 |---|---|---|---|
-| 0 | Device facts | A display diagnostics page (window size, size classes, safe-area insets, reserved regions) so the shell is designed from the device's real values | |
-| 1 | Ticket and thread | Palette tokens; the decision ticket with keyed tiles; the session thread with details behind the title, no headings or meta lines, the pinned ticket, an in-flow catch-up row and a one-line composer | |
-| 2 | Today | Deck on one column; header with one summary line; checking row of the ticket's height; Watching and Working below | |
-| 3 | Shell | System split view; detail-column selection; rail toolbar items; one connection indicator; sheet close symbol; tab bar kept on push | |
-| 4 | Sessions and History | Lists, search, History replacing the list column | |
-| 5 | Watching, Box, Progress, Settings | From the phase 2 boards | |
-| 6 | Live Activity | The ticket's language on the lock screen and the Dynamic Island, including the Duo's limited-width circle | |
-| 7 | macOS | The same direction on the Mac, after its own boards | |
+| 0 | Device facts | A display diagnostics page (window size, size classes, safe-area insets, reserved regions) so the shell is designed from the device's real values | done (e77cf204, Settings › About › Display facts) |
+| 1 | Ticket and thread | Palette tokens; the decision ticket with keyed tiles; the session thread with details behind the title, no headings or meta lines, the pinned ticket, an in-flow catch-up row and a one-line composer | done (501e18e7) |
+| 2 | Today | Deck on one column; header with one summary line; checking row of the ticket's height; Watching and Working below | done (f32a1779) |
+| 3 | Shell | System split view; detail-column selection; rail toolbar items; one connection indicator; sheet close symbol; tab bar kept on push | open; the custom two-column split in `ColumnLayout.swift` is still in place |
+| 4 | Sessions and History | Lists, search, History replacing the list column | open |
+| 5 | Watching, Box, Progress, Settings | From the phase 2 boards | partly done: Settings (215563ee); Watching, Box and Progress still at v5 layouts |
+| 6 | Live Activity | The ticket's language on the lock screen and the Dynamic Island, including the Duo's limited-width circle | open |
+| 7 | macOS | The same direction on the Mac, after its own boards | out of scope for iOS v5.1 |
