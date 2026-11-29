@@ -212,17 +212,7 @@ mod tests {
     fn stable_key_is_repeatable_for_same_document() { let value = json!({"title":"panel"}); assert_eq!(stable_key(&value, None), stable_key(&value, None)); }
 
     #[test]
-    fn lifecycle_status(lifecycle: &Value) -> String {
-    let status = field(lifecycle, &["taskState"]);
-    if status == "lost" {
-        if let Some(reason) = lifecycle["lostReason"].as_str() {
-            return format!("{status} ({reason})");
-        }
-    }
-    status
-}
-
-fn publish_output_contains_only_resume_ids() { let response = PanelPublishResponse { panel_id: "panel_1".into(), definition_revision: 3, extra: Default::default() }; assert_eq!(publish_output(&response), json!({"panelId":"panel_1","definitionRevision":3})); }
+    fn publish_output_contains_only_resume_ids() { let response = PanelPublishResponse { panel_id: "panel_1".into(), definition_revision: 3, extra: Default::default() }; assert_eq!(publish_output(&response), json!({"panelId":"panel_1","definitionRevision":3})); }
 
     #[test]
     fn field_uses_first_available_alias() { assert_eq!(field(&json!({"id":"panel_1"}), &["panelId", "id"]), "panel_1"); }
