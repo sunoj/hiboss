@@ -15,6 +15,7 @@ struct BoxDetail: View {
     @State private var previewURL: URL?
     @State private var shareURL: URL?
     @State private var sharing = false
+    @State private var managesLinks = false
     @State private var openedMedia: MediaSession?
     @State private var pendingDelete: BoxItem?
     @State private var viewerDelete: BoxItem?
@@ -44,6 +45,19 @@ struct BoxDetail: View {
         }
         .accessibilityIdentifier("box-detail")
         .navigationTitle("")
+        .toolbar {
+            if store.api is any BoxShareServing {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Public link", systemImage: "link") { managesLinks = true }
+                        .accessibilityIdentifier("box-public-links")
+                }
+            }
+        }
+        .sheet(isPresented: $managesLinks) {
+            if let api = store.api as? any BoxShareServing {
+                BoxShareLinksView(itemID: item.id, api: api, store: store)
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .tabBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -67,6 +81,7 @@ struct BoxDetail: View {
             openedMedia = nil
             shareURL = nil
             sharing = false
+            managesLinks = false
             choosingCollection = false
             editing = false
             pendingDelete = nil

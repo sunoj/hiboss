@@ -1,6 +1,81 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Public link": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Public link" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "公开链接" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "公開リンク" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "공개 링크" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ลิงก์สาธารณะ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Enlace público" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "सार्वजनिक लिंक" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "رابط عام" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Link público" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Lien public" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Публичная ссылка" } }
+      }
+    },
+    "Create link": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Create link" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "创建链接" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "リンクを作成" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "링크 만들기" } },
+        "th": { "stringUnit": { "state": "translated", "value": "สร้างลิงก์" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Crear enlace" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "लिंक बनाएँ" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إنشاء رابط" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Criar link" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Créer un lien" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Создать ссылку" } }
+      }
+    },
+    "Revoke link": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Revoke link" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "撤销链接" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "リンクを無効にする" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "링크 취소" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เพิกถอนลิงก์" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Revocar enlace" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "लिंक रद्द करें" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "إلغاء الرابط" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Revogar link" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Révoquer le lien" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отозвать ссылку" } }
+      }
+    },
+    "Revoke link?": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Revoke link?" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "撤销链接？" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "リンクを無効にしますか？" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "링크를 취소할까요?" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เพิกถอนลิงก์หรือไม่" } },
+        "es": { "stringUnit": { "state": "translated", "value": "¿Revocar el enlace?" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "लिंक रद्द करें?" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "هل تريد إلغاء الرابط؟" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Revogar link?" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Révoquer le lien ?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отозвать ссылку?" } }
+      }
+    },
+    "Anyone with the link can view this item until it expires or is revoked.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Anyone with the link can view this item until it expires or is revoked." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "链接到期或撤销前，任何获得链接的人都可以查看此项。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "リンクの有効期限が切れるか無効になるまで、リンクを持つ人はこの項目を閲覧できます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "링크가 만료되거나 취소될 때까지 링크가 있는 누구나 이 항목을 볼 수 있습니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "ผู้ที่มีลิงก์สามารถดูรายการนี้ได้จนกว่าลิงก์จะหมดอายุหรือถูกเพิกถอน" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cualquier persona con el enlace puede ver este elemento hasta que caduque o se revoque." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "लिंक की अवधि समाप्त होने या उसे रद्द करने तक, लिंक वाला कोई भी व्यक्ति यह आइटम देख सकता है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "يمكن لأي شخص لديه الرابط عرض هذا العنصر حتى تنتهي صلاحية الرابط أو يتم إلغاؤه." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Quem tiver o link poderá ver este item até o link expirar ou ser revogado." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Toute personne disposant du lien peut consulter cet élément jusqu’à son expiration ou sa révocation." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Любой, у кого есть ссылка, сможет просматривать этот объект до истечения срока действия или отзыва ссылки." } }
+      }
+    },
     "No answer by %@ picks “%@”. That is not approval.": {
       "localizations": {
         "en": {

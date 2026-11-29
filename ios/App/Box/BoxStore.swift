@@ -24,6 +24,9 @@ final class BoxStore: ObservableObject {
     @Published var organizing: Set<String> = []
     let collectionID: String?
 
+    /// Creation-only URLs stay scoped to this Box connection and item.
+    @Published var shareURLs: [String: [String: URL]] = [:]
+
     let api: (any BoxServing)?
     private var read: Task<Void, Never>?
     private var generation = 0
