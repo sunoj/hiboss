@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Delete post?": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Delete post?" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "删除这条进展？" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "投稿を削除しますか？" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "게시물을 삭제할까요?" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ลบโพสต์หรือไม่" } },
+        "es": { "stringUnit": { "state": "translated", "value": "¿Eliminar la publicación?" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "पोस्ट हटाएँ?" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "هل تريد حذف المنشور؟" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Excluir publicação?" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Supprimer la publication ?" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Удалить публикацию?" } }
+      }
+    },
+    "Couldn't delete post": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn't delete post" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "未能删除这条进展" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "投稿を削除できませんでした" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "게시물을 삭제할 수 없습니다" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ลบโพสต์ไม่ได้" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo eliminar la publicación" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "पोस्ट नहीं हटाई जा सकी" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "تعذّر حذف المنشور" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Não foi possível excluir a publicação" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Impossible de supprimer la publication" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось удалить публикацию" } }
+      }
+    },
     "Public link": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Public link" } },

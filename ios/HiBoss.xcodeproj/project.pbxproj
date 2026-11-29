@@ -290,6 +290,7 @@
 		9A9362C8BBE84936DAC51003 /* BoxCollectionServing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 890E68C1F9B2F61184273C80 /* BoxCollectionServing.swift */; };
 		9B24C18388C3DFB2B2FEC409 /* IntermediateBehaviorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98B5D745465306553045D9A6 /* IntermediateBehaviorUITests.swift */; };
 		9BAC4E2D85C339ABD03A48D8 /* LoadedSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D679D1C0B311C2120729366 /* LoadedSnapshotTests.swift */; };
+		9BBE05470978491FA84A8331 /* ProgressPostActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A7EF851164E1ECA6431C3F /* ProgressPostActions.swift */; };
 		9D4DFC071D2F6E362F9098DF /* ConnectionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED7D3FF5E4F0E0862FE49209 /* ConnectionStoreTests.swift */; };
 		9DCF14F796F33A061E05054A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9740B1A7F94047F2FD7B60A2 /* AppDelegate.swift */; };
 		9F63F9FAEA66374A17CA7A8D /* DemoBossAPI+Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE867830D554F34C678C63A9 /* DemoBossAPI+Session.swift */; };
@@ -612,6 +613,7 @@
 		3E5E6262400A49E86F63A257 /* ShareViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewModelTests.swift; sourceTree = "<group>"; };
 		3E7782E6F85B6837B7AA3E88 /* MessagesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesView.swift; sourceTree = "<group>"; };
 		3F6347FE1FDCF5AF2D1023BD /* TodayPanelCoverage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayPanelCoverage.swift; sourceTree = "<group>"; };
+		40A7EF851164E1ECA6431C3F /* ProgressPostActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressPostActions.swift; sourceTree = "<group>"; };
 		41BC66C60F00EC2365AD94E6 /* PushStatusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushStatusStore.swift; sourceTree = "<group>"; };
 		42CAF09826E6E4DAB52BD981 /* SessionStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStatus.swift; sourceTree = "<group>"; };
 		442899067675977FE2537504 /* ConnectAlternatives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectAlternatives.swift; sourceTree = "<group>"; };
@@ -981,6 +983,7 @@
 				CCDC745C836E39A5B0650834 /* ProgressFeedView.swift */,
 				D14706EB7C3D0C23F4FE4937 /* ProgressMediaLayout.swift */,
 				BA04D7AC4A24619AC58956DA /* ProgressMediaView.swift */,
+				40A7EF851164E1ECA6431C3F /* ProgressPostActions.swift */,
 				EED8126397A2C498DB5507C4 /* ProgressPostCard.swift */,
 				FCDF1755B148C5042639522C /* ProgressVideoPlayer.swift */,
 			);
@@ -2373,6 +2376,7 @@
 				4022893FBD0FAAA2D670576B /* ProgressLoopingPlayer.swift in Sources */,
 				1DE86178D9794D1353514B9E /* ProgressMediaLayout.swift in Sources */,
 				B802594AE8424CAB6717EA17 /* ProgressMediaView.swift in Sources */,
+				9BBE05470978491FA84A8331 /* ProgressPostActions.swift in Sources */,
 				0C35236BC3E29A83BF9334CD /* ProgressPostCard.swift in Sources */,
 				1AE44BECED62093912724A21 /* ProgressVideoPlayer.swift in Sources */,
 				19D6BA90E2BC669EEE43EED7 /* ProjectAvatarView.swift in Sources */,

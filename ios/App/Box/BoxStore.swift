@@ -3,6 +3,7 @@
 // Dependencies: Combine and HibossKit BoxServing.
 
 import Combine
+import Foundation
 import HibossKit
 
 @MainActor

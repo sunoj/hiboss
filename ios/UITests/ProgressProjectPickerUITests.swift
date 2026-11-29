@@ -5,6 +5,21 @@ import XCTest
 
 @MainActor
 final class ProgressProjectPickerUITests: XCTestCase {
+    func testOpenSessionFromAProgressPost() {
+        let app = XCUIApplication()
+        app.configureDemoLaunch(["HIBOSS_TAB": "progress"])
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchConfiguredDemo()
+        let post = app.buttons["progress-open-pp-wide"].firstMatch
+        XCTAssertTrue(post.appears(timeout: 10))
+        post.tap()
+        let session = app.buttons["progress-open-session"]
+        XCTAssertTrue(session.appears(timeout: 8))
+        session.tap()
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 8))
+        XCTAssertTrue(app.buttons["Sessions"].firstMatch.isSelected)
+    }
+
     func testNoAvatarProjectCanBeSelectedAndAllProjectsRestored() {
         continueAfterFailure = false
         let app = XCUIApplication()

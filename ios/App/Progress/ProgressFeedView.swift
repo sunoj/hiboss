@@ -8,6 +8,7 @@ import SwiftUI
 struct ProgressFeedView: View {
     @ObservedObject var store: ProgressFeedStore
     let listWidth: CGFloat?
+    let openSession: (SessionRoute) -> Void
     @State private var selectedPostID: String?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
@@ -63,6 +64,7 @@ struct ProgressFeedView: View {
                 .navigationTitle(Text(verbatim: post.project))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(.visible, for: .tabBar)
+                .modifier(ProgressPostActions(post: post, store: store, openSession: openSession))
                 .accessibilityIdentifier("progress-detail-\(post.id)")
         } else {
             ContentUnavailableView("No progress yet", systemImage: "calendar.day.timeline.leading")

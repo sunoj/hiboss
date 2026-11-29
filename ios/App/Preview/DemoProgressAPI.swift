@@ -5,7 +5,7 @@
 import Foundation
 import HibossKit
 
-final class DemoProgressAPI: ProgressServing, @unchecked Sendable {
+actor DemoProgressAPI: ProgressRoleServing {
     private var posts = DemoProgressFixtures.posts
     private let started = Date()
 
@@ -38,7 +38,9 @@ final class DemoProgressAPI: ProgressServing, @unchecked Sendable {
         DemoProgressFixtures.projects
     }
 
-    func deleteProgressPost(id _: String) async throws {}
+    func fetchBossIdentity() -> BossIdentity { BossIdentity(id: "demo-boss", role: "manager") }
+
+    func deleteProgressPost(id: String) { posts.removeAll { $0.id == id } }
 
     func likeProgressPost(id: String) async throws -> ProgressLikeState {
         try await DemoDelay.wait("LIKE")

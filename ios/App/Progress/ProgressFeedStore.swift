@@ -20,6 +20,12 @@ final class ProgressFeedStore: ObservableObject {
     @Published private(set) var likingIDs: Set<String> = []
     @Published private(set) var likeErrors: [String: String] = [:]
 
+    @Published private(set) var canDelete = false
+    @Published private(set) var deletingIDs: Set<String> = []
+    private var removedIDs: Set<String> = []
+    private var roleTask: Task<Void, Never>?
+    private var accountGeneration = 0
+
     private var authorizationObservation: AnyCancellable?
 
     init() {
@@ -41,10 +47,23 @@ final class ProgressFeedStore: ObservableObject {
 
     func start(api: any ProgressServing) {
         self.api = api
+        roleTask?.cancel()
+        canDelete = false
+        guard let source = api as? any ProgressRoleServing else { return }
+        roleTask = Task { [weak self] in
+            let role = try? await source.fetchBossIdentity().role
+            guard !Task.isCancelled else { return }
+            self?.canDelete = role == "admin" || role == "manager"
+        }
     }
 
     func stop() {
         api = nil
+        roleTask?.cancel()
+        canDelete = false
+        accountGeneration += 1
+        removedIDs = []
+        deletingIDs = []
         posts = []
         projects = []
         selectedProject = nil
@@ -106,7 +125,7 @@ final class ProgressFeedStore: ObservableObject {
                 project: project, limit: Self.pageSize, before: nil
             )
             guard !Task.isCancelled else { return }
-            posts = feed.posts
+            posts = feed.posts.filter { !removedIDs.contains($0.id) }
             nextCursor = feed.nextCursor
             loadedProject = project
             loadedAt = .now
@@ -148,13 +167,29 @@ final class ProgressFeedStore: ObservableObject {
             )
             guard !Task.isCancelled else { return }
             let existing = Set(posts.map(\.id))
-            posts.append(contentsOf: feed.posts.filter { !existing.contains($0.id) })
+            posts.append(contentsOf: feed.posts.filter { !existing.contains($0.id) && !removedIDs.contains($0.id) })
             nextCursor = feed.nextCursor
         } catch is CancellationError {
             return
         } catch {
             guard !Task.isCancelled else { return }
             paginationError = error.localizedDescription
+        }
+    }
+
+    func remove(_ id: String) async -> String? {
+        guard canDelete, let api, deletingIDs.insert(id).inserted else { return nil }
+        let generation = accountGeneration
+        defer { if generation == accountGeneration { deletingIDs.remove(id) } }
+        do {
+            try await api.deleteProgressPost(id: id)
+            guard generation == accountGeneration else { return nil }
+            removedIDs.insert(id)
+            posts.removeAll { $0.id == id }
+            await refresh()
+            return nil
+        } catch {
+            return generation == accountGeneration ? error.localizedDescription : nil
         }
     }
 

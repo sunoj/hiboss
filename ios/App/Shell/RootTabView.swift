@@ -188,7 +188,10 @@ struct RootTabView: View {
     }
 
     private var progressTabView: some View {
-        ProgressFeedView(store: progress, listWidth: listWidth)
+        ProgressFeedView(store: progress, listWidth: listWidth) { route in
+            tab = Self.activityTab
+            activityPath = NavigationPath([route])
+        }
             .tabItem { Label("Progress", systemImage: "calendar.day.timeline.leading") }
             .tag(Self.progressTab)
     }
