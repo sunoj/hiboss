@@ -103,6 +103,7 @@ struct RootTabView: View {
 
     private var routedTabs: some View {
         tabs
+        .modifier(ThreadAttachmentPicker(store: inbox))
         .sheet(isPresented: $showsSettings) { settingsSheet }
         .task(id: router.pendingMessageID) { await openPendingMessage() }
         .onChange(of: router.pendingJoinRequest, initial: true) { openPendingJoinRequest() }

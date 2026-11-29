@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 final class SessionThreadState: ObservableObject {
     @Published var replyDraft = SessionReplyDraft()
-    @Published var attachmentTarget: SessionReplyTarget?
+    var eligibleTargets: [SessionReplyTarget] = []
     @Published var choseNote = false
     @Published var noteText = ""
     @Published var images: [SessionNoteUpload] = []
@@ -17,7 +17,7 @@ final class SessionThreadState: ObservableObject {
     var readingOffset: CGFloat = 0
 
     var isEditing: Bool {
-        !replyDraft.text.isEmpty || attachmentTarget != nil || !noteText.isEmpty || !images.isEmpty
+        !replyDraft.text.isEmpty || !noteText.isEmpty || !images.isEmpty
     }
 }
 
@@ -62,5 +62,46 @@ extension View {
 func threadReaderGesture(_ stream: SessionStreamStore) -> some Gesture {
     DragGesture(minimumDistance: 8).onChanged { value in
         if value.translation.height > 12 { stream.readerScrolledAway() }
+    }
+}
+
+
+struct ThreadAttachmentRequest: Identifiable {
+    let sessionID: String
+    let target: SessionReplyTarget
+    var id: MessageID { target.id }
+}
+
+struct ThreadAttachmentPicker: ViewModifier {
+    @ObservedObject var store: InboxStore
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $store.threadAttachment) { request in
+                NavigationStack {
+                    BoxListView(api: isDemoMode ? DemoBoxAPI.shared : store.api as? any BoxServing) { item in
+                        attach(item, to: request)
+                    }
+                    .navigationTitle("Attach from Box")
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { store.threadAttachment = nil }
+                                .accessibilityIdentifier("thread-attachment-cancel")
+                        }
+                    }
+                }
+            }
+            .closesOnRouteTakeover { store.threadAttachment = nil }
+    }
+
+    private func attach(_ item: BoxItem, to request: ThreadAttachmentRequest) {
+        defer { store.threadAttachment = nil }
+        let thread = store.threadState(for: request.sessionID)
+        guard let eligible = thread.eligibleTargets.first(where: { $0.id == request.id }),
+              thread.replyDraft.pinned.map({ $0.id == eligible.id }) ?? true,
+              !store.replyGate.locksControls(for: eligible.id) else { return }
+        let reference = [item.boxTitle, item.url, "box:\(item.id)"].compactMap { $0 }.joined(separator: " · ")
+        let existing = thread.replyDraft.text
+        thread.replyDraft.update(existing + (existing.isEmpty ? "" : "\n") + reference, targets: [eligible])
     }
 }

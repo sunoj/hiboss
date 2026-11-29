@@ -42,10 +42,6 @@ struct SessionReplyComposer: View {
     private var draft: Binding<String> {
         Binding(get: { replyDraft.text }, set: { replyDraft.update($0, targets: target.map { [$0] } ?? []) })
     }
-    private var boxAPI: (any BoxServing)? {
-        isDemoMode ? DemoBoxAPI.shared : store.api as? any BoxServing
-    }
-
     var body: some View {
         if canCreateNotes {
             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -61,16 +57,7 @@ struct SessionReplyComposer: View {
             .onChange(of: selectedReplyID) { _, id in
                 if id != nil { thread.choseNote = false }
             }
-            .closesOnRouteTakeover { thread.attachmentTarget = nil }
-            .sheet(item: $thread.attachmentTarget) { candidate in
-                NavigationStack {
-                    BoxListView(api: boxAPI, onSelect: { attach($0, to: candidate) })
-                        .navigationTitle("Attach from Box")
-                        .toolbar { ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { thread.attachmentTarget = nil }
-                        } }
-                }
-            }
+            .onChange(of: targets, initial: true) { thread.eligibleTargets = targets }
         }
     }
 
@@ -99,7 +86,12 @@ struct SessionReplyComposer: View {
     private var replyRow: some View {
         HStack(alignment: .center, spacing: 4) {
             modePicker
-            Button { thread.attachmentTarget = target } label: {
+            Button {
+                if let target {
+                    editing = false
+                    store.threadAttachment = ThreadAttachmentRequest(sessionID: sessionID, target: target)
+                }
+            } label: {
                 Image(systemName: "plus")
                     .frame(width: 36, height: 36)
                     .background(.primary.opacity(0.08), in: Circle())
@@ -182,16 +174,6 @@ struct SessionReplyComposer: View {
             return Text("That decision was answered. Choose another to reply to.")
         }
         return Text("No eligible agent message. Resolved decisions cannot receive replies.")
-    }
-
-    private func attach(_ item: BoxItem, to candidate: SessionReplyTarget) {
-        defer { thread.attachmentTarget = nil }
-        guard let eligible = targets.first(where: { $0.id == candidate.id }),
-              replyDraft.pinned.map({ $0.id == eligible.id }) ?? true,
-              !store.replyGate.locksControls(for: eligible.id) else { return }
-        let reference = [item.boxTitle, item.url, "box:\(item.id)"].compactMap { $0 }.joined(separator: " · ")
-        replyDraft.update(replyDraft.text + (replyDraft.text.isEmpty ? "" : "\n") + reference,
-                          targets: [eligible])
     }
 
     private func send() {

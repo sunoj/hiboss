@@ -206,7 +206,8 @@ final class TwoColumnUITests: XCTestCase {
         draft.typeText("Keep this reply")
         let recipient = draft.label
         app.buttons["Attach from Box"].tap()
-        let cancel = app.buttons["Cancel"].firstMatch
+        let cancel = app.buttons["thread-attachment-cancel"].firstMatch
+        shot("wide-session-attachment")
         XCTAssertTrue(cancel.appears(timeout: 5))
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(cancel.appears(timeout: 5))
