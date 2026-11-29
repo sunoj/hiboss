@@ -52,9 +52,14 @@ it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
   try {
     if (action === 'claim') await claim(producer);
     else {
-      producer.send({ kind: 'state.update', epoch: null, baseSequence: 0, updateId: 'recover',
-        ops: [{ op: 'replace', path: '/task/done', value: 4 }] });
-      expect(await producer.next('state.ack')).toMatchObject({ sequence: 1, task: { done: 4 } });
+      const update = { kind: 'state.update', epoch: null, baseSequence: 0, updateId: 'recover',
+        ops: [{ op: 'replace', path: '/task/done', value: 4 }] };
+      producer.send(update);
+      const ack = await producer.next('state.ack');
+      expect(ack).toMatchObject({ sequence: 1, task: { done: 4 } });
+      const start = producer.frames.length;
+      producer.send(update);
+      expect(await producer.next('state.ack', start)).toEqual(ack);
     }
     expect(await lifecycle(id)).toMatchObject({ taskState: 'running', terminalAt: null, result: null,
       lostAt: loss.lostAt, lostReason: 'session_ended' });
@@ -80,4 +85,30 @@ it('checks observations and blocking input before settling a silent running pane
   await handleScheduled(env, 0);
   expect(await lifecycle(silent)).toMatchObject({ taskState: 'lost', lostReason: 'no_contact' });
   for (const id of [observed, blocked]) expect((await lifecycle(id)).taskState).toBe('running');
+});
+
+it('keeps settlement internal and preserves the frozen checkpoint and operation receipt', async () => {
+  const id = await publish();
+  const producer = await connect(id);
+  try {
+    const epoch = await claim(producer);
+    producer.send({ kind: 'state.update', epoch, baseSequence: 0, updateId: 'before-loss',
+      ops: [{ op: 'replace', path: '/task/done', value: 3 }] });
+    await producer.next('state.ack');
+    for (const path of ['/__settle', `/api/panels/${id}/__settle`]) {
+      const attempt = await SELF.fetch(`https://test.local${path}`, { method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ panelId: id, reason: 'session_ended' }) });
+      expect(attempt.status).toBe(404);
+    }
+    await ended();
+    expect(await producer.next('panel.changed')).toMatchObject({ metadataVersion: 2 });
+    expect(await state(id)).toMatchObject({ epoch, sequence: 1, task: { done: 3 }, leaseExpiresAt: null });
+    producer.send({ kind: 'state.update', epoch, baseSequence: 1, updateId: 'fenced',
+      ops: [{ op: 'replace', path: '/task/done', value: 0 }] });
+    expect(await producer.next('error')).toMatchObject({ code: 'fenced_epoch' });
+    const operation = await env.DB.prepare(`SELECT o.idempotency_key, b.delivered_at FROM panel_operations o
+      JOIN panel_outbox b ON b.event_id = o.operation_id WHERE o.panel_id = ?`).bind(id).first();
+    expect(operation).toMatchObject({ idempotency_key: 'system:lost:session_ended:1',
+      delivered_at: expect.any(String) });
+  } finally { producer.socket.close(); }
 });

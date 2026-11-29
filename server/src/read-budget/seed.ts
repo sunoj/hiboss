@@ -85,7 +85,7 @@ async function seedMessages(agent: string, peer: string, offset: number, volume:
 }
 
 async function seedPanels(prefix: string, count: number, createdAt: string, taskState: string, state: string): Promise<void> {
-  const lifecycle = JSON.stringify({ taskState, mode: 'run', expectedUpdateIntervalSeconds: 15, ttlSeconds: 3600 });
+  const lifecycle = JSON.stringify({ taskState, mode: 'run', expectedUpdateIntervalSeconds: 15, lostReason: null, lostAt: null });
   await env.DB.prepare(`WITH RECURSIVE n(x) AS (VALUES(0) UNION ALL SELECT x + 1 FROM n WHERE x < ?)
     INSERT INTO panels (panel_id, agent_id, target_boss_id, task_key, session_id, title, catalog_id,
       catalog_version, summary_json, idempotency_key, request_hash, created_at, lifecycle_json)

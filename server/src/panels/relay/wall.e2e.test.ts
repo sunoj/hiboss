@@ -4,7 +4,7 @@
 import { testRequest } from '../../test-request';
 import { env, SELF, runInDurableObject } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
-import { authHeaders, getTestAgentId } from '../../test-helpers';
+import { authHeaders } from '../../test-helpers';
 import { hashApiKey } from '../../middleware/auth';
 import { bossHeaders, bossId, claim, connect, control, publish, seed, state } from './runtime/test-support';
 import type { PanelRoom } from './room';
@@ -76,12 +76,13 @@ it.each(['fail', 'cancel'])('signals %s without a tile subscription', async acti
 });
 
 it('does not schedule visibility alarms on publication', async () => {
-  const id = await publish();
   if (!env.PANEL_ROOM) throw new Error('Missing PanelRoom');
   const room = env.PANEL_ROOM.get(env.PANEL_ROOM.idFromName(bossId)) as DurableObjectStub<PanelRoom>;
+  const before = await runInDurableObject(room, async (_instance, context) => context.storage.getAlarm());
+  const id = await publish();
   await runInDurableObject(room, async (_instance, context) => {
     expect(await context.storage.get(`wall-expiry:${id}`)).toBeUndefined();
-    expect(await context.storage.getAlarm()).toBeNull();
+    expect(await context.storage.getAlarm()).toEqual(before);
   });
 });
 

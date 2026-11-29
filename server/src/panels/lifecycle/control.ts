@@ -8,7 +8,10 @@ import { bodyHash, isRecord } from '../definition/helpers';
 import { authorize, operationReceipt, readRecord, validateTask, type PanelRecord } from './repository';
 import { PanelFault, terminal, type Checkpoint, type ControlCommand, type Lifecycle } from './types';
 
+import type { ProducerLease } from '../relay/runtime/revival';
+
 export interface PendingControl {
+  revivalLease?: ProducerLease;
   withdrawalReason?: string;
   definition?: { catalogId: string; catalogVersion: number; spec: string; schema: string; initial: string; summary: string };
   operationId: string; panelId: string; agentId: string; key: string; hash: string;
@@ -62,6 +65,13 @@ export async function commitControl(db: D1Database, pending: PendingControl): Pr
   const row = await readRecord(db, pending.panelId);
   await authorize(db, row, pending.agentId, 'producer');
   const persistedLifecycle = { ...pending.lifecycle, lastObservedAt: pending.snapshot.lastObservedAt };
+  // A prepared operation can survive the deployment that removed visibility deadlines.
+  for (const key of ['ttlSeconds', 'expiresAt', 'dismissAt', 'dismissalPolicy']) {
+    Reflect.deleteProperty(persistedLifecycle, key);
+  }
+  persistedLifecycle.lostAt ??= null;
+  persistedLifecycle.lostReason ??= null;
+  if ('expiresAt' in pending.snapshot) delete pending.snapshot.expiresAt;
   const receiptLifecycle = persistedLifecycle;
   const receipt = { operationId: pending.operationId, metadataVersion: pending.expectedVersion + 1, definitionRevision: pending.snapshot.definitionRevision, lifecycle: receiptLifecycle,
     finalSnapshot: terminal(pending.lifecycle.taskState) ? pending.snapshot : null };

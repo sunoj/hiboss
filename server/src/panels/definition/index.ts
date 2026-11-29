@@ -87,6 +87,8 @@ routes.post('/', async (c) => {
     return errorResponse(c, 400, 'invalid_spec', 'Request body must be valid JSON');
   }
   const agentId = getAgentId(c);
+  let lifecycle: Lifecycle;
+  try { lifecycle = publicationLifecycle(payload.lifecycle); } catch (error) { return faultResponse(error); }
   const hash = await bodyHash(payload);
   const existing = await findByKey(c, agentId, idempotencyKey);
   if (existing) return existing.request_hash === hash
@@ -102,8 +104,6 @@ routes.post('/', async (c) => {
   const sessionId = stringField(payload, 'sessionId');
   if (sessionId === null) return errorResponse(c, 400, 'invalid_spec', 'sessionId is required', '/sessionId');
   if (!await hasPublicationScope(c, agentId, targetBossId, sessionId)) return errorResponse(c, 404, 'not_found', 'Publication target was not found');
-  let lifecycle: Lifecycle;
-  try { lifecycle = publicationLifecycle(payload.lifecycle); } catch (error) { return faultResponse(error); }
   if (payload.supersedesPanelId !== undefined) {
     if (typeof payload.supersedesPanelId !== 'string') return errorResponse(c, 422, 'invalid_spec', 'Invalid predecessor');
     const predecessor = await visiblePanel(c, payload.supersedesPanelId);

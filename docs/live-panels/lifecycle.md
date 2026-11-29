@@ -36,7 +36,7 @@ the wall is not implicitly a request for authorization or a synthetic inbox mess
 `panelId` identifies one task execution. `taskKey` groups related executions within
 `(agentId, targetBossId)`; `sessionId` attributes work but does not own its lifetime.
 A continuing task across sessions reuses its panel; a retry after a terminal outcome
-creates a new panel with `supersedesPanelId`. A terminal panel never reopens.
+creates a new panel with `supersedesPanelId`. A lost panel can reopen under a fresh producer epoch.
 
 Publication is idempotent by `(agentId, Idempotency-Key)`. The same key and body
 returns the original panel; a changed body conflicts. A new execution requires a
@@ -92,7 +92,9 @@ when its executor has reached that condition. A future boss "Stop task" action
 must request an executor operation and show acknowledgement separately. Archiving
 is already a boss action and carries no execution authority.
 
-Ordinary state updates are accepted only while running with the current lease.
+Running panels accept updates under the current lease. On a lost panel the owning producer
+can send an update with a null epoch and the frozen base sequence. The response names a new
+epoch. A fenced epoch cannot revive a panel.
 Paused panels permit lifecycle commands and valid request submissions, but no live
 producer writes. Definition replacement is allowed only while running/paused,
 creates a new revision, and fences the previous epoch before new state is accepted.
@@ -314,4 +316,4 @@ commit; DO restarts while fenced; a heartbeat continues while source observation
 a viewer reconnects to an old snapshot; a paused task resumes under a new epoch; a pin
 wins against retirement; a new panel is discovered without restarting the app; a timed
 result leaves an unread Results entry; staleAt elapses without any incoming frame;
-a dismissed system Live Activity leaves the underlying task running; a terminal panel never accepts another patch.
+a dismissed system Live Activity leaves the underlying task running; completed, failed and cancelled panels reject further patches.

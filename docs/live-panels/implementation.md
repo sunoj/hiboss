@@ -24,7 +24,7 @@ and the remaining scope.
   Replacement omits the old summary unless a new schema-valid summary is supplied.
 - Boss-owned automatic/pinned/archived placement and separate seen/acknowledged
   terminal versions. Archive never stops the producer. Results remain available
-  after a timed card leaves Active.
+  after a seen or acknowledged card leaves Active.
 - Native Active/Needs input/Results/Archived filters, result presentation, placement actions,
   version reconciliation, and preservation of selection and stores during refresh.
 - Paginated discovery reconciliation, plus per-panel metadata hints: every ten seconds
@@ -153,8 +153,8 @@ detail and checkpoint fetched together. Unchanged stores, selection, live socket
 and form drafts survive reconciliation. iOS scene activation and macOS key-window
 notifications also reload. Reconnect reconciles an empty wall too.
 The target is approximately two seconds on a healthy connection, subject to REST
-latency. No protocol migration or CLI change is needed; deploy the Worker before
-upgrading native clients. A failed publication signal is recovered by the fallback.
+latency. The protocol stays at version 2. Native clients must decode the lost state before
+the Worker starts settling panels. A failed publication signal is recovered by the fallback.
 
 ## Schema consolidation
 

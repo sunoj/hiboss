@@ -213,7 +213,7 @@ routes.patch('/:id', async (c) => {
 
 // DELETE /api/sessions/:id — deregister. One batch, so a failure leaves the session and its
 // asks untouched. Sessions referenced by panels or notes stay as completed history rows;
-// panel lifecycle still follows the panel lease.
+// their panels settle in the owning room after this batch commits.
 routes.delete('/:id', async (c) => {
   if (isBossAuth(c)) return c.text('agent required', 403);
   const agentId = getAgentId(c);

@@ -9,7 +9,7 @@ import { base, bossHeaders, create, finish, publishPanel, questionnaire, read, s
 beforeAll(setup);
 
 describe('multi-choice questionnaire completion', () => {
-  it('preserves both choices when the completed card is dismissed immediately', async () => {
+  it('preserves both choices through completion after rejecting a dismissal policy', async () => {
     const panelId = await publishPanel();
     const response = await create(panelId, {
       ...questionnaire, defaults: { features: [] },

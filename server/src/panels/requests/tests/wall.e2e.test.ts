@@ -71,7 +71,7 @@ it('signals revisions changing blocking and expiry, then accepted submission and
     const expiresAt = new Date(Date.now() + 600_000).toISOString();
     expect((await revise(requestId, false, 1, expiresAt)).status).toBe(200);
     expect(f.probe.completed).toBe(2);
-    expect(f.probe.inputs[1]).not.toHaveProperty('expiresAt');
+    expect(f.probe.inputs[1]).toEqual(f.probe.inputs[0]);
     expect(f.probe.inputs[1]).not.toHaveProperty('expiresAt');
     await expectSignals([f.boss, f.owner], 3);
     expect(await pending()).toMatchObject([{ requestId, requestRevision: 2, blocking: false, expiresAt }]);

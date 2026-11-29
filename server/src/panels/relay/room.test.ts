@@ -54,7 +54,7 @@ describe('v2 live relay', () => {
 
   it('keeps checkpoints free of visibility deadlines across a producer epoch change', async () => {
     const id = await publish(); const producer = await connect(id); const epoch = await claim(producer);
-    const before = await state(id);
+    expect(await state(id)).not.toHaveProperty('expiresAt');
     producer.send({ kind: 'lease.release', epoch });
     await producer.next('lease.release.ack');
     expect(await claim(producer)).not.toBe(epoch);
@@ -87,7 +87,7 @@ describe('v2 live relay', () => {
 
   it('releases the current producer lease without changing the checkpoint', async () => {
     const id = await publish(); const producer = await connect(id); const epoch = await claim(producer);
-    const before = await state(id);
+    expect(await state(id)).not.toHaveProperty('expiresAt');
     producer.send({ kind: 'lease.release', epoch: 'foreign-epoch' });
     expect(await producer.next('error')).toMatchObject({ code: 'fenced_epoch' });
     expect((await state(id)).epoch).toBe(epoch);
