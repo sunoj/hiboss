@@ -159,4 +159,9 @@ it('projects legacy metadata, frozen snapshots and receipts without exposing vis
   }
   expect(receipt).not.toHaveProperty('ttlSeconds');
   expect(await state(id)).not.toHaveProperty('expiresAt');
+  expect((await control(id, 'complete', 2, await state(id))).status).toBe(200);
+  const stored = await env.DB.prepare('SELECT lifecycle_json FROM panels WHERE panel_id = ?')
+    .bind(id).first<string>('lifecycle_json');
+  expect(JSON.parse(stored!)).toMatchObject({ taskState: 'completed', expiresAt: 'old',
+    ttlSeconds: 3600, dismissAt: 'old', dismissalPolicy: 'manual' });
 });

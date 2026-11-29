@@ -7,7 +7,7 @@ import { blockingRequest, silentSession } from './settlement';
 import { panelTargetAccessSql } from '../access';
 import { bodyHash, isRecord } from '../definition/helpers';
 import { authorize, operationReceipt, readRecord, validateTask, type PanelRecord } from './repository';
-import { PanelFault, terminal, type Checkpoint, type ControlCommand, type Lifecycle } from './types';
+import { defaultLifecycle, PanelFault, terminal, type Checkpoint, type ControlCommand, type Lifecycle } from './types';
 
 import type { ProducerLease } from '../relay/runtime/revival';
 
@@ -60,6 +60,12 @@ export async function prepareControl(row: PanelRecord, snapshot: Checkpoint, age
   return { ...(command.openRequests === 'withdraw' ? { withdrawalReason: command.withdrawalReason } : {}), operationId: crypto.randomUUID(), panelId: row.panel_id, agentId, key, hash: await bodyHash(command), expectedVersion: row.metadata_version,
     definitionRevision: row.definition_revision, lifecycle, snapshot: { ...snapshot, task, leaseExpiresAt: null }, createdAt: now };
 }
+// Update current fields in place so older Workers can still open an existing panel after rollback.
+const lifecycleAssignments = Object.keys(defaultLifecycle())
+  .map(key => `'$.${key}', json_extract(next, '$.${key}')`).join(', ');
+const updateLifecycle = `(SELECT json_set(panels.lifecycle_json, ${lifecycleAssignments})
+  FROM (SELECT ? AS next))`;
+
 export async function commitControl(db: D1Database, pending: PendingControl): Promise<unknown> {
   const existing = await operationReceipt(db, pending.panelId, pending.agentId, pending.key, pending.hash);
   if (existing !== null) return existing;
@@ -79,7 +85,7 @@ export async function commitControl(db: D1Database, pending: PendingControl): Pr
   const final = terminal(pending.lifecycle.taskState) ? JSON.stringify(pending.snapshot) : null;
   const guard = 'SELECT 1 FROM panels WHERE panel_id = ? AND last_operation_id = ?';
   const result = await db.batch([
-    db.prepare(`UPDATE panels SET lifecycle_json = ?, final_snapshot_json = ?, metadata_version = metadata_version + 1, last_operation_id = ?, definition_revision = ?, catalog_id = COALESCE(?, catalog_id), catalog_version = COALESCE(?, catalog_version), summary_json = COALESCE(?, summary_json) WHERE panel_id = ? AND metadata_version = ? AND definition_revision = ? AND agent_id = ? AND ${panelTargetAccessSql('panels')}
+    db.prepare(`UPDATE panels SET lifecycle_json = ${updateLifecycle}, final_snapshot_json = ?, metadata_version = metadata_version + 1, last_operation_id = ?, definition_revision = ?, catalog_id = COALESCE(?, catalog_id), catalog_version = COALESCE(?, catalog_version), summary_json = COALESCE(?, summary_json) WHERE panel_id = ? AND metadata_version = ? AND definition_revision = ? AND agent_id = ? AND ${panelTargetAccessSql('panels')}
       AND (? = 0 OR (${silentSession} AND NOT ${blockingRequest}))
       AND (? = 0 OR NOT EXISTS (SELECT 1 FROM interaction_requests r WHERE r.panel_id = panels.panel_id AND r.state = 'open' AND (r.expires_at IS NULL OR julianday(r.expires_at) > julianday('now'))))`)
       .bind(JSON.stringify(persistedLifecycle), final, pending.operationId, pending.snapshot.definitionRevision, pending.definition?.catalogId ?? null, pending.definition?.catalogVersion ?? null, pending.definition?.summary ?? null, pending.panelId, pending.expectedVersion, pending.definitionRevision, pending.agentId,
