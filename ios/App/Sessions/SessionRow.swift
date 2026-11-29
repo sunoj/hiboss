@@ -13,6 +13,7 @@ extension TodaySession {
 
 struct SessionRow: View {
     let session: TodaySession
+    let priority: MessagePriority?
     @Environment(\.projectSessions) private var inventory
 
     private var identity: ProjectSession? { inventory.first { $0.id == session.id } }
@@ -24,7 +25,7 @@ struct SessionRow: View {
     /// The branch after the name; a default branch, or one the label already names, is not repeated.
     private var branchSuffix: String? {
         guard let branch = session.branch ?? identity?.branch, !branch.isEmpty,
-              !["main", "master"].contains(branch.lowercased()), !projectName.contains(branch) else { return nil }
+              !projectName.contains(branch) else { return nil }
         return " / " + branch
     }
 
@@ -35,14 +36,14 @@ struct SessionRow: View {
 
     /// One line under the name: what the session is doing, then who is doing it.
     private var subtitle: String {
-        [session.statusText, session.agentName ?? identity?.agentName ?? ""]
+        [priority.map { String(localized: $0.localizedTitle) } ?? session.statusText,
+         session.agentName ?? identity?.agentName ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     var body: some View {
         HStack(alignment: .center, spacing: Space.s) {
-            ProjectAvatarView(project: identity?.avatarProject ?? .fallback(session.localizedLabel),
-                              size: AvatarSize.row)
+            statusMark.frame(width: 20).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 if typeSize.isAccessibilitySize {
                     stackedTitle
@@ -57,6 +58,17 @@ struct SessionRow: View {
         .padding(.vertical, Space.xs)
         .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var statusMark: some View {
+        if let priority {
+            Image(systemName: priority == .critical ? "exclamationmark.octagon" : "exclamationmark.circle")
+                .foregroundStyle(priority.textColor)
+        } else if session.hasLiveWork(now: .now) {
+            Circle().fill(Theme.live).frame(width: 8, height: 8)
+        } else {
+            Image(systemName: session.status == "ended" ? "stop.circle" : "circle").foregroundStyle(Theme.ink3)
+        }
     }
 
     private var stackedTitle: some View {

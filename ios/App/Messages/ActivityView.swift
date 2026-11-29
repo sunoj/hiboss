@@ -28,22 +28,25 @@ struct ActivityView: View {
         }
     }
 
-    private var directory: SessionDirectory { store.todaySnapshot(now: .now).sessionDirectory }
     private func isEmpty(_ directory: SessionDirectory) -> Bool {
         ProcessInfo.processInfo.environment["HIBOSS_DEMO_SESSIONS_EMPTY"] == "1"
             || (directory.needsYou + directory.working + directory.idle).isEmpty
     }
 
     var body: some View {
-        // A fixed view above the list, as the segment was, keeps the large title on a cold open.
+        let snapshot = store.todaySnapshot(now: .now)
+        let directory = snapshot.sessionDirectory
         VStack(spacing: 0) {
-            Color.clear.frame(height: Space.xs).accessibilityHidden(true)
-            sessions
+            if isEmpty(directory) && store.history.isEmpty && search.isEmpty {
+                sessions(snapshot)
+            } else {
+                sessions(snapshot)
+                    .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always),
+                                prompt: "Search sessions and messages")
+            }
         }
         .navigationTitle("Sessions")
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Search sessions and messages")
         .background(Theme.paper)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -61,7 +64,7 @@ struct ActivityView: View {
     /// An empty bucket shows nothing: a lone "Needs you" header with no rows reads as a fault.
     @ViewBuilder
     private func sessionSection(
-        _ title: Text, sessions: [TodaySession], limit: Int? = nil
+        _ title: Text, sessions: [TodaySession], decisions: [AttentionItem] = [], limit: Int? = nil
     ) -> some View {
         let matches = sessions.filter { session in
             search.isEmpty || [session.localizedLabel, session.branch, session.agentName, session.statusText,
@@ -73,7 +76,10 @@ struct ActivityView: View {
             Section {
                 ForEach(shown) { session in
                     RouteLink(value: SessionRoute(id: session.id, label: session.localizedLabel)) {
-                        SessionRow(session: session)
+                        let priority = decisions.first {
+                            SessionGrouping.sessionKey(for: $0.message) == session.id
+                        }?.message.priorityValue
+                        SessionRow(session: session, priority: priority)
                     }
                     .accessibilityIdentifier("activity-session-\(session.id)")
                     .accessibilityHint("Opens the session")
@@ -93,9 +99,8 @@ struct ActivityView: View {
         }
     }
 
-    private var sessions: some View {
-        // Built once per redraw: every access rebuilds the whole Today projection.
-        let directory = self.directory
+    private func sessions(_ snapshot: TodaySnapshot) -> some View {
+        let directory = snapshot.sessionDirectory
         let first = directory.needsYou.first ?? directory.working.first ?? directory.idle.first
         let initialRoute = routeSelection != nil && !isEmpty(directory)
             ? first.map { SessionRoute(id: $0.id, label: $0.localizedLabel) } : nil
@@ -105,13 +110,26 @@ struct ActivityView: View {
             isEmpty: isEmpty(directory),
             emptyIcon: "square.stack.3d.up",
             emptyTitle: String(localized: "No sessions yet"),
-            emptyDetail: String(localized: "Agent sessions appear here as they report in."),
+            emptyDetail: String(localized: "Agent sessions appear here as they report in.")
+                + "\n\nhiboss setup hooks --global",
             loadingTitle: String(localized: "Loading sessions…"),
             hasLoaded: store.didLoad,
             onRetry: { await store.refresh() }
         ) {
             List {
-                sessionSection(Text("Needs you"), sessions: directory.needsYou)
+                if search.isEmpty {
+                    HStack(spacing: Space.xs) {
+                        Text(directory.needsYou.count + directory.working.count, format: .number)
+                        Text("Active")
+                        Text(verbatim: "·")
+                        Text(directory.idle.count, format: .number)
+                        Text("Idle")
+                    }
+                    .font(.subheadline).foregroundStyle(Theme.ink2)
+                    .accessibilityElement(children: .combine)
+                    .listRowBackground(Color.clear)
+                }
+                sessionSection(Text("Needs you"), sessions: directory.needsYou, decisions: snapshot.decisions)
                 sessionSection(Text("Working"), sessions: directory.working)
                 sessionSection(Text("Idle"), sessions: directory.idle,
                                limit: search.isEmpty && !showsAllIdle ? Self.idleLimit : nil)
