@@ -43,7 +43,7 @@ struct BoxDetail: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(.visible, for: .tabBar)
         .toolbar { ToolbarItemGroup(placement: .bottomBar) { actions } }
         .alert("Couldn't open link", isPresented: $openingError) {
             Button("OK", role: .cancel) {}

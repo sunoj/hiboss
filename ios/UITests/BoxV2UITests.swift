@@ -56,6 +56,24 @@ final class BoxV2UITests: XCTestCase {
         app.alerts.buttons["Cancel"].tap()
     }
 
+    @MainActor
+    func testSwitchingTabsPreservesTheOpenBoxDetail() {
+        app.buttons["box-item-demo-agent-text"].tap()
+        let detail = app.scrollViews["box-detail"]
+        XCTAssertTrue(detail.appears(timeout: 5))
+
+        let today = app.tabBars.buttons["Today"]
+        XCTAssertTrue(today.isHittable)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(today.frame))
+        captureDemoScreenshot(app, name: "box-detail-with-tabs", test: self)
+        today.tap()
+        XCTAssertTrue(app.buttons["today-settings"].appears(timeout: 5))
+
+        app.tabBars.buttons["Box"].tap()
+        XCTAssertTrue(detail.appears(timeout: 5))
+        XCTAssertTrue(detail.staticTexts["Agent research notes"].exists)
+    }
+
     func testTilesUseTheSameHeightWithAndWithoutSummary() {
         let agent = app.buttons["box-item-demo-agent-text"]
         let image = app.buttons["box-item-demo-image"]
