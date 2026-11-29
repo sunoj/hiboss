@@ -21,12 +21,31 @@ final class MessageNotificationTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    func testOptionsIncludingExpiredOptionsAreSkipped() async {
+    func testDecisionsNotifyLoudlyAndExpiredDecisionsDoNot() async {
         let center = RecordingNotificationCenter()
         let store = MessageNotificationStore(center: center, defaults: defaults)
-        await store.receive(message(metadata: MessageMetadata(options: ["Yes"])))
+        await store.receive(message(metadata: MessageMetadata(options: ["Yes", "No"])))
         await store.receive(message(id: "expired", metadata: MessageMetadata(options: ["Yes"], isExpired: true)))
-        XCTAssertTrue(center.notices.isEmpty)
+        await store.receive(message(id: "critical", priority: "critical", metadata: MessageMetadata(options: ["Yes"])))
+        XCTAssertEqual(center.notices.map(\.messageID), ["plain", "critical"])
+        XCTAssertEqual(center.notices.map(\.sound), [true, true])
+        XCTAssertEqual(center.notices.map(\.level), [.active, .timeSensitive])
+        XCTAssertEqual(center.notices.first?.body, "ping\nYes · No")
+    }
+
+    func testSettledDecisionsAreWithdrawnOnlyAfterASnapshotListedThem() async {
+        let center = RecordingNotificationCenter()
+        let store = MessageNotificationStore(center: center, defaults: defaults)
+        await store.receive(message(id: "ask", metadata: MessageMetadata(options: ["Yes"])))
+        await store.receive(message(id: "note"))
+        store.settle(openDecisions: [])
+        XCTAssertTrue(center.removed.isEmpty, "a snapshot older than the arrival must not withdraw it")
+        store.settle(openDecisions: ["ask"])
+        XCTAssertTrue(center.removed.isEmpty)
+        store.settle(openDecisions: [])
+        XCTAssertEqual(center.removed, ["ask"])
+        store.settle(openDecisions: [])
+        XCTAssertEqual(center.removed, ["ask"])
     }
 
     func testEveryFirstAgentMessageIsAnArrivalEvenWithoutANotice() async {
@@ -49,13 +68,14 @@ final class MessageNotificationTests: XCTestCase {
         XCTAssertEqual(center.notices.count, 1)
     }
 
-    func testBlockingAskWithoutOptionsIsSkippedAsADecision() async {
+    func testBlockingAskWithoutOptionsNotifiesAsADecision() async {
         let center = RecordingNotificationCenter()
         let store = MessageNotificationStore(center: center, defaults: defaults)
         let ask = HistoryMessage(id: "blocking", body: "Review?", direction: "agent_to_boss",
             status: "delivered", priority: "normal", mode: "blocking", createdAt: "2026-09-11 12:00:00")
         await store.receive(ask)
-        XCTAssertTrue(center.notices.isEmpty)
+        XCTAssertEqual(center.notices.map(\.messageID), ["blocking"])
+        XCTAssertEqual(center.notices.first?.sound, true)
     }
 
     func testOnlyAgentToBossDirectionPosts() async {
@@ -93,15 +113,15 @@ final class MessageNotificationTests: XCTestCase {
         XCTAssertEqual(center.notices.map(\.messageID).suffix(1), ["urgent"])
     }
 
-    func testDecisionsNotifyOnlyWhenDecisionAlertsAreOff() async {
-        var prefs = BossPreferences()
+    func testDecisionAlertsOffTierADecisionLikeAMessage() async {
+        let prefs = BossPreferences(decisionAlerts: false)
         let center = RecordingNotificationCenter()
         let store = MessageNotificationStore(center: center, defaults: defaults, preferences: { prefs })
-        await store.receive(message(id: "island", metadata: MessageMetadata(options: ["Yes"])))
-        XCTAssertTrue(center.notices.isEmpty)
-        prefs.decisionAlerts = false
+        await store.receive(message(id: "quiet", metadata: MessageMetadata(options: ["Yes"])))
         await store.receive(message(id: "tiered", priority: "high", metadata: MessageMetadata(options: ["Yes"])))
-        XCTAssertEqual(center.notices.map(\.messageID), ["tiered"])
+        XCTAssertEqual(center.notices.map(\.messageID), ["quiet", "tiered"])
+        XCTAssertEqual(center.notices.map(\.sound), [false, true])
+        XCTAssertEqual(center.notices.map(\.level), [.passive, .active])
     }
 
     func testTitleBodyAndThreadFormatting() {
@@ -210,7 +230,9 @@ private final class RecordingNotificationCenter: MessageNotificationCenter {
 
     func authorization() async -> MessageNotificationAuthorization { status }
     func requestAuthorization() async throws { requestCount += 1; status = .authorized }
+    var removed: [MessageID] = []
     func post(_ notice: MessageNotice) async throws { notices.append(notice) }
+    func remove(_ messageIDs: [MessageID]) { removed += messageIDs }
 }
 
 private actor ReconnectingFeedAPI: BossServing {

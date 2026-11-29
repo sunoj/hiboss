@@ -47,4 +47,5 @@ private final class PerfSurveyNotificationCenter: MessageNotificationCenter {
     func authorization() async -> MessageNotificationAuthorization { .denied }
     func requestAuthorization() async throws {}
     func post(_ notice: MessageNotice) async throws {}
+    func remove(_ messageIDs: [MessageID]) {}
 }

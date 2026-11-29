@@ -97,7 +97,7 @@ fn run_case(env: &[(&str, &str)], expected_profile: &str, ephemeral: bool) {
         String::from_utf8_lossy(&output.stderr)
     );
     let request = receiver.join().expect("server finished");
-    assert!(request.starts_with("GET /api/messages/msg_1 HTTP/1.1"));
+    assert!(request.starts_with("GET /api/messages/msg_1?push=1 HTTP/1.1"));
     assert!(
         request
             .to_lowercase()

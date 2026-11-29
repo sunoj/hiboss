@@ -38,7 +38,9 @@ struct MessageNotice: Equatable, Sendable {
         let agent = Self.cleaned(message.agentName) ?? L("Agent")
         title = Self.cleaned(message.sessionLabel).map { "\(agent) · \($0)" } ?? agent
         let text = message.body.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        body = text.count > Self.bodyLimit ? String(text.prefix(Self.bodyLimit - 1)) + "…" : text
+        let question = text.count > Self.bodyLimit ? String(text.prefix(Self.bodyLimit - 1)) + "…" : text
+        let choices = message.options.joined(separator: " · ")
+        body = choices.isEmpty ? question : question + "\n" + choices
         threadIdentifier = Self.cleaned(message.sessionId) ?? ""
     }
 
@@ -65,6 +67,7 @@ protocol MessageNotificationCenter: AnyObject {
     func authorization() async -> MessageNotificationAuthorization
     func requestAuthorization() async throws
     func post(_ notice: MessageNotice) async throws
+    func remove(_ messageIDs: [MessageID])
 }
 
 @MainActor
@@ -106,6 +109,10 @@ final class SystemMessageNotificationCenter: NSObject, MessageNotificationCenter
         try await center.add(UNNotificationRequest(
             identifier: notice.messageID.rawValue, content: content, trigger: nil
         ))
+    }
+
+    func remove(_ messageIDs: [MessageID]) {
+        center.removeDeliveredNotifications(withIdentifiers: messageIDs.map(\.rawValue))
     }
 
     static func openSettings() {

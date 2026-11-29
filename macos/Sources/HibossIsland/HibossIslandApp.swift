@@ -141,6 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             openMessage: { [weak self] id in self?.notificationNavigation.open(id) })
         observeJoinRequests()
         observePanels()
+        observeDecisionNotices()
         lamp.start(snapshots: overview.$snapshot.eraseToAnyPublisher(),
             preferences: preferencesStore.$preferences.eraseToAnyPublisher(),
             arrivals: notifications.arrivals.eraseToAnyPublisher())

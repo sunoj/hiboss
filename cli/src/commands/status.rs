@@ -11,7 +11,7 @@ use std::error::Error;
 pub struct StatusArgs {
     #[arg(value_name = "id")]
     pub id: String,
-    /// Print one JSON document (message_id, direction, status, replies) on stdout
+    /// Print one JSON document (message_id, direction, status, replies, push) on stdout
     #[arg(long)]
     pub json: bool,
 }
@@ -21,7 +21,7 @@ pub async fn run(
     _config: &Config,
     client: &HiBossClient,
 ) -> Result<(), Box<dyn Error>> {
-    let message = client.get_message(&args.id).await?;
+    let message = client.get_message_status(&args.id).await?;
     let report = StatusReport::from_message(&message);
     if args.json {
         println!("{}", serde_json::to_string(&report)?);

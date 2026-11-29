@@ -68,7 +68,11 @@ session, not as user input. aid uses the same socket to report a settled task.
 ## Boss delivery
 
 Bosses receive messages and reply in HiBoss for iOS, macOS or the web console.
-Notification priorities and quiet hours govern push delivery.
+Notification priorities and quiet hours govern push delivery. Each message push records one
+`push_outcomes` row per boss device (environment, transport, accepted or the provider's reason,
+whether the token was removed); `hiboss status` shows them, and rows older than 30 days are
+swept by cron. A token APNs rejects as `BadDeviceToken`, `TopicDisallowed` or 410 is removed;
+the live app registers its token again on launch.
 
 ## Reactions
 

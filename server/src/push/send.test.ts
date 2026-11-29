@@ -1,7 +1,8 @@
 // Verifies shared alert/resolution failure diagnostics without exposing device credentials.
 // Uses existing notification fixtures and mocked provider results; no network requests.
 import { env } from 'cloudflare:test';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { seedDatabase } from '../test-helpers';
 import * as apns from '../apns';
 import * as relay from './relay';
 import { sendDevicePush, sendDeviceResolution, type PushDevice } from './send';
@@ -15,6 +16,7 @@ const senders = [
   (target: PushDevice) => sendDevicePush(env, target, payload),
   (target: PushDevice) => sendDeviceResolution(env, target, resolution),
 ];
+beforeAll(async () => { await seedDatabase(); });
 afterEach(() => vi.restoreAllMocks());
 
 it.each(senders)('logs failed direct sends with only a token prefix', async send => {
@@ -59,4 +61,38 @@ it('logs unavailable transports', async () => {
   expect(warn).toHaveBeenCalledTimes(2);
   expect(warn).toHaveBeenCalledWith('Push failed', expect.objectContaining({
     reason: 'push transport unavailable', transport: 'none' }));
+});
+
+async function outcomes(messageId: string) {
+  const rows = await env.DB.prepare('SELECT boss_id, environment, transport, ok, reason, pruned FROM push_outcomes WHERE message_id = ? ORDER BY rowid')
+    .bind(messageId).all();
+  return rows.results;
+}
+
+it('records a message push outcome per device, success and failure alike', async () => {
+  vi.spyOn(apns, 'hasApnsConfig').mockReturnValue(true);
+  vi.spyOn(apns, 'sendPush').mockResolvedValueOnce({ ok: true, prune: false })
+    .mockResolvedValueOnce({ ok: false, prune: false, reason: 'TooManyRequests' });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const message = { ...payload, messageId: 'msg-outcome' };
+  await sendDevicePush(env, device, message);
+  await sendDevicePush(env, { ...device, environment: 'production' }, message);
+  expect(await outcomes('msg-outcome')).toEqual([
+    { boss_id: 'boss', environment: 'sandbox', transport: 'direct', ok: 1, reason: null, pruned: 0 },
+    { boss_id: 'boss', environment: 'production', transport: 'direct', ok: 0, reason: 'TooManyRequests', pruned: 0 },
+  ]);
+});
+
+it('records a thrown push with credentials redacted, and no row without a message', async () => {
+  const target = { ...device, device_token: 'relay:private-handle', relay_handle: 'private-handle', push_key: 'private-key' };
+  vi.spyOn(apns, 'hasApnsConfig').mockReturnValue(false);
+  vi.spyOn(relay, 'sendRelay').mockRejectedValue(new Error('network private-handle private-key'));
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await expect(sendDevicePush(env, target, { ...payload, messageId: 'msg-thrown' })).rejects.toThrow();
+  await expect(sendDevicePush(env, target, payload)).rejects.toThrow();
+  expect(await outcomes('msg-thrown')).toEqual([
+    { boss_id: 'boss', environment: 'sandbox', transport: 'relay', ok: 0, reason: 'network [redacted] [redacted]', pruned: 0 },
+  ]);
+  const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_outcomes WHERE message_id NOT IN ('msg-thrown', 'msg-outcome')").first<{ n: number }>();
+  expect(total?.n).toBe(0);
 });

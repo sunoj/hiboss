@@ -4,7 +4,7 @@
 
 use super::ask_result::answers;
 use crate::message_security::assurance_label;
-use crate::types::Message;
+use crate::types::{Message, PushOutcome};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -39,6 +39,8 @@ pub(crate) struct StatusReport {
     pub direction: Option<String>,
     pub status: Option<String>,
     pub replies: Vec<ReplyReport>,
+    /// One entry per boss device the server tried to alert; empty when none was recorded.
+    pub push: Vec<PushOutcome>,
     #[serde(skip)]
     options_expired: bool,
 }
@@ -120,6 +122,7 @@ impl StatusReport {
                 .iter()
                 .map(|reply| ReplyReport::from_reply(reply, answers(message, reply)))
                 .collect(),
+            push: message.push.clone().unwrap_or_default(),
             options_expired: metadata_field(message, "options_expired").and_then(Value::as_bool)
                 == Some(true),
         }
@@ -144,8 +147,26 @@ impl StatusReport {
         for reply in &self.replies {
             out.push_str(&reply.text());
         }
+        out.push_str(&push_text(&self.push));
         out
     }
+}
+
+/// "Push: none recorded" also covers messages sent before outcomes were stored.
+fn push_text(push: &[PushOutcome]) -> String {
+    if push.is_empty() {
+        return "Push: none recorded\n".to_owned();
+    }
+    let mut out = String::new();
+    for outcome in push {
+        let result = if outcome.ok { "accepted".to_owned() } else {
+            format!("failed: {}", outcome.reason.as_deref().unwrap_or("unknown"))
+        };
+        let pruned = if outcome.pruned { ", device removed" } else { "" };
+        out.push_str(&format!("Push {} via {} at {}: {result}{pruned}\n",
+            outcome.environment, outcome.transport, outcome.at));
+    }
+    out
 }
 
 #[cfg(test)]

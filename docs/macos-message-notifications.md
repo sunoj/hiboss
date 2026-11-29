@@ -5,8 +5,12 @@ from the existing option stream. `OptionFlowStore` and the Island ask flow are u
 
 ## Behavior
 
-- Only `agent_to_boss` messages without options produce system notifications.
-  Expired questions retaining options are also excluded.
+- Every `agent_to_boss` message can produce a system notification, decisions included. A
+  decision alerts at the server's decision tier (sound, Active; Critical is Time Sensitive)
+  beside the Island, with its options on a second line of the body. Expired decisions do not
+  alert. When a posted decision leaves the open decisions (answered anywhere, expired or
+  withdrawn), its delivered notification is removed; only a decision an open-decision snapshot
+  has listed can be withdrawn, since the feed may deliver it before that snapshot.
 - Message IDs are deduplicated for the running app's lifetime, including reconnects.
   Messages received while the toggle is off are remembered and are not replayed on enable.
 - Reconnects use the same fixed delay as `OptionFlowStore`, after errors and normal EOF.

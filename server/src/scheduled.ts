@@ -10,6 +10,7 @@ import { expireStaleAsks } from './abandoned-asks';
 import { notifyBossAgents } from './notify';
 import { destinationsMode, drainDestinationDeliveries } from './delivery';
 import { purgeLiveActivityTokens } from './push/live-activity';
+import { sweepPushOutcomes } from './push/outcomes';
 import { ResolutionSweep, type Announce } from './push/resolution';
 
 const BATCH_SIZE = 50;
@@ -52,6 +53,7 @@ async function cleanupPairingCodes(env: Env, now: string): Promise<void> {
   // Delta-syncing clients resynchronize fully well within this window.
   await env.DB.prepare("DELETE FROM session_removals WHERE removed_at < datetime(?, '-30 days')").bind(now).run();
   await purgeLiveActivityTokens(env);
+  await sweepPushOutcomes(env, now);
 }
 
 async function expireDueOptions(env: Env, now: string, announce: Announce): Promise<void> {

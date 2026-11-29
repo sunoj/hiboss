@@ -124,6 +124,13 @@ impl HiBossClient {
         verified_message(Self::send_json(self.request(Method::GET, &format!("/api/messages/{}", id))).await?)
     }
 
+    /// The status read: the message, its replies and each boss device's push outcome.
+    pub async fn get_message_status(&self, id: &str) -> Result<Message, Box<dyn Error>> {
+        verified_message(Self::send_json(
+            self.request(Method::GET, &format!("/api/messages/{}", id)).query(&[("push", "1")])
+        ).await?)
+    }
+
     /// The ask reconcile read: the message with only the replies that can answer it.
     pub async fn get_decisions(&self, id: &str) -> Result<Message, Box<dyn Error>> {
         verified_message(Self::send_json(

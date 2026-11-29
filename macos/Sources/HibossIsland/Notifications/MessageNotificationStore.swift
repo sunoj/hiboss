@@ -22,6 +22,9 @@ final class MessageNotificationStore: ObservableObject {
     private let preferences: @MainActor () -> BossPreferences
     private let now: () -> Date
     private var seenIDs: Set<MessageID> = []
+    /// Decisions this store posted, and those an open-decision snapshot has since listed.
+    private var postedDecisions: Set<MessageID> = []
+    private var listedDecisions: Set<MessageID> = []
     private var streamTask: Task<Void, Never>?
     private var authorizationTask: Task<Void, Never>?
 
@@ -93,18 +96,34 @@ final class MessageNotificationStore: ObservableObject {
               authorization == .authorized || authorization == .provisional else { return }
         do {
             try await center.post(MessageNotice(message: message, alert: alert))
+            if message.isDecision { postedDecisions.insert(message.id) }
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    /// Decisions belong to the Island while decision alerts are on; with them off, a decision is
-    /// tiered like any message, as the server then pushes it. nil means no notification.
+    /// A decision alerts as the server pushes it (`decisionPushTier`), beside the Island; an
+    /// expired one does not. nil means no notification.
     func alert(for message: HistoryMessage) -> MessageAlert? {
         let preferences = preferences()
-        if message.isDecision, preferences.decisionAlerts != false { return nil }
-        return MessageAlertPolicy.messageAlert(priority: message.priority, preferences: preferences, now: now())
+        guard message.isDecision else {
+            return MessageAlertPolicy.messageAlert(priority: message.priority, preferences: preferences, now: now())
+        }
+        if message.status == "expired" || message.metadata?.isExpired == true { return nil }
+        return MessageAlertPolicy.decisionAlert(priority: message.priority, preferences: preferences, now: now())
+    }
+
+    /// Withdraws a posted decision's notification once it leaves the open decisions, wherever it
+    /// was answered. Only a decision a snapshot has listed can leave: the feed may deliver a new
+    /// one before the snapshot that lists it.
+    func settle(openDecisions: Set<MessageID>) {
+        listedDecisions.formUnion(postedDecisions.intersection(openDecisions))
+        let settled = listedDecisions.subtracting(openDecisions)
+        guard !settled.isEmpty else { return }
+        listedDecisions.subtract(settled)
+        postedDecisions.subtract(settled)
+        center.remove(Array(settled))
     }
 
     private func consumeStreams(from api: any BossServing) async {

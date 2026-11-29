@@ -41,6 +41,20 @@ pub struct Message {
     #[serde(default)]
     pub session_status: Option<String>,
     pub replies: Option<Vec<Message>>,
+    /// Per-device push outcomes; present only on a `?push=1` read.
+    #[serde(default)]
+    pub push: Option<Vec<PushOutcome>>,
+}
+
+/// One boss device's push result for a message: accepted by the provider, or its reason.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PushOutcome {
+    pub environment: String,
+    pub transport: String,
+    pub ok: bool,
+    pub reason: Option<String>,
+    pub pruned: bool,
+    pub at: String,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

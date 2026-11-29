@@ -4,6 +4,7 @@ import { hasApnsConfig, sendApnsRequest, sendPush, type ApnsEnvironment, type Ap
   type ApnsPriority, type ApnsSendResult } from '../apns';
 import type { Env } from '../types';
 import { deleteBossDevice } from './devices';
+import { recordPushOutcome } from './outcomes';
 import { sendRelay, sendRelayResolution, type AlertKind, type Resolution } from './relay';
 
 export interface PushDevice {
@@ -105,7 +106,19 @@ function warnPushFailure(env: Env, device: PushDevice, error: unknown): void {
 
 export async function sendDevicePush(env: Env, device: PushDevice, payload: ApnsPayload,
   priority: ApnsPriority = '10', kind?: AlertKind): Promise<ApnsSendResult> {
-  return observePush(env, device, () => deliverDevicePush(env, device, payload, priority, kind));
+  const messageId = typeof payload.messageId === 'string' ? payload.messageId : null;
+  if (!messageId) return observePush(env, device, () => deliverDevicePush(env, device, payload, priority, kind));
+  const outcome = { messageId, bossId: device.boss_id, environment: device.environment, transport: pushMode(env) };
+  let result: ApnsSendResult;
+  try {
+    result = await observePush(env, device, () => deliverDevicePush(env, device, payload, priority, kind));
+  } catch (error) {
+    await recordPushOutcome(env, { ...outcome, ok: false, reason: safeReason(device, error), pruned: false });
+    throw error;
+  }
+  await recordPushOutcome(env, { ...outcome, ok: result.ok,
+    reason: result.ok ? null : safeReason(device, result.reason), pruned: result.prune });
+  return result;
 }
 
 export async function sendDeviceResolution(env: Env, device: PushDevice,

@@ -84,7 +84,7 @@ fn missing_fields_render_as_unknown_and_serialize_as_null() {
     let value = serde_json::to_value(&report).expect("serializable report");
     assert_eq!(
         value,
-        json!({"message_id": "m1", "direction": null, "status": null, "replies": []})
+        json!({"message_id": "m1", "direction": null, "status": null, "replies": [], "push": []})
     );
 }
 
@@ -121,4 +121,24 @@ fn status_marks_rows_that_cannot_answer_the_ask() {
     assert_eq!(outcomes[2], "reply");
     assert_eq!(outcomes[..2], ["not_an_answer", "not_an_answer"]);
     assert!(report.text().contains("Reply own-1 [not an answer]: Yes"));
+}
+
+#[test]
+fn push_outcomes_are_reported_per_device_and_absence_is_stated() {
+    let sent = StatusReport::from_message(&message(json!({
+        "id": "m1", "direction": "agent_to_boss", "status": "sent", "replies": [],
+        "push": [
+            {"environment": "production", "transport": "direct", "ok": true, "reason": null, "pruned": false, "at": "2026-11-29 12:44:05"},
+            {"environment": "sandbox", "transport": "direct", "ok": false, "reason": "TopicDisallowed", "pruned": true, "at": "2026-11-29 12:44:05"}
+        ],
+    })));
+    let text = sent.text();
+    assert!(text.contains("Push production via direct at 2026-11-29 12:44:05: accepted\n"));
+    assert!(text.contains("Push sandbox via direct at 2026-11-29 12:44:05: failed: TopicDisallowed, device removed\n"));
+    let json = serde_json::to_value(&sent).expect("serializes");
+    assert_eq!(json["push"][1]["reason"], "TopicDisallowed");
+
+    let older = StatusReport::from_message(&message(json!({"id": "m0", "direction": "agent_to_boss"})));
+    assert!(older.text().ends_with("Push: none recorded\n"));
+    assert_eq!(serde_json::to_value(&older).expect("serializes")["push"], json!([]));
 }

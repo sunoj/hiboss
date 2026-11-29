@@ -32,5 +32,6 @@ pub(crate) fn message(id: String) -> crate::types::Message {
         session_branch: None,
         session_status: None,
         replies: None,
+        push: None,
     }
 }

@@ -25,6 +25,7 @@ import { messageReplyRouter } from './message-reply';
 import { messageSendRouter } from './message-send';
 import { reactionsRouter } from './reactions';
 import { getStreamPollIntervalMs } from './stream-config';
+import { readPushOutcomes } from '../push/outcomes';
 export { insertMessageWithRecovery } from './message-send';
 
 const MAX_LIMIT = 100;
@@ -78,6 +79,8 @@ routes.get('/:id', async (c) => {
   if (!message) {
     return c.text('not found', 404);
   }
+  // `?push=1` adds each boss device's push outcome for this message (`hiboss status`).
+  if (c.req.query('push') === '1') return c.json({ ...message, push: await readPushOutcomes(c.env, message.id) });
   return c.json(message);
 });
 

@@ -178,6 +178,11 @@ hiboss react <msg-id> "👀"
 hiboss status <msg-id>
 ```
 
+`status` also lists each boss device the server tried to alert for the message: `accepted` by
+the push provider, or `failed: <reason>` (with `device removed` when the token was retired).
+"Push: none recorded" covers a message that alerted no device, and messages sent before push
+outcomes were stored. `--json` carries the same list as `push`. Outcomes are kept 30 days.
+
 ## Box Share Links
 ```bash
 hiboss box share <item-id> [--ttl 12h|7d|<seconds>] [--json]  # URL on stdout, expiry on stderr; 1h..30d, default 7d

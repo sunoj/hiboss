@@ -119,6 +119,11 @@ CREATE TABLE live_activity_tokens;
 CREATE INDEX idx_live_activity_tokens_message;
 CREATE INDEX idx_live_activity_tokens_updated;
 
+-- Per-device push outcome of each message alert, kept 30 days for `hiboss status`.
+CREATE TABLE push_outcomes;
+CREATE INDEX idx_push_outcomes_message;
+CREATE INDEX idx_push_outcomes_created;
+
 -- Audit history
 
 -- Audit log

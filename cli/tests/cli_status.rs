@@ -14,7 +14,7 @@ use loopback::Loopback;
 use signing::signed_reply;
 use serde_json::{Value, json};
 
-const ONE_GET: [&str; 1] = ["GET /api/messages/msg_1"];
+const ONE_GET: [&str; 1] = ["GET /api/messages/msg_1?push=1"];
 
 fn provenance(source: &str, status: &str) -> Value {
     json!({"source": source, "provenance": {"version": 1, "source": source,
@@ -72,7 +72,7 @@ fn sent_and_delivered_are_read_with_one_get_and_no_patch() {
         assert_eq!(requests, ONE_GET, "state {state}");
         let expected = format!(
             "Message: msg_1\nDirection: agent_to_boss\nStatus: {state} (stored message state)\n\
-             Replies: none recorded\n"
+             Replies: none recorded\nPush: none recorded\n"
         );
         assert_eq!(out.stdout, expected);
         assert!(out.stderr.is_empty(), "no failure noise: {}", out.stderr);
@@ -106,14 +106,14 @@ fn json_schema_exposes_actions_only_for_non_automatic_replies() {
             {"reply_id": "rep_1", "body": "Ship it", "outcome": "reply", "action": "deploy",
              "assurance": "api/not_configured"},
             {"reply_id": "rep_auto", "body": "Approve", "outcome": "auto_default", "action": null,
-             "assurance": "system/not_applicable"}]}));
+             "assurance": "system/not_applicable"}], "push": []}));
 }
 
 #[test]
 fn agent_to_agent_is_read_without_side_effects() {
     let doc = status_json(&message("agent_to_agent", "delivered", json!({}), vec![]));
     assert_eq!(doc, json!({"message_id": "msg_1", "direction": "agent_to_agent",
-        "status": "delivered", "replies": []}));
+        "status": "delivered", "replies": [], "push": []}));
 }
 
 #[test]
