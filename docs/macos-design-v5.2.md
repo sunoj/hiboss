@@ -40,7 +40,7 @@ One line, in words, on every tile:
 
 A pin keeps any card on the wall. Archive hides any card. Neither carries execution authority.
 
-## Contract changes (protocol v3)
+## Contract changes
 
 ### `lost`: a server-authored ending
 
@@ -81,10 +81,18 @@ to the wall. The alternative keeps `lost` final and makes continuing work republ
 - `dismissalPolicy`, `dismissAt` and the 10 min / 1 min timers. An ended card leaves when it
   has been seen (completed, cancelled) or acknowledged (failed, lost).
 
-Publication and lifecycle commands carry `protocolVersion: 3`. A v2 body is rejected with
-`unsupported_protocol`, so the server deploy and the CLI release ship together (package 2).
-Cost: an agent on another machine with an older CLI cannot publish or update panels until
-it upgrades; its existing cards keep rendering.
+The wire protocol stays at version 2: fields are removed, not reinterpreted. A publication or
+renewal that still sends `ttlSeconds`, or a lifecycle command with `dismissal`, is refused with
+`invalid_lifecycle` and the message "Cards stay visible until they end; ttlSeconds was
+removed", and `POST /api/panels/:id/renew` is removed. A version bump was rejected because the
+installed native clients accept only `protocolVersion: 2` checkpoints
+(`HibossKit/Sources/HibossKit/PanelRelay.swift`), so v3 would break every live card on them.
+
+**Release order.** Installed native clients decode `taskState` into a closed enum
+(`PanelTaskState`), so the first `lost` panel would fail their panel list. The native releases
+that decode `lost` (packages 3 and 4 on macOS, the HibossKit change on iOS) ship first; the
+server and CLI (packages 1 and 2) deploy after them. Until then the new clients run against the
+current server: no card is lost yet, and they ignore `expiresAt`/`dismissAt`.
 
 ### Kept
 
@@ -162,13 +170,13 @@ Each package lands on its own branch and merges only when the app is coherent wi
 | # | Package | Change | Status |
 |---|---|---|---|
 | 0 | Design | This document and the v5.2 canvas (8 boards); decisions recorded | done |
-| 1 | Server | `lost`, session-end settlement, the no-contact sweep (registered in the read-budget gate), owner writes reviving `lost`, protocol v3, TTL/renew/dismissal removed; `lifecycle.md` rewritten | |
-| 2 | CLI and guides | v3 bodies, `renew` and `--ttl` removed, `lost` shown by `show`/`list`; panel guide and CLAUDE.md say a session end settles open cards | |
+| 1 | Server | `lost`, session-end settlement, the no-contact sweep (registered in the read-budget gate), owner writes reviving `lost`, TTL/renew/dismissal removed; `lifecycle.md` rewritten | |
+| 2 | CLI and guides | `renew` and `--ttl` removed, `lost` shown by `show`/`list`; panel guide and CLAUDE.md say a session end settles open cards | |
 | 3 | HibossKit | `PanelWall.place`, freshness phrases, seen-on-visible, acknowledge all; iOS compiles and renders `lost` | |
 | 4 | macOS | Watching filter, tiles, lost tile, detail footer, Ended list, Today and sidebar counts | |
 
-Release order: 1 and 2 deploy together; 3 and 4 ship in the next macOS release, with iOS
-v5.1 package 5 (Watching) adopting the same projection.
+Release order: 3 and 4 (and iOS with the same HibossKit) ship first; 1 and 2 deploy together
+after them. iOS v5.1 package 5 (Watching) adopts the same projection.
 
 ## Rules every package keeps
 
