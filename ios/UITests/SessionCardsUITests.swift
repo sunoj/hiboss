@@ -93,7 +93,9 @@ final class SessionCardsUITests: XCTestCase {
         XCTAssertTrue(needsYou.exists)
         needsYou.tap()
         let card = element(app, "session-card-demo-cards-tests")
-        XCTAssertTrue(card.waitUntil(timeout: 5) { $0.isHittable && $0.frame.minX < 40 })
+        let screen = app.windows.firstMatch.frame
+        XCTAssertTrue(card.waitUntil(timeout: 5) { $0.frame.minX >= screen.minX && $0.frame.maxX <= screen.maxX },
+                      "paged so the card is fully on screen")
         XCTAssertTrue(card.label.contains("Checkout journey tests"))
         // The face is one accessibility element (Answer is its custom action): tap the Answer… button.
         card.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: card.frame.width - 45, dy: 42)).tap()
