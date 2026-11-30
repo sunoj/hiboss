@@ -1,6 +1,7 @@
 // Today workspace: one focus decision card, other decisions as rows, and a context inspector.
 // Exports: TodayView; running panels are summarised here and open in Watching.
-// Dependencies: SwiftUI, HibossKit, TodayDecisionCard/Row, TodaySummary, TodayWatchingSummary, TodayDecisionContext.
+// Dependencies: SwiftUI, HibossKit, TodayDecisionCard/Row, TodaySummary, TodayFormsSection,
+// TodayWatchingSummary, TodayDecisionContext.
 
 import HibossKit
 import SwiftUI
@@ -76,8 +77,11 @@ struct TodayView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 24) {
                 TodaySummary(snapshot: snapshot.today, now: snapshot.now)
-                if snapshot.today.isAllClear { TodayScene() }
+                let forms = isPreview ? [] : panels.todayForms(now: snapshot.now)
+                // A waiting form means an agent is blocked, so Today is not all clear.
+                if snapshot.today.isAllClear && forms.isEmpty { TodayScene() }
                 if !snapshot.today.decisions.isEmpty { decisions }
+                if !forms.isEmpty { TodayFormsSection(forms: forms, now: snapshot.now) { panels.open($0) } }
                 if showsWatchingSummary { TodayWatchingSummary(panels: panels, onShowAll: onWatching) }
                 TodayActivity(snapshot: snapshot.today, now: snapshot.now, onSession: onSession)
             }
