@@ -14,6 +14,426 @@
     "Lost contact · session ended %@": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Lost contact · session ended %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "失去联系 · 会话于 %@ 结束"}}, "ja": {"stringUnit": {"state": "translated", "value": "接続断 · %@ にセッション終了"}}, "ko": {"stringUnit": {"state": "translated", "value": "연락 끊김 · %@ 세션 종료"}}, "th": {"stringUnit": {"state": "translated", "value": "ขาดการติดต่อ · เซสชันสิ้นสุด %@"}}, "es": {"stringUnit": {"state": "translated", "value": "Contacto perdido · sesión finalizada a las %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "संपर्क टूट गया · सत्र %@ पर समाप्त"}}, "ar": {"stringUnit": {"state": "translated", "value": "فُقد الاتصال · انتهت الجلسة %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Contato perdido · sessão encerrada às %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "Contact perdu · session terminée à %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "Связь потеряна · сеанс завершён в %@"}}}},
     "Lost contact · no update since %@": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Lost contact · no update since %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "失去联系 · 自 %@ 起无更新"}}, "ja": {"stringUnit": {"state": "translated", "value": "接続断 · %@ 以降更新なし"}}, "ko": {"stringUnit": {"state": "translated", "value": "연락 끊김 · %@ 이후 업데이트 없음"}}, "th": {"stringUnit": {"state": "translated", "value": "ขาดการติดต่อ · ไม่มีการอัปเดตตั้งแต่ %@"}}, "es": {"stringUnit": {"state": "translated", "value": "Contacto perdido · sin actualizaciones desde las %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "संपर्क टूट गया · %@ से कोई अपडेट नहीं"}}, "ar": {"stringUnit": {"state": "translated", "value": "فُقد الاتصال · لا تحديث منذ %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Contato perdido · sem atualizações desde %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "Contact perdu · aucune mise à jour depuis %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "Связь потеряна · нет обновлений с %@"}}}},
     "%@ · %@": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "ja": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "ko": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "th": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "es": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "ar": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}}},
+    "Retry fill charts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry fill charts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试成交图表"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "約定チャートを再試行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "체결 차트 다시 시도"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลองโหลดกราฟการซื้อขายอีกครั้ง"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar gráficos de ejecuciones"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़िल चार्ट फिर से आज़माएँ"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة محاولة رسوم التنفيذ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tentar gráficos de execuções novamente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer les graphiques d’exécutions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить графики исполнений"
+          }
+        }
+      }
+    },
+    "No fills in the last 24 hours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No fills in the last 24 hours"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 24 小时没有成交"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直近 24 時間の約定はありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 24시간 동안 체결이 없습니다"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีการซื้อขายใน 24 ชั่วโมงที่ผ่านมา"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ejecuciones en las últimas 24 horas"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पिछले 24 घंटों में कोई फ़िल नहीं"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد عمليات تنفيذ في آخر 24 ساعة"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma execução nas últimas 24 horas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune exécution ces dernières 24 heures"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет исполнений за последние 24 часа"
+          }
+        }
+      }
+    },
+    "Last 24 hourly buckets · UTC": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 24 hourly buckets · UTC"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 24 个小时段 · UTC"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直近 24 時間（1 時間ごと）· UTC"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 24시간(1시간 단위) · UTC"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 ช่วงชั่วโมงล่าสุด · UTC"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimas 24 franjas horarias · UTC"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पिछले 24 घंटेवार खंड · UTC"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر 24 فترة ساعية · UTC"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimas 24 faixas horárias · UTC"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 dernières tranches horaires · UTC"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последние 24 часовых интервала · UTC"
+          }
+        }
+      }
+    },
+    "Reported net · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reported net · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告净收益 · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告された純益 · %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고된 순이익 · %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำไรสุทธิที่รายงาน · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neto informado · %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रिपोर्ट किया गया शुद्ध · %@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصافي المُبلّغ عنه · %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líquido informado · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net déclaré · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заявленная прибыль · %@"
+          }
+        }
+      }
+    },
+    "Hourly fills · %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly fills · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每小时成交 · %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 時間あたりの約定 · %lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간별 체결 · %lld"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซื้อขายรายชั่วโมง · %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuciones por hora · %lld"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रति घंटा फ़िल · %lld"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عمليات التنفيذ في الساعة · %lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Execuções por hora · %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécutions par heure · %lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исполнения за час · %lld"
+          }
+        }
+      }
+    },
+    "Unpriced fills · %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpriced fills · %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未计价成交 · %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "価格未設定の約定 · %lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가격 미확인 체결 · %lld"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การซื้อขายที่ไม่มีราคา · %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuciones sin precio · %lld"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बिना मूल्य वाले फ़िल · %lld"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عمليات تنفيذ بلا سعر · %lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Execuções sem preço · %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exécutions sans prix · %lld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исполнения без цены · %lld"
+          }
+        }
+      }
+    },
     "All": {
       "localizations": {
         "en": {

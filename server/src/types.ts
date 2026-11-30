@@ -6,6 +6,7 @@ import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import type { AnsweredBy } from './answered-by';
 
 export type Env = {
+  TYPESAFE_API_KEY?: string;
   DB: D1Database;
   ATTACHMENTS: R2Bucket;
   BOOTSTRAP_SECRET?: string;

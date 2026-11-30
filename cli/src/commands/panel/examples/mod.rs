@@ -1,10 +1,13 @@
 // Purpose: Ship publication examples for agents outside this repository.
-// Exports: render, returning the example list or a fixture's original JSON.
+// Exports: render, returning the example list or a fixture's original JSON, and todo_state,
+// which builds a checklist task snapshot that fits one relay frame.
 // Dependencies: compile-time panel-runtime fixtures and the publication validator in tests.
 
 use std::error::Error;
 
-const EXAMPLES: [(&str, &str, &str); 4] = [
+const TODO: &str = include_str!("../../../../../panel-runtime/fixtures/examples/todo.json");
+const EXAMPLES: [(&str, &str, &str); 5] = [
+    ("todo", "Session checklist with ordered tasks and a completed fraction", TODO),
     ("download-progress", "Known-total transfer with progress and throughput", include_str!("../../../../../panel-runtime/fixtures/examples/download-progress.json")),
     ("e2e-test-run", "Test counts and per-test outcomes in a table", include_str!("../../../../../panel-runtime/fixtures/examples/e2e-test-run.json")),
     ("benchmark-sweep", "Bounded sweep with winner metrics and a bar chart", include_str!("../../../../../panel-runtime/fixtures/examples/benchmark-sweep.json")),
@@ -18,6 +21,34 @@ pub fn render(name: Option<&str>) -> Result<String, Box<dyn Error>> {
     let (_, _, document) = EXAMPLES.iter().find(|(candidate, _, _)| *candidate == name)
         .ok_or_else(|| format!("unknown panel example \"{name}\"; list names with `hiboss panel example`"))?;
     Ok((*document).to_owned())
+}
+
+/// The relay refuses a frame longer than this (server/src/panels/relay/room.ts); a snapshot must
+/// leave room for the update envelope around it.
+const RELAY_FRAME_LIMIT: usize = 65_536;
+const ENVELOPE_ALLOWANCE: usize = 1_024;
+
+pub fn todo_state(path: &std::path::Path) -> Result<String, Box<dyn Error>> {
+    let items = super::validation::read_file(path)?;
+    let template: serde_json::Value = serde_json::from_str(TODO)?;
+    let schema = &template["stateSchema"]["properties"]["task"]["properties"]["items"];
+    super::validation::validate_value(schema, &items, "/items").map_err(|invalid| {
+        format!("invalid todo items at {}: expected at most 200 items, each with a title of 1 to 160 characters, \
+            a status of Pending, In progress, Blocked or Done, and an optional note of at most 400 characters", invalid.path)
+    })?;
+    let rows = items.as_array().ok_or("expected an array of todo items")?;
+    let done = rows.iter().filter(|row| row["status"] == "Done").count();
+    // A fraction only with a real denominator: an empty checklist shows no percentage.
+    let fraction = if rows.is_empty() { serde_json::Value::Null } else { serde_json::json!(done as f64 / rows.len() as f64) };
+    let task = serde_json::json!({ "items": items, "fraction": fraction });
+    let size = serde_json::to_string(&task)?.len();
+    if size + ENVELOPE_ALLOWANCE > RELAY_FRAME_LIMIT {
+        return Err(format!(
+            "this checklist is {size} characters, too large for one panel update ({} at most); shorten notes or split the work",
+            RELAY_FRAME_LIMIT - ENVELOPE_ALLOWANCE
+        ).into());
+    }
+    Ok(serde_json::to_string_pretty(&task)?)
 }
 
 #[cfg(test)]

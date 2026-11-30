@@ -9,7 +9,8 @@ fn exports_all_examples_for_validation_and_reports_unknown_names() {
     let listing = Command::new(binary).args(["panel", "example"]).output().expect("list examples");
     assert!(listing.status.success(), "{:?}", listing);
     let listing = String::from_utf8(listing.stdout).expect("UTF-8 listing");
-    assert_eq!(listing.lines().count(), 4);
+    assert_eq!(listing.lines().count(), 5);
+    assert!(listing.lines().any(|line| line.starts_with("todo:")));
     for line in listing.lines() {
         let name = line.split(':').next().expect("example name");
         let output = Command::new(binary).args(["panel", "example", name]).output().expect("export");
@@ -54,4 +55,55 @@ fn denominator_warning_is_stderr_only_and_validation_still_passes() {
         assert_eq!(String::from_utf8_lossy(&result.stderr), expected);
     }
     std::fs::remove_file(path).expect("remove publication");
+}
+
+#[test]
+fn todo_snapshots_preserve_order_and_count_only_completed_items() {
+    use serde_json::{Value, json};
+
+    let path = std::env::temp_dir().join(format!("hiboss-todo-{}.json", std::process::id()));
+    let snapshot = |items: &Value| {
+        std::fs::write(&path, items.to_string()).expect("write items");
+        Command::new(env!("CARGO_BIN_EXE_hiboss"))
+            .args(["panel", "todo-state"])
+            .arg(&path)
+            .output()
+            .expect("build snapshot")
+    };
+    let items = json!([
+        {"title": "Same title", "status": "Blocked", "note": "Awaiting approval"},
+        {"title": "Same title", "status": "Done"},
+        {"title": "Verify", "status": "In progress"},
+        {"title": "Report", "status": "Pending"}
+    ]);
+    // An empty checklist has no denominator, so it carries no fraction.
+    for (rows, fraction) in [
+        (items, json!(0.25)),
+        (json!([]), Value::Null),
+        (json!([{"title": "Report", "status": "Done"}]), json!(1.0)),
+    ] {
+        let result = snapshot(&rows);
+        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+        let state: Value = serde_json::from_slice(&result.stdout).expect("task snapshot");
+        assert_eq!(state, json!({"items": rows, "fraction": fraction}));
+    }
+    for (rows, path) in [
+        (json!([{"title": "Task", "status": "Other"}]), "/items/0/status"),
+        (json!([{"title": "", "status": "Done"}]), "/items/0/title"),
+        (json!([{"title": "t".repeat(161), "status": "Done"}]), "/items/0/title"),
+        (json!([{"title": "Task", "status": "Done", "note": "n".repeat(401)}]), "/items/0/note"),
+        (json!({"items": []}), "/items"),
+    ] {
+        let result = snapshot(&rows);
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        assert!(stderr.contains(path) && !stderr.contains("initial state"), "{stderr}");
+    }
+    // The largest list the schema admits must still fit one relay frame, or be refused here.
+    let full: Vec<Value> = (0..200).map(|_| json!({"title": "t".repeat(160), "status": "Done", "note": "n".repeat(400)})).collect();
+    let result = snapshot(&Value::Array(full));
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("too large for one panel update"));
+    std::fs::remove_file(path).expect("remove items");
 }

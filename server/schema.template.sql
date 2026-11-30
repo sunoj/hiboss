@@ -272,3 +272,13 @@ CREATE TABLE session_note_keys;
 CREATE TABLE session_note_images;
 CREATE TABLE session_note_replies;
 CREATE INDEX idx_session_note_replies_message;
+
+-- Session-scoped fill observations, template mappings and hourly totals.
+CREATE TABLE channel_fills;
+CREATE INDEX idx_channel_fill_template;
+CREATE TABLE channel_fill_hours;
+CREATE TABLE channel_templates;
+CREATE TRIGGER channel_fill_count BEGIN SELECT 1; END;
+CREATE TRIGGER channel_fill_price BEGIN SELECT 1; END;
+CREATE TABLE channel_requests;
+CREATE TABLE channel_template_usage;
