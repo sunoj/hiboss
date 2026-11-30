@@ -95,9 +95,11 @@ enum BotFormat {
     }
 
     /// `+$0.0619` / `-$0.0100`, four decimals like the bot's own values.
+    /// Always "$", whatever the device region: the bot reports "$", and "US$" would misquote it.
     static func money(units: Int64) -> String {
-        (Double(units) / 10_000).formatted(.currency(code: "USD").precision(.fractionLength(4))
-            .sign(strategy: .always(showZero: false)))
+        let sign = units > 0 ? "+" : units < 0 ? "-" : ""
+        let whole = abs(units) / 10_000, fraction = abs(units) % 10_000
+        return "\(sign)$\(whole).\(String(format: "%04lld", fraction))"
     }
 
     static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
