@@ -40,6 +40,9 @@ public final class JoinRequestsModel: ObservableObject {
     private(set) var generation = 0
     private var authorizationRejected = false
     private var lookupWaiters: [CheckedContinuation<Void, Never>] = []
+    /// Surfaces on screen that show requests; the poller only reads while one is visible.
+    private var watchers = 0
+    private var loadedAt: ContinuousClock.Instant?
 
     public init(
         pollInterval: Duration = .seconds(30),
@@ -78,6 +81,7 @@ public final class JoinRequestsModel: ObservableObject {
             requests = pending
             state = .loaded
             didLoad = true
+            loadedAt = .now
             announce(pending)
         } catch {
             guard version == generation, !Task.isCancelled else { return }
@@ -87,18 +91,40 @@ public final class JoinRequestsModel: ObservableObject {
         }
     }
 
-    /// Refreshes every `pollInterval` until cancelled; a 403 ends polling, an explicit refresh retries.
+    /// Reads once for this connection, then every `pollInterval` only while a surface is watching.
+    /// Runs until cancelled or reset; a 403 ends polling, an explicit refresh retries.
     public func poll() async {
         let version = generation
-        while version == generation, !Task.isCancelled {
-            await refresh()
-            guard version == generation, state != .forbidden else { return }
+        await refresh()
+        while version == generation, state != .forbidden, !Task.isCancelled {
             do {
                 try await Task.sleep(for: pollInterval)
             } catch {
                 return
             }
+            if watchers > 0, isStale { await refresh() }
         }
+    }
+
+    /// Call from the `.task` of a surface that shows requests. Reads now unless a recent load is
+    /// fresh, then keeps `poll()` reading until the surface goes away.
+    public func watch() async {
+        watchers += 1
+        defer { watchers -= 1 }
+        if isStale { await refresh() }
+        while !Task.isCancelled {
+            do {
+                try await Task.sleep(for: .seconds(3600))
+            } catch {
+                return
+            }
+        }
+    }
+
+    /// Several watchers share one read per interval; the slack absorbs sleep jitter.
+    private var isStale: Bool {
+        guard state == .loaded, let loadedAt else { return true }
+        return loadedAt.duration(to: .now) >= pollInterval * 0.9
     }
 
     /// Forgets the list on disconnect; seen IDs survive so a reconnect does not re-announce.
@@ -124,6 +150,7 @@ public final class JoinRequestsModel: ObservableObject {
         requests = []
         state = authorizationRejected ? .forbidden : .idle
         didLoad = false
+        loadedAt = nil
         decidingID = nil
     }
 
@@ -181,6 +208,7 @@ public final class JoinRequestsModel: ObservableObject {
             let result = try await action(service)
             guard version == generation, !Task.isCancelled else { return .failed(kitL("Disconnected")) }
             requests.removeAll { $0.id == request.id }
+            if watchers > 0 { await refresh() }
             return result
         } catch let error as JoinRequestError {
             guard version == generation, !Task.isCancelled else { return .failed(error.localizedDescription) }
