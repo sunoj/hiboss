@@ -62,7 +62,7 @@ enum Commands {
     Whoami(whoami::WhoamiArgs),
     #[command(about = "Manage agent groups for broadcast messaging")]
     Group(SubcommandArgs<group::GroupCommand>),
-    #[command(about = "Manage Discord-compatible webhook integrations (admin agents)")]
+    #[command(about = "Request a Discord-compatible channel or administer webhook integrations")]
     Integration(SubcommandArgs<integration::IntegrationCommand>),
     #[command(about = "Manage boss identities and permissions")]
     Boss(SubcommandArgs<boss::BossCommand>),

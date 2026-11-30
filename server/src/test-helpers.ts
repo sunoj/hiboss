@@ -30,6 +30,8 @@ import sessionUpdatesMigration from '../migrations/0070_session_updates.sql?raw'
 import removeChatChannelsMigration from '../migrations/0072_remove_chat_channels.sql?raw';
 import integrationWebhooksMigration from '../migrations/0071_integration_webhooks.sql?raw';
 import pushOutcomesMigration from '../migrations/0073_push_outcomes.sql?raw';
+import channelFills from '../migrations/0075_channel_fills.sql?raw';
+import channelRequests from '../migrations/0076_channel_requests.sql?raw';
 import panelEndedBackfill from '../migrations/0074_panel_ended_backfill.sql?raw';
 import agentSigningMigration from '../migrations/0055_agent_signing_keys.sql?raw';
 import signinMigration from '../migrations/0049_signin_requests.sql?raw';
@@ -173,10 +175,13 @@ async function seedFinalMigrations(): Promise<void> {
     .map(value => value.trim()).filter(Boolean);
   await env.DB.batch(sessionUpdateStatements.map(sql => env.DB.prepare(sql)));
   const migrations = [integrationWebhooksMigration, removeChatChannelsMigration, pushOutcomesMigration,
-    panelEndedBackfill];
+    panelEndedBackfill, channelRequests];
   const finalStatements = migrations.join('\n').replace(/^--.*$/gm, '').split(';')
     .map(value => value.trim()).filter(Boolean);
   await env.DB.batch(finalStatements.map(sql => env.DB.prepare(sql)));
+  const fills = channelFills.replace(/^--.*$/gm, '').trim().split(/;\s*\n\s*\n/)
+    .map(value => value.trim()).filter(Boolean);
+  await env.DB.batch(fills.map(sql => env.DB.prepare(sql)));
 }
 
 export function authHeaders(): Record<string, string> {
