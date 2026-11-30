@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.5.1</title>
-      <pubDate>Mon, 30 Nov 2026 11:10:51 +0000</pubDate>
-      <sparkle:shortVersionString>1.5.1</sparkle:shortVersionString>
-      <sparkle:version>202611301808</sparkle:version>
+      <title>Version 1.6.0</title>
+      <pubDate>Mon, 30 Nov 2026 13:04:20 +0000</pubDate>
+      <sparkle:shortVersionString>1.6.0</sparkle:shortVersionString>
+      <sparkle:version>202611302002</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Today no longer shows lost cards, and they no longer count toward the look count. Markdown tables in messages render as tables. Device join requests refresh every 30 seconds while a requests view is open and every 5 minutes otherwise. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.5.1/HiBoss-Island-1.5.1.zip" sparkle:edSignature="FMggQzmiHk06sYUvxWVwXIjYrHBfQkXGFLtCc8kRVHyZ4FCX9WSnCqyNoUwpmPCYMMRqmHHaLSzH9V/GxASmBA==" length="8609276" type="application/zip" />
+      <description><![CDATA[ Bot channels get their own screen: key fields on every row, warnings with copy and explorer actions, repeats folded, fills grouped, and a per-channel notify level. A bot channel shows the bot's own avatar. A session's live cards are no longer collapsed: they sit at the top of the right column, or under the title in a narrow window, and a session without cards shows nothing. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.6.0/HiBoss-Island-1.6.0.zip" sparkle:edSignature="PcPuE7OCAf0A4n2C+OgmoXvE50Ya2vV8Srm+RIt+PpRcjadDA7Hi/BiyGAb5ZfNojFl3oOcu+xAR92yjyugjBA==" length="9329318" type="application/zip" />
     </item>
   </channel>
 </rss>
