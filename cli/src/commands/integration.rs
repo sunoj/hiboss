@@ -42,6 +42,17 @@ pub enum IntegrationCommand {
     Rotate(WebhookIdArgs),
     /// Revoke a webhook URL
     Revoke(WebhookIdArgs),
+    /// Set an integration's avatar from a local image (PNG, JPEG, GIF, WebP), or "none" to clear it.
+    /// A fixed avatar wins over the avatar_url a sender posts.
+    Avatar(AvatarArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct AvatarArgs {
+    /// Integration name or agent ID (from `hiboss integration list`)
+    pub integration: String,
+    /// Path to an image file, or "none"
+    pub image: String,
 }
 
 #[derive(Debug, Args)]
@@ -105,11 +116,35 @@ pub async fn run(
             print_url(&client.add_webhook(&a.agent_id, &a.label, a.priority.as_str()).await?);
         }
         IntegrationCommand::Rotate(a) => print_url(&client.rotate_webhook(&a.id).await?),
+        IntegrationCommand::Avatar(a) => set_avatar(client, a).await?,
         IntegrationCommand::Revoke(a) => {
             client.revoke_webhook(&a.id).await?;
             eprintln!("Webhook {} revoked", a.id);
         }
     }
+    Ok(())
+}
+
+/// Uploads the image to this server's attachments first, so the apps only load HiBoss URLs.
+async fn set_avatar(client: &HiBossClient, args: &AvatarArgs) -> Result<(), Box<dyn Error>> {
+    let list = client.list_integrations().await?;
+    let rows = list["webhooks"].as_array().cloned().unwrap_or_default();
+    let agent_id = rows.iter()
+        .find(|row| row["agent_id"] == args.integration.as_str() || row["agent_name"] == args.integration.as_str())
+        .and_then(|row| row["agent_id"].as_str())
+        .ok_or_else(|| format!("no integration named \"{}\"; see hiboss integration list", args.integration))?
+        .to_owned();
+    let value = if args.image == "none" {
+        serde_json::Value::Null
+    } else {
+        let lower = args.image.to_lowercase();
+        if !["png", "jpg", "jpeg", "gif", "webp"].iter().any(|ext| lower.ends_with(&format!(".{ext}"))) {
+            return Err("avatar must be a PNG, JPEG, GIF or WebP image".into());
+        }
+        serde_json::Value::String(client.upload_file(&args.image).await?.url)
+    };
+    client.set_integration_avatar(&agent_id, &value).await?;
+    eprintln!("Avatar {} for {}", if value.is_null() { "cleared" } else { "set" }, args.integration);
     Ok(())
 }
 

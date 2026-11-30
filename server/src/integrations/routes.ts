@@ -7,6 +7,7 @@ import type { Env } from '../types';
 import { apiAuth, getAgentId } from '../middleware/auth';
 import { agentAdmin } from '../middleware/agent-admin';
 import { webhookPath } from './credentials';
+import { setIntegrationAvatar } from './avatar';
 import {
   addWebhook, createIntegration, listIntegrations, revokeWebhook, rotateWebhook, type PriorityCap,
 } from './repository';
@@ -57,6 +58,16 @@ router.post('/:agentId/webhooks', async (c) => {
   if (!webhook) return c.text('integration not found', 404);
   return c.json({ ...issued(c, webhook.id, webhook.token), label: webhook.label,
     priority_cap: webhook.priority_cap }, 201);
+});
+
+// A fixed avatar: an image already uploaded to /api/attachments, or null to clear it.
+router.put('/:agentId/avatar', async (c) => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
+  const value = body.avatar_url;
+  if (value !== null && typeof value !== 'string') return c.text('avatar_url must be a string or null', 400);
+  const result = await setIntegrationAvatar(c.env, c.req.param('agentId'), value, new URL(c.req.url), getAgentId(c));
+  if (result === 'invalid') return c.text('avatar_url must be an image uploaded to this server\'s /api/attachments', 400);
+  return result === 'ok' ? c.json({ avatar_url: value }) : c.text('integration not found', 404);
 });
 
 router.post('/webhooks/:id/rotate', async (c) => {

@@ -35,6 +35,7 @@ import channelFills from '../migrations/0075_channel_fills.sql?raw';
 import channelRequests from '../migrations/0076_channel_requests.sql?raw';
 import panelEndedBackfill from '../migrations/0074_panel_ended_backfill.sql?raw';
 import messageCounts from '../migrations/0078_message_counts.sql?raw';
+import integrationAvatars from '../migrations/0079_integration_avatars.sql?raw';
 import agentSigningMigration from '../migrations/0055_agent_signing_keys.sql?raw';
 import signinMigration from '../migrations/0049_signin_requests.sql?raw';
 import projectsMigration from '../migrations/0043_projects.sql?raw';
@@ -187,6 +188,9 @@ async function seedFinalMigrations(): Promise<void> {
   const counts = messageCounts.replace(/^--.*$/gm, '').trim().split(/;\s*\n\s*\n/)
     .map(value => value.trim()).filter(Boolean);
   await env.DB.batch(counts.map(sql => env.DB.prepare(sql)));
+  const avatarStatements = integrationAvatars.replace(/^--.*$/gm, '').split(/;\s*\n\s*\n/)
+    .map(value => value.trim().replace(/;$/, '')).filter(Boolean);
+  await env.DB.batch(avatarStatements.map(sql => env.DB.prepare(sql)));
 }
 
 export function authHeaders(): Record<string, string> {

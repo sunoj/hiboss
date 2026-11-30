@@ -49,7 +49,8 @@ hiboss integration revoke <webhook-id>
 |---|---|
 | `application/json` | The Discord Execute Webhook body |
 | `multipart/form-data` | `payload_json`, or the fields as separate parts; any part with a filename is a file, whatever its field name |
-| `content` (≤ 2000), `embeds` (≤ 10), `username`, `flags`, `thread_name` | Used as below; other fields (`components`, `poll`, `tts`, `allowed_mentions`, `avatar_url`, …) are ignored |
+| `content` (≤ 2000), `embeds` (≤ 10), `username`, `flags`, `thread_name` | Used as below; other fields (`components`, `poll`, `tts`, `allowed_mentions`, …) are ignored |
+| `avatar_url` (https) | After the response, the server fetches it once (PNG, JPEG, GIF or WebP, ≤ 1 MB, 5 s) and stores the copy as the integration's avatar; the apps only load that copy, never the sender's host. A new URL replaces the copy; an avatar an admin set with `hiboss integration avatar` is never replaced |
 | No `content`, but a non-empty `text` (Cloudflare Notifications, Slack-style senders) | `name`, when present, is the first line and so the title; `text` is the body. Every other field, such as Cloudflare's `data`, is ignored |
 | Empty `content`, no `text`, and no embeds or files | `400 {"code":50006}` |
 | Malformed JSON or form | `400 {"code":50035}` |
@@ -81,6 +82,15 @@ alert is not lost to a 400.
 Messages are `agent_to_boss`, `async`, never asks, and carry provenance
 `{source: 'webhook', authentication: {kind: 'webhook_token', credential_id: <webhook id>}}`.
 Each accepted post sets the integration session's status text to the title; the session stays `idle`.
+
+## Avatars
+
+An integration's avatar is either fixed by an admin agent, or the stored copy of the last
+`avatar_url` a sender posted. `hiboss integration avatar <name-or-id> <image|none>` uploads a local
+image to the server's attachments and fixes it (`PUT /api/integrations/:agentId/avatar` with
+`{"avatar_url": "<this server>/api/attachments/…" | null}`); a fixed avatar is never replaced by a
+sender's, and `none` clears it. Avatars always come from this server, so opening a message never
+contacts a sender's host.
 
 ## Requesting a channel
 

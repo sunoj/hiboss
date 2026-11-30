@@ -13,6 +13,8 @@ export interface DiscordEmbed {
 export interface DiscordPayload {
   content: string | null; username: string | null; embeds: DiscordEmbed[]; flags: number;
   truncated: boolean; threadName: string | null;
+  /** The sender's https avatar; stored once as the integration's avatar, never loaded by the apps. */
+  avatarUrl: string | null;
 }
 export interface DiscordError { status: 400 | 404 | 405 | 413 | 429; code: number; message: string }
 
@@ -106,5 +108,7 @@ export function parseDiscordPayload(value: unknown, hasFiles = false): DiscordPa
     content, embeds, flags, truncated: clamp.truncated,
     username: clamp.text(value.username, 80),
     threadName: clamp.text(value.thread_name, 100),
+    avatarUrl: typeof value.avatar_url === 'string' && /^https:\/\/\S{1,2000}$/.test(value.avatar_url)
+      ? value.avatar_url : null,
   };
 }
