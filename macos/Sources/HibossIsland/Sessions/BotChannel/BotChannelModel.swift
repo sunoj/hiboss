@@ -29,20 +29,28 @@ final class BotChannelModel: ObservableObject {
     private let notifyService: (any ChannelNotifyServing)?
     private let chartLoader: ChartLoader?
     private let defaults: UserDefaults
+    private let chartCache: FillChartCache
 
     init(sessionID: String, notifyService: (any ChannelNotifyServing)?, chartLoader: ChartLoader?,
          calendar: Calendar = .autoupdatingCurrent, chart: FillChartLoadState = .loading,
-         notify: BotNotifyState = BotNotifyState(), defaults: UserDefaults = .standard) {
+         notify: BotNotifyState = BotNotifyState(), defaults: UserDefaults = .standard,
+         chartCache: FillChartCache = .shared) {
         self.sessionID = sessionID
         self.notifyService = notifyService
         self.chartLoader = chartLoader
         self.defaults = defaults
         self.timeline = BotChannelTimeline(calendar: calendar)
-        self.chart = chart
+        // The chart this channel showed last time draws at once; loadChart refreshes it.
+        if chart == .loading, chartLoader != nil, let cached = chartCache.chart(sessionID: sessionID) {
+            self.chart = .loaded(cached)
+        } else {
+            self.chart = chart
+        }
+        self.chartCache = chartCache
         self.notify = notify
         let raw = defaults.string(forKey: Self.filterKey(sessionID)) ?? ""
         self.storedFilter = BotFilter(rawValue: raw) ?? .all
-        if case let .loaded(value) = chart, value.showsCard { hadChart = true }
+        if case let .loaded(value) = self.chart, value.showsCard { hadChart = true }
     }
 
     static func filterKey(_ sessionID: String) -> String { "botChannel.filter.\(sessionID)" }
@@ -71,6 +79,7 @@ final class BotChannelModel: ObservableObject {
             let value = try await chartLoader(sessionID)
             guard !Task.isCancelled else { return }
             if value.showsCard { hadChart = true }
+            chartCache.store(value, sessionID: sessionID)
             chart = .loaded(value)
         } catch {
             guard !Task.isCancelled else { return }
