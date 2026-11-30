@@ -149,7 +149,7 @@ final class MessageAttachmentUITests: XCTestCase {
         add(screenshot)
         assertViewer(attachment)
         XCTAssertTrue(question.isHittable)
-        app.navigationBars.buttons["Close"].tap()
+        app.navigationBars.buttons["BackButton"].tap()
         XCTAssertTrue(decision.appears(timeout: 5))
         XCTAssertTrue(decision.isHittable)
     }

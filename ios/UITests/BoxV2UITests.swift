@@ -89,13 +89,13 @@ final class BoxV2UITests: XCTestCase {
     func testImageGridFitsTheDeviceAndCombinesAuthorFilters() {
         setFilter("image")
         assertPhotoColumns()
-        setAuthor("agents")
+        app.chooseBoxAuthor("From agents")
         XCTAssertTrue(app.buttons["box-item-demo-grid-3"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["box-item-demo-image"].exists)
         setFilter("text")
         XCTAssertTrue(app.buttons["box-item-demo-agent-text"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["box-item-demo-text"].exists)
-        setAuthor("mine")
+        app.chooseBoxAuthor("From me")
         XCTAssertTrue(app.buttons["box-item-demo-text"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["box-item-demo-agent-text"].exists)
         XCTAssertTrue(app.buttons["box-filter-text"].isSelected)
@@ -103,7 +103,7 @@ final class BoxV2UITests: XCTestCase {
 
     func testViewerPagesFilteredSetShowsActionsAndInfoThenConfirmsDeletion() {
         setFilter("image")
-        setAuthor("mine")
+        app.chooseBoxAuthor("From me")
         let tile = app.buttons["box-item-demo-grid-1"]
         app.revealBoxTile(tile)
         tile.tap()
@@ -260,14 +260,6 @@ final class BoxV2UITests: XCTestCase {
             add(screenshot)
         }
         XCTAssertTrue(value.exists, app.debugDescription)
-    }
-
-    private func setAuthor(_ author: String) {
-        let menu = app.buttons["box-author-menu"]
-        menu.tap()
-        let label = author == "agents" ? "From agents" : "From me"
-        app.buttons[label].tap()
-        XCTAssertEqual(menu.label, label)
     }
 
     private func assertPhotoColumns() {
