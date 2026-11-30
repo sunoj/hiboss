@@ -22,12 +22,6 @@ struct SessionThreadView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     SessionHeader(context: context)
-                    if let api = flow.fillChartAPI,
-                       let latest = threads.map(\.message).filter({ $0.metadata?.source == "webhook" })
-                        .max(by: { $0.createdAt < $1.createdAt }) {
-                        FillChartView(api: api, sessionID: context.id, revision: latest.id.rawValue)
-                            .id(context.id)
-                    }
                     rows(threads: threads, presentation: presentation, reader: reader)
                 }
                 .frame(maxWidth: 900, alignment: .leading)

@@ -1,5 +1,6 @@
 // Renders independent attention/unread indicators and the live-work caption.
-// Exports: SidebarSessionIndicator, SidebarWorkingCaption and SidebarSessionState (waiting/working/idle).
+// Exports: SidebarSessionIndicator, SidebarWorkingCaption, SidebarSessionState (waiting/working/idle)
+// and SidebarBotAlert.
 // Dependencies: SwiftUI, TodayStyle, and native semantic unread colour.
 
 import HibossKit
@@ -70,5 +71,21 @@ struct SidebarSessionState: View {
             Text(verbatim: "· " + AttentionClock.elapsed(since: last, now: now, coarse: true))
                 .font(.caption).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
         }
+    }
+}
+
+/// The latest warning or critical title of an integration session, in place of its state.
+struct SidebarBotAlert: View {
+    let title: String
+
+    var body: some View {
+        Label {
+            Text(verbatim: title).lineLimit(1).truncationMode(.tail)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+        }
+        .labelStyle(.titleAndIcon)
+        .font(.caption).foregroundStyle(TodayStyle.signal)
+        .accessibilityIdentifier("sidebar.botAlert")
     }
 }

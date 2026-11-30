@@ -22,6 +22,7 @@ struct OverviewSidebar: View {
     @Environment(\.projectSessions) private var inventory
     @State private var sessionSearch = ""
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.agentAvatars) private var agents
 
     var body: some View {
         VStack(spacing: 0) {
@@ -156,13 +157,24 @@ struct OverviewSidebar: View {
         }?.createdDate
     }
 
+    /// Integration sessions show a bot glyph and their latest alert title.
+    private func botChannel(_ session: TodaySession, facts: ProjectSession?) -> (isBot: Bool, alert: String?) {
+        let messages = snapshot.messages(for: .session(session.id))
+        let agent = session.agentName ?? facts?.agentName
+        guard BotChannelRoute.isIntegration(agentName: agent, messages: messages, isIntegrationAgent: { name in
+            agents?.isIntegration(name: name) == true
+        }) else { return (false, nil) }
+        return (true, BotChannelRoute.latestAlertTitle(messages: messages))
+    }
+
     private func sessionRow(_ session: TodaySession) -> some View {
         let fact = inventory.first { $0.id == session.id }
         let text = SidebarSessionText(session: session, facts: fact)
         let project = fact?.avatarProject ?? ProjectIdentity(id: session.id,
             slug: session.projectLabel, displayName: session.projectLabel)
+        let bot = botChannel(session, facts: fact)
         return HStack(spacing: 8) {
-            ProjectAvatarView(project: project, size: 28)
+            if bot.isBot { BotGlyph(size: 28) } else { ProjectAvatarView(project: project, size: 28) }
             SidebarSessionIndicator(needsYou: session.needsYou,
                 unread: unreadSessionIDs.contains(session.id)).view(sessionID: session.id)
                 .layoutProbe("sidebar.dotSlot.\(session.id)")
@@ -182,8 +194,12 @@ struct OverviewSidebar: View {
                             .truncationMode(.tail)
                             .layoutProbe("sidebar.agent.\(session.id)")
                     }
-                    SidebarSessionState(session: session, waitingSince: waitingSince(session),
-                        now: snapshot.now)
+                    if let alert = bot.alert {
+                        SidebarBotAlert(title: alert)
+                    } else {
+                        SidebarSessionState(session: session, waitingSince: waitingSince(session),
+                            now: snapshot.now)
+                    }
                 }
             }
             Spacer(minLength: 4)
@@ -192,7 +208,7 @@ struct OverviewSidebar: View {
         .layoutProbe("sidebar.session.\(session.id)")
         .help(text.fullDescription)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel([text.fullDescription,
+        .accessibilityLabel([text.fullDescription, bot.alert ?? "",
             SidebarSessionIndicator(needsYou: session.needsYou,
                 unread: unreadSessionIDs.contains(session.id)).label,
             session.hasLiveWork(now: snapshot.now) ? L("Working now") : ""]
