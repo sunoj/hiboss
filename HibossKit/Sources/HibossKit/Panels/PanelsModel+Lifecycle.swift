@@ -20,12 +20,15 @@ extension PanelsModel {
 
     public func tiles(in section: PanelWallSection) -> [PanelTile] {
         switch section {
-        case .now, .needsInput:
+        case .now:
             return tiles.compactMap { tile -> (PanelWallGroup, PanelTile)? in
-                guard case let .now(group) = placement(tile),
-                      section == .now || group == .needsInput else { return nil }
+                guard case let .now(group) = placement(tile) else { return nil }
                 return (group, tile)
             }.sorted { ($0.0.rawValue, $0.1.order) < ($1.0.rawValue, $1.1.order) }.map { $0.1 }
+        case .needsInput:
+            // Every open request, optional or blocking and whatever the placement: this filter is
+            // where an optional questionnaire is found (docs/live-panels/questionnaires.md).
+            return tiles.filter { pendingCount(for: $0) > 0 }.sorted { $0.order < $1.order }
         case .archived: return tiles.filter { placement($0) == .archived }
         case .ended:
             return tiles.filter { placement($0) == .ended }

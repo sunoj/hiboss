@@ -12,9 +12,10 @@ public enum PanelWallPlace: Equatable { case now(PanelWallGroup), ended, archive
 public enum PanelWall {
     @MainActor public static func place(_ tile: PanelTile, pendingRequests: Int) -> PanelWallPlace {
         let preference = tile.preference
-        if preference.placement == .archived { return .archived }
         let state = tile.lifecycle.taskState
+        // A blocked agent outranks the boss's archive: the panel waits for an answer.
         if !state.isEnded && pendingRequests > 0 { return .now(.needsInput) }
+        if preference.placement == .archived { return .archived }
         if preference.placement != .pinned, state.isEnded, let version = tile.metadata?.metadataVersion {
             let handled = state.requiresAcknowledgement
                 ? preference.acknowledgedTerminalVersion : preference.seenTerminalVersion

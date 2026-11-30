@@ -7,16 +7,22 @@ import XCTest
 
 @MainActor
 final class QuestionnairePresentationTests: XCTestCase {
-    func testArchiveOverridesPendingAndAutomaticPlacementShowsBlockingInput() throws {
+    /// An archived panel whose agent waits on an answer stays findable: in Needs input and, while
+    /// a request blocks the agent, in Now as well.
+    func testPendingFilterFindsArchivedPanelsAndBlockingInputOutranksArchive() throws {
         let model = PanelsModel(demoMode: false, autoload: false)
         model.clockTask?.cancel()
         let tile = try tile(placement: .archived)
         model.tiles = [tile]
         model.pendingQuestionnaires = [pending("optional", blocking: false), pending("required"), pending("expired", expiresAt: "2000-01-01T00:00:00Z")]
-        XCTAssertEqual(model.visibleTiles.count, 0)
+        XCTAssertEqual(model.nowTiles.map(\.id), [tile.id])
         model.section = .needsInput
-        XCTAssertTrue(model.visibleTiles.isEmpty)
+        XCTAssertEqual(model.visibleTiles.map(\.id), [tile.id])
         XCTAssertEqual(model.pendingQuestionnaireCount, 2)
+        model.pendingQuestionnaires = [pending("optional", blocking: false)]
+        XCTAssertEqual(model.visibleTiles.map(\.id), [tile.id], "an optional questionnaire is found here")
+        XCTAssertTrue(model.nowTiles.isEmpty, "an optional questionnaire does not outrank archive")
+        model.pendingQuestionnaires = [pending("optional", blocking: false), pending("required"), pending("expired", expiresAt: "2000-01-01T00:00:00Z")]
         model.tiles = [try self.tile(placement: .automatic)]
         XCTAssertEqual(model.visibleTiles.count, 1)
         model.section = .now
