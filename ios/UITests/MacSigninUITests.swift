@@ -27,6 +27,18 @@ final class MacSigninUITests: XCTestCase {
         row.tap()
     }
 
+    /// The Mac's code scanned with the Camera opens the app on Sign in a Mac, not Today.
+    func testCameraLinkOpensSignInAMacWithTheRequest() throws {
+        app.configureDemoLaunch([:])
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchConfiguredDemo()
+        XCTAssertTrue(app.buttons["today-settings"].appears(timeout: 10))
+        let link = "hiboss://signin?server=https%3A%2F%2Fhiboss.example.com&request=\(requestID)"
+        app.open(try XCTUnwrap(URL(string: link)))
+        XCTAssertTrue(app.navigationBars["Sign in a Mac"].appears(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Calls itself, Studio MacBook Pro"].appears(timeout: 5), "the review names the Mac")
+    }
+
     func testApprovedRequestShowsTheCodeUntilDone() {
         launch(scanning: "https%3A%2F%2Fhiboss.example.com")
         // LabeledContent reads as one element: "Calls itself, Studio MacBook Pro".
