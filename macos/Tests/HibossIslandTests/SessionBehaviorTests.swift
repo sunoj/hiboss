@@ -115,16 +115,30 @@ final class SessionBehaviorTests: XCTestCase {
             L("Default picked · not approval"))
     }
 
-    func testSessionPanelsUseExactSessionIDsAndProgressKeepsAllPanels() async throws {
+    func testSessionCardsUseExactSessionIDsAndProgressKeepsAllPanels() async throws {
         let model = PanelsModel(api: try StubPanelsService(populated: true), demoMode: false, autoload: false)
         await model.load()
         XCTAssertEqual(model.tiles.count, 1)
-        XCTAssertEqual(MacPanelWall.scopedTiles(model.tiles, sessionID: "session_1").map(\.id), ["panel_1"])
-        XCTAssertTrue(MacPanelWall.scopedTiles(model.tiles, sessionID: "another").isEmpty)
-        XCTAssertEqual(MacPanelWall.scopedTiles(model.tiles, sessionID: nil).map(\.id), ["panel_1"])
+        let visits = SessionCardsVisits()
+        let mine = visits.model(sessionID: "session_1", panels: model)
+        XCTAssertEqual(mine.cards.live.map(\.id) + mine.cards.earlier.map(\.id), ["panel_1"])
+        XCTAssertNotNil(model.observedServerNow, "the visit starts at the payload's server time")
+        XCTAssertTrue(visits.model(sessionID: "session_1", panels: model) === mine, "one visit per open session")
+        XCTAssertTrue(visits.model(sessionID: "another", panels: model).cards.isEmpty)
+        XCTAssertFalse(visits.model(sessionID: "session_1", panels: model) === mine, "returning starts a new visit")
         let fixture = try XCTUnwrap(PanelFixtures.load().all.first { $0.name == "bound-chart.json" })
         XCTAssertEqual(PanelDashboardContent(fixture: fixture, state: fixture.initialState).series?.values,
             [12, nil, 18])
+    }
+
+    func testSessionCardActionsOpenTheSheetScrolledForTheActionAndAcknowledgeInPlace() {
+        XCTAssertNil(SessionCardRoute.route(for: .acknowledge, card: "c"))
+        XCTAssertEqual(SessionCardRoute.route(for: .answer, card: "c")?.anchor, .questions)
+        XCTAssertEqual(SessionCardRoute.route(for: .showBlocked, card: "c")?.anchor, .content)
+        XCTAssertEqual(SessionCardRoute.route(for: .openDone, card: "c")?.anchor, .content)
+        XCTAssertNil(SessionCardRoute.route(for: .open, card: "c")?.anchor)
+        XCTAssertNil(SessionCardRoute.all.anchor)
+        XCTAssertNotEqual(SessionCardRoute.card("c", .open).id, SessionCardRoute.all.id)
     }
 
     private func context(history: [HistoryMessage], inventory: [ProjectSession] = [],
