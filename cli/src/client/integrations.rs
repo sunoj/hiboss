@@ -1,4 +1,4 @@
-// Purpose: Integration and webhook URL management handlers for HiBossClient (admin agents only).
+// Purpose: Approved channel requests and administrative webhook management for HiBossClient.
 // Exports: create_integration, list_integrations, add_webhook, rotate_webhook, revoke_webhook.
 // Dependencies: serde_json::Value, std::error::Error, super::HiBossClient.
 use super::HiBossClient;
@@ -27,6 +27,23 @@ mod tests {
     use super::super::test_http::{Http, Response};
     use super::HiBossClient;
     use serde_json::json;
+
+    #[tokio::test]
+    async fn integration_channel_approval_routes_use_agent_authentication() {
+        let server = Http::start(|_| Response::json(201, json!({"id": "test-request"})));
+        let client = HiBossClient::new(&server.url, "test-agent-key");
+        client.request_channel("PCSX Filler", "low").await.unwrap();
+        client.claim_channel("test-request").await.unwrap();
+        let requests = server.requests();
+        assert_eq!(requests.len(), 2);
+        assert_eq!(requests[0].method, "POST");
+        assert_eq!(requests[0].path, "/api/channel-requests");
+        assert_eq!(requests[0].body, json!({"name": "PCSX Filler", "priority_cap": "low"}));
+        assert_eq!(requests[1].method, "POST");
+        assert_eq!(requests[1].path, "/api/channel-requests/test-request/claim");
+        assert_eq!(requests[1].body, json!({}));
+        assert!(requests.iter().all(|r| r.header("authorization") == Some("Bearer test-agent-key")));
+    }
 
     #[tokio::test]
     async fn integration_endpoints_use_the_admin_routes_and_bodies() {

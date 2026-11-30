@@ -1,4 +1,4 @@
-// Purpose: Manage Discord-compatible webhook integrations with an admin agent credential.
+// Purpose: Request approved Discord-compatible channels and manage integration credentials.
 // Exports: IntegrationCommand and run(); the webhook URL is printed once, on stdout.
 // Dependencies: clap, colored, crate::client, crate::commands::SubcommandArgs.
 
