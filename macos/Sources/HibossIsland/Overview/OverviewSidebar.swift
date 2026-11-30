@@ -174,7 +174,11 @@ struct OverviewSidebar: View {
             slug: session.projectLabel, displayName: session.projectLabel)
         let bot = botChannel(session, facts: fact)
         return HStack(spacing: 8) {
-            if bot.isBot { BotGlyph(size: 28) } else { ProjectAvatarView(project: project, size: 28) }
+            if bot.isBot {
+                BotAvatar(agentName: session.agentName ?? fact?.agentName, size: 28)
+            } else {
+                ProjectAvatarView(project: project, size: 28)
+            }
             SidebarSessionIndicator(needsYou: session.needsYou,
                 unread: unreadSessionIDs.contains(session.id)).view(sessionID: session.id)
                 .layoutProbe("sidebar.dotSlot.\(session.id)")
