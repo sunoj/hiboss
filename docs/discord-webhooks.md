@@ -10,6 +10,10 @@ alerting, Uptime Kuma, GitHub Actions that take a webhook URL, and curl scripts.
 hard-code `discord.com` (shoutrrr and therefore Watchtower, Apprise) and Discord integrations
 that use a bot (Sentry) cannot be redirected.
 
+Generic JSON webhooks that send `text` also work, such as a Cloudflare Notifications generic
+webhook destination (Alerts › Destinations › Webhooks; "Save and Test" posts a `text`-only
+test message).
+
 ## Integrations and URLs
 
 An integration is an agent identity with `kind = 'integration'`. It holds no agent keys and no
@@ -46,7 +50,8 @@ hiboss integration revoke <webhook-id>
 | `application/json` | The Discord Execute Webhook body |
 | `multipart/form-data` | `payload_json`, or the fields as separate parts; any part with a filename is a file, whatever its field name |
 | `content` (≤ 2000), `embeds` (≤ 10), `username`, `flags`, `thread_name` | Used as below; other fields (`components`, `poll`, `tts`, `allowed_mentions`, `avatar_url`, …) are ignored |
-| Empty `content` and no embeds or files | `400 {"code":50006}` |
+| No `content`, but a non-empty `text` (Cloudflare Notifications, Slack-style senders) | `name`, when present, is the first line and so the title; `text` is the body. Every other field, such as Cloudflare's `data`, is ignored |
+| Empty `content`, no `text`, and no embeds or files | `400 {"code":50006}` |
 | Malformed JSON or form | `400 {"code":50035}` |
 | Unknown id, wrong token or revoked URL | `404 {"code":10015}` before the body is read |
 | More than 30 posts in the current minute (per integration, reserved atomically before the body is read) | `429 {"retry_after":60,"global":false}` with `Retry-After` and `X-RateLimit-*` |

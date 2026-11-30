@@ -77,6 +77,18 @@ function parseEmbed(value: Record_, clamp: Clamp): DiscordEmbed {
   };
 }
 
+/**
+ * A generic webhook (Cloudflare Notifications, Slack-style senders) posts `text`, with an
+ * optional `name` such as the notification policy. The name is the first line, which the
+ * message uses as its title, and the text its body; anything else, such as Cloudflare's
+ * `data`, is ignored.
+ */
+function genericText(value: Record<string, unknown>, clamp: Clamp): string | null {
+  if (typeof value.text !== 'string' || !value.text.trim()) return null;
+  const name = typeof value.name === 'string' && value.name.trim() ? `${value.name.trim()}\n` : '';
+  return clamp.text(name + value.text.trim(), LIMITS.content);
+}
+
 /** `hasFiles` lets a multipart post with only an attachment pass the empty-message check. */
 export function parseDiscordPayload(value: unknown, hasFiles = false): DiscordPayload | DiscordError {
   if (!isRecord(value)) return INVALID_BODY;
@@ -88,7 +100,7 @@ export function parseDiscordPayload(value: unknown, hasFiles = false): DiscordPa
   const embeds = rawEmbeds.slice(0, LIMITS.embeds).map((embed) => parseEmbed(embed, clamp))
     .filter((embed) => embed.title || embed.description || embed.fields.length || embed.image
       || embed.author || embed.footer || embed.url || embed.thumbnail);
-  const content = clamp.text(value.content, LIMITS.content);
+  const content = clamp.text(value.content, LIMITS.content) ?? genericText(value, clamp);
   if (!content && embeds.length === 0 && !hasFiles) return EMPTY_MESSAGE;
   return {
     content, embeds, flags, truncated: clamp.truncated,

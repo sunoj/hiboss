@@ -97,6 +97,24 @@ describe('Discord-compatible execute webhook', () => {
     expect(down.mode).toBe('async');
   });
 
+  it('accepts a Cloudflare Notifications generic webhook: the policy names the message, text is its body', async () => {
+    const hook = await createHook('Cloudflare alerts');
+    const test = await post(hook.url, { text: 'Hello World! This is a test message sent from https://cloudflare.com.' });
+    expect(test.status).toBe(204);
+    expect((await latest(hook.agentId)).body).toBe('Hello World! This is a test message sent from https://cloudflare.com.');
+    const alert = await post(hook.url, { name: 'Workers usage', text: 'Daily requests passed 80% of the limit.',
+      data: { account_name: 'secret-account' }, ts: 1796000000, account_id: 'abc', alert_type: 'billing_usage_alert' });
+    expect(alert.status).toBe(204);
+    const stored = await latest(hook.agentId);
+    expect(stored.body).toBe('Workers usage');
+    expect(stored.meta.content).toBe('Daily requests passed 80% of the limit.');
+    expect(stored.metadata).not.toContain('secret-account');
+    const discord = await post(hook.url, { content: 'Discord wins', text: 'ignored' });
+    expect(discord.status).toBe(204);
+    expect((await latest(hook.agentId)).body).toBe('Discord wins');
+    expect((await post(hook.url, { name: 'Only a name', text: '  ' })).status).toBe(400);
+  });
+
   it('answers every bad credential the same way and rejects empty or malformed bodies', async () => {
     const hook = await createHook('Credential checks');
     const [, , , id, token] = new URL(hook.url).pathname.split('/');
