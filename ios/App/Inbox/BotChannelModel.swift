@@ -17,6 +17,7 @@ final class BotChannelModel: ObservableObject {
     @Published private(set) var timeline = BotChannelTimeline()
     /// Stays `.loading` only until the first answer; later reloads keep the last card on screen.
     @Published private(set) var chart: FillChartLoadState = .loading
+    var chartCache: FillChartCache = .shared
     /// The server's level; nil until it loads (the bar shows the default meanwhile).
     @Published private(set) var notify: ChannelNotifyLevel?
     @Published private(set) var notifyError: String?
@@ -45,9 +46,12 @@ final class BotChannelModel: ObservableObject {
         }
         chartAttempt += 1
         let attempt = chartAttempt
+        // The chart this channel showed last time draws at once; the request refreshes it.
+        if chart == .loading, let cached = chartCache.chart(sessionID: sessionID) { chart = .loaded(cached) }
         do {
             let loaded = try await api.fillChart(sessionID: sessionID)
             guard attempt == chartAttempt, !Task.isCancelled else { return }
+            chartCache.store(loaded, sessionID: sessionID)
             chart = .loaded(loaded)
         } catch {
             guard attempt == chartAttempt, !Task.isCancelled else { return }

@@ -3,8 +3,8 @@
 // of the channel's last fill ever (`last_fill_at`), which tells "no fills lately" from "never".
 import Foundation
 
-public struct FillChart: Decodable, Equatable, Sendable {
-    public struct Bucket: Decodable, Equatable, Identifiable, Sendable {
+public struct FillChart: Codable, Equatable, Sendable {
+    public struct Bucket: Codable, Equatable, Identifiable, Sendable {
         /// `YYYY-MM-DDTHH` in UTC.
         public let hour: String
         public let fills: Int
@@ -21,7 +21,7 @@ public struct FillChart: Decodable, Equatable, Sendable {
         }
     }
 
-    public struct Provider: Decodable, Equatable, Identifiable, Sendable {
+    public struct Provider: Codable, Equatable, Identifiable, Sendable {
         public let provider: String
         public let priced: Int
         public let fills: Int
@@ -56,6 +56,14 @@ public struct FillChart: Decodable, Equatable, Sendable {
         providers = try values.decode([Provider].self, forKey: .providers)
         let last = try? values.decodeIfPresent(String.self, forKey: .lastFillAt)
         lastFillAt = last.flatMap { ISO8601DateFormatter().date(from: $0) }
+    }
+
+    /// Encodes the server's own shape, so a cached chart reads back through the same decoder.
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(buckets, forKey: .buckets)
+        try values.encode(providers, forKey: .providers)
+        try values.encodeIfPresent(lastFillAt.map { ISO8601DateFormatter().string(from: $0) }, forKey: .lastFillAt)
     }
 
     var cumulative: [Double] {
