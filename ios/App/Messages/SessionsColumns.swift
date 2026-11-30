@@ -115,11 +115,12 @@ struct SessionsColumns: View {
     private func destinations(_ root: some View) -> some View {
         root
             .navigationDestination(for: MessageID.self) {
-                tracked(MessageDetailView(store: inbox, messageID: $0), value: $0)
+                // A swapped root value is a different message: never reuse the previous one's state.
+                tracked(MessageDetailView(store: inbox, messageID: $0).id($0), value: $0)
             }
             .navigationDestination(for: SessionRoute.self) {
                 tracked(SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels,
-                                            showsConnectionIndicator: !isSplit), value: $0)
+                                            showsConnectionIndicator: !isSplit).id($0), value: $0)
             }
             .navigationDestination(for: ResolvedRoute.self) {
                 tracked(ResolvedDecisionsView(store: inbox), value: $0)

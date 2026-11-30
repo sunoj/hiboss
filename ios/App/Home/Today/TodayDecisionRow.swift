@@ -74,8 +74,7 @@ struct TodayDecisionRow: View {
     }
 
     private var project: ProjectIdentity {
-        inventory.first { $0.id == item.message.sessionId }?.avatarProject
-            ?? inventory.project(slug: item.message.project ?? item.project ?? "")
+        inventory.project(sessionID: item.message.sessionId, label: item.message.project ?? item.project ?? "")
     }
 
     /// "project · branch · what answering takes", most specific first.

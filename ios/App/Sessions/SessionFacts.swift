@@ -17,7 +17,15 @@ final class SessionFactsStore: ObservableObject {
     @Published private(set) var session: ProjectSession?
     @Published private(set) var error: String?
 
+    /// The loaded session only when it is the one asked for: a view that moves to another message
+    /// never shows the previous session's project or agent while the new one loads or fails.
+    func session(for id: String?) -> ProjectSession? {
+        guard let id, let session, session.id == id else { return nil }
+        return session
+    }
+
     func load(id: String, api: (any SessionsServing)?) async {
+        if session?.id != id { session = nil }
         guard let api else { return }
         do {
             let sessions = try await api.projectSessions()

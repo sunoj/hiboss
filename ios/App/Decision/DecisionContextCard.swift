@@ -18,7 +18,7 @@ struct DecisionProvenance: View {
                                                   host: session?.host, title: title)
         HStack(alignment: .top, spacing: Space.s) {
             ProjectAvatarView(project: session?.avatarProject
-                              ?? inventory.project(slug: message.project ?? message.sessionLabel ?? ""),
+                              ?? inventory.project(sessionID: message.sessionId, label: message.project ?? ""),
                               size: AvatarSize.compact)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 if let branch {
