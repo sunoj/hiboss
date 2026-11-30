@@ -95,10 +95,10 @@ async function notifyBossDevices(
     const prefs = preferencesByBoss.get(device.boss_id);
     const prepared = prepareBossPush(message, agentName, session, device.boss_id, prefs);
     if (!prepared) {
-      // The boss's priority tier asked for no alert; say so rather than look like a lost push.
+      // The boss's priority tier or channel notify level asked for no alert; say so rather than look like a lost push.
       await recordPushOutcome(env, { messageId: message.id, bossId: device.boss_id,
         device: devicePrefix(device.device_token), environment: device.environment, transport: pushMode(env),
-        ok: false, reason: 'not sent: the boss set no alert for this priority', pruned: false });
+        ok: false, reason: 'not sent: the boss set no alert for this priority or channel', pruned: false });
       continue;
     }
     await sendBossDevicePush(env, device, prepared);

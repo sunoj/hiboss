@@ -201,7 +201,7 @@ bossCase('records a push the boss\'s tier suppressed, beside the ones it sent', 
   expect(rows.results).toEqual([
     { message_id: 'notify-outcome-high', device: 'feedface', ok: 1, reason: null },
     { message_id: 'notify-outcome-low', device: 'feedface', ok: 0,
-      reason: 'not sent: the boss set no alert for this priority' },
+      reason: 'not sent: the boss set no alert for this priority or channel' },
   ]);
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });

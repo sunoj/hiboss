@@ -1,5 +1,5 @@
 // Session event history and resumable SSE endpoints.
-// Exports sessionEventsRouter mounted at /api/sessions.
+// Exports sessionEventsRouter mounted at /api/sessions, and visibleSessionId for sibling session routes.
 // Depends on Hono, dual auth, D1, session event parsing, and stream timing config.
 
 import { channelChart } from '../channel-charts/storage';
@@ -73,7 +73,7 @@ routes.get('/:id/stream', async (c) => {
 
 export const sessionEventsRouter = routes;
 
-async function visibleSessionId(c: Context<{ Bindings: Env }>): Promise<string | null> {
+export async function visibleSessionId(c: Context<{ Bindings: Env }>): Promise<string | null> {
   const requested = c.req.param('id');
   if (!isBossAuth(c)) {
     const row = await c.env.DB.prepare('SELECT id FROM sessions WHERE id = ? AND agent_id = ?').bind(requested, getAgentId(c)).first<{ id: string }>();

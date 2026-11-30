@@ -3,6 +3,7 @@
 // Dependencies: Hono, webhook credentials, the shared send core, and the Discord payload helpers.
 import { Hono, type Context } from 'hono';
 import { cacheSenderAvatar } from './avatar';
+import { classifyChannel } from './channel-class';
 import type { Env, Priority } from '../types';
 import { finishSend, persistSend } from '../routes/message-send';
 import { type SendInput } from '../routes/message-send-input';
@@ -78,10 +79,13 @@ async function deliver(c: WebhookContext, credential: WebhookCredential, body: W
   const { payload } = body;
   const rendered = renderDiscordMessage(payload, credential.agent_name, listWebhookFiles(body.files));
   const priority = priorityOf(credential, payload);
+  const fills = decodeFills(payload, new Date().toISOString());
   const metadata: Record<string, unknown> = { content: rendered.content,
     ...webhookProvenance(credential.agent_id, credential.id) };
   metadata.rich_content = rendered.richContent;
   if (payload.threadName) metadata.webhook = { thread_name: payload.threadName };
+  const channel = classifyChannel(payload, fills.length, (payload.flags & SUPPRESS_NOTIFICATIONS) !== 0);
+  if (channel) metadata.channel = channel;
   const input: SendInput = {
     agentId: credential.agent_id, payload: {}, body: rendered.title, idempotencyKey: null,
     mode: 'async', priority, fileUrl: undefined, messageType: 'text',
@@ -89,7 +93,6 @@ async function deliver(c: WebhookContext, credential: WebhookCredential, body: W
     metadata, clientMetadata: null, timeout: null,
     integration: true,
   };
-  const fills = decodeFills(payload, new Date().toISOString());
   const inserted = await persistSend(c, input, TARGET, (id) =>
     fillStatements(c.env.DB, credential.session_id, id, fills));
   if (inserted instanceof Response) return discordError(c, { ...INVALID_BODY, message: 'Message not stored' });

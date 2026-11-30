@@ -15,7 +15,7 @@ import { logAudit } from '../audit';
 import { bossMessagesRouter } from './boss-api-messages';
 import { bossStreamRouter } from './boss-api-stream';
 import { bossJoinRouter } from './boss-join';
-import { validatePreferences } from './boss-preferences';
+import { KEEP_CHANNEL_LEVELS_SQL, validatePreferences } from './boss-preferences';
 import { getAccessibleAgentIds } from './boss-api-access';
 export { getAccessibleAgentIds } from './boss-api-access';
 import { getBossOverview } from './boss-overview';
@@ -81,11 +81,12 @@ routes.put('/me/preferences', async (c) => {
   const error = validatePreferences(payload);
   if (error) return c.text(error, 400);
   const current = safeParse(existing.preferences) ?? {};
-  const { preferred_channel: _channel, notify_priorities: _priorities, ...retained } = current;
-  const merged = { ...retained, ...payload };
-  await c.env.DB.prepare('UPDATE bosses SET preferences = ? WHERE id = ?').bind(JSON.stringify(merged), bossId).run();
+  const { preferred_channel: _channel, notify_priorities: _priorities, channel_notify: _levels, ...retained } = current;
+  const merged = JSON.stringify({ ...retained, ...payload });
+  const written = await c.env.DB.prepare(`UPDATE bosses SET preferences = ${KEEP_CHANNEL_LEVELS_SQL} WHERE id = ?
+    RETURNING preferences`).bind(merged, merged, bossId).first<{ preferences: string | null }>();
   c.executionCtx.waitUntil(logAudit(c.env, 'boss', bossId, 'boss.preferences', 'boss', bossId, JSON.stringify(Object.keys(payload))));
-  return c.json(merged);
+  return c.json(safeParse(written?.preferences ?? merged) ?? {});
 });
 
 /** GET /api/boss/agents — list agents this boss can access */

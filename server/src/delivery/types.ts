@@ -5,7 +5,8 @@ import type { MessageRow, Priority } from '../types';
 export type DestinationId = string & { readonly __brand: 'DestinationId' };
 export type DestinationsMode = 'off' | 'shadow' | 'on';
 export type DestinationKind = 'apns' | 'native_live';
-export type DestinationMessage = Pick<MessageRow, 'agent_id' | 'priority' | 'session_id' | 'direction'> & { project?: string | null };
+export type DestinationMessage = Pick<MessageRow, 'agent_id' | 'priority' | 'session_id' | 'direction'>
+  & { project?: string | null; metadata?: string | null };
 export interface DestinationRow {
   id: DestinationId;
   boss_id: string;

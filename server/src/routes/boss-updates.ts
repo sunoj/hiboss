@@ -2,7 +2,7 @@
 // Exports buildBossUpdate; depends on typed boss rows, validation, and D1 helpers.
 import type { Env } from '../types';
 import type { BossRow } from './bosses';
-import { validatePreferences } from './boss-preferences';
+import { KEEP_CHANNEL_LEVELS_SQL, validatePreferences } from './boss-preferences';
 type Update = { columns: string[]; values: (string | null)[] };
 type Result = { ok: true; writes: D1PreparedStatement[] } | { ok: false; error: string; status: 400 };
 export function lastAdminGuard(env: Env, id: string): D1PreparedStatement {
@@ -57,7 +57,8 @@ function preferenceFields(boss: BossRow, payload: Record<string, unknown>, updat
   if (error) return error;
   let existing: Record<string, unknown> = {};
   try { existing = boss.preferences ? JSON.parse(boss.preferences) ?? {} : {}; } catch { /* Match the parent safe parser. */ }
-  const { preferred_channel: _channel, notify_priorities: _priorities, ...retained } = existing;
-  update.columns.push('preferences = ?'); update.values.push(JSON.stringify({ ...retained, ...prefs }));
+  const { preferred_channel: _channel, notify_priorities: _priorities, channel_notify: _levels, ...retained } = existing;
+  const merged = JSON.stringify({ ...retained, ...prefs });
+  update.columns.push(`preferences = ${KEEP_CHANNEL_LEVELS_SQL}`); update.values.push(merged, merged);
   return null;
 }

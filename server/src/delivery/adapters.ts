@@ -4,6 +4,7 @@ import type { Env, MessageRow } from '../types';
 import { sendDevicePush, type PushDevice } from '../push/send';
 import { liveDeviceSql } from '../push/devices';
 import { prepareBossPush } from '../push/boss-payload';
+import { channelPushPriority } from '../push/channel-notify';
 import { jsonObject, type ResolvedDestination } from './types';
 
 export async function sendDestination(env: Env, destination: ResolvedDestination, message: MessageRow): Promise<string | null> {
@@ -27,9 +28,11 @@ async function sendApns(env: Env, destination: ResolvedDestination, message: Mes
   const preferences = jsonObject(destination.preferences);
   // Destination thresholds own eligibility; retain privacy and presentation preferences.
   const push = typeof preferences.push === 'object' && preferences.push ? preferences.push as Record<string, unknown> : {};
-  const tier = typeof push[message.priority] === 'object' && push[message.priority] ? push[message.priority] as Record<string, unknown> : {};
+  // Force delivery on the tier the push will actually use (a channel event is floored at normal).
+  const priority = channelPushPriority(message, destination.preferences) ?? message.priority;
+  const tier = typeof push[priority] === 'object' && push[priority] ? push[priority] as Record<string, unknown> : {};
   const prepared = prepareBossPush(message, agent, session, destination.boss_id,
-    JSON.stringify({ ...preferences, push: { ...push, [message.priority]: { ...tier, deliver: true } } }));
+    JSON.stringify({ ...preferences, push: { ...push, [priority]: { ...tier, deliver: true } } }));
   if (!prepared) throw new Error('push payload unavailable');
   const result = await sendDevicePush(env, device, prepared.payload, prepared.apnsPriority);
   if (!result.ok) throw new Error(result.reason);

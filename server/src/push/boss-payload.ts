@@ -10,6 +10,7 @@ import type {
 } from '../apns';
 import type { MessageRow, Priority } from '../types';
 import { attachMessageSnapshot } from './message-snapshot';
+import { channelPushPriority } from './channel-notify';
 
 export interface BossPushSession {
   readonly label: string | null;
@@ -44,7 +45,9 @@ export function prepareBossPush(
   const options = extractOptions(message.metadata);
   const isDecision = options !== undefined && options.length > 0;
   const effectiveDecision = isDecision && decisionAlertsEnabled(preferences);
-  const tier = pushTier(message.priority, effectiveDecision, preferences);
+  const priority = channelPushPriority(message, preferences);
+  if (priority === null) return null;
+  const tier = pushTier(priority, effectiveDecision, preferences);
   if (!tier.deliver) return null;
   const privatePush = isPrivatePush(preferences);
   const payload = buildPayload(message, agentName, session, bossId, tier, privatePush, options);
