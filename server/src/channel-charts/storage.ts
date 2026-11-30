@@ -17,9 +17,11 @@ export async function channelChart(db: D1Database, session: string, now: number)
   const end = Math.floor(now / hour) * hour;
   const start = end - 23 * hour;
   const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 13);
-  const { results } = await db.prepare(`SELECT hour, provider, fills, priced, net_units FROM channel_fill_hours
-    WHERE session_id = ? AND hour BETWEEN ? AND ? ORDER BY hour, provider`)
-    .bind(session, stamp(start), stamp(end)).all<Bucket>();
+  const [{ results }, last] = await db.batch<Bucket | { hour: string | null }>([
+    db.prepare(`SELECT hour, provider, fills, priced, net_units FROM channel_fill_hours
+      WHERE session_id = ? AND hour BETWEEN ? AND ? ORDER BY hour, provider`).bind(session, stamp(start), stamp(end)),
+    db.prepare('SELECT MAX(hour) AS hour FROM channel_fill_hours WHERE session_id = ?').bind(session),
+  ]) as [D1Result<Bucket>, D1Result<{ hour: string | null }>];
   const buckets = Array.from({ length: 24 }, (_, index) => ({
     hour: stamp(start + index * hour), fills: 0, priced: 0, net_units: 0,
   }));
@@ -35,5 +37,8 @@ export async function channelChart(db: D1Database, session: string, now: number)
     }
     providers.set(row.provider, provider);
   }
-  return { buckets, providers: [...providers.values()].sort((a, b) => b.net_units - a.net_units) };
+  // The hour of the channel's latest fill ever (UTC, "YYYY-MM-DDTHH:00:00Z"), or null for a channel without one.
+  const lastHour = last.results[0]?.hour ?? null;
+  return { buckets, providers: [...providers.values()].sort((a, b) => b.net_units - a.net_units),
+    last_fill_at: lastHour ? `${lastHour}:00:00Z` : null };
 }

@@ -123,3 +123,42 @@ in price coverage. A Worker secret named `TYPESAFE_API_KEY` enables mapping alte
 on this layout. Only the field names are submitted. A Choice result must identify a numeric source
 field whose USD value independently matches the heading. New fills with the same mapping reuse it.
 Unexpected titles, ambiguous identities and truncated inputs remain accessible as messages.
+
+`GET /api/sessions/{id}/fill-chart` also returns `last_fill_at`: the UTC hour of the channel's latest
+fill ever (`YYYY-MM-DDTHH:00:00Z`), or `null` for a channel that has never had one. The apps use it to
+say how long a quiet channel has been quiet, and to leave the chart out for senders that never fill.
+
+## Event classes and notifications
+
+Every message gets one class when it arrives, stored as `metadata.channel`:
+
+| `kind` | When | `severity` |
+|---|---|---|
+| `fill` | The fill reader took at least one fill from the message | `null` |
+| `alert` | An embed colour is red (`critical`) or amber to yellow (`warning`); the worst embed wins | `critical` or `warning` |
+| `status` | Embeds whose colours are calm (blue, green, grey) or absent | `null` |
+
+`suppressed` is `true` when the sender set Discord's `SUPPRESS_NOTIFICATIONS` flag. A message with
+no embed and no fill (a plain-text sender such as Cloudflare Notifications) has no class.
+
+Each boss chooses a notify level per integration channel:
+
+```
+GET /api/sessions/{id}/notify        -> { "level": "alerts" }
+PUT /api/sessions/{id}/notify        { "level": "all" | "alerts" | "off" }
+```
+
+Only a boss who can see the channel may read or set it; an agent conversation answers 404. The level
+is stored in the boss's preferences under `channel_notify` and is not writable through
+`PUT /api/boss/me/preferences`.
+
+| Level | Pushes |
+|---|---|
+| `alerts` (default) | `alert` messages only |
+| `all` | every classified message |
+| `off` | nothing from this channel |
+
+A pushed channel event is never below `normal`, so an alert reaches the phone even when its URL is
+capped at `low`; a URL capped at `high` keeps its sound. A suppressed message never pushes. An
+unclassified message keeps its URL's priority tier at `all` and `alerts`, and does not push at
+`off`. Every message stays in the channel's feed whatever the level.

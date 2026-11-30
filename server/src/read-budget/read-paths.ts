@@ -95,7 +95,7 @@ export const READ_PATHS: ReadPath[] = [
     } },
   // Polled by the apps for a webhook session's header charts.
   { id: 'channel-fill-chart', kind: 'endpoint', budget: 100, statementBudget: 8,
-    insight: 'Session access and indexed hourly provider buckets for the visible 24-hour window',
+    insight: 'Session access, indexed hourly provider buckets for the visible 24-hour window, and the last fill hour',
     measure: () => driveRequest(get('/api/sessions/rb-webhook-session/fill-chart', boss)) },
   // Externally driven: a misconfigured CI loop can make it hot, so its reads and statements are capped.
   { id: 'discord-webhook-post', kind: 'endpoint', budget: 40, statementBudget: 14,
