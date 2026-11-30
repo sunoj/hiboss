@@ -22,6 +22,19 @@ final class JoinRequestsPollingTests: XCTestCase {
         await polling.value
     }
 
+    /// With nothing on screen a new request must still reach the menu bar, only far less often.
+    func testPollStillReadsOnTheBackgroundIntervalWhileNothingWatches() async throws {
+        let service = StubJoinService(lists: [[JoinRequestsModelTests.mini]])
+        let model = JoinRequestsModel(pollInterval: .milliseconds(2), backgroundInterval: .milliseconds(40)) { service }
+
+        let polling = Task { await model.poll() }
+        try await Task.sleep(for: .milliseconds(200))
+        polling.cancel()
+        await polling.value
+        XCTAssertGreaterThanOrEqual(service.listCalls, 2, "the background interval keeps announcing new requests")
+        XCTAssertLessThan(service.listCalls, 15, "far fewer reads than the 2 ms visible cadence would make")
+    }
+
     func testWatchingSurfaceResumesPeriodicReads() async throws {
         let service = StubJoinService(lists: [[JoinRequestsModelTests.mini]])
         let model = JoinRequestsModel(pollInterval: .milliseconds(2)) { service }
