@@ -36,6 +36,7 @@ final class BoxDropPopoverTests: XCTestCase {
         if let path = ProcessInfo.processInfo.environment["HIBOSS_BOX_CAPTURE"] {
             let window = try XCTUnwrap(popoverView.window)
             let capture = Process()
+            try ScreenCapturePermission.require()
             capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
             capture.arguments = ["-x", "-l", String(window.windowNumber), path]
             try capture.run()

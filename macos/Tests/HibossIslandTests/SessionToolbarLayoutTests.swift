@@ -119,6 +119,7 @@ final class SessionToolbarLayoutTests: XCTestCase {
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         let url = URL(fileURLWithPath: directory).appendingPathComponent("\(name).png")
         let capture = Process()
+        try ScreenCapturePermission.require()
         capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), url.path]
         try capture.run()
