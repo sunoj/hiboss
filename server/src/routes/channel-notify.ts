@@ -9,8 +9,8 @@ import { NOTIFY_LEVELS, notifyLevel } from '../push/channel-notify';
 import { visibleSessionId } from './session-events';
 
 const routes = new Hono<{ Bindings: Env }>({});
-routes.use('*', dualAuth);
-routes.use('*', async (c, next) => {
+routes.use('/:id/notify', dualAuth);
+routes.use('/:id/notify', async (c, next) => {
   if (!isBossAuth(c)) return c.text('boss authentication required', 403);
   c.header('Cache-Control', 'private, no-store');
   await next();
@@ -39,9 +39,11 @@ routes.put('/:id/notify', async (c) => {
   const body = await c.req.json<{ level?: unknown }>().catch(() => null);
   const level = NOTIFY_LEVELS.find((value) => value === body?.level);
   if (!level) return c.text(`level must be one of ${NOTIFY_LEVELS.join(', ')}`, 400);
-  // One statement, so a concurrent preferences write cannot drop another channel's level.
+  // One statement, so two concurrent level writes cannot drop each other.
+  // Preferences writes elsewhere carry channel_notify over in SQL as well (see boss-preferences.ts).
   await c.env.DB.prepare(`UPDATE bosses SET preferences = json_set(COALESCE(preferences, '{}'), '$.channel_notify',
-      json_set(COALESCE(json_extract(preferences, '$.channel_notify'), '{}'), '$."' || ? || '"', ?))
+      json_set(CASE WHEN json_type(preferences, '$.channel_notify') = 'object'
+        THEN json_extract(preferences, '$.channel_notify') ELSE '{}' END, '$."' || ? || '"', ?))
     WHERE id = ?`).bind(session, level, getBossId(c)).run();
   c.executionCtx.waitUntil(logAudit(c.env, 'boss', getBossId(c), 'channel.notify', 'session', session, level));
   return c.json({ level });

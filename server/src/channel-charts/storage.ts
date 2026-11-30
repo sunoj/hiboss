@@ -20,7 +20,8 @@ export async function channelChart(db: D1Database, session: string, now: number)
   const [{ results }, last] = await db.batch<Bucket | { hour: string | null }>([
     db.prepare(`SELECT hour, provider, fills, priced, net_units FROM channel_fill_hours
       WHERE session_id = ? AND hour BETWEEN ? AND ? ORDER BY hour, provider`).bind(session, stamp(start), stamp(end)),
-    db.prepare('SELECT MAX(hour) AS hour FROM channel_fill_hours WHERE session_id = ?').bind(session),
+    // A sender clock ahead of ours cannot pin the last fill in the future.
+    db.prepare('SELECT MAX(hour) AS hour FROM channel_fill_hours WHERE session_id = ? AND hour <= ?').bind(session, stamp(end)),
   ]) as [D1Result<Bucket>, D1Result<{ hour: string | null }>];
   const buckets = Array.from({ length: 24 }, (_, index) => ({
     hour: stamp(start + index * hour), fills: 0, priced: 0, net_units: 0,

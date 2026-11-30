@@ -5,6 +5,7 @@ import { getQuietHoursEnd, isInQuietHours } from '../routes/quiet-hours';
 import { jsonObject, PRIORITY_RANK } from './types';
 import { liveDeviceSql } from '../push/devices';
 import type { DestinationMessage, DestinationRow, ResolvedDestination } from './types';
+import { channelPushPriority } from '../push/channel-notify';
 
 export function eligibleDestination(row: DestinationRow, message: DestinationMessage): boolean {
   return message.direction === 'agent_to_boss' && row.enabled === 1
@@ -34,8 +35,10 @@ export async function resolveDestinations(env: Env, message: DestinationMessage,
       AND dev.client_id IS d.client_id AND ${liveDeviceSql('dev')})) ORDER BY d.id`).bind(message.agent_id).all<DestinationRow>();
   const resolved: ResolvedDestination[] = [];
   for (const row of rows.results) {
-    if (!eligibleDestination(row, message)) continue;
-    resolved.push({ ...row, config: jsonObject(row.target), nextAttemptAt: destinationQuietEnd(row, message.priority, now) });
+    // A channel level that silences the message makes the destination ineligible, not a failed send.
+    const priority = channelPushPriority({ ...message, metadata: message.metadata ?? null }, row.preferences);
+    if (priority === null || !eligibleDestination(row, { ...message, priority })) continue;
+    resolved.push({ ...row, config: jsonObject(row.target), nextAttemptAt: destinationQuietEnd(row, priority, now) });
   }
   return resolved;
 }

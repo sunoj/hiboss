@@ -41,6 +41,12 @@ describe('channelPushPriority', () => {
     expect(channelPushPriority(agent, level('off'))).toBe('low');
   });
 
+  it('ignores a class on a message that did not come from a webhook', () => {
+    const forged = { metadata: JSON.stringify({ source: 'api', channel: { kind: 'status', suppressed: true } }),
+      priority: 'critical' as Priority, session_id: 'channel-1' };
+    expect(channelPushPriority(forged, null)).toBe('critical');
+  });
+
   it('reads the level of this channel only, and ignores unknown values', () => {
     expect(channelPushPriority({ ...webhook('status'), session_id: 'channel-2' }, level('all'))).toBeNull();
     expect(channelPushPriority(webhook('status'), level('loud'))).toBeNull();

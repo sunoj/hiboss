@@ -13,7 +13,7 @@ function payload(value: unknown): DiscordPayload {
 describe('severityOfColor', () => {
   it.each([
     [0xed4245, 'critical'], [0xe74c3c, 'critical'], [0xf44336, 'critical'], [0xe91e63, null],
-    [0xf1c40f, 'warning'], [0xe67e22, 'warning'], [0xffa500, 'warning'], [0xfee75c, 'warning'],
+    [0xf1c40f, 'warning'], [0xe67e22, 'warning'], [0xffff00, 'warning'], [0xcddc39, null], [0xffa500, 'warning'], [0xfee75c, 'warning'],
     [0x3498db, null], [0x2ecc71, null], [0x95a5a6, null], [0x000000, null], [0x2c1010, null], [null, null],
   ])('%s is %s', (color, expected) => {
     expect(severityOfColor(color)).toBe(expected);
@@ -38,6 +38,11 @@ describe('classifyChannel', () => {
 
   it('leaves a text-only message unclassified so it keeps its priority tier', () => {
     expect(classifyChannel(payload({ content: 'Usage above 80%' }), 0, false)).toBeNull();
+  });
+
+  it('stamps a suppressed text-only message as quiet status', () => {
+    expect(classifyChannel(payload({ content: 'nightly report' }), 0, true))
+      .toEqual({ kind: 'status', severity: null, suppressed: true });
   });
 
   it('carries the sender suppress flag', () => {

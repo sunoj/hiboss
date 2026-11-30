@@ -39,8 +39,11 @@ function parse(metadata: string | null): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }
 
+/** Only a webhook message carries a class the server stamped; any other source is ignored. */
 function stampedClass(metadata: string | null): StampedClass | null {
-  const channel = parse(metadata)?.channel;
+  const parsed = parse(metadata);
+  if (parsed?.source !== 'webhook') return null;
+  const channel = parsed.channel;
   if (!channel || typeof channel !== 'object' || Array.isArray(channel)) return null;
   const { kind, suppressed } = channel as Record<string, unknown>;
   return typeof kind === 'string' ? { kind, suppressed: suppressed === true } : null;

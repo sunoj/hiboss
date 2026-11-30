@@ -47,3 +47,15 @@ for (const role of ['admin', 'manager', 'viewer']) for (const granted of [false,
     expect(Boolean(resolved)).toBe(role === 'admin' || granted);
   });
 }
+
+it('leaves out destinations whose channel level silences the message, and floors a channel alert', async () => {
+  await env.DB.prepare("INSERT INTO bosses (id, name, role, preferences) VALUES ('channel-boss', 'c', 'admin', ?)")
+    .bind(JSON.stringify({ channel_notify: { rs: 'alerts' } })).run();
+  await env.DB.prepare(`INSERT INTO boss_destinations (id, boss_id, kind, target, label, min_priority)
+    VALUES ('channel-dest', 'channel-boss', 'native_live', '{}', 'Native', 'normal')`).run();
+  const webhook = (kind: string) => ({ agent_id: 'test-agent-id', priority: 'low' as const, direction: 'agent_to_boss' as const,
+    session_id: 'rs', metadata: JSON.stringify({ source: 'webhook', channel: { kind, severity: null, suppressed: false } }) });
+  const find = async (kind: string) => (await resolveDestinations(env, webhook(kind), now)).find(row => row.id === 'channel-dest');
+  expect(await find('status')).toBeUndefined();
+  expect(await find('alert')).toBeDefined();
+});

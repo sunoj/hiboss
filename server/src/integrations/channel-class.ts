@@ -21,7 +21,8 @@ const RANK: Record<ChannelSeverity, number> = { warning: 1, critical: 2 };
  */
 export function classifyChannel(payload: DiscordPayload, fillCount: number, suppressed: boolean): ChannelClass | null {
   if (fillCount > 0) return { kind: 'fill', severity: null, suppressed };
-  if (payload.embeds.length === 0) return null;
+  // A suppressed plain-text message is quiet, so it is stamped as status rather than left to its priority tier.
+  if (payload.embeds.length === 0) return suppressed ? { kind: 'status', severity: null, suppressed } : null;
   const severity = payload.embeds.map((embed) => severityOfColor(embed.color))
     .reduce<ChannelSeverity | null>((worst, next) => (next && (!worst || RANK[next] > RANK[worst]) ? next : worst), null);
   return { kind: severity ? 'alert' : 'status', severity, suppressed };
@@ -36,7 +37,7 @@ export function severityOfColor(color: number | null): ChannelSeverity | null {
   if (max < 0.25 || delta / max < 0.35) return null;
   const hue = hueOf(r, g, b, max, delta);
   if (hue >= 340 || hue < 20) return 'critical';
-  if (hue < 60) return 'warning';
+  if (hue <= 60) return 'warning';
   return null;
 }
 
