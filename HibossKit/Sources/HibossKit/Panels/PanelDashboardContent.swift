@@ -46,7 +46,7 @@ public struct PanelDashboardContent {
         stage = fixture.summary?.stage ?? elements.first(where: { $0.type == "Status" })?.props["message"]?.string
     }
 
-    private static let inputTypes: Set<String> = [
+    static let inputTypes: Set<String> = [
         "TextInput", "TextArea", "NumberInput", "Select", "MultiSelect", "Toggle", "Slider",
         "RankedChoice", "ItemReview"
     ]
