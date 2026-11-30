@@ -3,6 +3,7 @@
 // Depends on Hono, auth middleware, D1, and notify helpers.
 
 import { Hono } from 'hono';
+import { countMessages } from './boss-message-history';
 import type { Env, MessageRow, Status } from '../types';
 import { OPEN_MESSAGE_STATUS, RECEIPT_STATUS_SET_SQL } from '../message-status';
 import { apiAuth, getAgentId, getAgentKeyId } from '../middleware/auth';
@@ -78,11 +79,7 @@ routes.get('/', async (c) => {
   const where = clauses.join(' AND ');
 
   if (countOnly) {
-    const row = await c.env.DB
-      .prepare(`SELECT COUNT(*) AS total FROM messages WHERE ${where}`)
-      .bind(...binds)
-      .first<{ total: number }>();
-    return c.json({ total: row?.total ?? 0 });
+    return c.json({ total: await countMessages(c.env, { clauses, binds }) });
   }
 
   const rows = await c.env.DB
@@ -91,11 +88,8 @@ routes.get('/', async (c) => {
     )
     .bind(...binds, limit, offset)
     .all<MessageRow>();
-  const countRow = await c.env.DB
-    .prepare(`SELECT COUNT(*) AS total FROM messages WHERE ${where}`)
-    .bind(...binds)
-    .first<{ total: number }>();
-  return c.json({ messages: (rows.results ?? []).map(mapMessageRow), total: countRow?.total ?? 0 });
+  const total = await countMessages(c.env, { clauses, binds });
+  return c.json({ messages: (rows.results ?? []).map(mapMessageRow), total });
 });
 
 /** GET /api/boss/inbox/:id — read a specific sub-agent message with replies. */

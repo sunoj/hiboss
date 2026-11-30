@@ -11,7 +11,7 @@ import { notifyAgentCallback } from '../notify';
 import { logAudit } from '../audit';
 import { decodeRequiredInputCursor, fetchRequiredInputPage } from './boss-required-inputs';
 import {
-  currentMessageCursor, emptyMessagePage, fetchMessageDelta, scopeMessageAgents,
+  countMessages, currentMessageCursor, emptyMessagePage, fetchMessageDelta, scopeMessageAgents,
   validMessageCursor, type MessageQuery,
 } from './boss-message-history';
 import { storeMessageReaction } from './message-reactions';
@@ -81,11 +81,7 @@ routes.get('/messages', async (c) => {
   const { limit, offset, clauses, binds } = query;
 
   const where = clauses.join(' AND ');
-  const countRow = await c.env.DB
-    .prepare(`SELECT COUNT(*) AS total FROM messages WHERE ${where}`)
-    .bind(...binds)
-    .first<{ total: number }>();
-  const total = countRow?.total ?? 0;
+  const total = await countMessages(c.env, query);
   if (Number.isInteger(offset) && offset >= total) return c.json({ messages: [], total, cursor: pageCursor });
   const index = clauses.length === 1 ? 'INDEXED BY idx_messages_agent_page'
     : clauses.length === 2 && clauses[1] === "direction = 'agent_to_boss'" ? 'INDEXED BY idx_messages_boss_page' : '';
