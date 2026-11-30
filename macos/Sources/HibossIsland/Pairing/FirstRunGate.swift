@@ -1,6 +1,6 @@
-// First-run main window: pair with a one-time code (or a pasted hiboss://pair link) in place.
+// First-run main window: sign this Mac in (scan with an iPhone, or paste a pairing link) in place.
 // Exports: FirstRunGate, which replaces the workspace while the Mac has no account.
-// Dependencies: SwiftUI, AppSettings.needsSignIn, and PairWithCodeSheet (HibossKit redeem).
+// Dependencies: SwiftUI, AppSettings.needsSignIn, and SignInThisMacSheet.
 
 import HibossKit
 import SwiftUI
