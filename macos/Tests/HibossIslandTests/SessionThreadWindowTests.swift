@@ -60,7 +60,7 @@ final class SessionThreadWindowTests: XCTestCase {
         let pixels = try XCTUnwrap(image.cgImage(forProposedRect: &rect, context: nil, hints: nil))
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: pixels).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: pixels))
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: " ")
     }

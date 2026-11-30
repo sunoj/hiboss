@@ -52,14 +52,16 @@ final class ChoicePresentationTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(100))
             pending.submitting = false
             try await Task.sleep(for: .milliseconds(100))
-            XCTAssertFalse(try recognize(host).contains { $0.text.contains("Sending") })
+            let settled = try recognize(host)
+            XCTAssertFalse(settled.contains { $0.text.contains("Sending") })
             try click("Hold", in: host, window: window)
             XCTAssertEqual(choices, ["Ship", "Hold"], "A failed request must allow another choice")
         }
     }
 
     private func click(_ label: String, in host: NSView, window: NSWindow) throws {
-        let text = try XCTUnwrap(recognize(host).first { $0.text.contains(label) })
+        let labels = try recognize(host)
+        let text = try XCTUnwrap(labels.first { $0.text.contains(label) })
         let point = host.convert(NSPoint(x: text.bounds.midX * host.bounds.width,
             y: (host.isFlipped ? 1 - text.bounds.midY : text.bounds.midY) * host.bounds.height), to: nil)
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -81,7 +83,7 @@ final class ChoicePresentationTests: XCTestCase {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)))
         return (request.results ?? []).compactMap { observation in
             observation.topCandidates(1).first.map { ($0.string, observation.boundingBox) }
         }

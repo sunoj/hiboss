@@ -251,7 +251,7 @@ final class ProgressPolishSnapshotTests: XCTestCase {
     private func recognize(_ data: Data) throws -> [(text: String, bounds: CGRect)] {
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(data: data).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(data: data))
         return request.results?.compactMap { result in
             result.topCandidates(1).first.map { ($0.string, result.boundingBox) }
         } ?? []

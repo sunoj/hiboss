@@ -167,7 +167,7 @@ final class RelativeTimestampCaptureTests: XCTestCase {
         let url = URL(fileURLWithPath: directory).appendingPathComponent("\(name).png")
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US", "zh-Hans"]
-        try VNImageRequestHandler(url: url).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(url: url))
         return request.results?.compactMap { observation in
             observation.topCandidates(1).first.map { ($0.string, observation.boundingBox) }
         } ?? []

@@ -26,7 +26,7 @@ final class SessionStatusPresentationTests: XCTestCase {
         host.cacheDisplay(in: host.bounds, to: bitmap)
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)))
         let words = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: " ")
         XCTAssertTrue(words.contains("Awaiting next input"), words)

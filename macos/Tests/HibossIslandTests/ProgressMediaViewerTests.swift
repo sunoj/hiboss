@@ -44,7 +44,8 @@ final class ProgressMediaViewerTests: XCTestCase {
         host.cacheDisplay(in: host.bounds, to: bitmap)
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: try XCTUnwrap(bitmap.cgImage)).perform([request])
+        try TextRecognitionCapability.perform(request,
+            on: VNImageRequestHandler(cgImage: try XCTUnwrap(bitmap.cgImage)))
         let labels = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
         XCTAssertTrue(labels.contains { $0.contains(L("Video unavailable")) })
         XCTAssertTrue(labels.contains { $0.contains(L("Retry")) })

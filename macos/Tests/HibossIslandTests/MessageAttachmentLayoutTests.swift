@@ -185,7 +185,7 @@ final class MessageAttachmentLayoutTests: XCTestCase {
                 finish(Result {
                     let request = VNRecognizeTextRequest()
                     request.usesLanguageCorrection = false
-                    try VNImageRequestHandler(cgImage: image).perform([request])
+                    try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: image))
                     return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
                         .joined(separator: " ")
                 })

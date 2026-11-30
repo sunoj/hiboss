@@ -109,7 +109,7 @@ final class DecisionPresentationTests: XCTestCase {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)))
         return (request.results ?? []).compactMap { observation in
             observation.topCandidates(1).first.map { ($0.string, observation.boundingBox) }
         }

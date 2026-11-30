@@ -29,7 +29,7 @@ final class PanelMetricSnapshotTests: XCTestCase {
                     request.recognitionLevel = .accurate
                     request.recognitionLanguages = ["en-US"]
                     request.usesLanguageCorrection = false
-                    try VNImageRequestHandler(cgImage: image).perform([request])
+                    try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: image))
                     let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
                     for value in ["8,438,950", "4,554,994", "1,068,560"] {
                         XCTAssertTrue(lines.contains { $0.contains(value + " ") }, "\(lines)")
