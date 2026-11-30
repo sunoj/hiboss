@@ -17,7 +17,7 @@ struct BotChannelView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BotChannelHeader(title: title, model: model)
+            BotChannelHeader(title: title, agentName: messages.first?.agentName, model: model)
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {

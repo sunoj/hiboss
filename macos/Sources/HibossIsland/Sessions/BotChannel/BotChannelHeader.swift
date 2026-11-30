@@ -1,17 +1,18 @@
 // The bot channel's fixed header: bot glyph, channel name, a one-line caption and the Notify popup.
 // A failed notify load or write replaces the caption in place, so nothing below moves.
-// Exports BotChannelHeader and BotGlyph. Dependencies: SwiftUI, HibossKit, BotChannelModel, TodayStyle.
+// Exports BotChannelHeader, BotAvatar and BotGlyph. Dependencies: SwiftUI, HibossKit, BotChannelModel, TodayStyle.
 
 import HibossKit
 import SwiftUI
 
 struct BotChannelHeader: View {
     let title: String
+    let agentName: String?
     @ObservedObject var model: BotChannelModel
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            BotGlyph(size: 32)
+            BotAvatar(agentName: agentName, size: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title)
                     .font(.title3.weight(.semibold)).foregroundStyle(TodayStyle.ink)
@@ -58,6 +59,22 @@ struct BotChannelHeader: View {
 }
 
 /// The bot mark used for integration sessions in the header and the sidebar.
+/// The bot's own avatar when the server has one (a fixed avatar, or the sender's avatar_url it
+/// cached); otherwise the bot glyph. Sidebar and header use it, so both match the message rows.
+struct BotAvatar: View {
+    let agentName: String?
+    let size: CGFloat
+    @Environment(\.agentAvatars) private var avatars
+
+    var body: some View {
+        if let agentName, avatars?.url(forName: agentName) != nil {
+            AgentAvatarView(name: agentName, size: size)
+        } else {
+            BotGlyph(size: size)
+        }
+    }
+}
+
 struct BotGlyph: View {
     let size: CGFloat
 
