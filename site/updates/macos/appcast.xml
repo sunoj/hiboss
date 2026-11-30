@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.4.1</title>
-      <pubDate>Mon, 30 Nov 2026 03:25:21 +0000</pubDate>
-      <sparkle:shortVersionString>1.4.1</sparkle:shortVersionString>
-      <sparkle:version>202611301023</sparkle:version>
+      <title>Version 1.5.0</title>
+      <pubDate>Mon, 30 Nov 2026 07:50:20 +0000</pubDate>
+      <sparkle:shortVersionString>1.5.0</sparkle:shortVersionString>
+      <sparkle:version>202611301449</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Settings › Devices offers two choices: Add a Device, or Sign In This Mac (scan with an iPhone or paste a pairing link); a signed-in Mac can re-pair from there. Signing in with an iPhone now gives the Mac its own signing key, so its replies are signed. Today's Watching cards draw a mini chart of each panel's progress. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.4.1/HiBoss-Island-1.4.1.zip" sparkle:edSignature="b4iZxE2LUBfT9ToqclMKOXPxGfj8X2IsUmtdPpYL/lZBH9cc1NoCE2/gT3twsyGW5KNsBX48/y2Nd53QOW2SDg==" length="8471359" type="application/zip" />
+      <description><![CDATA[ Watching is rebuilt around Now, Needs input and Ended: a panel whose agent stops reporting shows Lost contact instead of looking live, and a panel from a newer server never breaks the wall. A message's choices stay pinned at the bottom of its sheet as large buttons (Command-1, Command-2, Return for the default). Today lists forms an agent is waiting on, and is not all clear while one waits. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.5.0/HiBoss-Island-1.5.0.zip" sparkle:edSignature="Z9wfxlNvQRq+qjUIugqeyZSSq2t1OtmfjYOmi9ctT8PJY8/4cX94wtZswlF+bLNhj3mqBJklZrbARp91g+RJAQ==" length="8602164" type="application/zip" />
     </item>
   </channel>
 </rss>
