@@ -35,6 +35,24 @@ final class MarkdownAttachmentTests: XCTestCase {
         XCTAssertTrue(info.isMarkdown)
     }
 
+    /// One resolve serves every copy: cached after the first, nothing for a named file, and a failure
+    /// never erases what an earlier inspection learned.
+    func testResolveIsSharedCachedAndKeepsKnownInfoOnFailure() async throws {
+        let server = MarkdownAttachmentServer()
+        defer { server.stop() }
+        try await server.start()
+        let url = try XCTUnwrap(URL(string: server.baseURL + "/shared-\(UUID().uuidString)"))
+        let upload = try XCTUnwrap(MessageAttachment(urlString: url.absoluteString))
+        let first = await MessageAttachmentView.resolve(upload)
+        XCTAssertEqual(first?.filename, "report final.md")
+        server.stop()
+        let again = await MessageAttachmentView.resolve(upload)
+        XCTAssertEqual(again, first, "a resolved upload is not inspected again, so a dead server changes nothing")
+        let named = try XCTUnwrap(MessageAttachment(urlString: server.baseURL + "/notes.md"))
+        let namedInfo = await MessageAttachmentView.resolve(named)
+        XCTAssertNil(namedInfo, "a URL that names its file needs no inspection")
+    }
+
     func testUnavailableBinaryAndOversizedDocumentsFailExplicitly() async throws {
         let server = MarkdownAttachmentServer()
         defer { server.stop() }

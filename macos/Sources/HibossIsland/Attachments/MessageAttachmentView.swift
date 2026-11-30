@@ -6,19 +6,30 @@ import HibossKit
 import SwiftUI
 
 struct MessageAttachmentView: View {
+    /// Who resolves an extensionless upload's real name: this view, or a parent that shows several
+    /// copies of it (a ViewThatFits builds one per branch) and must give them one answer.
+    enum Resolution {
+        case own
+        case shared(MarkdownAttachmentInfo?)
+    }
+
     let attachment: MessageAttachment
+    private let resolution: Resolution
     @State private var documentInfo: MarkdownAttachmentInfo?
     @State private var previewPresented = false
 
-    init(attachment: MessageAttachment) {
+    init(attachment: MessageAttachment, resolution: Resolution = .own) {
         self.attachment = attachment
-        // Start from what is already known, so every copy of this view (ViewThatFits builds one per
-        // branch) has the same rows and height; copies that disagreed made the Island bounce.
+        self.resolution = resolution
         _documentInfo = State(initialValue: MarkdownAttachmentDocument.cachedInfo(for: attachment.url))
     }
 
     private var info: MarkdownAttachmentInfo {
-        documentInfo ?? MarkdownAttachmentInfo(url: attachment.url)
+        let known: MarkdownAttachmentInfo? = switch resolution {
+        case .own: documentInfo
+        case let .shared(shared): shared
+        }
+        return known ?? MarkdownAttachmentInfo(url: attachment.url)
     }
 
     var body: some View {
@@ -60,14 +71,19 @@ struct MessageAttachmentView: View {
             }
         }
         .task(id: attachment.url) {
-            documentInfo = MarkdownAttachmentDocument.cachedInfo(for: attachment.url)
-            if documentInfo == nil, attachment.kind == .file && attachment.url.pathExtension.isEmpty {
-                let resolved = try? await MarkdownAttachmentDocument.inspect(attachment.url)
-                if !Task.isCancelled { documentInfo = resolved }
-            }
+            guard case .own = resolution else { return }
+            documentInfo = await Self.resolve(attachment)
         }
         .sheet(isPresented: $previewPresented) {
             MarkdownAttachmentPreview(url: attachment.url, filename: info.filename)
         }
+    }
+
+    /// The real name of an extensionless upload, once per URL; a failure keeps whatever is known.
+    static func resolve(_ attachment: MessageAttachment) async -> MarkdownAttachmentInfo? {
+        if let cached = MarkdownAttachmentDocument.cachedInfo(for: attachment.url) { return cached }
+        guard attachment.kind == .file, attachment.url.pathExtension.isEmpty else { return nil }
+        let resolved = try? await MarkdownAttachmentDocument.inspect(attachment.url)
+        return resolved ?? MarkdownAttachmentDocument.cachedInfo(for: attachment.url)
     }
 }
