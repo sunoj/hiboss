@@ -97,6 +97,11 @@ async function seedPanels(prefix: string, count: number, createdAt: string, task
     SELECT ? || '-p-' || x, ?, ?, 'task-' || x, ?, 'Panel ' || x, 'progress', 1, '{}', ? || '-k-' || x, 'h',
       strftime('%Y-%m-%dT%H:%M:%fZ', ?, '+' || x || ' minutes'), ? FROM n`)
     .bind(count - 1, prefix, AGENTS[0], BOSS_ID, STREAM_SESSION, prefix, createdAt, lifecycle).run();
+  // Every panel has its first definition, so opening one answers as it does in production.
+  await env.DB.prepare(`INSERT INTO panel_definitions (panel_id, definition_revision, protocol_version, catalog_id,
+      catalog_version, spec_json, state_schema_json, initial_state_json, created_at)
+    SELECT panel_id, 1, 2, 'progress', 1, '{"root":"main","elements":{}}', '{}', '{}', created_at
+    FROM panels WHERE panel_id LIKE ? || '-p-%'`).bind(prefix).run();
   await env.DB.prepare(`INSERT INTO interaction_requests (request_id, panel_id, revision, state, blocking,
       idempotency_key, request_hash, created_at)
     SELECT panel_id || '-r', panel_id, 1, ?, 0, 'k', 'h', created_at FROM panels WHERE panel_id LIKE ? || '-p-%'`)
