@@ -8,14 +8,18 @@ import SwiftUI
 struct PairWithCodeSheet: View {
     @ObservedObject var settings: AppSettings
     let onPaired: (ConnectionConfig) -> Void
+    /// Told while the code is being redeemed, so a host can hold still meanwhile.
+    var onBusyChange: (Bool) -> Void = { _ in }
     @Environment(\.dismiss) private var dismiss
     @State private var form: PairWithCodeForm
     @State private var isRedeeming = false
     @State private var failure: String?
 
-    init(settings: AppSettings, initialLink: String, onPaired: @escaping (ConnectionConfig) -> Void) {
+    init(settings: AppSettings, initialLink: String, onPaired: @escaping (ConnectionConfig) -> Void,
+         onBusyChange: @escaping (Bool) -> Void = { _ in }) {
         self.settings = settings
         self.onPaired = onPaired
+        self.onBusyChange = onBusyChange
         _form = State(initialValue: PairWithCodeForm(link: initialLink))
     }
 
@@ -28,7 +32,7 @@ struct PairWithCodeSheet: View {
             } header: {
                 Text(L("Paste a link"))
             } footer: {
-                Text(L("On a signed-in iPhone or Mac, open Pair another device and copy its link."))
+                Text(L("On a signed-in iPhone or Mac, open Settings › Devices and copy its pairing link."))
                     .foregroundStyle(.secondary)
             }
 
@@ -44,6 +48,7 @@ struct PairWithCodeSheet: View {
 
             confirmSection
         }
+        .onChange(of: isRedeeming) { _, busy in onBusyChange(busy) }
         .formStyle(.grouped)
         .frame(minWidth: 480, minHeight: 500)
         .disabled(isRedeeming)

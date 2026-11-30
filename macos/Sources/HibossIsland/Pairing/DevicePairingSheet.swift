@@ -40,7 +40,7 @@ struct DevicePairingSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } footer: {
-                Text(L("On a Mac, paste the link into Pair with Code. The link carries the server and a one-time code, never a token."))
+                Text(L("On a Mac, paste the link into Sign In This Mac. The link carries the server and a one-time code, never a token."))
                     .foregroundStyle(.secondary)
             }
         }

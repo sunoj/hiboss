@@ -74,7 +74,7 @@ struct SettingsScene: View {
                 }
             }
             .sheet(item: $pairingLinks.request) { request in
-                PairWithCodeSheet(settings: settings, initialLink: request.link, onPaired: didPair)
+                SignInThisMacSheet(settings: settings, method: .link, initialLink: request.link, onSignedIn: didPair)
             }
     }
 
@@ -92,7 +92,7 @@ struct SettingsScene: View {
             )
         case .devices:
             DevicesSettingsPane(settings: settings, model: joinRequests, review: review,
-                pairingLinks: pairingLinks, onSignedIn: didPair, reconnect: reconnectStreams)
+                onSignedIn: didPair, reconnect: reconnectStreams)
         case .notifications:
             NotificationsSettingsPane(settings: settings, preferencesStore: preferencesStore,
                 notifications: notifications, soundPlayer: soundPlayer)

@@ -9,7 +9,6 @@ struct DevicesSettingsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var model: JoinRequestsModel
     let review: (String) -> Void
-    let pairingLinks: PairingLinkRouter
     let onSignedIn: (ConnectionConfig) -> Void
     @State private var sheet: ConnectionSheet?
     let reconnect: (ConnectionConfig) -> Void
@@ -17,11 +16,25 @@ struct DevicesSettingsPane: View {
     var body: some View {
         Form {
             DeviceRequestsView(model: model, review: review)
+            // Two directions only: bring another device in, or sign this Mac in. A signed-in Mac
+            // keeps the second as "Re-pair", which also gives it a signing key.
+            // A live connection decides, not a saved token: a rejected account signs in again,
+            // and nothing is offered while the stored token is still loading.
             Section {
-                Button(L("Pair another device…")) { sheet = .devicePairing }
-                    .disabled(!settings.isConfigured)
-                Button(L("Sign in with iPhone…")) { sheet = .signinWithPhone }
-                Button(L("Pair with Code…")) { pairingLinks.present() }
+                if settings.activeClientConfig != nil {
+                    Button(L("Add a Device…")) { sheet = .addDevice }
+                } else if settings.needsSignIn {
+                    Button(L("Sign In This Mac…")) { sheet = .signIn }
+                }
+            } footer: {
+                if settings.activeClientConfig != nil {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Button(L("Re-pair This Mac…")) { sheet = .signIn }.buttonStyle(.link)
+                        Text(L("Signs this Mac in again from another device and gives it a new signing key."))
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.footnote)
+                }
             }
             if let config = settings.activeClientConfig {
                 BossClientsSection(api: HibossAPI(config: config), kind: .macos,
@@ -38,8 +51,8 @@ struct DevicesSettingsPane: View {
         .formStyle(.grouped)
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .devicePairing: DevicePairingSheet(settings: settings)
-            case .signinWithPhone: SigninWithPhoneSheet(settings: settings, onSignedIn: onSignedIn)
+            case .addDevice: DevicePairingSheet(settings: settings)
+            case .signIn: SignInThisMacSheet(settings: settings, onSignedIn: onSignedIn)
             }
         }
     }
@@ -47,8 +60,8 @@ struct DevicesSettingsPane: View {
 
 /// The sheets the Devices pane presents; one at a time.
 enum ConnectionSheet: String, Identifiable {
-    case devicePairing
-    case signinWithPhone
+    case addDevice
+    case signIn
 
     var id: String { rawValue }
 }

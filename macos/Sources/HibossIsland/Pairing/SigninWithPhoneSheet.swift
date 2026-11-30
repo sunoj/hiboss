@@ -7,16 +7,23 @@ import SwiftUI
 
 struct SigninWithPhoneSheet: View {
     let onSignedIn: (ConnectionConfig) -> Void
+    /// Told when the code is being submitted, so a host can hold still meanwhile.
+    var onBusyChange: (Bool) -> Void = { _ in }
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model: SigninWithPhoneModel
     @FocusState private var isCodeFocused: Bool
 
-    init(settings: AppSettings, onSignedIn: @escaping (ConnectionConfig) -> Void) {
+    init(settings: AppSettings, onSignedIn: @escaping (ConnectionConfig) -> Void,
+         onBusyChange: @escaping (Bool) -> Void = { _ in }) {
         self.init(model: SigninWithPhoneModel(
             serverAddress: settings.serverAddress,
             deviceLabel: settings.outgoingDeviceLabel,
-            persist: { grant, server in try settings.adopt(grant, server: server) }
+            signingKey: { settings.newSigningKey() },
+            persist: { grant, server, key in
+                try settings.adopt(grant, server: server, signer: AppSettings.signer(key, boundBy: grant))
+            }
         ), onSignedIn: onSignedIn)
+        self.onBusyChange = onBusyChange
     }
 
     init(model: @autoclosure @escaping () -> SigninWithPhoneModel, onSignedIn: @escaping (ConnectionConfig) -> Void) {
@@ -43,12 +50,14 @@ struct SigninWithPhoneSheet: View {
         .frame(minWidth: 430, minHeight: 520)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(L("Cancel")) { dismiss() }
+                // Closing while the code is completing would drop the token the server is issuing.
+                Button(L("Cancel")) { dismiss() }.disabled(model.phase == .completing)
             }
             ToolbarItem(placement: .confirmationAction) { confirmButton }
         }
         .onDisappear { model.cancel() }
         .onChange(of: model.phase) { _, phase in
+            onBusyChange(phase == .completing)
             if phase == .enteringCode { isCodeFocused = true }
             guard case let .signedIn(config) = phase else { return }
             onSignedIn(config)

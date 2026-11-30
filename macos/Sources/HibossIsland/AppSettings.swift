@@ -214,13 +214,21 @@ final class AppSettings: ObservableObject {
             let key = pairingKey()
             let grant = try await redeemer.redeem(payload: payload, deviceLabel: outgoingDeviceLabel,
                                                   signing: try key?.registration(pairingCode: payload.code))
-            // The server bound this key to the new token; replies from this Mac are now signed.
-            let signer = key.flatMap { key in
-                grant.signingKeyID.flatMap { $0.isEmpty ? nil : key.bind(bossID: grant.bossID, keyID: $0) }
-            }
-            return .success(try adopt(grant, server: payload.serverURL, signer: signer))
+            return .success(try adopt(grant, server: payload.serverURL, signer: Self.signer(key, boundBy: grant)))
         } catch {
             return .failure(error)
+        }
+    }
+
+    /// A fresh Secure Enclave key for a pairing or sign-in that will bind it; nil where unavailable.
+    func newSigningKey() -> PendingSecureEnclaveSigner? { pairingKey() }
+
+    /// The key the server bound to a new token, so replies from this Mac are signed; nil when the
+    /// server bound none (an older server, or no Secure Enclave).
+    static func signer(_ key: PendingSecureEnclaveSigner?, boundBy grant: PairingRedemptionGrant)
+        -> SecureEnclaveMessageSigner? {
+        key.flatMap { key in
+            grant.signingKeyID.flatMap { $0.isEmpty ? nil : key.bind(bossID: grant.bossID, keyID: $0) }
         }
     }
 
@@ -234,9 +242,16 @@ final class AppSettings: ObservableObject {
         _ grant: PairingRedemptionGrant, server: URL, signer: SecureEnclaveMessageSigner? = nil
     ) throws -> ConnectionConfig {
         let accepted = ConnectionConfig(serverURL: server, bossToken: grant.token)
-        // The signer changes first: if the Keychain refuses, the old token and key stay as they were.
+        // The token and its key change together: if the token cannot be written, the previous key is
+        // put back, so the Mac never pairs a new key with an old token (every reply would be refused).
+        let previousSigner = try signerStore.read()
         try MacMessageSigning.replace(with: signer, in: signerStore)
-        try keychain.write(accepted.bossToken)
+        do {
+            try keychain.write(accepted.bossToken)
+        } catch {
+            try? MacMessageSigning.replace(with: previousSigner, in: signerStore)
+            throw error
+        }
         defaults.set(accepted.serverURL.absoluteString, forKey: AppConstants.Storage.serverURL)
         serverAddress = accepted.serverURL.absoluteString
         bossToken = accepted.bossToken

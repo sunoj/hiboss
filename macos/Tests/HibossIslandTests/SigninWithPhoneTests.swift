@@ -3,7 +3,8 @@
 // Dependencies: XCTest, HibossKit Signin types, SigninWithPhoneSupport doubles, HibossIsland.
 
 import Foundation
-import HibossKit
+@testable import HibossKit
+import CryptoKit
 import XCTest
 @testable import HibossIsland
 
@@ -23,7 +24,7 @@ final class SigninWithPhoneTests: XCTestCase {
         settings.deviceLabel = "Studio <Mac>"
         let client = makeClient(statuses: [.success(.pending), .success(.approved)],
                                 completions: [.success(Self.grant)])
-        let model = makeModel(client, persist: { try settings.adopt($0, server: $1) },
+        let model = makeModel(client, persist: { grant, server, _ in try settings.adopt(grant, server: server) },
                               label: settings.outgoingDeviceLabel)
 
         await model.start()
@@ -160,7 +161,7 @@ final class SigninWithPhoneTests: XCTestCase {
 
     func testFailedPersistenceAfterAGrantEndsAsFailed() async throws {
         let client = makeClient(statuses: [.success(.approved)], completions: [.success(Self.grant)])
-        let model = makeModel(client, persist: { _, _ in throw SettingsError.keychain(-1) })
+        let model = makeModel(client, persist: { _, _, _ in throw SettingsError.keychain(-1) })
         await model.start()
         await poll(until: .enteringCode, model)
         model.code = "123456"
@@ -191,12 +192,66 @@ final class SigninWithPhoneTests: XCTestCase {
         XCTAssertEqual(SigninServerAddress.url(from: "ftp://hiboss.example"), .failure(.invalidServerURL))
     }
 
+    /// Sign in with iPhone gives the Mac a signing key, as pairing does; re-pairing a Mac by iPhone
+    /// must not leave it unsigned.
+    func testSigninRegistersAKeyProvedOverTheRequestID() async throws {
+        guard SecureEnclave.isAvailable else { throw XCTSkip("This Mac has no Secure Enclave") }
+        let key = try PendingSecureEnclaveSigner.create(clientKind: .macos)
+        let client = makeClient(statuses: [.success(.approved)], completions: [.success(Self.grant)])
+        var persistedKey: PendingSecureEnclaveSigner?
+        let model = makeModel(client, persist: { grant, server, pending in
+            persistedKey = pending
+            return ConnectionConfig(serverURL: server, bossToken: grant.token)
+        }, signingKey: { key })
+        await model.start()
+        await poll(until: .enteringCode, model)
+        model.code = "123456"
+        await model.submitCode()
+
+        let signings = await client.submittedSignings
+        let sent = try XCTUnwrap(signings.first ?? nil, "the completion carries a key")
+        XCTAssertEqual(sent.clientKind, .macos)
+        XCTAssertEqual(sent.publicKey, key.publicKey)
+        let requestID = ScriptedSigninClient.requestID
+        let input = Data("hiboss-signin-v1\n\(requestID)\n\(sent.clientKind.rawValue)\n\(sent.publicKey)".utf8)
+        let publicKey = try P256.Signing.PublicKey(x963Representation: try XCTUnwrap(Self.base64URL(sent.publicKey)))
+        let signature = try P256.Signing.ECDSASignature(rawRepresentation: try XCTUnwrap(Self.base64URL(sent.proof)))
+        XCTAssertTrue(publicKey.isValidSignature(signature, for: input), "the server verifies this exact input")
+        XCTAssertEqual(persistedKey?.publicKey, key.publicKey, "the key reaches persistence to be bound")
+    }
+
+    /// A token that cannot be stored leaves the previous key in place, never a new key on an old token.
+    func testAdoptRestoresThePreviousKeyWhenTheTokenCannotBeStored() throws {
+        let signers = MemorySignerStore()
+        let previous = SecureEnclaveMessageSigner(keyRepresentation: Data([1]), keyID: "key-old", bossID: "boss-1",
+                                                  clientKind: .macos)
+        try signers.write(previous)
+        let settings = AppSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString)),
+                                   keychain: RefusingTokens(), signerStore: signers)
+        let next = SecureEnclaveMessageSigner(keyRepresentation: Data([2]), keyID: "key-new", bossID: "boss-1",
+                                              clientKind: .macos)
+        XCTAssertThrowsError(try settings.adopt(Self.grant, server: ScriptedSigninClient.server, signer: next))
+        XCTAssertEqual(try signers.read()?.keyID, "key-old")
+    }
+
+    /// The key the server bound is stored under its key ID and boss; a grant without one binds nothing.
+    func testSignerBindsTheServersKeyIDAndBoss() throws {
+        guard SecureEnclave.isAvailable else { throw XCTSkip("This Mac has no Secure Enclave") }
+        let key = try PendingSecureEnclaveSigner.create(clientKind: .macos)
+        let bound = PairingRedemptionGrant(token: "hb_boss_signed_in", bossID: "boss-9", signingKeyID: "key-42")
+        let signer = try XCTUnwrap(AppSettings.signer(key, boundBy: bound))
+        XCTAssertEqual(signer.keyID, "key-42")
+        XCTAssertEqual(signer.bossID, "boss-9")
+        XCTAssertNil(AppSettings.signer(key, boundBy: Self.grant), "no signing_key_id, no signer")
+        XCTAssertNil(AppSettings.signer(nil, boundBy: bound))
+    }
+
     func testCopyIsDistinctAndLocalized() throws {
         let endings: [SigninWithPhoneModel.Ending] = [.rejected, .expired, .usedElsewhere, .failed]
         XCTAssertEqual(Set(endings.map { SigninPhoneCopy.ending($0).title }).count, endings.count)
         let notices: [SigninWithPhoneModel.Notice] = [.codeMismatch, .tooManyRequests, .requestFailed]
         XCTAssertEqual(Set(notices.map(SigninPhoneCopy.notice)).count, notices.count)
-        XCTAssertEqual(ConnectionSheet.signinWithPhone.id, "signinWithPhone")
+        XCTAssertEqual(ConnectionSheet.signIn.id, "signIn")
         let path = try XCTUnwrap(appResourceBundle.path(forResource: "zh-Hans", ofType: "lproj"))
         let bundle = try XCTUnwrap(Bundle(path: path))
         XCTAssertEqual(String(localized: "Sign in with iPhone", bundle: bundle, locale: Locale(identifier: "zh-Hans")),
@@ -204,6 +259,12 @@ final class SigninWithPhoneTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private static func base64URL(_ text: String) -> Data? {
+        var base64 = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
+        return Data(base64Encoded: base64)
+    }
 
     private static let grant = PairingRedemptionGrant(token: "hb_boss_signed_in", bossID: "boss-1", signingKeyID: nil)
 
@@ -218,9 +279,10 @@ final class SigninWithPhoneTests: XCTestCase {
 
     private func makeModel(
         _ client: ScriptedSigninClient,
-        persist: @escaping SigninWithPhoneModel.Persist = { grant, server in
+        persist: @escaping SigninWithPhoneModel.Persist = { grant, server, _ in
             ConnectionConfig(serverURL: server, bossToken: grant.token)
         },
+        signingKey: @escaping @MainActor () -> PendingSecureEnclaveSigner? = { nil },
         label: String = "Mac",
         server: String = "hiboss.example"
     ) -> SigninWithPhoneModel {
@@ -228,7 +290,7 @@ final class SigninWithPhoneTests: XCTestCase {
         let clock = clock!
         return SigninWithPhoneModel(
             serverAddress: server, deviceLabel: label, client: client,
-            sleep: { _ in await sleeper.sleep() }, now: { clock.now }, persist: persist
+            sleep: { _ in await sleeper.sleep() }, now: { clock.now }, signingKey: signingKey, persist: persist
         )
     }
 
