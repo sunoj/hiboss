@@ -48,7 +48,14 @@ public struct PanelLifecycle: Codable, Equatable, Sendable {
     public static let running = PanelLifecycle(taskState: .running, mode: "run", expectedUpdateIntervalSeconds: 15,
         lastObservedAt: nil, terminalAt: nil, lostAt: nil, lostReason: nil, result: nil)
 }
-public enum PanelPlacement: String, Codable, Sendable { case automatic, pinned, archived }
+public enum PanelPlacement: String, Codable, Sendable {
+    case automatic, pinned, archived
+
+    /// A placement a newer server adds reads as automatic, never as a failed panel.
+    public init(from decoder: Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .automatic
+    }
+}
 public struct PanelPreference: Codable, Equatable, Sendable {
     public var preferenceVersion: Int
     public var placement: PanelPlacement

@@ -58,9 +58,15 @@ struct TodayWatchingTile: View {
         }
     }
 
+    /// A failed, lost or paused panel says so instead of showing its last value as if it were live.
+    static func showsState(_ state: PanelTaskState) -> Bool {
+        state.requiresAcknowledgement || state == .paused
+    }
+
     private var tint: Color {
         switch tile.lifecycle.taskState {
         case .failed: .red
+        case .lost: .orange
         case .paused: TodayStyle.tertiary
         default: TodayStyle.live
         }
@@ -71,7 +77,7 @@ struct TodayWatchingTile: View {
     @ViewBuilder private func summary(_ glance: PanelGlance) -> some View {
         let state = tile.lifecycle.taskState
         VStack(alignment: .leading, spacing: 2) {
-            if state == .failed || state == .paused {
+            if Self.showsState(state) {
                 Label { Text(verbatim: state.title) } icon: { Image(systemName: state.symbol) }
                     .font(.callout.weight(.semibold)).foregroundStyle(tint)
             } else if let headline = glance.headline {
