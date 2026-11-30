@@ -29,6 +29,7 @@ struct MacSigninView: View {
             .navigationBarTitleDisplayMode(.inline)
             // Leaving would drop the code for good, so the approved screen ends only through Done.
             .navigationBarBackButtonHidden()
+            .interactiveDismissDisabled(isShowingCode)
             .toolbar {
                 if !isShowingCode {
                     ToolbarItem(placement: .topBarLeading) { SettingsBackButton() }

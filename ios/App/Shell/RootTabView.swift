@@ -94,7 +94,9 @@ struct RootTabView: View {
         .sheet(item: $joinRequestTarget) { target in
             NavigationStack { JoinRequestReviewView(requestID: target.id, model: joinRequests) }
         }
-        .modifier(MacSigninRouting(router: router, connection: connection))
+        .modifier(MacSigninRouting(router: router, connection: connection) {
+            showsSettings = false; joinRequestTarget = nil; panels.closeDetail()
+        })
         .onChange(of: connection.config) {
             joinRequests.reset()
             Task { await joinRequests.refresh() }

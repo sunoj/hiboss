@@ -21,7 +21,8 @@ final class MacSigninLinkTests: XCTestCase {
     }
 
     func testOtherLinksAreNotTakenForSignin() throws {
-        for raw in ["hiboss://pair?server=https%3A%2F%2Fhiboss.example&code=hb_pair_x", "https://hiboss.org/signin"] {
+        for raw in ["hiboss://pair?server=https%3A%2F%2Fhiboss.example&code=hb_pair_x", "https://hiboss.org/signin",
+                    "hiboss://signin?server=https%3A%2F%2Fhiboss.example&request=not-a-request-id"] {
             XCTAssertFalse(AppRouter.shared.open(url: try XCTUnwrap(URL(string: raw))), raw)
         }
         XCTAssertNil(AppRouter.shared.takeMacSignin())
