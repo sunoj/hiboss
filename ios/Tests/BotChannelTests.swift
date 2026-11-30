@@ -83,3 +83,15 @@ private struct ChartStub: FillChartServing {
         return chart
     }
 }
+
+@MainActor
+final class BotAvatarTests: XCTestCase {
+    func testOnlyIntegrationSendersWearTheBotMark() {
+        let agents = AgentAvatarStore(agents: [BossAgent(id: "b", name: "px-filler", kind: "integration"),
+                                               BossAgent(id: "a", name: "worker", kind: "agent")])
+        XCTAssertTrue(BotAvatar.isBot("px-filler", avatars: agents))
+        XCTAssertFalse(BotAvatar.isBot("worker", avatars: agents))
+        XCTAssertFalse(BotAvatar.isBot(nil, avatars: agents))
+        XCTAssertFalse(BotAvatar.isBot("px-filler", avatars: nil))
+    }
+}

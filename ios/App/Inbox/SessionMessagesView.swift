@@ -48,8 +48,6 @@ struct SessionMessagesView: View {
             store.answerability(for: $0, now: .distantPast) == .open
         }
         let primaryDecision = layout.needsYou.first { store.answerability(for: $0.id) == .open }?.id
-        let isBotChannel = BotChannelRoute.isIntegration(agent: sessionAgent, agents: agentAvatars,
-                                                         events: transcriptEvents, messages: messages)
         return VStack(spacing: 0) {
             if isBotChannel {
                 BotChannelView(route: route, messages: messages, jumpRequest: jumpToLatestRequest,
@@ -147,18 +145,8 @@ struct SessionMessagesView: View {
 
     @ToolbarContentBuilder private var threadToolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            Button { showsDetails = true } label: {
-                HStack(spacing: Space.xs) {
-                    if let titleProject {
-                        ProjectAvatarView(project: titleProject, size: AvatarSize.inline)
-                    }
-                    Text(verbatim: threadTitle).font(.headline).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
-                }
-                .foregroundStyle(Theme.ink)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("session-title")
+            SessionTitleButton(title: threadTitle, project: titleProject,
+                               isBot: isBotChannel, agentName: sessionAgent) { showsDetails = true }
         }
         SessionConnectionItem(stream: stream, retriesFailures: store.isReady, visible: showsConnectionIndicator)
         if showsJumpToLive {
@@ -275,6 +263,12 @@ struct SessionMessagesView: View {
     private var transcriptEvents: [SessionEvent] {
         stream.usesHistory ? SessionHistoryTranscript.events(sessionID: route.id, messages: store.history)
             : stream.events
+    }
+
+    /// An integration (webhook bot) session opens BotChannelView and wears the bot's avatar.
+    private var isBotChannel: Bool {
+        BotChannelRoute.isIntegration(agent: sessionAgent, agents: agentAvatars, events: transcriptEvents,
+                                      messages: store.history.filter { SessionGrouping.sessionKey(for: $0) == route.id })
     }
 
     private var sessionAgent: String? {

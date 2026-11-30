@@ -90,6 +90,20 @@ final class BotChannelUITests: XCTestCase {
         }
     }
 
+    /// The list row wears the bot's avatar (trading) or the bot glyph (alerts), never a project letter.
+    func testSessionListShowsTheBotMark() {
+        for variant in ["trading", "alerts"] {
+            let app = launch(variant)
+            // iPhone: back to the list; iPad landscape already shows it beside the channel.
+            let row = element(app, "activity-session-sess-bot")
+            if !row.appears(timeout: 2) { app.navigationBars.buttons.element(boundBy: 0).tap() }
+            XCTAssertTrue(row.appears(timeout: 10))
+            XCTAssertTrue(row.label.contains(variant == "alerts" ? "uptime-watch" : "px-filler"), row.label)
+            captureDemoScreenshot(app, name: "bot-session-list-\(variant)", test: self)
+            app.terminate()
+        }
+    }
+
     func testNotifyMenuWritesTheLevel() {
         let app = launch("trading")
         let menu = app.buttons["bot-notify-menu"]

@@ -115,6 +115,7 @@
 		37861D435B5CF57FBC557ED4 /* IntermediateCaptureSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A527FBF330791F2D84A4F23 /* IntermediateCaptureSupport.swift */; };
 		378F3465844A2E1089A6C2EA /* NotificationDeepLinkUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4DF74B50F6D1F70BD328B16 /* NotificationDeepLinkUITests.swift */; };
 		37B98A22DF9AE35A9DA25537 /* ServerAddressPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEDEE12D7E0FEAE9D3E3DAAD /* ServerAddressPolicy.swift */; };
+		37F660C6C5270DEF940FE79B /* SessionTitleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69A4C156BA8FA77706C6FF43 /* SessionTitleButton.swift */; };
 		38B4E5E3C3C61AA905A57CEA /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FE62ABDE04F54AE003C1D74 /* AppRouter.swift */; };
 		39426932BE36DC1F5C86741B /* SettingsSigningKeySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE290789C8677079C1FE5789 /* SettingsSigningKeySection.swift */; };
 		3953AC0300E95618EBB4A4DD /* DisplayFactsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30E40A0F024092C9EAE29AAF /* DisplayFactsView.swift */; };
@@ -188,6 +189,7 @@
 		5BC08FC8A9C988DBAAF1EB8C /* HomeConnectionStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1395B21EA1A850E1FB0859C /* HomeConnectionStatusTests.swift */; };
 		5D07432EC5DF27413B387009 /* ConnectAlternatives.swift in Sources */ = {isa = PBXBuildFile; fileRef = 442899067675977FE2537504 /* ConnectAlternatives.swift */; };
 		5D53BC73F28F038AEB34F508 /* DecisionActivityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D2C236DC4C872E999273DA /* DecisionActivityBadge.swift */; };
+		5E5B1159C3549E6DDD17F5BE /* BotAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD459361A40E0771201489C3 /* BotAvatar.swift */; };
 		5EDC0AEB743173107F498F2F /* InboxSettlement.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3F1A90DD2D68361065EC14E /* InboxSettlement.swift */; };
 		5F274876D56E5A6FC00F60BF /* PushRelayClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73E89ED60DDFC59D31688919 /* PushRelayClient.swift */; };
 		5F8D974226A18F3BCE99BC7A /* DecisionStateUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 049A5D6AF53C15F67170121C /* DecisionStateUITests.swift */; };
@@ -718,6 +720,7 @@
 		690FCE774D0C5469D59B0417 /* SessionStatusStyleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStatusStyleTests.swift; sourceTree = "<group>"; };
 		6984921D9196A67C9F627A26 /* DecisionActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecisionActivity.swift; sourceTree = "<group>"; };
 		698713D5102923E7503E7814 /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
+		69A4C156BA8FA77706C6FF43 /* SessionTitleButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionTitleButton.swift; sourceTree = "<group>"; };
 		69C4E984AE3F879163718E9B /* PushRelayRegistrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushRelayRegistrationTests.swift; sourceTree = "<group>"; };
 		69EE5EC27B21F9EF2D04832A /* DisplayFactsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayFactsUITests.swift; sourceTree = "<group>"; };
 		69FE2E8F704C57101D931204 /* DemoNativePanelAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoNativePanelAPI.swift; sourceTree = "<group>"; };
@@ -860,6 +863,7 @@
 		BAF4DAC6290F3D6783B2AB1C /* BotChannelList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotChannelList.swift; sourceTree = "<group>"; };
 		BBCB3BDEA56C0D86061C3AC4 /* ResolutionPush.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolutionPush.swift; sourceTree = "<group>"; };
 		BBF57B916D4B2F49BD03ADB0 /* PushRelayCipherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushRelayCipherTests.swift; sourceTree = "<group>"; };
+		BD459361A40E0771201489C3 /* BotAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotAvatar.swift; sourceTree = "<group>"; };
 		BD66D9B9E718DF45B9123EEA /* BoxCollectionsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoxCollectionsUITests.swift; sourceTree = "<group>"; };
 		BDA38FA3A1C8D57913ABF1A7 /* SessionReplyTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionReplyTarget.swift; sourceTree = "<group>"; };
 		BE88874C9711B6A324138A17 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -1491,6 +1495,7 @@
 			isa = PBXGroup;
 			children = (
 				24822144570CE5CB53E106E5 /* AgentAvatarView.swift */,
+				BD459361A40E0771201489C3 /* BotAvatar.swift */,
 			);
 			path = Agents;
 			sourceTree = "<group>";
@@ -1591,6 +1596,7 @@
 				593C25880523A9B9588F89A2 /* SessionRoute.swift */,
 				9B07DBD1FAFA58329FB88978 /* SessionStepsRow.swift */,
 				3758A68A18C1E42FA4C847AC /* SessionThreadDetails.swift */,
+				69A4C156BA8FA77706C6FF43 /* SessionTitleButton.swift */,
 				3C52B590595935569A208FDE /* SessionTranscriptAlerts.swift */,
 				C142C39DF099EFEE4912C755 /* SessionTranscriptLayout.swift */,
 				F4887B60FEFED301FF787042 /* SessionTranscriptViews.swift */,
@@ -2300,6 +2306,7 @@
 				2B30FC8BFBBDD1BF0DE8B30B /* AllClearIslandView.swift in Sources */,
 				9DCF14F796F33A061E05054A /* AppDelegate.swift in Sources */,
 				38B4E5E3C3C61AA905A57CEA /* AppRouter.swift in Sources */,
+				5E5B1159C3549E6DDD17F5BE /* BotAvatar.swift in Sources */,
 				98127146E069C014196518B1 /* BotChannelBar.swift in Sources */,
 				807BA7B7FB77AAD95E0A2BF5 /* BotChannelList.swift in Sources */,
 				756F45D888D6DB2A2C86C35A /* BotChannelModel.swift in Sources */,
@@ -2517,6 +2524,7 @@
 				4808DCF96B84B211F95B685E /* SessionThreadMessages.swift in Sources */,
 				4CCF772BE8166604058EAC86 /* SessionThreadState.swift in Sources */,
 				33DD3637DC766AFA399AF857 /* SessionThreads.swift in Sources */,
+				37F660C6C5270DEF940FE79B /* SessionTitleButton.swift in Sources */,
 				E47D522C8113A612B88A4177 /* SessionTranscriptAlerts.swift in Sources */,
 				BBB283C767C793176360BF6B /* SessionTranscriptLayout.swift in Sources */,
 				D24B9AF69EAEA0E775066120 /* SessionTranscriptViews.swift in Sources */,

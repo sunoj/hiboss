@@ -25,8 +25,19 @@ enum DemoBotChannel {
         }
     }
 
+    /// The filler has a registered avatar; the alerting bot has none, so it shows the bot glyph.
     static var agents: [BossAgent] {
-        variant == nil ? [] : [BossAgent(id: "demo-bot", name: agentName, kind: "integration")]
+        guard let variant else { return [] }
+        let avatar = variant == "alerts" ? nil : AgentAvatarDemo.url
+        return [BossAgent(id: "demo-bot", name: agentName, avatarURL: avatar, kind: "integration")]
+    }
+
+    /// The channel's inventory entry: a bot session has no project, only its sender's name.
+    static var sessions: [ProjectSession] {
+        guard variant != nil else { return [] }
+        return [ProjectSession(id: sessionID, projectId: nil, projectSlug: nil, branch: nil, label: agentName,
+                               agentName: agentName, status: "working",
+                               lastSeenAt: Date().addingTimeInterval(-600).ISO8601Format())]
     }
 
     static func ago(_ seconds: TimeInterval) -> String {
