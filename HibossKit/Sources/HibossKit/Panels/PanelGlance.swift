@@ -75,7 +75,7 @@ public struct PanelGlance: Equatable, Sendable {
         return nil
     }
 
-    private static func statusColumn(_ columns: [PanelValue]?) -> String? {
+    static func statusColumn(_ columns: [PanelValue]?) -> String? {
         let names: Set<String> = ["status", "state", "result", "状态", "结果"]
         return columns?.lazy.compactMap { column -> String? in
             guard let id = column.object?["id"]?.string else { return nil }
