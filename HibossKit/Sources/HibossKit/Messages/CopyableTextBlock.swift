@@ -1,5 +1,5 @@
 // Renders a ```copy fence as wrapped verbatim text with a labelled copy button.
-// Exports MessagePasteboard; the button copies exactly the text shown, never a trimmed form.
+// Exports MessagePasteboard and the shared copy feedback; the button copies exactly the text shown, never a trimmed form.
 // Dependencies: SwiftUI with the UIKit or AppKit general pasteboard.
 
 import SwiftUI
@@ -48,11 +48,7 @@ struct CopyableTextBlock: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.tint.opacity(0.4)))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("message.copyable")
-        .task(id: copies) {
-            guard copies > 0 else { return }
-            try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled { copied = false }
-        }
+        .copyFeedback(copies: copies, copied: $copied)
     }
 
     private var copyButton: some View {
@@ -67,11 +63,33 @@ struct CopyableTextBlock: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .sensoryFeedback(.success, trigger: copies)
         .accessibilityLabel(label.map { kitL("Copy \($0)") } ?? kitL("Copy"))
         .accessibilityValue(copied ? kitL("Copied") : "")
         .accessibilityIdentifier("message.copyable.copy")
     }
 
     @MainActor static func copy(_ text: String) { MessagePasteboard.write(text) }
+}
+
+/// The copy confirmation every copy control shares: a success haptic per copy, and the
+/// "Copied" state clears itself two seconds after the latest copy.
+struct CopyFeedback: ViewModifier {
+    let copies: Int
+    @Binding var copied: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .sensoryFeedback(.success, trigger: copies)
+            .task(id: copies) {
+                guard copies > 0 else { return }
+                try? await Task.sleep(for: .seconds(2))
+                if !Task.isCancelled { copied = false }
+            }
+    }
+}
+
+extension View {
+    func copyFeedback(copies: Int, copied: Binding<Bool>) -> some View {
+        modifier(CopyFeedback(copies: copies, copied: copied))
+    }
 }

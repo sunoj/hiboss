@@ -70,6 +70,8 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
     public let formValue: PanelValue?
     /// On a reply to a form ask: the structured answer the server validated.
     public let answers: PanelValue?
+    /// On an integration message: the server's fill/alert/status class; nil on older or text-only messages.
+    public let channelClass: BotChannelClass?
 
     /// A message that offers options is never a form ask (the server's rule too), so an older ask
     /// with a coincidental `form` key keeps its buttons.
@@ -97,6 +99,7 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         case fileThumbnailURL = "file_thumbnail_url"
         case formValue = "form"
         case answers
+        case channelClass = "channel"
     }
 
     public init(
@@ -115,7 +118,8 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         fileThumbnailURL: String? = nil,
         reactions: [MessageReaction] = [],
         formValue: PanelValue? = nil,
-        answers: PanelValue? = nil
+        answers: PanelValue? = nil,
+        channelClass: BotChannelClass? = nil
     ) {
         self.reactions = MessageReaction.unique(reactions)
         self.options = options
@@ -133,6 +137,7 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         self.fileThumbnailURL = fileThumbnailURL
         self.formValue = formValue
         self.answers = answers
+        self.channelClass = channelClass
     }
 
     public init(from decoder: Decoder) throws {
@@ -159,6 +164,7 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         fileThumbnailURL = try? values.decodeIfPresent(String.self, forKey: .fileThumbnailURL)
         formValue = try? values.decodeIfPresent(PanelValue.self, forKey: .formValue)
         answers = try? values.decodeIfPresent(PanelValue.self, forKey: .answers)
+        channelClass = try? values.decodeIfPresent(BotChannelClass.self, forKey: .channelClass)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -181,6 +187,7 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         try values.encodeIfPresent(fileThumbnailURL, forKey: .fileThumbnailURL)
         try values.encodeIfPresent(formValue, forKey: .formValue)
         try values.encodeIfPresent(answers, forKey: .answers)
+        try values.encodeIfPresent(channelClass, forKey: .channelClass)
     }
 
     public func optionDescription(for label: String) -> String? {

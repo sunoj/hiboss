@@ -1,78 +1,103 @@
-// Session header charts shared by iOS and macOS. Refreshes follow the active message stream.
-// Each provider row shows its reported net and coverage within the same hourly window.
+// The fills header card shared by iOS and macOS: loads itself from the API, or draws a state the
+// screen loaded. A channel that never had a fill draws nothing; a quiet one draws one line; a load
+// error stays inside the card with Retry. Exports FillChartView and FillChartStyle.
+// Dependencies: SwiftUI, FillChart, FillChartCard, BotChannelPalette.
+
 import SwiftUI
-import Charts
+
+/// Compact: iPhone (collapsible, charts under the numbers). Wide: Mac and iPad (numbers left, charts right).
+public enum FillChartStyle: Sendable {
+    case compact, wide
+}
 
 public struct FillChartView: View {
-    private let api: HibossAPI
-    private let sessionID: String
-    private let revision: String
-    @State private var chart: FillChart?
-    @State private var failed = false
+    private enum Source {
+        case api(HibossAPI, sessionID: String, revision: String)
+        case state(FillChartLoadState, onRetry: () -> Void)
+    }
+
+    private let source: Source
+    private let style: FillChartStyle
+    private let palette: BotChannelPalette?
+    private let isCollapsed: Binding<Bool>?
+    private let now: Date?
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var loaded: FillChartLoadState = .loading
     @State private var attempt = 0
 
-    public init(api: HibossAPI, sessionID: String, revision: String) {
-        self.api = api
-        self.sessionID = sessionID
-        self.revision = revision
+    /// Loads the chart and reloads whenever `revision` changes (the newest message id).
+    public init(api: HibossAPI, sessionID: String, revision: String, style: FillChartStyle = .compact,
+                palette: BotChannelPalette? = nil, isCollapsed: Binding<Bool>? = nil) {
+        source = .api(api, sessionID: sessionID, revision: revision)
+        self.style = style
+        self.palette = palette
+        self.isCollapsed = isCollapsed
+        now = nil
+    }
+
+    /// Draws a chart the screen loaded itself. `now` fixes the "last fill … ago" reference (tests).
+    public init(state: FillChartLoadState, style: FillChartStyle = .compact, palette: BotChannelPalette? = nil,
+                isCollapsed: Binding<Bool>? = nil, now: Date? = nil, onRetry: @escaping () -> Void) {
+        source = .state(state, onRetry: onRetry)
+        self.style = style
+        self.palette = palette
+        self.isCollapsed = isCollapsed
+        self.now = now
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if failed {
-                Button(kitL("Retry fill charts")) { attempt += 1 }
-            }
-            if let chart {
-                if chart.providers.isEmpty {
-                    Text(kitL("No fills in the last 24 hours")).font(.caption)
-                } else {
-                    charts(chart)
+        switch source {
+        case let .state(state, onRetry):
+            content(state, onRetry: onRetry)
+        case let .api(api, sessionID, revision):
+            content(loaded) { attempt += 1 }
+                .task(id: "\(sessionID)/\(revision)/\(attempt)") {
+                    do {
+                        let chart = try await api.fillChart(sessionID: sessionID)
+                        guard !Task.isCancelled else { return }
+                        loaded = .loaded(chart)
+                    } catch {
+                        if !Task.isCancelled { loaded = .failed }
+                    }
                 }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .task(id: "\(sessionID)/\(revision)/\(attempt)") {
-            do {
-                let result = try await api.fillChart(sessionID: sessionID)
-                guard !Task.isCancelled else { return }
-                chart = result
-                failed = false
-            } catch {
-                if !Task.isCancelled { failed = true }
-            }
         }
     }
 
-    private func charts(_ chart: FillChart) -> some View {
-        let values = chart.cumulative
-        let priced = chart.buckets.reduce(0) { $0 + $1.priced }
-        let fills = chart.buckets.reduce(0) { $0 + $1.fills }
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(kitL("Last 24 hourly buckets · UTC")).font(.caption).foregroundStyle(.secondary)
-            if priced > 0 {
-                Text(kitL("Reported net · \(money(values.last ?? 0))")).font(.headline)
-                Chart(Array(values.enumerated()), id: \.offset) { point in
-                    LineMark(x: .value("Hour", point.offset), y: .value("USD", point.element))
+    @ViewBuilder private func content(_ state: FillChartLoadState, onRetry: @escaping () -> Void) -> some View {
+        let palette = palette ?? .standard(for: colorScheme)
+        switch state {
+        case .loading:
+            EmptyView()
+        case .failed:
+            FillChartCardFrame(palette: palette) {
+                HStack(spacing: 6) {
+                    Text(kitL("Couldn't load fills")).font(.subheadline).foregroundStyle(palette.secondary)
+                    Text(verbatim: "·").foregroundStyle(palette.tertiary).accessibilityHidden(true)
+                    Button(kitL("Retry"), action: onRetry).font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.live).buttonStyle(.plain)
+                        .accessibilityIdentifier("fill-chart-retry")
+                    Spacer(minLength: 0)
                 }
-                .chartXAxis(.hidden).frame(height: 62)
             }
-            Text(kitL("Hourly fills · \(fills)")).font(.headline)
-            Chart(chart.buckets) { point in
-                BarMark(x: .value("Hour UTC", point.hour), y: .value("Fills", point.fills))
-            }
-            .chartXAxis(.hidden).frame(height: 54)
-            if priced < fills { Text(kitL("Unpriced fills · \(fills - priced)")).font(.caption) }
-            ForEach(chart.providers) { row in
-                HStack {
-                    Text(verbatim: row.provider)
-                    Spacer()
-                    Text(verbatim: row.priced == 0 ? "—" : money(Double(row.netUnits) / 10_000))
-                }.font(.caption).monospacedDigit()
-            }
-        }.padding(.vertical, 8)
+        case let .loaded(chart) where chart.showsCard:
+            FillChartCard(chart: chart, style: style, palette: palette, isCollapsed: isCollapsed, now: now ?? .now)
+        case .loaded:
+            EmptyView()
+        }
     }
+}
 
-    private func money(_ value: Double) -> String {
-        value.formatted(.currency(code: "USD").precision(.fractionLength(4)))
+/// The card surface every fill chart state shares.
+struct FillChartCardFrame<Content: View>: View {
+    let palette: BotChannelPalette
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .accessibilityIdentifier("fill-chart-card")
     }
 }
