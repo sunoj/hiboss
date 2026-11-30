@@ -126,9 +126,13 @@ final class PanelRelayTests: XCTestCase {
         let model = PanelsModel(demoMode: false, autoload: false)
         let tile = try wallTile(.running, observed: "2026-01-01T00:00:00Z")
         let observed = try XCTUnwrap(panelDate(tile.lifecycle.lastObservedAt))
-        XCTAssertEqual(model.freshness(for: tile), .quiet(since: observed))
+        // No subscription delivers this card, so it reads as of its last observation.
+        XCTAssertEqual(model.freshness(for: tile), .asOf(observed))
         model.wallConnectivityChanged(true)
-        XCTAssertEqual(model.freshness(for: tile), .quiet(since: observed))
+        XCTAssertEqual(model.freshness(for: tile), .asOf(observed))
+        model.liveSubscriptions.insert(tile.id)
+        XCTAssertEqual(model.freshness(for: tile), .quiet(since: observed), "a subscribed card's old observation is quiet")
+        model.liveSubscriptions.remove(tile.id)
         let done = try wallTile(.completed, order: 5)
         XCTAssertEqual(model.freshness(for: done), .ended(.completed, observed.addingTimeInterval(5)))
         model.pendingQuestionnaires = [.init(requestId: "q", panelId: done.id, requestRevision: 1,

@@ -115,9 +115,10 @@ extension PanelsModel {
         if tile.agentID == nil {
             return now.timeIntervalSince(observed) < 5 ? .updated(observed) : .quiet(since: observed)
         }
-        // Fresh only while a subscription is still delivering: a revoked or dropped socket
-        // leaves an unexpired lease behind, and the card must not keep claiming it is current.
-        guard liveSubscriptions.contains(tile.id) else { return .quiet(since: observed) }
+        // Without a receiving subscription this client is offline for the card: it shows what it
+        // last saw ("as of"), never "Updated" from an unexpired lease, nor a producer silence it
+        // cannot observe ("No update for").
+        guard liveSubscriptions.contains(tile.id) else { return .asOf(observed) }
         guard let lease = panelDate(checkpoint?.leaseExpiresAt), lease > now,
               let stale = panelDate(checkpoint?.staleAt), stale > now else { return .quiet(since: observed) }
         return .updated(observed)
