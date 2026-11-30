@@ -198,7 +198,7 @@ struct MainView: View {
             historyState: previewHistory == nil ? flow.historyState : .loaded,
             connectionState: previewHistory == nil ? flow.connectionState : .connected,
             hasLoadedHistory: previewHistory != nil || flow.historyLoadedAt != nil,
-            watchingCount: WatchingRoute.running(panels.tiles).count,
+            watchingCount: panels.needsLookCount,
             unreadSessionIDs: sessionReads.unreadSessionIDs(in: snapshot),
             onSelect: {
                 destination = $0

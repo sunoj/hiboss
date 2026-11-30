@@ -7,6 +7,7 @@ extension PanelsModel {
     func startWallSubscription(config: ConnectionConfig) {
         guard wallConnection == nil || wallConfig != config else { return }
         invalidateQuestionnaireCoverage()
+        wallHasConnected = false
         isWallConnected = false
         if wallConfig != config {
             for connection in relayConnections.values { connection.stop() }
@@ -66,6 +67,7 @@ extension PanelsModel {
         wallConfig = nil
         wallConnection?.stop()
         wallConnection = nil
+        wallHasConnected = false
         isWallConnected = false
         relayConfig = nil
         for connection in relayConnections.values { connection.stop() }
@@ -76,6 +78,7 @@ extension PanelsModel {
 
     func wallConnectivityChanged(_ connected: Bool) {
         guard !connected || isWallConnected != connected else { return }
+        if connected { wallHasConnected = true }
         isWallConnected = connected
         if connected, isFetching || isLoadingQuestions {
             if !isLoadingQuestions {

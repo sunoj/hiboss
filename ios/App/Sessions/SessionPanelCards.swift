@@ -11,20 +11,14 @@ struct SessionPanelCards: View {
     @ObservedObject var model: PanelsModel
 
     var tiles: [PanelTile] {
-        model.tiles.filter {
-            $0.metadata?.sessionId == sessionID && !$0.lifecycle.taskState.isTerminal
-                && panelIsVisibleInActiveWall(taskState: $0.lifecycle.taskState,
-                    placement: $0.preference.placement,
-                    expiresAt: $0.lifecycle.expiresAt.flatMap(ISODate.parse),
-                    serverTime: model.serverNow(for: $0.id))
-        }
+        model.nowTiles.filter { $0.metadata?.sessionId == sessionID }
     }
 
     var body: some View {
         VStack(spacing: 12) {
             ForEach(tiles) { tile in
                 PanelDashboardCard(tile: tile, freshness: displayedPanelFreshness(tile, model: model),
-                                   pendingCount: model.pendingCount(for: tile)) {
+                                   pendingCount: model.pendingCount(for: tile), clock: { model.serverNow(for: tile.id) }) {
                     panelRoute = PanelDetailRoute(id: tile.id)
                 }
                     .accessibilityIdentifier("session-panel-\(tile.id)")

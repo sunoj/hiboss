@@ -178,11 +178,9 @@ extension PanelsModel {
             return
         }
         let identity = identityGeneration
-        #if os(iOS)
         guard !pendingPreferenceIDs.contains(tile.id) else { return }
         pendingPreferenceIDs.insert(tile.id)
         defer { pendingPreferenceIDs.remove(tile.id) }
-        #endif
         do {
             let service = try await panelService()
             let preference = try await service.updatePanelPreference(tile.id, command: PanelPreferenceCommand(
@@ -190,7 +188,8 @@ extension PanelsModel {
                     seenTerminalVersion: seen,
                     acknowledgedTerminalVersion: acknowledge ? metadata.metadataVersion : nil))
             guard identity == identityGeneration else { return }
-            if let index = tiles.firstIndex(where: { $0.id == tile.id }) {
+            if let index = tiles.firstIndex(where: { $0.id == tile.id }),
+               preference.preferenceVersion >= tiles[index].preference.preferenceVersion {
                 tiles[index].metadata?.preference = preference
             }
             preferenceError = nil

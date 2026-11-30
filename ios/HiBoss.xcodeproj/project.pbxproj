@@ -373,6 +373,7 @@
 		C59CB9F2C04EDB9CCC6239DB /* QuestionnaireStepsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B817B2614B1E22576D522B /* QuestionnaireStepsUITests.swift */; };
 		C6145EFFDF1646839875569D /* RequiredInputCoverageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1A81AE4F75D3E97C4FC112 /* RequiredInputCoverageTests.swift */; };
 		C6C96D6037C0A1A113C1B5A1 /* MediaShareStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19D2AD7A0A7280FBC66C2E37 /* MediaShareStore.swift */; };
+		C75634A93566F1DBC1072310 /* SessionFactsScopeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24F5373764C5CC0A3CCFCDBA /* SessionFactsScopeTests.swift */; };
 		C8E26439880113B1E3F5E8ED /* BoxModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0DD34EE7E837D0DCA85E1B4 /* BoxModelTests.swift */; };
 		C8EFAB7F558878A1490437DE /* SlowSourceNoticeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4973F352DB6D17C11B535179 /* SlowSourceNoticeUITests.swift */; };
 		C93B9D6C49C9654853D0F5E4 /* DemoSessionReads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56371F99F0AA27AFC56DABDE /* DemoSessionReads.swift */; };
@@ -578,6 +579,7 @@
 		2316B80F663CF8F46BF8B567 /* RemoteImagePixels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteImagePixels.swift; sourceTree = "<group>"; };
 		23AC8990B7ECAEA0547135BB /* UXSurfaceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXSurfaceUITests.swift; sourceTree = "<group>"; };
 		24822144570CE5CB53E106E5 /* AgentAvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentAvatarView.swift; sourceTree = "<group>"; };
+		24F5373764C5CC0A3CCFCDBA /* SessionFactsScopeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionFactsScopeTests.swift; sourceTree = "<group>"; };
 		2515F3E626642BE9BE8A97AA /* PushModeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushModeUITests.swift; sourceTree = "<group>"; };
 		257429A0FDD77E458DEA8B9E /* TodayResults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayResults.swift; sourceTree = "<group>"; };
 		26510494BD0319DD81669D54 /* DecisionOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecisionOptions.swift; sourceTree = "<group>"; };
@@ -1692,6 +1694,7 @@
 				DC03067C76255435339F95A5 /* ResolutionReconciliationTests.swift */,
 				5276F4AAC028EDB51E9BE783 /* ResolvedDayGroupingTests.swift */,
 				68A8D8E9BF5C91630B72A91E /* SessionAttachmentTests.swift */,
+				24F5373764C5CC0A3CCFCDBA /* SessionFactsScopeTests.swift */,
 				AEE9BD06370886ED91A2ADEB /* SessionHistoryTranscriptTests.swift */,
 				61E0A65E08AC0C04C7BE4E24 /* SessionNoteImageTests.swift */,
 				39C1D0D13E7B41DF4C094F73 /* SessionReadStoreTests.swift */,
@@ -2123,6 +2126,7 @@
 				1FA0FF8BFF13ADBE425D58E5 /* ResolutionReconciliationTests.swift in Sources */,
 				C59B8ECC621AA034B8E1B451 /* ResolvedDayGroupingTests.swift in Sources */,
 				E5ACD6889618D95CD0E5DCB0 /* SessionAttachmentTests.swift in Sources */,
+				C75634A93566F1DBC1072310 /* SessionFactsScopeTests.swift in Sources */,
 				E46799364FB66D748D7B3567 /* SessionHistoryTranscriptTests.swift in Sources */,
 				EB80A45DB56CE7B4E8618E5E /* SessionNoteImageTests.swift in Sources */,
 				93A08E7E0977467CFA6EF3F8 /* SessionReadStoreTests.swift in Sources */,
@@ -2693,7 +2697,7 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 40;
+				CURRENT_PROJECT_VERSION = 41;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = JHH9GC8Y8C;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -2763,7 +2767,7 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 40;
+				CURRENT_PROJECT_VERSION = 41;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = JHH9GC8Y8C;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -2899,7 +2903,7 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 40;
+				CURRENT_PROJECT_VERSION = 41;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = JHH9GC8Y8C;
 				ENABLE_NS_ASSERTIONS = NO;

@@ -25,6 +25,11 @@ export async function seedLiveState(): Promise<void> {
   await env.DB.prepare(`WITH RECURSIVE n(x) AS (VALUES(0) UNION ALL SELECT x + 1 FROM n WHERE x < ?)
     INSERT INTO sessions (id, agent_id, label, branch) SELECT 'rb-session-' || x, ?, 'rb/' || x, 'main' FROM n`)
     .bind(SESSIONS - 1, AGENTS[0]).run();
+  // Every session belongs to one of three projects, as production sessions do.
+  await env.DB.prepare(`INSERT INTO projects (id, slug, display_name) VALUES ('rb-p0', 'rb-alpha', 'Alpha'),
+    ('rb-p1', 'rb-beta', 'Beta'), ('rb-p2', 'rb-gamma', 'Gamma')`).run();
+  await env.DB.prepare(`UPDATE sessions SET project_id = 'rb-p' || (CAST(substr(id, 12) AS INTEGER) % 3)
+    WHERE id LIKE 'rb-session-%'`).run();
   const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
   const later = new Date(Date.now() + 7_200_000).toISOString();
   for (let index = 0; index < 6; index += 1) {
@@ -95,6 +100,11 @@ async function seedPanels(prefix: string, count: number, createdAt: string, task
     SELECT ? || '-p-' || x, ?, ?, 'task-' || x, ?, 'Panel ' || x, 'progress', 1, '{}', ? || '-k-' || x, 'h',
       strftime('%Y-%m-%dT%H:%M:%fZ', ?, '+' || x || ' minutes'), ? FROM n`)
     .bind(count - 1, prefix, AGENTS[0], BOSS_ID, STREAM_SESSION, prefix, createdAt, lifecycle).run();
+  // Every panel has its first definition, so opening one answers as it does in production.
+  await env.DB.prepare(`INSERT INTO panel_definitions (panel_id, definition_revision, protocol_version, catalog_id,
+      catalog_version, spec_json, state_schema_json, initial_state_json, created_at)
+    SELECT panel_id, 1, 2, 'progress', 1, '{"root":"main","elements":{}}', '{}', '{}', created_at
+    FROM panels WHERE panel_id LIKE ? || '-p-%'`).bind(prefix).run();
   await env.DB.prepare(`INSERT INTO interaction_requests (request_id, panel_id, revision, state, blocking,
       idempotency_key, request_hash, created_at)
     SELECT panel_id || '-r', panel_id, 1, ?, 0, 'k', 'h', created_at FROM panels WHERE panel_id LIKE ? || '-p-%'`)

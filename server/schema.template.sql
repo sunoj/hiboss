@@ -236,6 +236,7 @@ CREATE INDEX idx_sessions_project;
 -- A dispatched session points at the same-device session that dispatched it.
 CREATE INDEX idx_sessions_parent;
 CREATE INDEX idx_sessions_project_nickname;
+CREATE INDEX idx_sessions_agent_project;
 CREATE TRIGGER projects_identity_updated BEGIN SELECT 1; END;
 CREATE TRIGGER agents_name_updated BEGIN SELECT 1; END;
 CREATE INDEX idx_progress_project_id;
@@ -286,3 +287,9 @@ CREATE TRIGGER channel_fill_count BEGIN SELECT 1; END;
 CREATE TRIGGER channel_fill_price BEGIN SELECT 1; END;
 CREATE TABLE channel_requests;
 CREATE TABLE channel_template_usage;
+
+-- Message totals per agent and direction for page totals, kept by triggers on messages.
+CREATE TABLE message_counts;
+CREATE TRIGGER message_counts_insert BEGIN SELECT 1; END;
+CREATE TRIGGER message_counts_delete BEGIN SELECT 1; END;
+CREATE TRIGGER message_counts_move BEGIN SELECT 1; END;

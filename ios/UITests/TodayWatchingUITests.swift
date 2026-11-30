@@ -6,7 +6,7 @@ import XCTest
 final class TodayWatchingUITests: XCTestCase {
     @MainActor func testWatchingScreenOpensPanelDetail() {
         let app = XCUIApplication()
-        app.configureDemoLaunch(["HIBOSS_DEMO_NATIVE_PANEL": "1"])
+        app.configureDemoLaunch(["HIBOSS_DEMO_NATIVE_PANEL": "1", "HIBOSS_DEMO_PANEL_ENDINGS": "1"])
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchConfiguredDemo()
         let all = app.buttons["today-watching-all"].firstMatch
@@ -20,6 +20,17 @@ final class TodayWatchingUITests: XCTestCase {
         app.navigationBars["Archived"].buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Watching"].appears(timeout: 5))
         captureDemoScreenshot(app, name: "watching-wall", test: self)
+        let needsInput = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Needs input")).firstMatch
+        needsInput.tap()
+        XCTAssertFalse(app.buttons["Acknowledge all"].exists)
+        app.buttons["Now 3"].tap()
+        app.buttons["Acknowledge all"].tap()
+        let ended = app.buttons["Ended 2"].firstMatch
+        XCTAssertTrue(ended.appears(timeout: 10))
+        ended.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Build monitor'")).firstMatch.exists)
+        captureDemoScreenshot(app, name: "watching-ended", test: self)
+        app.buttons["Now 1"].tap()
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Release checklist")).firstMatch
         XCTAssertTrue(card.appears(timeout: 10))
         card.tap()

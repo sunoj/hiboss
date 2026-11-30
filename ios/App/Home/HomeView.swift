@@ -50,8 +50,8 @@ struct HomeView: View {
                 }
             }
             .navigationDestination(for: MessageID.self) { MessageDetailView(store: inbox, messageID: $0) }
-            .navigationDestination(for: WatchingRoute.self) { _ in
-                WatchingScreen(model: panels)
+            .navigationDestination(for: WatchingRoute.self) { route in
+                WatchingScreen(model: panels, initialSection: route.section)
                     .onAppear { watchingVisible = true }
                     .onDisappear { watchingVisible = false }
             }

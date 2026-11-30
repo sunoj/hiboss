@@ -21,14 +21,14 @@ final class PanelLifecycleFlowTests: XCTestCase {
         XCTAssertTrue(original.store === completed.store)
         XCTAssertEqual(model.selectedTile?.id, original.id)
         XCTAssertEqual(completed.lifecycle.taskState, .completed)
-        XCTAssertTrue(model.visibleTiles.isEmpty)
-        XCTAssertEqual(model.unreadResults, 1)
-        model.section = .results
         XCTAssertEqual(model.visibleTiles.count, 1)
+        XCTAssertTrue(model.tiles(in: .ended).isEmpty)
+        model.section = .ended
+        XCTAssertTrue(model.visibleTiles.isEmpty)
         await model.setPreference(completed, seen: 2)
-        XCTAssertEqual(model.unreadResults, 0)
+        XCTAssertEqual(model.visibleTiles.map(\.id), [completed.id])
         await model.setPreference(completed, placement: .pinned)
-        model.section = .active
+        model.section = .now
         XCTAssertEqual(model.visibleTiles.count, 1)
     }
 
@@ -45,11 +45,11 @@ final class PanelLifecycleFlowTests: XCTestCase {
         await model.setPreference(tile, placement: .automatic)
         await service.end(tile.id, state: "failed")
         await model.load()
-        model.section = .active
+        model.section = .now
         XCTAssertEqual(model.visibleTiles.count, 1)
         await model.setPreference(try XCTUnwrap(model.tiles.first), acknowledge: true)
         XCTAssertTrue(model.visibleTiles.isEmpty)
-        model.section = .results
+        model.section = .ended
         XCTAssertEqual(model.visibleTiles.count, 1)
     }
 
@@ -64,9 +64,9 @@ final class PanelLifecycleFlowTests: XCTestCase {
             lastObservedAt: server.ISO8601Format(), staleAt: server.addingTimeInterval(15).ISO8601Format(),
             leaseExpiresAt: server.addingTimeInterval(45).ISO8601Format(), serverTime: 1_700_000_000_000)
         model.receive(.snapshot(snapshot), for: tile.id)
-        if case .live = model.freshness(for: tile) {} else { XCTFail("Client wall-clock skew must not mark data stale") }
-        if case .stale = model.freshness(for: tile, at: Date().addingTimeInterval(16)) {} else { XCTFail("Observation deadline must expire") }
-        if case .offline = model.freshness(for: tile, at: Date().addingTimeInterval(46)) {} else { XCTFail("Lease deadline must expire") }
+        if case .updated = model.freshness(for: tile) {} else { XCTFail("Client wall-clock skew must not mark data stale") }
+        if case .quiet = model.freshness(for: tile, at: Date().addingTimeInterval(16)) {} else { XCTFail("Observation deadline must expire") }
+        if case .quiet = model.freshness(for: tile, at: Date().addingTimeInterval(46)) {} else { XCTFail("Lease deadline must expire") }
     }
 
     func testDifferentCardTypesRenderTheirLifecycleInBothAppearances() async throws {
@@ -93,7 +93,8 @@ final class PanelLifecycleFlowTests: XCTestCase {
         }
     }
     private func card(_ tile: PanelTile, _ model: PanelsModel) -> some View {
-        PanelDashboardCard(tile: tile, freshness: model.freshness(for: tile), pendingCount: model.pendingCount(for: tile)) {}.frame(width: 430, height: 320)
+        PanelDashboardCard(tile: tile, freshness: model.freshness(for: tile), pendingCount: model.pendingCount(for: tile),
+                           clock: { model.serverNow(for: tile.id) }) {}.frame(width: 430, height: 320)
     }
 }
 

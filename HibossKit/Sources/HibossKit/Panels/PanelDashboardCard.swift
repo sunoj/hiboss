@@ -1,23 +1,25 @@
 // Shared dashboard tile with native activation, attribution, and freshness.
 // Exports: PanelDashboardCard and PanelFreshnessLabel for macOS and iOS panels.
-// Dependencies: SwiftUI, PanelTilePreview, and PanelFreshness.
+// Dependencies: SwiftUI, PanelTilePreview, and PanelFreshnessPhrase.
 
 import SwiftUI
 
 public struct PanelDashboardCard: View {
     let tile: PanelTile
-    let freshness: () -> PanelFreshness
+    let freshness: () -> PanelFreshnessPhrase
     let pendingCount: Int
+    let clock: () -> Date
     let open: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var hovering = false
 
-    public init(tile: PanelTile, freshness: @autoclosure @escaping () -> PanelFreshness, pendingCount: Int, open: @escaping () -> Void) {
+    public init(tile: PanelTile, freshness: @autoclosure @escaping () -> PanelFreshnessPhrase, pendingCount: Int, clock: @escaping () -> Date, open: @escaping () -> Void) {
         self.tile = tile
         self.freshness = freshness
         self.pendingCount = pendingCount
+        self.clock = clock
         self.open = open
     }
 
@@ -28,7 +30,7 @@ public struct PanelDashboardCard: View {
                     Text(verbatim: tile.fixture.title).font(.headline).lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if tile.preference.placement == .pinned { Image(systemName: "pin.fill").foregroundStyle(.secondary) }
-                    if tile.lifecycle.taskState.isTerminal, tile.preference.seenTerminalVersion != tile.metadata?.metadataVersion {
+                    if tile.hasUnreadResult {
                         Circle().fill(.blue).frame(width: 7, height: 7).accessibilityLabel(kitL("Unread result"))
                     }
                     Image(systemName: "chevron.right.circle.fill")
@@ -40,6 +42,7 @@ public struct PanelDashboardCard: View {
                         .font(.callout.weight(.semibold)).foregroundStyle(.orange)
                 }
                 PanelTilePreview(tile: tile).equatable()
+                    .saturation(tile.lifecycle.taskState == .lost ? 0 : 1)
                 footer
             }
             .padding(18)
@@ -75,7 +78,7 @@ public struct PanelDashboardCard: View {
     }
 
     private var freshnessLabel: some View {
-        PanelFreshnessLabel(freshness: freshness())
+        PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason, clock: clock)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -89,17 +92,22 @@ public struct PanelDashboardCard: View {
 }
 
 public struct PanelFreshnessLabel: View {
-    private let freshness: () -> PanelFreshness
+    private let freshness: () -> PanelFreshnessPhrase
+    private let lostReason: String?
+    private let clock: () -> Date
     @Environment(\.surfaceIsVisible) private var isVisible
 
-    public init(freshness: @autoclosure @escaping () -> PanelFreshness) {
+    public init(freshness: @autoclosure @escaping () -> PanelFreshnessPhrase, lostReason: String? = nil,
+                clock: @escaping () -> Date) {
+        self.lostReason = lostReason
+        self.clock = clock
         self.freshness = freshness
     }
 
     public var body: some View {
         TimelineView(.periodic(from: .now, by: 1).paused(!isVisible)) { _ in
             let value = freshness()
-            Label(value.title, systemImage: value.symbol).foregroundStyle(value.color)
+            Label(value.text(at: clock(), lostReason: lostReason), systemImage: value.symbol).foregroundStyle(value.color)
         }
     }
 }

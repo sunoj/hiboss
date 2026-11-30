@@ -3,7 +3,7 @@
 // Dependencies: Hono, D1, auth middleware, and panel-runtime helpers.
 
 import { bossCanAccessAgent, bossPanelScope, defaultBossId, resolvedBosses } from '../access';
-import { parsePreference, publicationLifecycle, readPreference } from '../lifecycle/repository';
+import { parsePreference, publicationLifecycle } from '../lifecycle/repository';
 import { notifyWall } from '../relay/wall';
 import { faultResponse, type Lifecycle } from '../lifecycle/types';
 import { Hono } from 'hono';
@@ -178,13 +178,34 @@ async function visiblePanel(c: PanelContext, panelId: string): Promise<PanelMeta
     .bind(panelId, getAgentId(c)).first<PanelMetadataRow>();
 }
 
+type PanelDetailRow = PanelMetadataRow & { preference_json: string | null; def_protocol_version: number | null;
+  def_catalog_id: string; def_catalog_version: number; spec_json: string; state_schema_json: string;
+  initial_state_json: string; def_created_at: string };
+
+/** Metadata, its current definition and the target boss's preference in one round trip. */
+function panelDetail(c: PanelContext, panelId: string): Promise<PanelDetailRow | null> {
+  const scope = isBossAuth(c) ? bossPanelScope(c) : { sql: 'p.agent_id = ?', binds: [getAgentId(c)] };
+  return c.env.DB.prepare(`SELECT p.panel_id, p.agent_id, k.name AS agent_name, p.target_boss_id, p.task_key,
+      p.session_id, s.label AS session_label, p.title, p.catalog_id, p.catalog_version, p.definition_revision,
+      p.metadata_version, p.summary_json, p.request_hash, p.created_at, p.lifecycle_json, p.final_snapshot_json,
+      p.supersedes_panel_id, pp.value_json AS preference_json, d.protocol_version AS def_protocol_version,
+      d.catalog_id AS def_catalog_id, d.catalog_version AS def_catalog_version, d.spec_json, d.state_schema_json,
+      d.initial_state_json, d.created_at AS def_created_at
+    FROM panels p JOIN api_keys k ON k.id = p.agent_id LEFT JOIN sessions s ON s.id = p.session_id
+    LEFT JOIN panel_definitions d ON d.panel_id = p.panel_id AND d.definition_revision = p.definition_revision
+    LEFT JOIN panel_preferences pp ON pp.panel_id = p.panel_id AND pp.boss_id = p.target_boss_id
+    WHERE p.panel_id = ? AND ${scope.sql}`).bind(panelId, ...scope.binds).first<PanelDetailRow>();
+}
+
 routes.get('/:id', async (c) => {
-  const metadata = await visiblePanel(c, c.req.param('id'));
-  if (!metadata) return errorResponse(c, 404, 'not_found', 'Panel was not found');
-  const definition = await c.env.DB.prepare('SELECT panel_id, definition_revision, protocol_version, catalog_id, catalog_version, spec_json, state_schema_json, initial_state_json, created_at FROM panel_definitions WHERE panel_id = ? AND definition_revision = ?')
-    .bind(metadata.panel_id, metadata.definition_revision).first<PanelDefinitionRow>();
-  if (!definition) return errorResponse(c, 404, 'not_found', 'Panel was not found');
-  return c.json({ ...metadataFromRow(metadata), preference: await readPreference(c.env.DB, metadata.panel_id, metadata.target_boss_id), definition: definitionFromRow(definition) });
+  const row = await panelDetail(c, c.req.param('id'));
+  if (!row || row.def_protocol_version === null) return errorResponse(c, 404, 'not_found', 'Panel was not found');
+  const definition: PanelDefinitionRow = { panel_id: row.panel_id, definition_revision: row.definition_revision,
+    protocol_version: row.def_protocol_version, catalog_id: row.def_catalog_id, catalog_version: row.def_catalog_version,
+    spec_json: row.spec_json, state_schema_json: row.state_schema_json, initial_state_json: row.initial_state_json,
+    created_at: row.def_created_at };
+  return c.json({ ...metadataFromRow(row), preference: parsePreference(row.preference_json),
+    definition: definitionFromRow(definition) });
 });
 
 export const panelsRouter = routes;

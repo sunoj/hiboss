@@ -67,6 +67,21 @@ export const READ_PATHS: ReadPath[] = [
   { id: 'panels-list', kind: 'endpoint', budget: 300, statementBudget: 6,
     insight: 'GET /api/panels (panels JOIN api_keys LEFT JOIN sessions/panel_preferences ORDER BY created_at DESC)',
     measure: () => driveRequest(get('/api/panels?limit=50', boss)) },
+  // Refreshed by the apps' agent avatar stores: hundreds of calls a day.
+  { id: 'boss-agents', kind: 'endpoint', budget: 150, statementBudget: 8,
+    insight: 'GET /api/boss/agents (api_keys by id + loose index scan of each agent\'s distinct projects)',
+    measure: () => driveRequest(get('/api/boss/agents', boss)) },
+  // The history first page of every app and the web console carries a total.
+  { id: 'boss-messages-page', kind: 'endpoint', budget: 1_600, statementBudget: 8,
+    insight: 'GET /api/boss/messages?direction=all (message_counts total + indexed page)',
+    measure: () => driveRequest(get('/api/boss/messages?direction=all&limit=50', boss)) },
+  { id: 'boss-inbox-page', kind: 'endpoint', budget: 1_500, statementBudget: 8,
+    insight: 'GET /api/boss/messages (agent_to_boss: message_counts total + idx_messages_boss_page)',
+    measure: () => driveRequest(get('/api/boss/messages?limit=50', boss)) },
+  // Opening a card in the apps: every sequential statement is a round trip to D1.
+  { id: 'panel-detail', kind: 'endpoint', budget: 60, statementBudget: 6,
+    insight: 'GET /api/panels/:id (panel, definition and preference in one joined statement)',
+    measure: () => driveRequest(get('/api/panels/rb-live-p-0', boss)) },
   { id: 'message-detail-by-prefix', kind: 'endpoint', budget: 100,
     insight: 'GET /api/boss/messages/:id (messages.id range seek for a full id or a prefix)',
     measure: () => driveRequest(get('/api/boss/messages/rb-m-5', boss)) },

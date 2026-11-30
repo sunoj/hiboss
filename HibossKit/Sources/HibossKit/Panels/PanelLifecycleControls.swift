@@ -7,7 +7,7 @@ import SwiftUI
 public struct PanelWallFilter: View {
     @ObservedObject var model: PanelsModel
     private let sections: [PanelWallSection]
-    public init(model: PanelsModel, sections: [PanelWallSection] = [.active, .needsInput, .results, .archived]) {
+    public init(model: PanelsModel, sections: [PanelWallSection] = PanelWallSection.allCases) {
         self.model = model
         self.sections = sections
     }
@@ -17,6 +17,11 @@ public struct PanelWallFilter: View {
                 picker.pickerStyle(.segmented).fixedSize(horizontal: true, vertical: false)
                 picker.pickerStyle(.menu)
             }
+            Button(kitL("Acknowledge all")) { Task { await model.acknowledgeAll() } }
+                .buttonStyle(.bordered)
+                .disabled(model.section != .now || !model.nowTiles.contains(where: \.needsAcknowledgement))
+                .opacity(model.section == .now ? 1 : 0)
+                .accessibilityHidden(model.section != .now)
             #if os(iOS)
             NativeRefreshStatus(isRefreshing: model.isLoadingQuestions,
                                 error: model.questionnaireError, title: kitL("Loading questions…"),
@@ -39,30 +44,16 @@ public struct PanelWallFilter: View {
     private var picker: some View {
         Picker(kitL("Panels"), selection: $model.section) {
             ForEach(sections) { section in
-                if sections.contains(.all) {
-                    let count = model.tiles(in: section).count
-                    Text(verbatim: simpleTitle(section) + " " + count.formatted()).tag(section)
-                } else {
-                    Text(verbatim: title(section)).tag(section)
-                }
+                Text(verbatim: title(section) + " " + model.tiles(in: section).count.formatted()).tag(section)
             }
         }.accessibilityIdentifier("panel-wall-filter")
     }
 
-    private func simpleTitle(_ section: PanelWallSection) -> String {
-        switch section {
-        case .needsInput: kitL("Needs input")
-        case .results: kitL("Results")
-        default: title(section)
-        }
-    }
-
     private func title(_ section: PanelWallSection) -> String {
         switch section {
-        case .all: kitL("All")
-        case .active: kitL("Active")
-        case .needsInput: kitL("Needs input (\(model.pendingQuestionnaireCount))")
-        case .results: model.unreadResults > 0 ? kitL("Results (\(model.unreadResults))") : kitL("Results")
+        case .now: kitL("Now")
+        case .needsInput: kitL("Needs input")
+        case .ended: kitL("Ended")
         case .archived: kitL("Archived")
         }
     }
@@ -118,9 +109,8 @@ public struct PanelLifecycleMenu: View {
                 Task { await model.setPreference(tile, placement: tile.preference.placement == .archived
                     ? .automatic : .archived) }
             }
-            if tile.lifecycle.taskState.isTerminal,
-               tile.preference.acknowledgedTerminalVersion != tile.metadata?.metadataVersion {
-                Button(kitL("Acknowledge result"), systemImage: "checkmark.circle") {
+            if tile.needsAcknowledgement {
+                Button(kitL("Acknowledge"), systemImage: "checkmark.circle") {
                     Task { await model.setPreference(tile, acknowledge: true) }
                 }
             }
@@ -137,7 +127,7 @@ public struct PanelOutcomeView: View {
                 if let message = result.message {
                     Text(verbatim: message).font(.callout).foregroundStyle(.secondary)
                 }
-                if let date = panelDate(tile.lifecycle.terminalAt) {
+                if let date = tile.lifecycle.endingDate {
                     Text(date, style: .date).font(.caption).foregroundStyle(.secondary)
                 }
             }

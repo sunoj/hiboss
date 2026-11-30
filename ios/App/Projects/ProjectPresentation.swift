@@ -37,8 +37,11 @@ extension ProjectSession {
 }
 
 extension Array where Element == ProjectSession {
-    func project(slug: String) -> ProjectIdentity {
-        first { $0.projectRef?.slug == slug || $0.projectSlug == slug }?.avatarProject ?? .fallback(slug)
+    /// The project of the message's own session; without one, a placeholder named by the label.
+    /// A label ("slug/branch") is never matched against slugs: a branch or label equal to another
+    /// project's slug would show that project's avatar.
+    func project(sessionID: String?, label: String) -> ProjectIdentity {
+        first { sessionID != nil && $0.id == sessionID }?.avatarProject ?? .fallback(label)
     }
 }
 

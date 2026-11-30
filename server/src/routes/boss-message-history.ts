@@ -34,6 +34,21 @@ export function scopeMessageAgents(
   };
 }
 
+const BOSS_DIRECTION = "direction = 'agent_to_boss'";
+
+/**
+ * The page total. An agent scope alone, or with the agent-to-boss direction, reads the trigger-kept
+ * message_counts (one row per agent and direction); any other filter counts the matching messages.
+ */
+export async function countMessages(env: Env, query: Pick<MessageQuery, 'clauses' | 'binds'>): Promise<number> {
+  const [scope, ...filters] = query.clauses;
+  const counted = filters.length === 0 || (filters.length === 1 && filters[0] === BOSS_DIRECTION);
+  const sql = counted
+    ? `SELECT COALESCE(SUM(total), 0) AS total FROM message_counts WHERE ${[scope, ...filters].join(' AND ')}`
+    : `SELECT COUNT(*) AS total FROM messages WHERE ${query.clauses.join(' AND ')}`;
+  return (await env.DB.prepare(sql).bind(...query.binds).first<{ total: number }>())?.total ?? 0;
+}
+
 export async function currentMessageCursor(env: Env): Promise<string> {
   const cursor = await env.DB.prepare("SELECT datetime('now') AS cursor").first<string>('cursor');
   if (!cursor) throw new Error('D1 message clock unavailable');

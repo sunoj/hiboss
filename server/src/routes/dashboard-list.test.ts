@@ -113,8 +113,9 @@ it.each([
   for (const offset of [0, 17, 250, 1000]) {
     const { response, queries } = await request(`/api/boss/messages?${params}&limit=17&offset=${offset}`);
     const clockIndex = queries.findIndex(query => query.sql === "SELECT datetime('now') AS cursor");
-    const countIndex = queries.findIndex(query =>
-      query.sql.startsWith('SELECT COUNT(*) AS total FROM messages'));
+    // An agent scope alone, or with the agent-to-boss direction, totals from message_counts.
+    const countIndex = queries.findIndex(query => query.sql.startsWith('SELECT COUNT(*) AS total FROM messages')
+      || query.sql.startsWith('SELECT COALESCE(SUM(total), 0) AS total FROM message_counts'));
     const pageIndex = queries.findIndex(query => query.sql.startsWith('SELECT messages.*'));
     expect(clockIndex).toBeGreaterThanOrEqual(0);
     expect(clockIndex).toBeLessThan(countIndex);

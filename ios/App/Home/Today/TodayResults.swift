@@ -124,8 +124,7 @@ struct TodayResults: View {
     }
 
     private func deliveredProject(_ message: HistoryMessage) -> ProjectIdentity {
-        inventory.first { $0.id == message.sessionId }?.avatarProject
-            ?? inventory.project(slug: message.project ?? "")
+        inventory.project(sessionID: message.sessionId, label: message.project ?? "")
     }
 
     private func deliveredText(_ message: HistoryMessage) -> some View {

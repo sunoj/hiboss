@@ -6,7 +6,7 @@ import HibossKit
 import SwiftUI
 
 /// Pushes the full panel wall from Today.
-struct WatchingRoute: Hashable {}
+struct WatchingRoute: Hashable { var section: PanelWallSection = .now }
 
 struct TodayWatchingSummary: View {
     @ObservedObject var model: PanelsModel
@@ -14,10 +14,7 @@ struct TodayWatchingSummary: View {
     static let limit = 2
 
     var body: some View {
-        let visible = model.visibleTiles
-        let tiles = visible.filter { $0.lifecycle.taskState == .failed }
-            + visible.filter { $0.lifecycle.taskState == .running }
-            + visible.filter { $0.lifecycle.taskState != .failed && $0.lifecycle.taskState != .running }
+        let tiles = model.nowTiles
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Watching").hbSectionHeader()
@@ -46,7 +43,8 @@ struct TodayWatchingSummary: View {
     private func cards(_ tiles: [PanelTile]) -> some View {
         ForEach(tiles.prefix(Self.limit)) { tile in
             TodayWatchingTile(tile: tile, store: tile.store,
-                              freshness: { displayedPanelFreshness(tile, model: model) }) { model.open(tile.id) }
+                              freshness: { displayedPanelFreshness(tile, model: model) },
+                              clock: { model.serverNow(for: tile.id) }) { model.open(tile.id) }
         }
     }
 }
@@ -54,7 +52,8 @@ struct TodayWatchingSummary: View {
 struct TodayWatchingTile: View {
     let tile: PanelTile
     @ObservedObject var store: PanelStore
-    let freshness: () -> PanelFreshness
+    let freshness: () -> PanelFreshnessPhrase
+    let clock: () -> Date
     let open: () -> Void
 
     var body: some View {
@@ -73,7 +72,8 @@ struct TodayWatchingTile: View {
                     Text(verbatim: caption).font(.caption).foregroundStyle(Theme.ink2).lineLimit(3)
                 }
                 Spacer(minLength: 0)
-                PanelFreshnessLabel(freshness: freshness()).font(.caption).foregroundStyle(Theme.ink3)
+                PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason,
+                                    clock: clock).font(.caption).foregroundStyle(Theme.ink3)
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
@@ -87,6 +87,7 @@ struct TodayWatchingTile: View {
     private var tint: Color {
         switch tile.lifecycle.taskState {
         case .failed: MessagePriority.critical.textColor
+        case .lost: .orange
         case .paused: Theme.ink3
         default: Theme.live
         }
@@ -94,7 +95,7 @@ struct TodayWatchingTile: View {
 
     @ViewBuilder private func value(_ glance: PanelGlance) -> some View {
         let state = tile.lifecycle.taskState
-        if state == .failed || state == .paused {
+        if state.requiresAcknowledgement || state == .paused {
             Label { Text(verbatim: state.title) } icon: { Image(systemName: state.symbol) }
                 .font(.headline).foregroundStyle(tint)
         } else if let headline = glance.headline {

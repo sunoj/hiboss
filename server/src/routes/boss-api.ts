@@ -4,6 +4,7 @@
 import { parseStoredJSON as safeParse } from '../stored-json';
 import { accessDigest, listSessions, parseSessionCursor } from './session-list';
 import { Hono } from 'hono';
+import { agentProjectSlugs } from '../projects/agent-projects';
 import type { Env } from '../types';
 import { bossAuth, getBossId, getBossRole, getBossName, getBossTokenId } from '../middleware/auth';
 import { mapMessageRow, validateOption, priorityOptions } from './message-helpers';
@@ -93,21 +94,18 @@ routes.get('/agents', async (c) => {
   const agentIds = await getAccessibleAgentIds(c.env, bossId, getBossRole(c));
   if (agentIds.length === 0) return c.json({ agents: [] });
   const placeholders = agentIds.map(() => '?').join(', ');
-  const rows = await c.env.DB
+  const [rows, slugs] = await Promise.all([c.env.DB
     .prepare(`SELECT a.id, a.name, a.role, a.avatar_url, a.last_used_at, a.created_at, a.kind, a.is_admin,
-      a.default_priority, a.rate_limit,
-      (SELECT json_group_array(slug) FROM (SELECT DISTINCT p.slug FROM sessions s
-        JOIN projects p ON p.id = s.project_id WHERE s.agent_id = a.id ORDER BY p.slug)) AS project_slugs
-      FROM api_keys a WHERE a.id IN (${placeholders})`)
+      a.default_priority, a.rate_limit FROM api_keys a WHERE a.id IN (${placeholders})`)
     .bind(...agentIds)
     .all<{
       id: string; name: string; role: string | null; avatar_url: string | null;
-      last_used_at: string | null; created_at: string; project_slugs: string; kind: string; is_admin: number;
+      last_used_at: string | null; created_at: string; kind: string; is_admin: number;
       default_priority: string; rate_limit: number | null;
-    }>();
+    }>(), agentProjectSlugs(c.env, agentIds)]);
   // kind tells an integration (webhook sender, reads nothing) from an agent; admin is the agent capability.
   return c.json({ agents: rows.results.map(({ is_admin, ...row }) => ({
-    ...row, admin: is_admin === 1, project_slugs: JSON.parse(row.project_slugs) as string[],
+    ...row, admin: is_admin === 1, project_slugs: slugs.get(row.id) ?? [],
   })) });
 });
 

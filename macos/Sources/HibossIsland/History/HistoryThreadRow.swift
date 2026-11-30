@@ -24,6 +24,8 @@ struct HistoryThreadRow: View {
     var sessionEntries = false
     var mergedMessages: [HistoryMessage] = []
     var answerability: AnswerableDecisions = .loading
+    /// False where the surface draws the open choices itself, such as the message sheet's footer.
+    var showsChoices = true
     @ObservedObject var reply: AttentionReplyState
     @Binding var isExpanded: Bool
     let isSearching: Bool
@@ -44,7 +46,7 @@ struct HistoryThreadRow: View {
             VStack(alignment: .leading, spacing: 12) {
                 header
                 ForEach(HistoryDetailLayout.sections(
-                    hasChoices: message.isDecision), id: \.self) {
+                    hasChoices: message.isDecision && showsChoices), id: \.self) {
                     section($0)
                     if sessionEntries, $0 == .message { SessionReactionChips(message: message) }
                 }
