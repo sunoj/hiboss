@@ -27,17 +27,22 @@ async function webhookInsert(db: D1Database, agentId: string, sessionId: string,
 /** One batch: the agent, its idle session, the first URL and the audit row. The session has no
  *  project, so the apps title it with the integration's name. */
 export async function createIntegration(db: D1Database, name: string, cap: PriorityCap,
-  actor: string): Promise<CreatedIntegration | null> {
+  actor: string, requestId?: string): Promise<CreatedIntegration | null> {
   const agentId = crypto.randomUUID().replaceAll('-', '');
   const sessionId = crypto.randomUUID();
   const { issued, statement } = await webhookInsert(db, agentId, sessionId, name, cap, actor);
   const [agents] = await db.batch<{ id: string }>([
-    db.prepare(`INSERT INTO api_keys (id, name, kind, rate_limit) VALUES (?, ?, 'integration', ?)
-      ON CONFLICT(name) DO NOTHING RETURNING id`).bind(agentId, name, DEFAULT_RATE_LIMIT),
+    db.prepare(`INSERT INTO api_keys (id, name, kind, rate_limit) SELECT ?, ?, 'integration', ? WHERE ? IS NULL OR EXISTS (
+        SELECT 1 FROM channel_requests WHERE id = ? AND requester = ? AND name = ? AND priority = ?
+          AND decision = 'Approve' AND webhook_id IS NULL AND expires > unixepoch())
+      ON CONFLICT(name) DO NOTHING RETURNING id`)
+      .bind(agentId, name, DEFAULT_RATE_LIMIT, requestId ?? null, requestId ?? null, actor, name, cap),
     db.prepare(`INSERT INTO sessions (id, agent_id, label, status, runtime)
       SELECT ?, id, ?, 'idle', 'webhook' FROM api_keys WHERE id = ?`).bind(sessionId, name, agentId),
     statement,
-    audit(db, actor, 'integration.create', issued.id, { agent_id: agentId, name }),
+    audit(db, actor, 'integration.create', issued.id, { agent_id: agentId, name, request_id: requestId }),
+    ...(requestId ? [db.prepare(`UPDATE channel_requests SET webhook_id = ? WHERE id = ?
+      AND EXISTS (SELECT 1 FROM agent_webhooks WHERE id = ?)`).bind(issued.id, requestId, issued.id)] : []),
   ]);
   if (!agents.results[0]) return null;
   return { agent_id: agentId, name, session_id: sessionId, webhook: issued };

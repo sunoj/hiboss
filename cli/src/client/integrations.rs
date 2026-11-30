@@ -7,6 +7,10 @@ impl HiBossClient {
     client_endpoints! {
         create_integration(name: &str, priority: &str) -> Value =
             POST "/api/integrations", &serde_json::json!({ "name": name, "priority_cap": priority });
+        request_channel(name: &str, priority: &str) -> Value =
+            POST "/api/channel-requests", &serde_json::json!({ "name": name, "priority_cap": priority });
+        claim_channel(id: &str) -> Value =
+            POST &format!("/api/channel-requests/{}/claim", id), &serde_json::json!({});
         list_integrations() -> Value = GET "/api/integrations";
         add_webhook(agent_id: &str, label: &str, priority: &str) -> Value =
             POST &format!("/api/integrations/{}/webhooks", agent_id),

@@ -140,6 +140,7 @@ routes.post('/:id/reply', async (c) => {
     return c.text('not found', 404);
   }
   // An agent never answers its own message, even when it also acts as a boss.
+  if (parent.type === 'channel_create_request') return c.text('answer in the boss app', 403);
   if (parent.agent_id === agentId) {
     return c.text('cannot answer your own message', 403);
   }

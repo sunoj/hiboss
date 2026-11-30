@@ -75,3 +75,35 @@ alert is not lost to a 400.
 Messages are `agent_to_boss`, `async`, never asks, and carry provenance
 `{source: 'webhook', authentication: {kind: 'webhook_token', credential_id: <webhook id>}}`.
 Each accepted post sets the integration session's status text to the title; the session stays `idle`.
+
+## Requesting a channel
+
+An agent can request a channel from an admin boss. The admin sees the channel name and notification
+priority in a HiBoss message and selects **Approve** or **Decline**. The request expires after one hour.
+Only the requesting agent can claim the send-only URL. Receiving approval changes no agent roles.
+A lost URL can be replaced by an administrator using integration rotation.
+
+```sh
+hiboss integration request "PCSX Filler" --priority low
+hiboss integration claim <request-id>
+```
+
+The underlying endpoints are `POST /api/channel-requests` with `name`, optional `priority_cap` and
+optional `session_id`, and `POST /api/channel-requests/{id}/claim`. Claim returns the same creation
+response as admin provisioning. The resulting integration has its own feed and access grants.
+
+## Fill charts
+
+The session page shows 24 UTC hourly buckets above the messages for incoming order fills.
+The cumulative line sums the reported net of priced fills. Counts include unpriced fills.
+Provider totals use USD to four decimal places. Each chain, transaction and order tuple contributes
+once per session, including when a sender retries or posts several embeds in a single message.
+The timestamp comes from the embed or, if absent, from receipt. Aggregation begins with ingestion on
+a chart-enabled server. Old messages remain available in their sessions.
+
+The built-in reader recognizes the PCSX successful-fill heading, tx, order, provider and net fields.
+It requires a USD net matching the signed value repeated in the heading. Missing prices remain gaps
+in price coverage. A Worker secret named `TYPESAFE_API_KEY` enables mapping alternative field labels
+on this layout. Only the field names are submitted. A Choice result must identify a numeric source
+field whose USD value independently matches the heading. New fills with the same mapping reuse it.
+Unexpected titles, ambiguous identities and truncated inputs remain accessible as messages.

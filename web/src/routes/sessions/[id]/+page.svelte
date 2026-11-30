@@ -5,6 +5,7 @@
 	import { untrack } from 'svelte';
 	import { watchTranscript, type StreamState } from '../transcript-stream';
 	import { linkDecisionReplies, mergeTranscript } from '../transcript';
+	import FillCharts from '../FillCharts.svelte';
 	import FreshnessChip from '$lib/components/FreshnessChip.svelte';
 	import { page } from '$app/state';
 	import { agentDirectory } from '$lib/stores/agents.svelte';
@@ -160,7 +161,10 @@
 	{/if}
 	{#if error}<ErrorState message={error} onRetry={() => load(id)} />{/if}
 	<p><FreshnessChip status={streamState} updatedAt={loadedAt ? Date.parse(loadedAt) : null} /></p>
-	{#if loadedAt}
+	{#if integration && auth.client}
+    {#key id}<FillCharts client={auth.client} session={id} revision={loadedAt} />{/key}
+  {/if}
+  {#if loadedAt}
 		{#if offset < total}
 			<button type="button" onclick={loadOlder} disabled={paging}>
 				{t(paging ? 'app.loading' : 'console.loadOlder')}

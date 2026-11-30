@@ -26,10 +26,13 @@ function isUniqueConstraintError(error: unknown): boolean {
   return error instanceof Error && error.message.includes('UNIQUE constraint failed');
 }
 
+type MessageExtras = (id: string) => D1PreparedStatement[];
+
 export async function insertMessageWithRecovery(
   env: Env,
   agentId: string,
-  values: [Direction, Mode, Channel | null, string, Priority, string, string | null, string | null, string | null, string | null, string | null]
+  values: [Direction, Mode, Channel | null, string, Priority, string, string | null, string | null, string | null, string | null, string | null],
+  extras?: MessageExtras,
 ): Promise<{ inserted: MessageRow | null; existing: MessageRow | null }> {
   const [direction, mode, channel, body, priority, messageType, idempotencyKey, metadataJson, sessionId, targetAgentId, targetSessionId] = values;
   const messageId = createMessageId();
@@ -40,7 +43,7 @@ export async function insertMessageWithRecovery(
       [messageId, agentId, direction, mode, channel, body, 'sent', priority, messageType, idempotencyKey, metadataJson, sessionId, targetAgentId, targetSessionId],
       // The event belongs to the sender's own session; a peer's session is not the sender's transcript.
       sessionId ?? (targetAgentId === agentId ? targetSessionId : null),
-      noteReplyStatements(env, metadataJson, messageId),
+      [...noteReplyStatements(env, metadataJson, messageId), ...extras?.(messageId) ?? []],
     );
     return { inserted, existing: null };
   } catch (error) {
@@ -106,7 +109,8 @@ routes.post('/resolve-target', async (c) => {
   return c.json({ agent_id: target.targetAgentId, session_id: target.targetSessionId, target: target.targetSession });
 });
 
-export async function persistSend(c: Context<{ Bindings: Env }>, input: SendInput, target: SendTarget): Promise<Response | MessageRow> {
+export async function persistSend(c: Context<{ Bindings: Env }>, input: SendInput, target: SendTarget,
+  extras?: MessageExtras): Promise<Response | MessageRow> {
   const { agentId, metadata, idempotencyKey, mode, body, priority, messageType, sessionId } = input;
   const { targetAgentId, targetSessionId, direction, targetSession } = target;
   // A null channel represents app-only boss delivery.
@@ -132,7 +136,7 @@ export async function persistSend(c: Context<{ Bindings: Env }>, input: SendInpu
     sessionId,
     targetAgentId,
     targetSessionId,
-  ]);
+  ], extras);
   if (existing) {
     const response: Record<string, unknown> = { id: existing.id, status: existing.status, created_at: existing.created_at };
     if (targetSession) response.target = targetSession;

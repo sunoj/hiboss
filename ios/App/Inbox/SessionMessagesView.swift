@@ -232,6 +232,13 @@ struct SessionMessagesView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
+                    if let charts = store.api as? HibossAPI,
+                       let latest = transcriptEvents.last(where: {
+                           $0.payload?.objectValue?["metadata"]?.objectValue?["source"]?.stringValue == "webhook"
+                       }) {
+                        FillChartView(api: charts, sessionID: route.id, revision: latest.id)
+                            .id(route.id).padding(.horizontal)
+                    }
                     SessionConversation(presentation: layout, store: store, sessionAgent: sessionAgent,
                                         onChoose: handleReply, onExpand: { selectedReplyID = $0 },
                                         focusedMessage: route.focusedMessage, notes: notes, notesAPI: store.api as? any SessionNotesServing)

@@ -24,7 +24,7 @@ type OptionReplyParent = Pick<MessageRow,
  * `allowExpired` admits an ask past its deadline (the timeout default). `announce` receives the
  * committed resolution: request routes pass deferredAnnounce, the cron sweep its collector.
  */
-export interface ClaimOptions { allowExpired?: boolean; announce?: Announce; formAnswered?: boolean }
+export interface ClaimOptions { allowExpired?: boolean; announce?: Announce; formAnswered?: boolean; channelBoss?: string }
 
 /**
  * Persists an ask answer only if its conditional insert wins.
@@ -44,7 +44,7 @@ export async function persistOptionReply(
   insertSql: string,
   insertBinds: readonly unknown[],
   sessionId: string | null,
-  { allowExpired = false, announce = announceResolution, formAnswered = false }: ClaimOptions = {},
+  { allowExpired = false, announce = announceResolution, formAnswered = false, channelBoss }: ClaimOptions = {},
 ): Promise<OptionClaimResult> {
   const options = parseOptions(parent.metadata);
   if (!allowFreeText && !options?.includes(choice)) return { kind: 'invalid_choice' };
@@ -70,6 +70,9 @@ export async function persistOptionReply(
     env.DB.prepare(`UPDATE messages SET status = 'replied', updated_at = datetime('now')
       WHERE id = ? AND EXISTS (SELECT 1 FROM messages WHERE id = ?)`).bind(parent.id, String(insertBinds[0])),
   ];
+  if (channelBoss) statements.push(env.DB.prepare(`UPDATE channel_requests SET decision = ?, boss_id = ?
+    WHERE id = ? AND expires > unixepoch() AND decision IS NULL AND EXISTS (SELECT 1 FROM messages WHERE id = ?)`)
+    .bind(choice, channelBoss, parent.id, String(insertBinds[0])));
   if (sessionId) statements.push(messageEventStatement(env, sessionId, String(insertBinds[0])));
   const results = await env.DB.batch(statements);
   const reply = results[0]?.results[0] as MessageRow | undefined;
