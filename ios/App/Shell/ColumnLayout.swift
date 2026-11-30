@@ -42,6 +42,7 @@ struct TwoColumnSplit<List: View, Detail: View>: View {
         if let listWidth {
             NavigationSplitView(columnVisibility: .constant(.all)) {
                 list.environment(\.horizontalSizeClass, windowSizeClass)
+                    .environment(\.listColumnBesideDetail, true)
                     .navigationSplitViewColumnWidth(listWidth)
             } detail: {
                 detail.environment(\.horizontalSizeClass, windowSizeClass)
@@ -65,6 +66,10 @@ private struct RouteSelectionKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    /// True only inside the list column of a two-column split. A single column spans the window
+    /// and keeps every side inset it is handed, so ColumnInsetCorrector stays off there.
+    @Entry var listColumnBesideDetail = false
+
     var routeSelection: RouteSelection? {
         get { self[RouteSelectionKey.self] }
         set { self[RouteSelectionKey.self] = newValue }
@@ -94,9 +99,10 @@ struct RouteLink<Value: Hashable, Label: View>: View {
 extension View {
     /// Set on the root inside the list column's NavigationStack. The system hands that root the
     /// window's side insets even where the column never reaches the window edge, so a side rail (the
-    /// Duo's) would narrow the list content by the rail's width. A column that does reach the edge
-    /// keeps its inset, so one column is unchanged. The navigation bar takes the rail inset on its
-    /// own and is not corrected here.
+    /// Duo's) would narrow the list content by the rail's width. Only a list beside a detail column
+    /// is trimmed; a single column (a folded Duo, any phone) keeps its insets untouched, whatever the
+    /// geometry reads mid-fold. The navigation bar takes the rail inset on its own and is not
+    /// corrected here.
     func listColumnIgnoresRail() -> some View {
         background(ColumnInsetCorrector().accessibilityHidden(true))
     }
@@ -119,7 +125,10 @@ extension View {
 }
 
 /// Trims the hosting controller's side insets to what its frame really overlaps of the window's
-/// safe area, through `additionalSafeAreaInsets`, so only the column at the screen edge yields.
+/// safe area, through `additionalSafeAreaInsets`, so only the list column away from the rail yields.
+/// Outside a split it trims nothing and removes any trim it made: one column spans the window, and a
+/// trim measured mid-fold, while the frames disagree, leaves the content under the rail with no later
+/// size change to undo it.
 private struct ColumnInsetCorrector: UIViewRepresentable {
     /// Fills the root, so a size change (fold, unfold, rotation) lays it out again.
     func makeUIView(context: Context) -> CorrectorView {
@@ -128,25 +137,38 @@ private struct ColumnInsetCorrector: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ uiView: CorrectorView, context: Context) { uiView.setNeedsLayout() }
+    func updateUIView(_ uiView: CorrectorView, context: Context) {
+        uiView.besideDetail = context.environment.listColumnBesideDetail
+        uiView.setNeedsLayout()
+    }
 
     final class CorrectorView: UIView {
+        var besideDetail = false
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            setNeedsLayout()
+        }
+
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
             setNeedsLayout()
         }
 
         override func layoutSubviews() {
             super.layoutSubviews()
             guard let window, let controller = hostingController else { return }
-            let frame = controller.view.convert(controller.view.bounds, to: window)
-            let safe = window.safeAreaInsets
             var extra = controller.additionalSafeAreaInsets
-            let inset = controller.view.safeAreaInsets
-            let left = ColumnLayout.insetCorrection(received: inset.left - extra.left,
-                                                    overlap: safe.left - frame.minX)
-            let right = ColumnLayout.insetCorrection(received: inset.right - extra.right,
-                                                     overlap: frame.maxX - (window.bounds.width - safe.right))
+            var left: CGFloat = 0, right: CGFloat = 0
+            if besideDetail {
+                let frame = controller.view.convert(controller.view.bounds, to: window)
+                let safe = window.safeAreaInsets
+                let inset = controller.view.safeAreaInsets
+                left = ColumnLayout.insetCorrection(received: inset.left - extra.left,
+                                                   overlap: safe.left - frame.minX)
+                right = ColumnLayout.insetCorrection(received: inset.right - extra.right,
+                                                    overlap: frame.maxX - (window.bounds.width - safe.right))
+            }
             guard extra.left != left || extra.right != right else { return }
             extra.left = left
             extra.right = right

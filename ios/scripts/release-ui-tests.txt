@@ -4,6 +4,7 @@
 # Every UI test class needs a line: a test id, or "skip <Class>" with the reason.
 skip BoxV2CaptureUITests        # screenshot capture only
 skip DuoRailActionsUITests      # skips on iPhone; iPad landscape layout
+skip DuoRailInsetUITests        # skips off the folded Duo; run on the iPhone Duo simulator
 skip SettingsTourUITests        # screenshot capture only
 skip TwoColumnUITests           # skips on iPhone; iPad landscape layout
 skip UXTourUITests              # screenshot tour, run by ux-tour.sh
