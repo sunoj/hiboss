@@ -1,12 +1,15 @@
-// Native session facts, waiting decisions, project Box references, and peer navigation.
+// The session's own cards (first, when given), native session facts, waiting decisions,
+// project Box references, and peer navigation.
 // Exports: SessionInspector; Box references are explicitly project-scoped.
-// Dependencies: SwiftUI, HibossKit, SessionContext, and authenticated Box browsing.
+// Dependencies: SwiftUI, HibossKit, SessionContext, SessionCardsPlacement, and Box browsing.
 
 import HibossKit
 import SwiftUI
 
 struct SessionInspector: View {
     let context: SessionContext
+    /// The session's cards; nil when they are shown elsewhere (the narrow window's strip).
+    var cards: SessionCardsModel?
     @ObservedObject var box: BoxBrowserStore
     @ObservedObject var media: BoxBrowserMedia
     let onBox: (String) -> Void
@@ -17,6 +20,7 @@ struct SessionInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                if let cards { SessionCardsPlacement(model: cards, place: .column) }
                 facts
                 waiting
                 if let project = context.project { references(project) }

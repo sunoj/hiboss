@@ -59,7 +59,12 @@ struct ChecklistCardBody: View {
         VStack(alignment: .leading, spacing: 0) {
             Divider().overlay(parts.palette.hairline)
             fold(glyph: "checkmark", color: parts.palette.settled, text: kitL("\(list.done) done"), action: .openDone)
-            fold(glyph: "circle", color: parts.palette.tertiary, text: moreText, action: .open)
+            // The slot stays so the card keeps its height; it only reads "+n more" when items are hidden.
+            if list.hiddenCount(slots: slots) > 0 {
+                fold(glyph: "circle", color: parts.palette.tertiary, text: moreText, action: .open)
+            } else {
+                Color.clear.frame(height: parts.rowHeight).accessibilityHidden(true)
+            }
         }
     }
 

@@ -63,6 +63,13 @@ extension PanelsModel {
         serverClocks[id].map { $0.server.addingTimeInterval(ProcessInfo.processInfo.systemUptime - $0.uptime) } ?? now
     }
 
+    /// Server time now, projected from the most recently received panel payload; nil before any
+    /// payload carried a server time (then callers fall back to the device clock).
+    public var observedServerNow: Date? {
+        serverClocks.values.max { $0.uptime < $1.uptime }
+            .map { $0.server.addingTimeInterval(ProcessInfo.processInfo.systemUptime - $0.uptime) }
+    }
+
     /// A received projection establishes coverage even when its producer is stale or offline.
     /// Losing the relay makes the projection unknown until a new snapshot arrives.
     public func hasPanelCoverage(for tile: PanelTile) -> Bool {

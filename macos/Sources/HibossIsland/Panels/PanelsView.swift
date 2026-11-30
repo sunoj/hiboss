@@ -7,15 +7,13 @@ import HibossKit
 
 struct DashboardPanelsSection: View {
     @ObservedObject var model: PanelsModel
-    var sessionID: String? = nil
-    private var tiles: [PanelTile] { MacPanelWall.scopedTiles(model.visibleTiles, sessionID: sessionID) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text(L("Live tasks")).font(.title2.bold())
                 Text(verbatim: !model.didLoadPanels
-                    ? "—" : tiles.count.formatted())
+                    ? "—" : model.visibleTiles.count.formatted())
                     .foregroundStyle(TodayStyle.secondary).monospacedDigit()
                 Spacer()
                 CachedReadStatus(isRefreshing: model.isRefreshing, failure: model.failureMessage,
@@ -32,34 +30,25 @@ struct DashboardPanelsSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button(L("Retry panels")) { Task { await model.load() } }
             }
-            if !tiles.isEmpty {
-                MacPanelWall(model: model, sessionID: sessionID)
+            if !model.visibleTiles.isEmpty {
+                MacPanelWall(model: model)
             } else if model.didLoadPanels || (!model.isLoading && model.failureMessage == nil) {
-                if sessionID != nil {
-                    Text(L("No panels in this session.")).foregroundStyle(TodayStyle.secondary)
-                } else {
-                    PanelWallEmptyState(model: model).frame(minHeight: 180)
-                }
+                PanelWallEmptyState(model: model).frame(minHeight: 180)
             }
         }
         .accessibilityIdentifier("dashboard.panels")
     }
 }
 
+/// The Watching wall only; a session shows its own cards (Sessions/Cards), never the wall.
 struct MacPanelWall: View {
     @ObservedObject var model: PanelsModel
-    var sessionID: String? = nil
 
     @State private var isKey = false
 
-    static func scopedTiles(_ tiles: [PanelTile], sessionID: String?) -> [PanelTile] {
-        guard let sessionID else { return tiles }
-        return tiles.filter { $0.metadata?.sessionId == sessionID }
-    }
-
     var body: some View {
         PanelWallLayout {
-            ForEach(Self.scopedTiles(model.visibleTiles, sessionID: sessionID)) { tile in
+            ForEach(model.visibleTiles) { tile in
                 VStack(alignment: .leading) {
                     PanelDashboardCard(tile: tile, freshness: model.freshness(for: tile),
                     pendingCount: model.pendingCount(for: tile), clock: { model.serverNow(for: tile.id) }) { model.open(tile.id) }
@@ -79,13 +68,20 @@ struct MacPanelWall: View {
 }
 
 struct DashboardPanelDetail: View {
+    /// Scroll targets inside the detail, for a host wrapped in a ScrollViewReader.
+    enum Anchor: String { case questions, content }
+
     let tile: PanelTile
     @ObservedObject var model: PanelsModel
+    /// Closes a host-owned presentation (the session's card sheet); nil closes the wall detail.
+    var onClose: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Button(L("Close panel"), systemImage: "xmark") { model.closeDetail() }
+                Button(L("Close panel"), systemImage: "xmark") {
+                    if let onClose { onClose() } else { model.closeDetail() }
+                }
                 Spacer()
                 PanelFreshnessLabel(freshness: model.freshness(for: tile), lostReason: tile.lifecycle.lostReason,
                                     clock: { model.serverNow(for: tile.id) })
@@ -95,11 +91,12 @@ struct DashboardPanelDetail: View {
                 Text(tile.sourceLabel).font(.callout).foregroundStyle(TodayStyle.secondary)
             }
             PanelOutcomeView(tile: tile)
-            PanelQuestionnairesView(tile: tile, panels: model)
+            PanelQuestionnairesView(tile: tile, panels: model).id(Anchor.questions)
             Menu(L("Panel actions")) { PanelLifecycleMenu(tile: tile, model: model) }
             PanelRenderer(spec: tile.fixture.spec, store: tile.store, webModel: model.webModel)
-                        .disabled(tile.lifecycle.taskState != .running)
+                .disabled(tile.lifecycle.taskState != .running)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .id(Anchor.content)
             if let answer = tile.store.submittedAnswerText {
                 Text(L("Captured submission")).font(.headline).padding(.top, 10)
                 if tile.store.submissionWasEdited {
