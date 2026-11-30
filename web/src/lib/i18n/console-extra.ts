@@ -2,6 +2,16 @@
 // Included in the web console feature dictionaries.
 
 export const enExtra = {
+	'fills.unavailable': "Fill chart unavailable.",
+	'fills.title': "Fill analytics",
+	'fills.window': "Last 24 hourly buckets · UTC",
+	'fills.net': "Reported net",
+	'fills.netChart': "Cumulative reported net profit",
+	'fills.unpriced': "{count} unpriced",
+	'fills.hourly': "Hourly fills",
+	'fills.provider': "Provider",
+	'fills.count': "Fills",
+	'fills.none': "No reported fills in the last 24 hourly buckets.",
 	'console.allSessions': "All sessions",
 	'console.allMessages': "All messages",
 	'console.timeLeft': "{time} left",
@@ -25,6 +35,16 @@ export const enExtra = {
 };
 
 export const zhExtra = {
+	'fills.unavailable': "成交图表暂不可用。",
+	'fills.title': "成交分析",
+	'fills.window': "最近 24 个小时段 · UTC",
+	'fills.net': "报告净收益",
+	'fills.netChart': "累计报告净收益",
+	'fills.unpriced': "{count} 笔未计价",
+	'fills.hourly': "每小时成交",
+	'fills.provider': "来源",
+	'fills.count': "成交数",
+	'fills.none': "最近 24 个小时段没有报告的成交。",
 	'console.allSessions': "所有会话",
 	'console.allMessages': "所有消息",
 	'console.timeLeft': "剩余 {time}",
@@ -48,6 +68,16 @@ export const zhExtra = {
 };
 
 export const jaExtra = {
+	'fills.unavailable': "約定チャートを表示できません。",
+	'fills.title': "約定の分析",
+	'fills.window': "直近 24 時間（1 時間ごと）· UTC",
+	'fills.net': "報告された純益",
+	'fills.netChart': "報告された純益の累計",
+	'fills.unpriced': "価格未設定 {count} 件",
+	'fills.hourly': "1 時間あたりの約定",
+	'fills.provider': "提供元",
+	'fills.count': "約定数",
+	'fills.none': "直近 24 時間に報告された約定はありません。",
 	'console.allSessions': "すべてのセッション",
 	'console.allMessages': "すべてのメッセージ",
 	'console.timeLeft': "残り {time}",
@@ -71,6 +101,16 @@ export const jaExtra = {
 };
 
 export const koExtra = {
+	'fills.unavailable': "체결 차트를 표시할 수 없습니다.",
+	'fills.title': "체결 분석",
+	'fills.window': "최근 24시간(1시간 단위) · UTC",
+	'fills.net': "보고된 순이익",
+	'fills.netChart': "보고된 순이익 누적",
+	'fills.unpriced': "가격 미확인 {count}건",
+	'fills.hourly': "시간별 체결",
+	'fills.provider': "제공자",
+	'fills.count': "체결 수",
+	'fills.none': "최근 24시간 동안 보고된 체결이 없습니다.",
 	'console.allSessions': "모든 세션",
 	'console.allMessages': "모든 메시지",
 	'console.timeLeft': "{time} 남음",

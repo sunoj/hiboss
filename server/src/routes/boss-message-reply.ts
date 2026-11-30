@@ -35,6 +35,10 @@ async function handleReply(c: BossContext): Promise<Response> {
   if (isWebhookMessage(parent)) return c.text('a webhook integration does not read replies', 409);
   const payload = await parsePayload(c);
   if (!payload?.body) return c.text('body is required', 400);
+  if (parent.type === 'channel_create_request') {
+    if (role !== 'admin') return c.text('administrator approval required', 403);
+    if (!['Approve', 'Decline'].includes(payload.body)) return c.text('select an offered decision', 400);
+  }
   const answers = formAnswers(parent, payload.answers);
   if (!answers.ok) return c.text(answers.error, answers.status);
   const bossId = getBossId(c);
@@ -50,7 +54,8 @@ async function handleReply(c: BossContext): Promise<Response> {
   const stamped = await stampAnsweredBy(c.env, bossId, getClientId(c), authenticated.value.provenance);
   const provenance = answers.value === undefined ? stamped : { ...stamped, answers: answers.value };
   const optionClaim = await insertReply(c.env, parent, { ...authenticated.value, provenance },
-    deferredAnnounce(c.executionCtx), answers.value !== undefined);
+    deferredAnnounce(c.executionCtx), answers.value !== undefined,
+    parent.type === 'channel_create_request' ? bossId : undefined);
   if (optionClaim.kind === 'resolved') return c.text('decision no longer open', 409);
   if (optionClaim.kind === 'form_required') return c.text(FORM_REQUIRED, 409);
   if (optionClaim.kind === 'failed' || optionClaim.kind === 'invalid_choice') return c.text('failed to persist', 500);
@@ -123,6 +128,7 @@ async function insertReply(
   authenticated: { body: string; idempotencyKey: string | null; provenance: Record<string, unknown> },
   announce: Announce,
   formAnswered: boolean,
+  channelBoss?: string,
 ): Promise<OptionClaimResult> {
   const targetSession = replyTargetSession(parent);
   return persistOptionReply(
@@ -138,7 +144,7 @@ async function insertReply(
       authenticated.body, 'sent', 'normal', parent.id, authenticated.idempotencyKey,
       JSON.stringify(authenticated.provenance), targetSession],
     targetSession,
-    { announce, formAnswered },
+    { announce, formAnswered, channelBoss },
   );
 }
 

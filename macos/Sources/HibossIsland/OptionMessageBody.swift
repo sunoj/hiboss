@@ -15,6 +15,9 @@ struct OptionMessageBody: View {
     let attachment: MessageAttachment?
     /// Owned here, outside `ViewThatFits`, so both branches render the same state.
     @State private var detailsExpanded = false
+    /// Resolved once here for the same reason: branches that resolved on their own differed in height
+    /// for a moment, and ViewThatFits switching between them made the Island bounce.
+    @State private var attachmentInfo: MarkdownAttachmentInfo?
 
     var body: some View {
         ViewThatFits(in: .vertical) {
@@ -22,6 +25,10 @@ struct OptionMessageBody: View {
             ScrollView(.vertical, showsIndicators: true) { content }
         }
         .frame(minHeight: Self.minimumHeight, maxHeight: .infinity, alignment: .top)
+        .task(id: attachment?.url) {
+            guard let attachment else { return }
+            attachmentInfo = await MessageAttachmentView.resolve(attachment)
+        }
     }
 
     private var content: some View {
@@ -40,7 +47,8 @@ struct OptionMessageBody: View {
                 OptionMessageDetails(text: details, isExpanded: $detailsExpanded)
             }
             if let attachment {
-                MessageAttachmentView(attachment: attachment)
+                MessageAttachmentView(attachment: attachment,
+                    resolution: .shared(attachmentInfo ?? MarkdownAttachmentDocument.cachedInfo(for: attachment.url)))
             }
         }
         .padding(.trailing, 8)

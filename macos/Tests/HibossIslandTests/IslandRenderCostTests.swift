@@ -52,6 +52,7 @@ final class IslandRenderCostTests: XCTestCase {
             band.resynchronize()
             try await Task.sleep(for: .milliseconds(150))
             let capture = Process()
+            try ScreenCapturePermission.require()
             capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
             capture.arguments = ["-x", "-o", "-l", String(panel.windowNumber), "\(directory)/\(name).png"]
             try capture.run()

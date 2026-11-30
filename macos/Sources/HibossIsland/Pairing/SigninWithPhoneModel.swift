@@ -29,7 +29,8 @@ final class SigninWithPhoneModel: ObservableObject {
         case requestFailed
     }
 
-    typealias Persist = @MainActor (PairingRedemptionGrant, URL) throws -> ConnectionConfig
+    /// Stores the grant with the key the server bound to it (nil when it bound none).
+    typealias Persist = @MainActor (PairingRedemptionGrant, URL, PendingSecureEnclaveSigner?) throws -> ConnectionConfig
     typealias Sleep = @Sendable (Duration) async throws -> Void
 
     static let codeLength = 6
@@ -49,6 +50,8 @@ final class SigninWithPhoneModel: ObservableObject {
     private let client: any SigninRequesting
     private let deviceLabel: String
     private let persist: Persist
+    /// A fresh key for this sign-in, so the Mac's replies are signed afterwards.
+    private let signingKey: @MainActor () -> PendingSecureEnclaveSigner?
     private let sleep: Sleep
     private let now: () -> Date
 
@@ -58,8 +61,10 @@ final class SigninWithPhoneModel: ObservableObject {
         client: any SigninRequesting = SigninClient(),
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) },
         now: @escaping () -> Date = Date.init,
+        signingKey: @escaping @MainActor () -> PendingSecureEnclaveSigner? = { nil },
         persist: @escaping Persist
     ) {
+        self.signingKey = signingKey
         self.serverAddress = serverAddress
         self.deviceLabel = deviceLabel
         self.client = client
@@ -123,16 +128,18 @@ final class SigninWithPhoneModel: ObservableObject {
         guard canSubmitCode, let ticket else { return }
         phase = .completing
         notice = nil
+        let key = signingKey()
         let grant: PairingRedemptionGrant
         do {
-            grant = try await client.complete(ticket, code: code, signing: nil)
+            let signing = try key?.registration(signinRequestID: ticket.link.requestID)
+            grant = try await client.complete(ticket, code: code, signing: signing)
         } catch {
             await recover(from: error, ticket: ticket)
             return
         }
         guard ticket == self.ticket else { return }
         do {
-            let config = try persist(grant, ticket.link.serverURL)
+            let config = try persist(grant, ticket.link.serverURL, key)
             stopTracking()
             phase = .signedIn(config)
         } catch {

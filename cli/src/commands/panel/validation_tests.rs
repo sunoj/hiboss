@@ -187,6 +187,7 @@ mod conformance_tests {
             "examples/e2e-test-run.json",
             "examples/benchmark-sweep.json",
             "examples/service-monitor.json",
+            "examples/todo.json",
             "bound-chart.json",
         ] {
             let value = load(name);

@@ -78,11 +78,17 @@ export const READ_PATHS: ReadPath[] = [
         await accessDigest(agents.results.map(row => row.id))}`;
       return driveRequest(get(`/api/boss/sessions?include_inactive=true&updated_after=${encodeURIComponent(cursor)}`, boss));
     } },
+  // Polled by the apps for a webhook session's header charts.
+  { id: 'channel-fill-chart', kind: 'endpoint', budget: 100, statementBudget: 8,
+    insight: 'Session access and indexed hourly provider buckets for the visible 24-hour window',
+    measure: () => driveRequest(get('/api/sessions/rb-webhook-session/fill-chart', boss)) },
   // Externally driven: a misconfigured CI loop can make it hot, so its reads and statements are capped.
   { id: 'discord-webhook-post', kind: 'endpoint', budget: 40, statementBudget: 14,
     insight: 'POST /api/webhooks/:id/:token (agent_webhooks by id, rate window upsert, app-only send)',
     measure: () => driveRequest(() => new Request(`http://localhost${WEBHOOK_PATH}`, { method: 'POST',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: 'Read budget probe' }) })) },
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ embeds: [{ title: 'Order Filled — BSC | A/B | Profit $0.1234',
+        fields: [{ name: 'tx', value: '0x' + '1'.repeat(64) }, { name: 'order', value: '0x' + '2'.repeat(64) },
+          { name: 'net', value: '$0.1234' }] }] }) })) },
   { id: 'interaction-requests', kind: 'endpoint', budget: 100,
     insight: 'GET /api/interaction-requests (open questionnaires for the boss)',
     measure: () => driveRequest(get('/api/interaction-requests', boss)) },

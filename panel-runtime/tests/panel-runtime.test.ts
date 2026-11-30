@@ -17,6 +17,7 @@ import giantArray from '../fixtures/giant-array.json' with { type: 'json' };
 import downloadProgress from '../fixtures/examples/download-progress.json' with { type: 'json' };
 import e2eTestRun from '../fixtures/examples/e2e-test-run.json' with { type: 'json' };
 import benchmarkSweep from '../fixtures/examples/benchmark-sweep.json' with { type: 'json' };
+import todo from '../fixtures/examples/todo.json' with { type: 'json' };
 import serviceMonitor from '../fixtures/examples/service-monitor.json' with { type: 'json' };
 import researchIntake from '../fixtures/questionnaires/research-intake.json' with { type: 'json' };
 import questionnaireIntake from '../fixtures/questionnaire-intake.json' with { type: 'json' };
@@ -47,6 +48,7 @@ describe('hiboss.panel catalog', () => {
     ['end-to-end test run', e2eTestRun],
     ['benchmark sweep', benchmarkSweep],
     ['service monitor', serviceMonitor],
+    ['todo checklist', todo],
   ] as const)('accepts the %s reference panel and its task state', (_name, fixture) => {
     expect(validatePanelPublication(fixture)).toMatchObject({ ok: true });
     const state = validateAnswers(fixture.stateSchema, fixture.initialState);

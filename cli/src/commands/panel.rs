@@ -33,6 +33,8 @@ pub enum PanelCommand {
     Guide,
     #[command(about = "List built-in publication examples or print one as JSON")]
     Example { #[arg(value_name = "NAME")] name: Option<String> },
+    #[command(about = "Build a todo task snapshot from an ordered JSON array of checklist items")]
+    TodoState(PanelFileArgs),
     #[command(about = "Validate a panel publication document locally")]
     Validate(PanelFileArgs),
     #[command(about = "Publish a panel publication document", long_about = "Publish a panel publication document.\n\nFor live state only; a report is `hiboss send`.")]
@@ -104,6 +106,10 @@ pub async fn run(args: &SubcommandArgs<PanelCommand>, client: &HiBossClient) -> 
     match &args.command {
         PanelCommand::Guide => { println!("{}", crate::commands::setup_agents::PANEL_GUIDE); Ok(()) },
         PanelCommand::Example { name } => { print!("{}", examples::render(name.as_deref())?); Ok(()) },
+        PanelCommand::TodoState(args) => {
+            println!("{}", examples::todo_state(&args.file)?);
+            Ok(())
+        }
         PanelCommand::Validate(arguments) => run_validate(arguments),
         PanelCommand::Publish(arguments) => run_publish(arguments, client).await,
         PanelCommand::List(arguments) => run_list(arguments, client).await,

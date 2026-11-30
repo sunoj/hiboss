@@ -1,4 +1,4 @@
-// The signed-out main window offers Pair with Code in place and opens the redeem sheet.
+// The signed-out main window offers Sign In This Mac in place and opens the sign-in sheet.
 // Exports: FirstRunWindowTests; HIBOSS_FIRST_RUN_SHOTS writes light/dark full-window captures.
 // Dependencies: AppKit, SwiftUI, XCTest, MainView, FirstRunGate, and BoxWindowCaptureSupport.
 

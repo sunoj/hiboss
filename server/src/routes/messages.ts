@@ -102,6 +102,7 @@ routes.patch('/:id', async (c) => {
   if (existing.agent_id !== agentId && !isTargetAgent) {
     return c.text('only message owner can update message', 403);
   }
+  if (body && existing.type === 'channel_create_request') return c.text('request parameters are immutable', 409);
   if (body && existing.direction !== 'agent_to_boss') {
     return c.text('only agent_to_boss messages can be edited', 403);
   }

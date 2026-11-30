@@ -191,6 +191,7 @@ final class ProgressSnapshotTests: XCTestCase {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             let window = try XCTUnwrap(host.window)
             let capture = Process()
+            try ScreenCapturePermission.require()
             capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
             capture.arguments = ["-x", "-o", "-l", String(window.windowNumber),
                 url.appendingPathComponent("\(name).png").path]

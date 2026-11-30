@@ -1,0 +1,76 @@
+{
+  "protocolVersion": 2,
+  "catalogId": "hiboss.panel",
+  "catalogVersion": 1,
+  "title": "Work checklist",
+  "summary": {
+    "stage": "Checklist"
+  },
+  "spec": {
+    "root": "main",
+    "elements": {
+      "main": {
+        "type": "Stack",
+        "props": {"direction": "vertical", "gap": 12},
+        "children": ["progress", "items"]
+      },
+      "progress": {
+        "type": "Progress",
+        "props": {"label": "Completed", "value": {"$state": "/task/fraction"}, "min": 0, "max": 1},
+        "children": []
+      },
+      "items": {
+        "type": "Table",
+        "props": {
+          "label": "Tasks",
+          "columns": [
+            {"id": "title", "label": "Task"},
+            {"id": "status", "label": "Status"},
+            {"id": "note", "label": "Note"}
+          ],
+          "rowsBinding": {"$state": "/task/items"}
+        },
+        "children": []
+      }
+    }
+  },
+  "stateSchema": {
+    "type": "object",
+    "required": ["task"],
+    "additionalProperties": false,
+    "properties": {
+      "task": {
+        "type": "object",
+        "required": ["fraction", "items"],
+        "additionalProperties": false,
+        "properties": {
+          "fraction": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "items": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "required": ["title", "status"],
+              "additionalProperties": false,
+              "properties": {
+                "title": {"type": "string", "minLength": 1, "maxLength": 160},
+                "status": {"type": "string", "enum": ["Pending", "In progress", "Blocked", "Done"]},
+                "note": {"type": "string", "maxLength": 400}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "initialState": {
+    "task": {
+      "fraction": 0.3333,
+      "items": [
+        {"title": "Reproduce the issue", "status": "Done"},
+        {"title": "Implement the fix", "status": "In progress"},
+        {"title": "Verify the fix", "status": "Pending"}
+      ]
+    }
+  }
+}

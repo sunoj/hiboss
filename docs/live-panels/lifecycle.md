@@ -96,7 +96,7 @@ Running panels accept updates under the current lease. On a lost panel the ownin
 can send an update with a null epoch and the frozen base sequence. The response names a new
 epoch. On revival, a claim or update with an optional `sessionId` binds the panel to that
 session of the owning agent. Without it the panel keeps its existing session. Migration
-`0075_panel_lost.sql` adds loss history and settlement indexes. A fenced epoch cannot revive a panel.
+`0077_panel_lost.sql` adds loss history and settlement indexes. A fenced epoch cannot revive a panel.
 Paused panels permit lifecycle commands and valid request submissions, but no live
 producer writes. Definition replacement is allowed only while running/paused,
 creates a new revision, and fences the previous epoch before new state is accepted.

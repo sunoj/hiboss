@@ -14,7 +14,7 @@ for row in (legacy, lost):
     db.execute("INSERT INTO panels VALUES (?, ?, '', 'agent', 'session')", (json.dumps(row), '{"expiresAt":"deadline"}'))
 receipt = '{"lifecycle":{"ttlSeconds":3600}}'
 db.execute("INSERT INTO panel_operations VALUES (?)", (receipt,))
-migration = (Path(__file__).resolve().parents[1] / "migrations/0075_panel_lost.sql").read_text()
+migration = (Path(__file__).resolve().parents[1] / "migrations/0077_panel_lost.sql").read_text()
 db.executescript(migration)
 rows = db.execute("SELECT * FROM panels ORDER BY rowid").fetchall()
 assert [json.loads(row[0]) for row in rows] == [dict(legacy, lostAt=None, lostReason=None), lost]

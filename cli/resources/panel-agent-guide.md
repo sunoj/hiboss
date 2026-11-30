@@ -30,17 +30,17 @@ the delivery failure here and continue work independent of the missing answer.
 No `Progress` without a real denominator; never invent a completion percentage.
 Live `$state` bindings reach the boss through `Metric.value`, `Text.text`, `Progress.value`,
 chart `values` and `Table.rowsBinding`; input elements bind through `$bindState` for
-questionnaires. Labels, `Status` props and table columns are literal.
-Any card with a series or table automatically renders as a wide wall tile.
-Run `hiboss panel example` for names and descriptions; `hiboss panel example NAME`
-prints JSON ready for `validate`/`publish` after filling `taskKey`, `sessionId`, and
-the actual `targetBossId` when needed. Fixture values are illustrative: replace them
-with observed state; literal chart/table data must be bound to state for live updates.
+questionnaires. Labels, `Status` props and table columns are literal. Series and tables use a wide wall tile.
+For session checklists, export `hiboss panel example todo`. Build `initialState.task` and later snapshots
+with `hiboss panel todo-state items.json`. Apply each snapshot with `hiboss panel update ID --file task.json`.
+Run `hiboss panel example` for names and descriptions. Set the exported panel's `taskKey` and replace
+illustrative values with observed state. The registered session supplies `sessionId`; set `targetBossId`
+when needed. Bind chart and table data to state for live updates.
 
 ## Discover the installed interface
 
 Run `hiboss panel --help` and `hiboss request --help` once. This guide describes protocol v2. The required
-commands are `example`, `validate`, `publish`, `update`, `stream`, `state`, `complete`,
+commands are `example`, `todo-state`, `validate`, `publish`, `update`, `stream`, `state`, `complete`,
 `fail`, `cancel`, `pause`, `resume`, `doctor`, and `show`.
 If the CLI lacks a required command, report the version mismatch; never invent flags or search unrelated
 repositories or repeatedly scan configuration. Never display API keys or notification credentials.

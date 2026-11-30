@@ -40,6 +40,7 @@ final class PanelMetricPerformanceTests: XCTestCase {
             root.layoutSubtreeIfNeeded()
             window.displayIfNeeded()
             let capture = Process()
+            try ScreenCapturePermission.require()
             capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
             capture.arguments = ["-x", "-o", "-l", String(window.windowNumber),
                 URL(fileURLWithPath: directory).appendingPathComponent("panels-\(count)-\(name).png").path]

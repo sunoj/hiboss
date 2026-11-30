@@ -1,4 +1,4 @@
-// Purpose: Manage Discord-compatible webhook integrations with an admin agent credential.
+// Purpose: Request approved Discord-compatible channels and manage integration credentials.
 // Exports: IntegrationCommand and run(); the webhook URL is printed once, on stdout.
 // Dependencies: clap, colored, crate::client, crate::commands::SubcommandArgs.
 
@@ -30,6 +30,10 @@ impl Priority {
 pub enum IntegrationCommand {
     /// Create an integration and its first webhook URL (Discord Execute Webhook compatible)
     Create(CreateArgs),
+    /// Ask a boss to approve one channel without granting agent administration
+    Request(RequestArgs),
+    /// Claim the send-only webhook after approval (URL on stdout)
+    Claim { request_id: String },
     /// List integrations and their webhook URLs (never the tokens)
     List,
     /// Add another webhook URL to an existing integration
@@ -46,6 +50,15 @@ pub struct CreateArgs {
     pub name: String,
     /// Priority of messages from this URL; a post with SUPPRESS_NOTIFICATIONS is always low
     #[arg(long, value_enum, default_value = "normal")]
+    pub priority: Priority,
+}
+
+#[derive(Debug, Args)]
+pub struct RequestArgs {
+    /// Name shown as the sender in the apps, e.g. "Grafana prod"
+    pub name: String,
+    /// Highest priority the channel may use; low unless the boss approves more
+    #[arg(long, value_enum, default_value = "low")]
     pub priority: Priority,
 }
 
@@ -74,6 +87,18 @@ pub async fn run(
             let created = client.create_integration(&a.name, a.priority.as_str()).await?;
             eprintln!("Integration created: {} ({})", a.name, created["agent_id"].as_str().unwrap_or("-"));
             print_url(&created["webhook"]);
+        }
+        IntegrationCommand::Request(a) => {
+            let request = client.request_channel(&a.name, a.priority.as_str()).await?;
+            let id = request["id"].as_str().ok_or("request ID missing")?;
+            eprintln!("After boss approval, run hiboss integration claim {id}");
+            println!("{id}");
+        }
+        IntegrationCommand::Claim { request_id } => {
+            if request_id.len() != 32 || !request_id.bytes().all(|c| c.is_ascii_hexdigit()) {
+                return Err("expected a 32-digit hexadecimal request ID".into());
+            }
+            print_url(&client.claim_channel(request_id).await?["webhook"]);
         }
         IntegrationCommand::List => print_list(&client.list_integrations().await?),
         IntegrationCommand::AddUrl(a) => {

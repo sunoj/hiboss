@@ -1,6 +1,776 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld/%lld done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成 %1$lld/%2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld 完了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld 완료"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เสร็จ %1$lld/%2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld hechos"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld पूरे"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld مكتمل"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld concluídos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld terminés"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "%lld failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个失败"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件失敗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 실패"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล้มเหลว %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld con fallos"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld विफल"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld فشل"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld com falha"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld en échec"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибок: %lld"
+          }
+        }
+      }
+    },
+    "Add a Device…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a Device…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加设备…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスを追加…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 추가…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มอุปกรณ์…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un dispositivo…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस जोड़ें…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة جهاز…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar um dispositivo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un appareil…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить устройство…"
+          }
+        }
+      }
+    },
+    "Sign In This Mac…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In This Mac…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录这台 Mac…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacにサインイン…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac에 로그인…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลงชื่อเข้า Mac เครื่องนี้…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión en este Mac…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस Mac में साइन इन करें…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل الدخول على هذا الـMac…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sessão neste Mac…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter ce Mac…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войти на этом Mac…"
+          }
+        }
+      }
+    },
+    "Re-pair This Mac…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-pair This Mac…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新配对这台 Mac…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacを再ペアリング…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac 다시 페어링…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จับคู่ Mac เครื่องนี้อีกครั้ง…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a vincular este Mac…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस Mac को फिर से पेयर करें…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة إقران هذا الـMac…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parear este Mac novamente…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réassocier ce Mac…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заново связать этот Mac…"
+          }
+        }
+      }
+    },
+    "Signs this Mac in again from another device and gives it a new signing key.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signs this Mac in again from another device and gives it a new signing key."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用另一台设备重新登录这台 Mac，并为它生成新的签名密钥。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のデバイスからこのMacに再度サインインし、新しい署名キーを作成します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 기기에서 이 Mac에 다시 로그인하고 새 서명 키를 만듭니다."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลงชื่อเข้า Mac เครื่องนี้อีกครั้งจากอุปกรณ์อื่น และสร้างกุญแจลงนามใหม่ให้"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión de nuevo en este Mac desde otro dispositivo y le da una nueva clave de firma."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "किसी दूसरे डिवाइस से इस Mac में फिर से साइन इन करता है और इसे नई साइनिंग कुंजी देता है।"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يسجّل الدخول على هذا الـMac مجددًا من جهاز آخر ويمنحه مفتاح توقيع جديدًا."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sessão neste Mac outra vez a partir de outro dispositivo e gera uma nova chave de assinatura."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecte ce Mac depuis un autre appareil et lui attribue une nouvelle clé de signature."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заново выполняет вход на этом Mac с другого устройства и выдаёт ему новый ключ подписи."
+          }
+        }
+      }
+    },
+    "Paste a pairing link instead": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste a pairing link instead"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改为粘贴配对链接"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代わりにペアリングリンクを貼り付ける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대신 페어링 링크 붙여넣기"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วางลิงก์จับคู่แทน"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pegar un enlace de vinculación en su lugar"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसके बजाय पेयरिंग लिंक चिपकाएँ"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لصق رابط إقران بدلًا من ذلك"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colar um link de pareamento em vez disso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coller plutôt un lien d’association"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставить ссылку для связывания"
+          }
+        }
+      }
+    },
+    "Scan with iPhone instead": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan with iPhone instead"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改为用 iPhone 扫码"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代わりにiPhoneでスキャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대신 iPhone으로 스캔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สแกนด้วย iPhone แทน"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear con el iPhone en su lugar"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसके बजाय iPhone से स्कैन करें"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسح باستخدام iPhone بدلًا من ذلك"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear com o iPhone em vez disso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanner plutôt avec l’iPhone"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать с iPhone"
+          }
+        }
+      }
+    },
+    "On a signed-in iPhone or Mac, open Settings › Devices and copy its pairing link.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On a signed-in iPhone or Mac, open Settings › Devices and copy its pairing link."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在已登录的 iPhone 或 Mac 上打开“设置 › 设备”，复制配对链接。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインイン済みのiPhoneまたはMacで「設定 › デバイス」を開き、ペアリングリンクをコピーします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인된 iPhone 또는 Mac에서 설정 › 기기를 열고 페어링 링크를 복사하세요."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บน iPhone หรือ Mac ที่ลงชื่อเข้าใช้แล้ว ให้เปิด การตั้งค่า › อุปกรณ์ แล้วคัดลอกลิงก์จับคู่"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un iPhone o Mac con la sesión iniciada, abre Ajustes › Dispositivos y copia su enlace de vinculación."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "साइन-इन किए हुए iPhone या Mac पर सेटिंग्ज़ › डिवाइस खोलें और उसका पेयरिंग लिंक कॉपी करें।"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على iPhone أو Mac مسجّل الدخول، افتح الإعدادات › الأجهزة وانسخ رابط الإقران."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em um iPhone ou Mac com sessão iniciada, abra Ajustes › Dispositivos e copie o link de pareamento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur un iPhone ou un Mac connecté, ouvrez Réglages › Appareils et copiez son lien d’association."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На iPhone или Mac, где выполнен вход, откройте «Настройки › Устройства» и скопируйте ссылку для связывания."
+          }
+        }
+      }
+    },
+    "On a Mac, paste the link into Sign In This Mac. The link carries the server and a one-time code, never a token.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On a Mac, paste the link into Sign In This Mac. The link carries the server and a one-time code, never a token."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Mac 上，把链接粘贴到“登录这台 Mac”。链接只包含服务器地址和一次性代码，从不包含令牌。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macでは、リンクを「このMacにサインイン」に貼り付けます。リンクにはサーバとワンタイムコードだけが含まれ、トークンは含まれません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac에서는 링크를 이 Mac에 로그인에 붙여넣으세요. 링크에는 서버와 일회용 코드만 들어 있고 토큰은 없습니다."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บน Mac ให้วางลิงก์ใน ลงชื่อเข้า Mac เครื่องนี้ ลิงก์มีเพียงเซิร์ฟเวอร์และรหัสใช้ครั้งเดียว ไม่มีโทเค็น"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un Mac, pega el enlace en Iniciar sesión en este Mac. El enlace contiene el servidor y un código de un solo uso, nunca un token."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac पर लिंक को इस Mac में साइन इन करें में चिपकाएँ। लिंक में सर्वर और एक बार का कोड होता है, कभी टोकन नहीं।"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على Mac، الصق الرابط في تسجيل الدخول على هذا الـMac. يحمل الرابط الخادم ورمزًا لمرة واحدة، ولا يحمل رمز مصادقة أبدًا."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Mac, cole o link em Iniciar sessão neste Mac. O link contém o servidor e um código de uso único, nunca um token."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur un Mac, collez le lien dans Connecter ce Mac. Le lien contient le serveur et un code à usage unique, jamais de jeton."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На Mac вставьте ссылку в «Войти на этом Mac». Ссылка содержит сервер и одноразовый код, но никогда не токен."
+          }
+        }
+      }
+    },
+    "Sign this Mac in from a signed-in iPhone, or paste a pairing link from another device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign this Mac in from a signed-in iPhone, or paste a pairing link from another device."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用已登录的 iPhone 登录这台 Mac，或粘贴另一台设备的配对链接。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインイン済みのiPhoneでこのMacにサインインするか、別のデバイスのペアリングリンクを貼り付けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인된 iPhone으로 이 Mac에 로그인하거나 다른 기기의 페어링 링크를 붙여넣으세요."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลงชื่อเข้า Mac เครื่องนี้ด้วย iPhone ที่ลงชื่อเข้าใช้แล้ว หรือวางลิงก์จับคู่จากอุปกรณ์อื่น"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en este Mac con un iPhone que ya tenga la sesión iniciada, o pega un enlace de vinculación de otro dispositivo."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "साइन-इन किए हुए iPhone से इस Mac में साइन इन करें, या किसी दूसरे डिवाइस का पेयरिंग लिंक चिपकाएँ।"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الدخول على هذا الـMac من iPhone مسجّل الدخول، أو الصق رابط إقران من جهاز آخر."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicie sessão neste Mac com um iPhone que já tenha sessão iniciada, ou cole um link de pareamento de outro dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez ce Mac avec un iPhone déjà connecté, ou collez le lien d’association d’un autre appareil."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите на этом Mac с iPhone, где уже выполнен вход, или вставьте ссылку для связывания с другого устройства."
+          }
+        }
+      }
+    },
     "Answer sent": {
       "extractionState": "manual",
       "localizations": {
@@ -991,77 +1761,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обновления программы используют Sparkle, который распространяется по этой лицензии."
-          }
-        }
-      }
-    },
-    "Pair this Mac with a one-time code from a signed-in iPhone or Mac, or paste its hiboss://pair link.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pair this Mac with a one-time code from a signed-in iPhone or Mac, or paste its hiboss://pair link."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用已登录的 iPhone 或 Mac 提供的一次性配对码为这台 Mac 配对，或粘贴它的 hiboss://pair 链接。"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインイン済みの iPhone または Mac のワンタイムコードでこの Mac をペアリングするか、その hiboss://pair リンクをペーストしてください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "로그인된 iPhone 또는 Mac의 일회용 코드로 이 Mac을 페어링하거나 hiboss://pair 링크를 붙여넣으세요."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "จับคู่ Mac เครื่องนี้ด้วยรหัสแบบใช้ครั้งเดียวจาก iPhone หรือ Mac ที่ลงชื่อเข้าอยู่ หรือวางลิงก์ hiboss://pair ของอุปกรณ์นั้น"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vincula este Mac con un código de un solo uso de un iPhone o Mac con la sesión iniciada, o pega su enlace hiboss://pair."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "साइन इन किए हुए iPhone या Mac के एक बार के कोड से इस Mac को पेयर करें, या उसका hiboss://pair लिंक पेस्ट करें।"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أقرن جهاز Mac هذا برمز لمرة واحدة من iPhone أو Mac مسجّل الدخول، أو الصق رابط hiboss://pair الخاص به."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pareie este Mac com um código de uso único de um iPhone ou Mac com sessão iniciada, ou cole o link hiboss://pair."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jumelez ce Mac avec un code à usage unique d’un iPhone ou d’un Mac connecté, ou collez son lien hiboss://pair."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Привяжите этот Mac одноразовым кодом с iPhone или Mac, где выполнен вход, или вставьте ссылку hiboss://pair."
           }
         }
       }
@@ -3050,77 +3749,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Позже"
-          }
-        }
-      }
-    },
-    "Pair another device…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pair another device…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配对另一台设备…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "別のデバイスをペアリング…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다른 기기 페어링…"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "จับคู่อุปกรณ์อื่น…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enlazar otro dispositivo…"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "दूसरा डिवाइस पेयर करें…"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إقران جهاز آخر…"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Emparelhar outro dispositivo…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jumeler un autre appareil…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подключить другое устройство…"
           }
         }
       }
@@ -28000,76 +28628,6 @@
         }
       }
     },
-    "Pair with Code…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pair with Code…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用配对码配对…"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "จับคู่ด้วยรหัส…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vincular con código…"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कोड से पेयर करें…"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الإقران برمز…"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parear com código…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jumeler avec un code…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "コードでペアリング…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Привязать по коду…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "코드로 페어링…"
-          }
-        }
-      }
-    },
     "Paste a hiboss://pair link from a signed-in device, or type its server and one-time code.": {
       "localizations": {
         "en": {
@@ -28346,76 +28904,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "링크 붙여 넣기"
-          }
-        }
-      }
-    },
-    "On a signed-in iPhone or Mac, open Pair another device and copy its link.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On a signed-in iPhone or Mac, open Pair another device and copy its link."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在已登录的 iPhone 或 Mac 上打开“配对其他设备”，然后复制其链接。"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "บน iPhone หรือ Mac ที่ลงชื่อเข้าใช้แล้ว ให้เปิด จับคู่อุปกรณ์อื่น แล้วคัดลอกลิงก์"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En un iPhone o Mac con sesión iniciada, abre Vincular otro dispositivo y copia su enlace."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "साइन-इन किए गए iPhone या Mac पर ‘दूसरा डिवाइस पेयर करें’ खोलें और उसका लिंक कॉपी करें।"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "على iPhone أو Mac مسجّل الدخول، افتح «إقران جهاز آخر» وانسخ الرابط."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Em um iPhone ou Mac conectado, abra Parear outro dispositivo e copie o link."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sur un iPhone ou un Mac connecté, ouvrez Jumeler un autre appareil et copiez son lien."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインイン済みの iPhone または Mac で「別のデバイスをペアリング」を開き、リンクをコピーします。"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На iPhone или Mac, где выполнен вход, откройте «Привязать ещё устройство» и скопируйте ссылку."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "로그인된 iPhone이나 Mac에서 ‘다른 기기 페어링’을 열고 링크를 복사하세요."
           }
         }
       }
@@ -28906,76 +29394,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@와 페어링"
-          }
-        }
-      }
-    },
-    "On a Mac, paste the link into Pair with Code. The link carries the server and a one-time code, never a token.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On a Mac, paste the link into Pair with Code. The link carries the server and a one-time code, never a token."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 Mac 上，将链接粘贴到“使用配对码配对”。链接只包含服务器和一次性配对码，从不包含 Token。"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "บน Mac ให้วางลิงก์ใน จับคู่ด้วยรหัส ลิงก์มีเพียงเซิร์ฟเวอร์และรหัสใช้ครั้งเดียว ไม่มีโทเค็น"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En un Mac, pega el enlace en Vincular con código. El enlace lleva el servidor y un código de un solo uso, nunca un token."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac पर, लिंक को ‘कोड से पेयर करें’ में पेस्ट करें। लिंक में सर्वर और एक-बार वाला कोड होता है, कभी टोकन नहीं।"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "على Mac، الصق الرابط في «الإقران برمز». يحمل الرابط الخادم ورمزًا لمرة واحدة، ولا يحمل رمز وصول أبدًا."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Em um Mac, cole o link em Parear com código. O link leva o servidor e um código de uso único, nunca um token."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sur un Mac, collez le lien dans Jumeler avec un code. Le lien contient le serveur et un code à usage unique, jamais un jeton."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac では、リンクを「コードでペアリング」に貼り付けます。リンクに含まれるのはサーバとワンタイムコードだけで、トークンは含まれません。"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На Mac вставьте ссылку в «Привязать по коду». Ссылка содержит сервер и одноразовый код, но не токен."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac에서는 링크를 ‘코드로 페어링’에 붙여 넣으세요. 링크에는 서버와 일회용 코드만 있고 토큰은 없어요."
           }
         }
       }
@@ -32926,76 +33344,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "iPhone으로 로그인"
-          }
-        }
-      }
-    },
-    "Sign in with iPhone…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in with iPhone…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 iPhone 登录…"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ลงชื่อเข้าด้วย iPhone…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iniciar sesión con el iPhone…"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhone से साइन इन करें…"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تسجيل الدخول باستخدام iPhone…"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entrar com o iPhone…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se connecter avec l’iPhone…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhoneでサインイン…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Войти с помощью iPhone…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhone으로 로그인…"
           }
         }
       }

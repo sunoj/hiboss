@@ -2,6 +2,7 @@
 // Exports sessionEventsRouter mounted at /api/sessions.
 // Depends on Hono, dual auth, D1, session event parsing, and stream timing config.
 
+import { channelChart } from '../channel-charts/storage';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { Env } from '../types';
@@ -33,6 +34,13 @@ interface SessionEventRow {
 
 const routes = new Hono<{ Bindings: Env }>({});
 routes.use('*', dualAuth);
+
+routes.get('/:id/fill-chart', async (c) => {
+  const session = await visibleSessionId(c);
+  if (!session) return c.text('not found', 404);
+  c.header('Cache-Control', 'private, no-store');
+  return c.json(await channelChart(c.env.DB, session, Date.now()));
+});
 
 routes.get('/:id/events', async (c) => {
   const sessionId = await visibleSessionId(c);

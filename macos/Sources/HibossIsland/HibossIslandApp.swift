@@ -38,7 +38,7 @@ struct HibossIslandApp: App {
                 joinRequests: appDelegate.joinRequests, review: appDelegate.openReview
             )
         }
-        .defaultSize(width: 680, height: 560)
+        .defaultSize(width: SettingsWindowChrome.size.width, height: SettingsWindowChrome.size.height)
         .windowResizability(.contentSize)
         .commandsRemoved()
     }
@@ -109,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         super.init()
         settings.$activeClientConfig.removeDuplicates().dropFirst().sink { [weak self] config in
             self?.joinRequests.reset()
-            self?.reviews.enterScope(config?.serverURL.absoluteString)
+            self?.reviews.enterScope(JoinReviewWindows.scope(for: config))
         }.store(in: &cancellables)
         overview.bind(flow: flow, inputs: requiredInputs)
         AccountAuthorization.shared.observe { [weak self] _ in

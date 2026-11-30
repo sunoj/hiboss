@@ -68,6 +68,7 @@ enum BoxWindowCaptureSupport {
             : window.frame
         let region = "\(Int(rect.minX)),\(Int(screenTop - rect.maxY)),\(Int(rect.width)),\(Int(rect.height))"
         let process = Process()
+        try ScreenCapturePermission.require()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         process.arguments = ["-x", "-R", region, path]
         try process.run()

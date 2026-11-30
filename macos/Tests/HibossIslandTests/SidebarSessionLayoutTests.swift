@@ -102,6 +102,7 @@ final class SidebarSessionLayoutTests: XCTestCase {
         try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         window.displayIfNeeded()
         let capture = Process()
+        try ScreenCapturePermission.require()
         capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), "\(path)/\(name).png"]
         try capture.run()

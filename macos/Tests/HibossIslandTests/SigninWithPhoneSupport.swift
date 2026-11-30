@@ -7,6 +7,7 @@ import HibossKit
 import XCTest
 
 actor ScriptedSigninClient: SigninRequesting {
+    private(set) var submittedSignings: [PairingSigningRegistration?] = []
     static let requestID = String(repeating: "c3", count: 16)
     static let server = URL(string: "https://hiboss.example")!
 
@@ -46,6 +47,7 @@ actor ScriptedSigninClient: SigninRequesting {
         _ ticket: SigninTicket, code: String, signing: PairingSigningRegistration?
     ) async throws -> PairingRedemptionGrant {
         submittedCodes.append(code)
+        submittedSignings.append(signing)
         guard !completions.isEmpty else { throw SigninError.invalidResponse }
         return try completions.removeFirst().get()
     }
@@ -102,4 +104,10 @@ func eventually(
         try? await Task.sleep(for: .milliseconds(5))
     }
     XCTFail(message, file: file, line: line)
+}
+
+/// A token store that refuses every write, as a locked Keychain does.
+final class RefusingTokens: TokenStoring, @unchecked Sendable {
+    func read() throws -> String? { nil }
+    func write(_ token: String) throws { throw SettingsError.keychain(-25308) }
 }
