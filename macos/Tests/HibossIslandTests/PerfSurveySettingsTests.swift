@@ -33,7 +33,7 @@ final class PerfSurveySettingsTests: XCTestCase {
                 defer { window.close() }
                 try await SettingsWindowCapture.write(window, directory: directory,
                     name: "\(pane.rawValue)-\(scheme == .light ? "light" : "dark")")
-                XCTAssertEqual(window.toolbar?.items.count, 6)
+                XCTAssertNil(window.toolbar, "the pane choices are drawn in the header, not a system toolbar")
                 XCTAssertEqual(window.title, pane.title)
             }
         }
