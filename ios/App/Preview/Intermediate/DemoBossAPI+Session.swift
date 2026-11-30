@@ -102,6 +102,6 @@ extension DemoBossAPI: SessionsServing {
                         status: "working",
                         statusText: demoCopy("Preparing the release", zh: "正在准备发布"),
                         startedAt: Date().addingTimeInterval(-3600).ISO8601Format(),
-                        lastSeenAt: Date().addingTimeInterval(-9).ISO8601Format())]
+                        lastSeenAt: Date().addingTimeInterval(-9).ISO8601Format())] + DemoBotChannel.sessions
     }
 }

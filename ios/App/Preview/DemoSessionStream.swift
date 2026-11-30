@@ -33,6 +33,11 @@ enum DemoSessionStream {
             metadata = ["auto_default": .bool(true), "source": .string("api")]
         }
         if let url = message.metadata?.fileURL { metadata["file_url"] = .string(url) }
+        // Webhook messages carry their cards and channel class, like the server's message events.
+        if message.metadata?.source == "webhook", let data = try? JSONEncoder().encode(message.metadata),
+           case let .object(full)? = try? JSONDecoder().decode(AnyJSON.self, from: data) {
+            metadata = full
+        }
         if !metadata.isEmpty { payload["metadata"] = .object(metadata) }
         return SessionEvent(
             id: "evt-\(message.id.rawValue)", sessionId: sessionID, sequence: sequence,

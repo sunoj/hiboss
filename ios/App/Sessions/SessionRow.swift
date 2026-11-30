@@ -1,4 +1,5 @@
-// Two-line session row: "project / branch" with its time, then status · agent.
+// Two-line session row: "project / branch" with its time, then status · agent; a bot channel
+// shows the bot's own avatar instead of a project tile.
 // Exports: SessionRow and TodaySession localization for Activity.
 // Dependencies: SwiftUI, HibossKit TodaySession and Theme.
 
@@ -15,6 +16,7 @@ struct SessionRow: View {
     let session: TodaySession
     let priority: MessagePriority?
     @Environment(\.projectSessions) private var inventory
+    @Environment(\.agentAvatars) private var avatars
 
     private var identity: ProjectSession? { inventory.first { $0.id == session.id } }
 
@@ -37,7 +39,7 @@ struct SessionRow: View {
     /// One line under the name: what the session is doing, then who is doing it.
     private var subtitle: String {
         [priority.map { String(localized: $0.localizedTitle) } ?? session.statusText,
-         session.agentName ?? identity?.agentName ?? ""]
+         agentName ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
@@ -60,11 +62,19 @@ struct SessionRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The project tile with the session's state as a corner badge, as Today rows carry the agent.
+    private var agentName: String? { session.agentName ?? identity?.agentName }
+
+    /// The project tile (a bot channel: the bot's own avatar) with the session's state as a corner badge.
     private var avatar: some View {
-        ProjectAvatarView(project: identity?.avatarProject
-            ?? ProjectIdentity(id: session.id, slug: session.projectLabel, displayName: projectName),
-            size: AvatarSize.row)
+        Group {
+            if BotAvatar.isBot(agentName, avatars: avatars) {
+                BotAvatar(agentName: agentName, size: AvatarSize.row)
+            } else {
+                ProjectAvatarView(project: identity?.avatarProject
+                    ?? ProjectIdentity(id: session.id, slug: session.projectLabel, displayName: projectName),
+                    size: AvatarSize.row)
+            }
+        }
             .overlay(alignment: .bottomTrailing) {
                 // A fixed size: the badge's ring does not grow with Dynamic Type, so neither does it.
                 statusMark.font(.system(size: 10, weight: .bold))

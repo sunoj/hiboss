@@ -14,6 +14,7 @@ struct SessionMessagesView: View {
     let panels: PanelsModel?
     @StateObject private var facts = SessionFactsStore()
     @Environment(\.projectSessions) private var inventory
+    @Environment(\.agentAvatars) private var agentAvatars
     @StateObject private var stream: SessionStreamStore
     @Environment(\.scenePhase) private var scenePhase
     private var hasLoaded: Bool { stream.didLoad || stream.usesHistory }
@@ -48,11 +49,16 @@ struct SessionMessagesView: View {
         }
         let primaryDecision = layout.needsYou.first { store.answerability(for: $0.id) == .open }?.id
         return VStack(spacing: 0) {
-            SessionThreadStatus(session: facts.session(for: route.id), agent: sessionAgent,
-                                hasDecision: primaryDecision != nil)
-                .padding(.horizontal, Space.m)
-            content(layout: layout)
-            composer(messages: messages, primaryDecision: primaryDecision)
+            if isBotChannel {
+                BotChannelView(route: route, messages: messages, jumpRequest: jumpToLatestRequest,
+                               stream: stream, store: store)
+            } else {
+                SessionThreadStatus(session: facts.session(for: route.id), agent: sessionAgent,
+                                    hasDecision: primaryDecision != nil)
+                    .padding(.horizontal, Space.m)
+                content(layout: layout)
+                composer(messages: messages, primaryDecision: primaryDecision, isIntegration: isBotChannel)
+            }
         }
         .frame(maxWidth: ReadableWidth.maximum)
         .frame(maxWidth: .infinity)
@@ -139,18 +145,8 @@ struct SessionMessagesView: View {
 
     @ToolbarContentBuilder private var threadToolbar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            Button { showsDetails = true } label: {
-                HStack(spacing: Space.xs) {
-                    if let titleProject {
-                        ProjectAvatarView(project: titleProject, size: AvatarSize.inline)
-                    }
-                    Text(verbatim: threadTitle).font(.headline).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
-                }
-                .foregroundStyle(Theme.ink)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("session-title")
+            SessionTitleButton(title: threadTitle, project: titleProject,
+                               isBot: isBotChannel, agentName: sessionAgent) { showsDetails = true }
         }
         SessionConnectionItem(stream: stream, retriesFailures: store.isReady, visible: showsConnectionIndicator)
         if showsJumpToLive {
@@ -158,11 +154,11 @@ struct SessionMessagesView: View {
         }
     }
 
-    private func composer(messages: [HistoryMessage], primaryDecision: MessageID?) -> some View {
+    private func composer(messages: [HistoryMessage], primaryDecision: MessageID?, isIntegration: Bool) -> some View {
         SessionReplyComposer(targets: SessionReplyTarget.eligible(events: transcriptEvents, store: store,
                                                                   messages: messages),
                              primaryDecision: primaryDecision, store: store, thread: store.threadState(for: route.id),
-                             sessionID: route.id,
+                             sessionID: route.id, isIntegration: isIntegration,
                              canCreateNotes: canCreateNotes,
                              onNoteSent: { note in
                                  notes.removeAll { $0.id == note.id }
@@ -186,26 +182,7 @@ struct SessionMessagesView: View {
     var body: some View {
         observedTranscript
         .modifier(SessionReadTracking(inbox: store, sessionID: route.id, events: transcriptEvents))
-        .alert(
-            String(localized: "Transcript reloaded"),
-            isPresented: Binding(
-                get: { stream.needsResyncNotice },
-                set: { if !$0 { stream.dismissResyncNotice() } }
-            )
-        ) {
-            Button(String(localized: "OK"), role: .cancel) { stream.dismissResyncNotice() }
-        } message: {
-            Text(String(localized: "History was truncated on the server, so the transcript was reloaded."))
-        }
-        .alert(
-            "Heads up",
-            isPresented: Binding(get: { actionNote != nil }, set: { if !$0 { actionNote = nil } }),
-            presenting: actionNote
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { note in
-            Text(verbatim: note)
-        }
+        .modifier(SessionTranscriptAlerts(stream: stream, actionNote: $actionNote))
     }
 
     @ViewBuilder private func content(layout: SessionThreads) -> some View {
@@ -232,13 +209,6 @@ struct SessionMessagesView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    if let charts = store.api as? HibossAPI,
-                       let latest = transcriptEvents.last(where: {
-                           $0.payload?.objectValue?["metadata"]?.objectValue?["source"]?.stringValue == "webhook"
-                       }) {
-                        FillChartView(api: charts, sessionID: route.id, revision: latest.id)
-                            .id(route.id).padding(.horizontal)
-                    }
                     SessionConversation(presentation: layout, store: store, sessionAgent: sessionAgent,
                                         onChoose: handleReply, onExpand: { selectedReplyID = $0 },
                                         focusedMessage: route.focusedMessage, notes: notes, notesAPI: store.api as? any SessionNotesServing)
@@ -293,6 +263,12 @@ struct SessionMessagesView: View {
     private var transcriptEvents: [SessionEvent] {
         stream.usesHistory ? SessionHistoryTranscript.events(sessionID: route.id, messages: store.history)
             : stream.events
+    }
+
+    /// An integration (webhook bot) session opens BotChannelView and wears the bot's avatar.
+    private var isBotChannel: Bool {
+        BotChannelRoute.isIntegration(agent: sessionAgent, agents: agentAvatars, events: transcriptEvents,
+                                      messages: store.history.filter { SessionGrouping.sessionKey(for: $0) == route.id })
     }
 
     private var sessionAgent: String? {

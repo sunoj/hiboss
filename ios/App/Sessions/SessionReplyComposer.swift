@@ -11,6 +11,8 @@ struct SessionReplyComposer: View {
     @ObservedObject var store: InboxStore
     @ObservedObject var thread: SessionThreadState
     let sessionID: String
+    /// An integration (webhook bot) refuses notes and replies, so it never gets a composer.
+    var isIntegration = false
     let canCreateNotes: Bool
     let onNoteSent: (SessionNote) -> Void
     @Binding var selectedReplyID: MessageID?
@@ -43,7 +45,7 @@ struct SessionReplyComposer: View {
         Binding(get: { replyDraft.text }, set: { replyDraft.update($0, targets: target.map { [$0] } ?? []) })
     }
     var body: some View {
-        if canCreateNotes {
+        if canCreateNotes && !isIntegration {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 if noteMode, let api = store.api as? any SessionNotesServing {
                     SessionNoteComposer(sessionID: sessionID, api: api, thread: thread, onSent: onNoteSent) { modePicker }

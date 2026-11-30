@@ -16,7 +16,7 @@ enum DemoLaunchRoute: Equatable {
     case panel(String)
     case joinRequest(String)
 
-    /// Precedence: JOIN → PANEL → PREVIEW → NOTIFICATION → OPEN → RESOLVED → SESSION.
+    /// Precedence: JOIN → PANEL → PREVIEW → NOTIFICATION → OPEN → RESOLVED → BOT → SESSION.
     /// SESSION must not shadow RESOLVED when
     /// a stale `launchctl setenv HIBOSS_DEMO_SESSION` is still on the simulator —
     /// that leak is what sent every UI test into the prod-release transcript.
@@ -34,6 +34,9 @@ enum DemoLaunchRoute: Equatable {
         }
         if env["HIBOSS_DEMO_RESOLVED"] == "1" {
             return .resolved
+        }
+        if let bot = env["HIBOSS_DEMO_BOT"], !bot.isEmpty {
+            return .session(id: DemoBotChannel.sessionID, label: DemoBotChannel.agentName(variant: bot))
         }
         if env["HIBOSS_DEMO_SESSION"] == "1" {
             return .session(id: "sess-deploy", label: "prod-release")

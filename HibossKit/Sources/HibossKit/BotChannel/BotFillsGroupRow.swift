@@ -102,12 +102,13 @@ public struct BotFillsGroupRow: View {
     private func net(_ fill: BotFill) -> some View {
         let positive = (fill.netUnits ?? 0) > 0
         let text = fill.netUnits.map { BotFormat.money(units: $0) } ?? fill.net ?? "—"
+        // The amount and time never wrap; the pair and provider truncate first.
         return Text(verbatim: text).font(.subheadline.weight(.semibold)).monospacedDigit()
-            .foregroundStyle(positive ? palette.settled : .primary)
+            .foregroundStyle(positive ? palette.settled : .primary).lineLimit(1).fixedSize()
     }
 
     private func time(_ fill: BotFill) -> some View {
-        Text(verbatim: BotFormat.time(fill.time)).font(.caption).monospacedDigit().foregroundStyle(palette.tertiary)
+        Text(verbatim: BotFormat.time(fill.time)).font(.caption).monospacedDigit().foregroundStyle(palette.tertiary).lineLimit(1).fixedSize()
     }
 
     /// The tx (only here on iPhone; inline on wide layouts) and the order.
