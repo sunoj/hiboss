@@ -5,22 +5,22 @@
 import HibossKit
 import SwiftUI
 
-extension PanelFreshness {
+extension PanelFreshnessPhrase {
     var isPending: Bool {
         switch self {
-        case .awaitingData, .stale, .offline: true
-        case .live, .task: false
+        case .waitingForFirstUpdate, .quiet, .asOf: true
+        case .updated, .paused, .ended: false
         }
     }
 }
 
 @MainActor
-func displayedPanelFreshness(_ tile: PanelTile, model: PanelsModel) -> PanelFreshness {
+func displayedPanelFreshness(_ tile: PanelTile, model: PanelsModel) -> PanelFreshnessPhrase {
     if isDemoMode {
         switch ProcessInfo.processInfo.environment["HIBOSS_DEMO_PANEL_FRESHNESS"] {
-        case "awaiting": return .awaitingData
-        case "stale": return .stale
-        case "offline": return .offline
+        case "awaiting": return .waitingForFirstUpdate(published: nil)
+        case "stale": return .quiet(since: .now)
+        case "offline": return .asOf(.now)
         default: break
         }
     }
@@ -28,7 +28,7 @@ func displayedPanelFreshness(_ tile: PanelTile, model: PanelsModel) -> PanelFres
 }
 
 struct PanelPendingNotice: View {
-    let freshness: PanelFreshness
+    let freshness: PanelFreshnessPhrase
     let retry: () async -> Void
     @Environment(\.openConnectionSettings) private var openSettings
 

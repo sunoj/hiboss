@@ -16,7 +16,7 @@ struct TodayDecisionColumn: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let tile = panels.selectedTile ?? (watchingVisible ? panels.watchingTiles.first : nil) {
+                if let tile = panels.selectedTile ?? (watchingVisible ? panels.visibleTiles.first : nil) {
                     HomePanelDetail(tile: tile, model: panels).id(tile.id)
                 } else if let decisionID {
                     MessageDetailView(store: inbox, messageID: decisionID, showsTodayTicket: true, fromToday: true)

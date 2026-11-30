@@ -22,7 +22,7 @@ actor DemoNativePanelAPI: PanelsServing, QuestionnaireServing {
     private var submission: QuestionnaireSubmission?
     private let started = Date()
     private var questionReads = 0
-    private var preference = PanelPreference.automatic
+    private var preferences: [String: PanelPreference] = [:]
 
     init() {
         let delay = ProcessInfo.processInfo.environment["HIBOSS_DEMO_RECOVERY_DELAY_MS"] ?? ""
@@ -36,11 +36,27 @@ actor DemoNativePanelAPI: PanelsServing, QuestionnaireServing {
         if Date().timeIntervalSince(started) > 5 { try await DemoDelay.wait("REFRESH") }
         try await DemoDelay.wait("PANELS")
         var metadata: PanelMetadata = try decode(Self.panelJSON)
-        metadata.preference = preference
-        return [metadata]
+        metadata.preference = preferences[metadata.id] ?? metadata.preference
+        guard ProcessInfo.processInfo.environment["HIBOSS_DEMO_PANEL_ENDINGS"] == "1" else { return [metadata] }
+        return [metadata] + (try ["lost", "failed"].map { state in
+            var ending: PanelMetadata = try decode(endingJSON(state))
+            ending.preference = preferences[state] ?? ending.preference
+            return ending
+        })
     }
 
-    func fetchPanel(_ panelID: String) async throws -> PanelDetail { try decode(Self.panelJSON) }
+    func fetchPanel(_ panelID: String) async throws -> PanelDetail {
+        try decode(panelID == "demo-panel" ? Self.panelJSON : endingJSON(panelID))
+    }
+
+    private func endingJSON(_ state: String) -> String {
+        Self.panelJSON.replacingOccurrences(of: "demo-panel", with: state)
+            .replacingOccurrences(of: "Release checklist", with: state == "lost" ? "Build monitor" : "Release tests")
+            .replacingOccurrences(of: #""taskState":"running""#, with: """
+                "taskState":"\(state)","terminalAt":"2026-10-07T11:58:00Z",
+                "lostReason":"session_ended","lostAt":"2026-10-07T11:58:00Z"
+                """)
+    }
 
     func fetchPanelState(_ panelID: String) async throws -> PanelRelaySnapshot {
         PanelRelaySnapshot(panelID: panelID, definitionRevision: 1, epoch: "demo", sequence: 1,
@@ -51,10 +67,12 @@ actor DemoNativePanelAPI: PanelsServing, QuestionnaireServing {
         -> PanelPreference
     {
         try await DemoDelay.wait("PREFERENCE")
-        let placement = command.placement?.rawValue ?? "automatic"
-        preference = try decode("""
-        {"preferenceVersion":2,"placement":"\(placement)"}
-        """)
+        var preference = preferences[panelID] ?? .automatic
+        preference.preferenceVersion = command.expectedPreferenceVersion + 1
+        if let placement = command.placement { preference.placement = placement }
+        if let seen = command.seenTerminalVersion { preference.seenTerminalVersion = seen }
+        if let ack = command.acknowledgedTerminalVersion { preference.acknowledgedTerminalVersion = ack }
+        preferences[panelID] = preference
         return preference
     }
 

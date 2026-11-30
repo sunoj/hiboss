@@ -93,7 +93,7 @@ final class TodayBehaviorTests: XCTestCase {
     func testTodaySummarisesRunningPanelsWhateverTheWatchingFilter() {
         let loaded = PanelsModel(demoMode: true, autoload: false)
         let summary = today(panels: loaded)
-        XCTAssertFalse(WatchingRoute.running(loaded.tiles).isEmpty)
+        XCTAssertFalse(loaded.nowTiles.isEmpty)
         XCTAssertTrue(summary.showsWatchingSummary)
         loaded.section = .archived
         XCTAssertTrue(summary.showsWatchingSummary, "The Watching filter must not hide Today's summary")

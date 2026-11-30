@@ -10,11 +10,11 @@ struct TodayWatchingSummary: View {
     let onShowAll: () -> Void
 
     var body: some View {
-        let running = WatchingRoute.running(panels.tiles)
+        let running = panels.nowTiles
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(L("Watching")).font(.headline)
-                Text(verbatim: running.count.formatted())
+                Text(L("\(running.count) on the wall · \(panels.needsLookCount) need a look"))
                     .foregroundStyle(TodayStyle.secondary).monospacedDigit()
                 Spacer()
                 Button(L("Show all"), action: onShowAll)
@@ -24,7 +24,8 @@ struct TodayWatchingSummary: View {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(running.prefix(WatchingRoute.todayLimit)) { tile in
                     TodayWatchingTile(tile: tile, store: tile.store,
-                        freshness: { panels.freshness(for: tile) }) { panels.open(tile.id) }
+                        freshness: { panels.freshness(for: tile) },
+                        clock: { panels.serverNow(for: tile.id) }) { panels.open(tile.id) }
                 }
             }
             // The row takes its tallest card's height and every card fills it.

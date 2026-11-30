@@ -1,6 +1,19 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Now": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Now"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "现在"}}, "ja": {"stringUnit": {"state": "translated", "value": "現在"}}, "ko": {"stringUnit": {"state": "translated", "value": "지금"}}, "th": {"stringUnit": {"state": "translated", "value": "ตอนนี้"}}, "es": {"stringUnit": {"state": "translated", "value": "Ahora"}}, "hi": {"stringUnit": {"state": "translated", "value": "अभी"}}, "ar": {"stringUnit": {"state": "translated", "value": "الآن"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Agora"}}, "fr": {"stringUnit": {"state": "translated", "value": "Maintenant"}}, "ru": {"stringUnit": {"state": "translated", "value": "Сейчас"}}}},
+    "Ended": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Ended"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "已结束"}}, "ja": {"stringUnit": {"state": "translated", "value": "終了済み"}}, "ko": {"stringUnit": {"state": "translated", "value": "종료됨"}}, "th": {"stringUnit": {"state": "translated", "value": "สิ้นสุดแล้ว"}}, "es": {"stringUnit": {"state": "translated", "value": "Finalizados"}}, "hi": {"stringUnit": {"state": "translated", "value": "समाप्त"}}, "ar": {"stringUnit": {"state": "translated", "value": "منتهية"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Encerrados"}}, "fr": {"stringUnit": {"state": "translated", "value": "Terminés"}}, "ru": {"stringUnit": {"state": "translated", "value": "Завершены"}}}},
+    "Lost contact": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Lost contact"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "失去联系"}}, "ja": {"stringUnit": {"state": "translated", "value": "接続が途切れました"}}, "ko": {"stringUnit": {"state": "translated", "value": "연락 끊김"}}, "th": {"stringUnit": {"state": "translated", "value": "ขาดการติดต่อ"}}, "es": {"stringUnit": {"state": "translated", "value": "Contacto perdido"}}, "hi": {"stringUnit": {"state": "translated", "value": "संपर्क टूट गया"}}, "ar": {"stringUnit": {"state": "translated", "value": "فُقد الاتصال"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Contato perdido"}}, "fr": {"stringUnit": {"state": "translated", "value": "Contact perdu"}}, "ru": {"stringUnit": {"state": "translated", "value": "Связь потеряна"}}}},
+    "Acknowledge": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Acknowledge"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "确认"}}, "ja": {"stringUnit": {"state": "translated", "value": "確認する"}}, "ko": {"stringUnit": {"state": "translated", "value": "확인"}}, "th": {"stringUnit": {"state": "translated", "value": "รับทราบ"}}, "es": {"stringUnit": {"state": "translated", "value": "Confirmar"}}, "hi": {"stringUnit": {"state": "translated", "value": "पुष्टि करें"}}, "ar": {"stringUnit": {"state": "translated", "value": "تأكيد الاطلاع"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Confirmar"}}, "fr": {"stringUnit": {"state": "translated", "value": "Confirmer"}}, "ru": {"stringUnit": {"state": "translated", "value": "Подтвердить"}}}},
+    "Acknowledge all": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Acknowledge all"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "全部确认"}}, "ja": {"stringUnit": {"state": "translated", "value": "すべて確認"}}, "ko": {"stringUnit": {"state": "translated", "value": "모두 확인"}}, "th": {"stringUnit": {"state": "translated", "value": "รับทราบทั้งหมด"}}, "es": {"stringUnit": {"state": "translated", "value": "Confirmar todos"}}, "hi": {"stringUnit": {"state": "translated", "value": "सभी की पुष्टि करें"}}, "ar": {"stringUnit": {"state": "translated", "value": "تأكيد الاطلاع على الكل"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Confirmar todos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Tout confirmer"}}, "ru": {"stringUnit": {"state": "translated", "value": "Подтвердить все"}}}},
+    "Waiting for the first update": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Waiting for the first update"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "等待首次更新"}}, "ja": {"stringUnit": {"state": "translated", "value": "最初の更新を待っています"}}, "ko": {"stringUnit": {"state": "translated", "value": "첫 업데이트 대기 중"}}, "th": {"stringUnit": {"state": "translated", "value": "กำลังรอการอัปเดตครั้งแรก"}}, "es": {"stringUnit": {"state": "translated", "value": "Esperando la primera actualización"}}, "hi": {"stringUnit": {"state": "translated", "value": "पहले अपडेट की प्रतीक्षा है"}}, "ar": {"stringUnit": {"state": "translated", "value": "بانتظار التحديث الأول"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguardando a primeira atualização"}}, "fr": {"stringUnit": {"state": "translated", "value": "En attente de la première mise à jour"}}, "ru": {"stringUnit": {"state": "translated", "value": "Ожидание первого обновления"}}}},
+    "Updated %@ ago": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Updated %@ ago"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@前更新"}}, "ja": {"stringUnit": {"state": "translated", "value": "%@前に更新"}}, "ko": {"stringUnit": {"state": "translated", "value": "%@ 전 업데이트"}}, "th": {"stringUnit": {"state": "translated", "value": "อัปเดตเมื่อ %@ ที่แล้ว"}}, "es": {"stringUnit": {"state": "translated", "value": "Actualizado hace %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "%@ पहले अपडेट हुआ"}}, "ar": {"stringUnit": {"state": "translated", "value": "حُدّث قبل %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Atualizado há %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "Mis à jour il y a %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "Обновлено %@ назад"}}}},
+    "No update for %@": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "No update for %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "已有%@未更新"}}, "ja": {"stringUnit": {"state": "translated", "value": "%@更新なし"}}, "ko": {"stringUnit": {"state": "translated", "value": "%@ 동안 업데이트 없음"}}, "th": {"stringUnit": {"state": "translated", "value": "ไม่มีการอัปเดตเป็นเวลา %@"}}, "es": {"stringUnit": {"state": "translated", "value": "Sin actualizaciones desde hace %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "%@ से कोई अपडेट नहीं"}}, "ar": {"stringUnit": {"state": "translated", "value": "لا تحديث منذ %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Sem atualizações há %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "Aucune mise à jour depuis %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "Нет обновлений уже %@"}}}},
+    "as of %@": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "as of %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "截至 %@"}}, "ja": {"stringUnit": {"state": "translated", "value": "%@ 時点"}}, "ko": {"stringUnit": {"state": "translated", "value": "%@ 기준"}}, "th": {"stringUnit": {"state": "translated", "value": "ณ %@"}}, "es": {"stringUnit": {"state": "translated", "value": "a las %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "%@ तक"}}, "ar": {"stringUnit": {"state": "translated", "value": "حتى %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "às %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "à %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "на %@"}}}},
+    "Paused %@": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Paused %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "暂停于 %@"}}, "ja": {"stringUnit": {"state": "translated", "value": "%@ に一時停止"}}, "ko": {"stringUnit": {"state": "translated", "value": "%@ 일시 중지"}}, "th": {"stringUnit": {"state": "translated", "value": "หยุดชั่วคราว %@"}}, "es": {"stringUnit": {"state": "translated", "value": "En pausa a las %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "%@ पर रुका"}}, "ar": {"stringUnit": {"state": "translated", "value": "متوقف مؤقتًا %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Pausado às %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "En pause à %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "Приостановлено в %@"}}}},
+    "Lost contact · session ended %@": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Lost contact · session ended %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "失去联系 · 会话于 %@ 结束"}}, "ja": {"stringUnit": {"state": "translated", "value": "接続断 · %@ にセッション終了"}}, "ko": {"stringUnit": {"state": "translated", "value": "연락 끊김 · %@ 세션 종료"}}, "th": {"stringUnit": {"state": "translated", "value": "ขาดการติดต่อ · เซสชันสิ้นสุด %@"}}, "es": {"stringUnit": {"state": "translated", "value": "Contacto perdido · sesión finalizada a las %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "संपर्क टूट गया · सत्र %@ पर समाप्त"}}, "ar": {"stringUnit": {"state": "translated", "value": "فُقد الاتصال · انتهت الجلسة %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Contato perdido · sessão encerrada às %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "Contact perdu · session terminée à %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "Связь потеряна · сеанс завершён в %@"}}}},
+    "Lost contact · no update since %@": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Lost contact · no update since %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "失去联系 · 自 %@ 起无更新"}}, "ja": {"stringUnit": {"state": "translated", "value": "接続断 · %@ 以降更新なし"}}, "ko": {"stringUnit": {"state": "translated", "value": "연락 끊김 · %@ 이후 업데이트 없음"}}, "th": {"stringUnit": {"state": "translated", "value": "ขาดการติดต่อ · ไม่มีการอัปเดตตั้งแต่ %@"}}, "es": {"stringUnit": {"state": "translated", "value": "Contacto perdido · sin actualizaciones desde las %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "संपर्क टूट गया · %@ से कोई अपडेट नहीं"}}, "ar": {"stringUnit": {"state": "translated", "value": "فُقد الاتصال · لا تحديث منذ %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Contato perdido · sem atualizações desde %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "Contact perdu · aucune mise à jour depuis %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "Связь потеряна · нет обновлений с %@"}}}},
+    "%@ · %@": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "ja": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "ko": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "th": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "es": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "hi": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "ar": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}, "ru": {"stringUnit": {"state": "translated", "value": "%@ · %@"}}}},
     "Retry fill charts": {
       "localizations": {
         "en": {
@@ -6234,146 +6247,6 @@
         }
       }
     },
-    "Active": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Active"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "进行中"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "กำลังดำเนินการ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En curso"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सक्रिय"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نشط"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Em andamento"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En cours"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "進行中"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Активно"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "진행 중"
-          }
-        }
-      }
-    },
-    "Results": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Results"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "结果"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ผลลัพธ์"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resultados"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "परिणाम"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "النتائج"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resultados"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Résultats"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "結果"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Результаты"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "결과"
-          }
-        }
-      }
-    },
     "Archived": {
       "localizations": {
         "en": {
@@ -9314,76 +9187,6 @@
         }
       }
     },
-    "Awaiting data": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Awaiting data"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等待数据"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "รอข้อมูล"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esperando datos"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "डेटा की प्रतीक्षा"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بانتظار البيانات"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aguardando dados"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En attente de données"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "データ待ち"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ждёт данных"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "데이터 대기 중"
-          }
-        }
-      }
-    },
     "Live": {
       "localizations": {
         "en": {
@@ -9450,76 +9253,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "실시간"
-          }
-        }
-      }
-    },
-    "Stale": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stale"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已过时"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ข้อมูลเก่า"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desactualizado"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पुराना"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "غير محدَّثة"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desatualizado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obsolète"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未更新"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Устарело"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "오래됨"
           }
         }
       }
@@ -10154,146 +9887,6 @@
         }
       }
     },
-    "Needs input (%lld)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs input (%lld)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要输入（%lld）"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "รอคำตอบ (%lld)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Requiere respuesta (%lld)"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इनपुट चाहिए (%lld)"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بحاجة إلى إدخال (%lld)"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Requer resposta (%lld)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réponse requise (%lld)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回答待ち（%lld）"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нужен ответ (%lld)"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "응답 필요(%lld)"
-          }
-        }
-      }
-    },
-    "Results (%lld)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Results (%lld)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "结果（%lld）"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ผลลัพธ์ (%lld)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resultados (%lld)"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "परिणाम (%lld)"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "النتائج (%lld)"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resultados (%lld)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Résultats (%lld)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "結果（%lld）"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Результаты (%lld)"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "결과(%lld)"
-          }
-        }
-      }
-    },
     "Unpin": {
       "localizations": {
         "en": {
@@ -10570,76 +10163,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "보관"
-          }
-        }
-      }
-    },
-    "Acknowledge result": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acknowledge result"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "确认结果"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "รับทราบผลลัพธ์"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confirmar resultado"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "परिणाम स्वीकारें"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تأكيد استلام النتيجة"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confirmar resultado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accuser réception"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "結果を確認済みにする"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подтвердить результат"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "결과 확인"
           }
         }
       }

@@ -28,7 +28,7 @@ struct TodayView: View {
     var hasInspectorContent: Bool { selected != nil }
 
     /// Only running panels; loading, failures and filters belong to the Watching destination.
-    var showsWatchingSummary: Bool { !isPreview && !WatchingRoute.running(panels.tiles).isEmpty }
+    var showsWatchingSummary: Bool { !isPreview && !panels.nowTiles.isEmpty }
 
     var body: some View {
         GeometryReader { geometry in
