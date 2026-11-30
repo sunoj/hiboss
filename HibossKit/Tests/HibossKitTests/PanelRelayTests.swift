@@ -78,7 +78,8 @@ final class PanelRelayTests: XCTestCase {
         model.pendingQuestionnaires = [.init(requestId: "q", panelId: "6", requestRevision: 1,
             title: "Question", blocking: true, expiresAt: nil, createdAt: "")]
         XCTAssertEqual(model.nowTiles.map(\.order), [6, 5, 4, 3, 2, 1, 0])
-        XCTAssertEqual(model.needsLookCount, 3)
+        // A lost panel waits in Watching but never counts as needing a look.
+        XCTAssertEqual(model.needsLookCount, 2)
         XCTAssertTrue(model.tiles(in: .ended).isEmpty)
         model.tiles[5].metadata?.preference.acknowledgedTerminalVersion = 3
         model.tiles[1].metadata?.preference.seenTerminalVersion = 3
@@ -97,7 +98,7 @@ final class PanelRelayTests: XCTestCase {
             tile.metadata?.preference.seenTerminalVersion = 3
             XCTAssertEqual(tile.hasUnreadResult, state.requiresAcknowledgement)
             model.tiles = [tile]
-            XCTAssertEqual(model.needsLookCount, state.requiresAcknowledgement ? 1 : 0)
+            XCTAssertEqual(model.needsLookCount, state == .failed ? 1 : 0)
             tile.metadata?.preference.acknowledgedTerminalVersion = 3
             model.tiles = [tile]
             XCTAssertFalse(tile.hasUnreadResult)

@@ -1,4 +1,4 @@
-// Today's short view of live panels: the first running ones and a link to Watching.
+// Today's short view of live panels: the first ones still in progress (never lost) and a link to Watching.
 // Exports: TodayWatchingSummary.
 // Dependencies: SwiftUI, HibossKit PanelsModel, TodayWatchingTile, WatchingRoute.
 
@@ -10,7 +10,7 @@ struct TodayWatchingSummary: View {
     let onShowAll: () -> Void
 
     var body: some View {
-        let running = panels.nowTiles
+        let running = panels.todayTiles
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(L("Watching")).font(.headline)
