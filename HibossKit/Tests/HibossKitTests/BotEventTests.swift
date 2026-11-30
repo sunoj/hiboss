@@ -74,6 +74,16 @@ final class BotEventTests: XCTestCase {
         XCTAssertEqual(versioned.keyFields, [BotKeyField(name: "version", value: "v0.1.51", isTag: false)])
     }
 
+    /// A bare count or amount means nothing without its field name, so it stays in the expanded list.
+    func testBareNumbersAreNotKeyFields() {
+        let fields = [F(name: "network", value: "Arbitrum (42161)"), F(name: "mode", value: "live (private send)"),
+                      F(name: "send endpoints", value: "3"), F(name: "daily loss cap", value: "$50"),
+                      F(name: "version", value: "0.1.51")]
+        let event = BotEvent(message: BotFixtures.message("n1", at: "2026-11-30T10:00:00Z", cards: [
+            BotFixtures.card(title: "px-filler started", fields: fields)]))
+        XCTAssertEqual(event.keyFields.map(\.value), ["Arbitrum (42161)", "live (private send)", "v0.1.51"])
+    }
+
     func testAddressesTopUpAndExplorerLinks() throws {
         let event = BotEvent(message: BotFixtures.gasWarning("g1", at: "2026-11-30T10:00:00Z", network: "Arbitrum (42161)"))
         XCTAssertEqual(event.addresses.map(\.value), [BotFixtures.executor])

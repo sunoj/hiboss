@@ -74,7 +74,7 @@ public struct FillChartView: View {
                     Text(kitL("Couldn't load fills")).font(.subheadline).foregroundStyle(palette.secondary)
                     Text(verbatim: "·").foregroundStyle(palette.tertiary).accessibilityHidden(true)
                     Button(kitL("Retry"), action: onRetry).font(.subheadline.weight(.semibold))
-                        .foregroundStyle(palette.live).buttonStyle(.borderless)
+                        .foregroundStyle(palette.live).buttonStyle(.plain)
                         .accessibilityIdentifier("fill-chart-retry")
                     Spacer(minLength: 0)
                 }

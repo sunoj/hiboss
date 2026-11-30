@@ -136,7 +136,14 @@ extension BotEvent {
               !raw.contains("]("), !plain.contains("://"), !plain.lowercased().hasPrefix("www."),
               BotAddress.matches(in: plain).isEmpty, !BotAddress.looksLikeIdentifier(plain) else { return nil }
         if field.name.lowercased().contains("version"), plain.first?.isNumber == true { return "v" + plain }
+        // A bare count or amount ("3", "$50") reads as nothing without its name; it stays expanded-only.
+        if !isDiscriminator(field.name), isBareNumber(plain) { return nil }
         return plain
+    }
+
+    static func isBareNumber(_ value: String) -> Bool {
+        let digits = value.filter { !"$€£¥%+-−.,  ".contains($0) }
+        return !digits.isEmpty && digits.allSatisfy(\.isNumber)
     }
 
     static func network(in fields: [MessageEmbed.Field]) -> BotExplorer? {
