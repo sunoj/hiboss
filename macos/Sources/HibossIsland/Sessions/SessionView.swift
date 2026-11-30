@@ -1,5 +1,6 @@
 // Session workspace: thread and project-scoped inspector, arranged like Today.
-// Exports: SessionView; compact windows retain the inspector in a native sheet.
+// Exports: SessionView; compact windows retain the inspector in a native sheet; integration
+// sessions open BotChannelScreen instead.
 // Dependencies: SwiftUI, HibossKit, SessionThreadView, SessionContext, and BoxBrowserStore.
 
 import HibossKit
@@ -18,8 +19,32 @@ struct SessionView: View {
     let onSession: (String) -> Void
     @State private var showsInspector = false
     let identityGeneration: Int
+    @Environment(\.agentAvatars) private var agents
 
     var body: some View {
+        if isBotChannel {
+            BotChannelScreen(context: context, flow: flow, api: isPreview ? nil : flow.fillChartAPI)
+                .id(context.id)
+                .task {
+                    guard !isPreview else { return }
+                    if flow.historyState == .idle { await flow.refreshHistory() }
+                }
+                .accessibilityIdentifier("session.workspace")
+        } else {
+            workspace
+        }
+    }
+
+    /// Integration (webhook bot) sessions get the bot-channel screen: no composer, threads or inspector.
+    private var isBotChannel: Bool {
+        let messages = context.snapshot.messages(for: .session(context.id))
+        let agent = context.facts?.agentName ?? context.summary?.agentName ?? messages.first?.agentName
+        return BotChannelRoute.isIntegration(agentName: agent, messages: messages) { name in
+            agents?.isIntegration(name: name) == true
+        }
+    }
+
+    private var workspace: some View {
         GeometryReader { geometry in
             if geometry.size.width >= 760 {
                 HSplitView {

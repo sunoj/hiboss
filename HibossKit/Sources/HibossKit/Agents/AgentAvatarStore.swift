@@ -1,4 +1,4 @@
-// Account-scoped avatar lookup, refreshed on connection and stream reconnects.
+// Account-scoped avatar and integration-kind lookup, refreshed on connection and stream reconnects.
 // Exports AgentAvatarStore and an optional SwiftUI environment value.
 // Dependencies: Observation, SwiftUI, and the boss agents contract.
 
@@ -9,6 +9,7 @@ import SwiftUI
 @MainActor @Observable
 public final class AgentAvatarStore {
     private var byName: [String: URL] = [:]
+    private var integrationNames: Set<String> = []
     @ObservationIgnored private var api: (any AgentsServing)?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var refreshVersion = 0
@@ -20,6 +21,11 @@ public final class AgentAvatarStore {
 
     public func url(forName name: String) -> URL? {
         byName[name]
+    }
+
+    /// True when the boss's agents list marks this sender as a webhook integration.
+    public func isIntegration(name: String) -> Bool {
+        integrationNames.contains(name)
     }
 
     public func connect(api: (any AgentsServing)?) {
@@ -34,6 +40,7 @@ public final class AgentAvatarStore {
         task = nil
         api = nil
         byName = [:]
+        integrationNames = []
     }
 
     public func refresh() {
@@ -56,6 +63,8 @@ public final class AgentAvatarStore {
 
     private func replace(_ agents: [BossAgent]) {
         var names: [String: URL] = [:]
+        let integrations = Set(agents.filter(\.isIntegration).map(\.name))
+        if integrations != integrationNames { integrationNames = integrations }
         for agent in agents {
             guard let url = agent.avatarURL, url.host != nil, url.user == nil, url.password == nil,
                   ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { continue }
