@@ -8,6 +8,7 @@ import SwiftUI
 struct JoinRequestSheet: View {
     @Environment(\.dismiss) private var dismiss
     let close: (() -> Void)?
+    private let model: JoinRequestsModel
     @StateObject private var review: JoinRequestReview
     @State private var confirmsReject = false
     /// Approve arms a moment after the window appears, so a click aimed at another app as
@@ -16,6 +17,7 @@ struct JoinRequestSheet: View {
 
     init(requestID: String, model: JoinRequestsModel, close: (() -> Void)? = nil) {
         self.close = close
+        self.model = model
         _review = StateObject(wrappedValue: JoinRequestReview(requestID: requestID, model: model))
     }
 
@@ -29,6 +31,7 @@ struct JoinRequestSheet: View {
         }
         .frame(minWidth: 460, idealWidth: 480, minHeight: 540)
         .task { await review.load() }
+        .task { await model.watch() }
         .confirmationDialog(rejectTitle, isPresented: $confirmsReject, titleVisibility: .visible) {
             Button(L("Reject"), role: .destructive) { Task { await review.reject() } }
             Button(L("Cancel"), role: .cancel) {}

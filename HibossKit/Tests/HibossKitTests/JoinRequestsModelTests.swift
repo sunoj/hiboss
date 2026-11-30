@@ -73,6 +73,7 @@ final class JoinRequestsModelTests: XCTestCase {
             }
         }
         let polling = Task { await pollModel.poll() }
+        let watching = Task { await pollModel.watch() }
         let lookup = await lookupModel.lookup(id: Self.mini.id)
 
         XCTAssertEqual(lookup, .found(Self.mini))
@@ -80,7 +81,9 @@ final class JoinRequestsModelTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(pollService.listCalls, 2)
         XCTAssertNotEqual(pollModel.state, .forbidden)
         polling.cancel()
+        watching.cancel()
         await polling.value
+        await watching.value
     }
 
     func testApproveRemovesTheRequest() async throws {

@@ -1,5 +1,5 @@
-// Polls pending join requests while connected and surfaces them in the menu bar and notifications.
-// Exports: AppDelegate join-request wiring (polling lifecycle, notifications, status menu item).
+// Reads pending join requests on connect and activation and surfaces them in the menu bar and notifications.
+// Exports: AppDelegate join-request wiring (read lifecycle, notifications, status menu item).
 // Dependencies: AppKit, Combine, HibossKit JoinRequestsModel, and JoinRequestNotifier.
 
 import AppKit
@@ -7,7 +7,8 @@ import Combine
 import HibossKit
 
 extension AppDelegate {
-    /// Polls every 30 s only while the live stream is connected; a 403 ends polling until reconnect.
+    /// Reads once per connection and on each activation; the 30 s poll runs only while the Devices
+    /// pane or a review window is on screen. A 403 ends polling until reconnect.
     func observeJoinRequests() {
         let notifier = JoinRequestNotifier(center: notificationCenter) { [notifications] in
             await notifications.prepareAuthorization()
@@ -29,6 +30,9 @@ extension AppDelegate {
             .map { $0 == .connected }
             .removeDuplicates()
             .sink { [weak self] isConnected in self?.setJoinRequestPolling(isConnected) }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+            .sink { [weak self] _ in self?.refreshJoinRequestsOnActivation() }
             .store(in: &cancellables)
         joinRequests.$requests
             .map { $0.map(\.id) }
@@ -70,6 +74,11 @@ extension AppDelegate {
     private func setJoinRequestPolling(_ isConnected: Bool) {
         joinRequestPolling?.cancel()
         joinRequestPolling = isConnected ? Task { [joinRequests] in await joinRequests.poll() } : nil
+    }
+
+    private func refreshJoinRequestsOnActivation() {
+        guard joinRequestPolling != nil, !joinRequests.isForbidden else { return }
+        Task { [joinRequests] in await joinRequests.refresh() }
     }
 
     @objc private func showDeviceRequests() {

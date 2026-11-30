@@ -24,7 +24,7 @@ struct DeviceRequestsView: View {
                 ForEach(model.requests) { row($0) }
             }
         }
-        .task { await model.refresh() }
+        .task { await model.watch() }
         .overlay(alignment: .topTrailing) {
             if model.didLoad, case let .failed(reason) = model.state {
                 Button { Task { await model.refresh() } } label: {
