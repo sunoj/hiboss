@@ -18,6 +18,7 @@ none of these examples is a success rather than a mistake.
 | Named end-to-end test suite | `e2e-test-run.json` | A display-only `Table` for each test plus passed, failed, running, and total counts |
 | Bounded configuration sweep | `benchmark-sweep.json` | A native metric group for the winner and summary values plus a `BarChart` for comparisons |
 | Continuous monitoring with no end | `service-monitor.json` | Stage, duration, observed values, and freshness; never invent completion |
+| An ordered session checklist | `todo.json` | Per-item status in a bound table, and a completed fraction over the item count |
 
 `mixed-panel.json` happens to demonstrate an interactive decision form, while
 `metric-panel.json` happens to be a smallest display-only smoke test for one scalar.
@@ -30,10 +31,12 @@ row with the description beneath it. On iOS, a root `Stack` or `Grid` with three
 input children becomes one step per child, then a review page; a `Section` that groups several
 inputs stays on one step (see [questionnaires](questionnaires.md#native-clients)).
 
-## Session todo template
+## Session checklist
 
-Keep an ordered JSON array in `items.json`. Each item has a title, a status
-(`Pending`, `In progress`, `Blocked`, or `Done`), and an optional note for context.
+`todo.json` is one reference point for a session checklist, not a required layout. Keep an
+ordered JSON array in `items.json`. Each item has a title of at most 160 characters, a status
+(`Pending`, `In progress`, `Blocked`, or `Done`), and an optional note of at most 400 characters;
+a list holds at most 200 items.
 
 ```json
 [
@@ -43,7 +46,8 @@ Keep an ordered JSON array in `items.json`. Each item has a title, a status
 ```
 
 From the registered execution session, create a panel for this checklist. Choose a task key and title
-for the work. The session summary and the open card both show the completed count, initially `1/2`.
+for the work. The card shows the completed fraction as a progress bar, initially half, and the Today
+tile counts the `Done` rows.
 
 ```sh
 hiboss panel todo-state items.json > task.json
@@ -54,7 +58,8 @@ panel_id=$(hiboss panel publish panel.json | jq -er .panelId)
 ```
 
 After editing the items, update the same card. Each snapshot replaces the entire list in the supplied
-order, including additions and removals. An empty list has a completed count of `0/0`.
+order, including additions and removals. An empty list has no denominator, so its fraction is `null`
+and no percentage is shown. `todo-state` refuses a list too large for one panel update (64 KiB).
 
 ```sh
 hiboss panel todo-state items.json > task.json && hiboss panel update "$panel_id" --file task.json

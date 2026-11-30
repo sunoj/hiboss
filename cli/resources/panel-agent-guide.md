@@ -40,7 +40,7 @@ when needed. Bind chart and table data to state for live updates.
 ## Discover the installed interface
 
 Run `hiboss panel --help` and `hiboss request --help` once. This guide describes protocol v2. The required
-commands are `example`, `validate`, `publish`, `update`, `stream`, `state`, `complete`,
+commands are `example`, `todo-state`, `validate`, `publish`, `update`, `stream`, `state`, `complete`,
 `fail`, `cancel`, `pause`, `resume`, `renew`, `doctor`, and `show`.
 If the CLI lacks a required command, report the version mismatch; never invent flags or search unrelated
 repositories or repeatedly scan configuration. Never display API keys or notification credentials.

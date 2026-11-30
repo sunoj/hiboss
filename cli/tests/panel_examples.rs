@@ -76,25 +76,34 @@ fn todo_snapshots_preserve_order_and_count_only_completed_items() {
         {"title": "Verify", "status": "In progress"},
         {"title": "Report", "status": "Pending"}
     ]);
-    for (rows, count) in [
-        (items, "1/4"),
-        (json!([]), "0/0"),
-        (json!([{"title": "Report", "status": "Done"}]), "1/1"),
+    // An empty checklist has no denominator, so it carries no fraction.
+    for (rows, fraction) in [
+        (items, json!(0.25)),
+        (json!([]), Value::Null),
+        (json!([{"title": "Report", "status": "Done"}]), json!(1.0)),
     ] {
         let result = snapshot(&rows);
         assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
         let state: Value = serde_json::from_slice(&result.stdout).expect("task snapshot");
-        assert_eq!(state, json!({"items": rows, "progress": count}));
+        assert_eq!(state, json!({"items": rows, "fraction": fraction}));
     }
     for (rows, path) in [
         (json!([{"title": "Task", "status": "Other"}]), "/items/0/status"),
         (json!([{"title": "", "status": "Done"}]), "/items/0/title"),
+        (json!([{"title": "t".repeat(161), "status": "Done"}]), "/items/0/title"),
+        (json!([{"title": "Task", "status": "Done", "note": "n".repeat(401)}]), "/items/0/note"),
         (json!({"items": []}), "/items"),
     ] {
         let result = snapshot(&rows);
         assert!(!result.status.success());
         assert!(result.stdout.is_empty());
-        assert!(String::from_utf8_lossy(&result.stderr).contains(path));
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        assert!(stderr.contains(path) && !stderr.contains("initial state"), "{stderr}");
     }
+    // The largest list the schema admits must still fit one relay frame, or be refused here.
+    let full: Vec<Value> = (0..200).map(|_| json!({"title": "t".repeat(160), "status": "Done", "note": "n".repeat(400)})).collect();
+    let result = snapshot(&Value::Array(full));
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("too large for one panel update"));
     std::fs::remove_file(path).expect("remove items");
 }
