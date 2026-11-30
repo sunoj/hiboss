@@ -1,4 +1,4 @@
-// Native macOS Settings shell with pane toolbar and save footer.
+// Native macOS Settings shell with the pane header and save footer.
 // Exports: SettingsScene.
 // Dependencies: SwiftUI, AppSettings, OptionFlowStore, PairingLinkRouter, and settings panes.
 
@@ -53,14 +53,16 @@ struct SettingsScene: View {
     var body: some View {
         detailPane
             .navigationTitle(selection.title)
-            .background(SettingsPaneToolbar(selection: $selection))
+            .safeAreaInset(edge: .top, spacing: 0) { SettingsHeader(selection: $selection) }
+            .ignoresSafeArea(.container, edges: .top)
+            .background(SettingsWindowChrome(pane: selection))
             .onChange(of: selection) { _, pane in
                 UserDefaults.standard.set(pane.rawValue, forKey: SettingsPane.preferenceKey)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if selection == .connection || selection == .notifications { footer }
             }
-            .frame(width: 680, height: 560)
+            .frame(width: SettingsWindowChrome.size.width, height: SettingsWindowChrome.size.height)
             .task { await loadPreferencesIfConfigured() }
             .onChange(of: pairingLinks.request?.id, initial: true) { _, id in
                 if id != nil { selection = .devices }
@@ -72,7 +74,7 @@ struct SettingsScene: View {
                 }
             }
             .sheet(item: $pairingLinks.request) { request in
-                PairWithCodeSheet(settings: settings, initialLink: request.link, onPaired: didPair)
+                SignInThisMacSheet(settings: settings, method: .link, initialLink: request.link, onSignedIn: didPair)
             }
     }
 
@@ -90,7 +92,7 @@ struct SettingsScene: View {
             )
         case .devices:
             DevicesSettingsPane(settings: settings, model: joinRequests, review: review,
-                pairingLinks: pairingLinks, onSignedIn: didPair, reconnect: reconnectStreams)
+                onSignedIn: didPair, reconnect: reconnectStreams)
         case .notifications:
             NotificationsSettingsPane(settings: settings, preferencesStore: preferencesStore,
                 notifications: notifications, soundPlayer: soundPlayer)

@@ -90,6 +90,7 @@ final class ProjectIdentitySnapshotTests: XCTestCase {
     }
     private func captureWindow(_ window: NSWindow, to url: URL) async throws {
         let capture = Process()
+        try ScreenCapturePermission.require()
         capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), url.path]
         try capture.run()

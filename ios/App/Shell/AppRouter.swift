@@ -10,6 +10,12 @@ struct JoinRequestTarget: Identifiable, Equatable, Sendable {
     let id: String
 }
 
+/// A Mac's sign-in QR code opened from outside the app (the Camera, a link).
+struct MacSigninTarget: Identifiable, Equatable, Sendable {
+    let link: String
+    var id: String { link }
+}
+
 struct PendingMessageRoute: Equatable, Sendable {
     let messageID: MessageID
 }
@@ -24,6 +30,9 @@ final class AppRouter: ObservableObject {
 
     /// Set when a join-request push is tapped; the shell opens its approval sheet.
     @Published private(set) var pendingJoinRequest: JoinRequestTarget?
+
+    /// Set when a hiboss://signin link opens the app; the shell opens Sign in a Mac with it.
+    @Published private(set) var pendingMacSignin: MacSigninTarget?
 
     var pendingMessageID: MessageID? { pendingMessage?.messageID }
 
@@ -52,6 +61,22 @@ final class AppRouter: ObservableObject {
     func openJoinRequest(id: String) {
         takeover.send()
         pendingJoinRequest = JoinRequestTarget(id: id)
+    }
+
+    /// Routes a link the app was opened with; false when it is not one the router handles.
+    @discardableResult
+    func open(url: URL) -> Bool {
+        // Only a well-formed sign-in link takes over the screen; anything else closes nothing.
+        guard case .success = SigninLink.parse(url.absoluteString) else { return false }
+        takeover.send()
+        pendingMacSignin = MacSigninTarget(link: url.absoluteString)
+        return true
+    }
+
+    /// Hands the pending Mac sign-in to the caller exactly once.
+    func takeMacSignin() -> MacSigninTarget? {
+        defer { pendingMacSignin = nil }
+        return pendingMacSignin
     }
 
     /// Hands the pending join request to the caller exactly once.

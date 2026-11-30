@@ -28,6 +28,8 @@ struct TodayWatchingSummary: View {
                         clock: { panels.serverNow(for: tile.id) }) { panels.open(tile.id) }
                 }
             }
+            // The row takes its tallest card's height and every card fills it.
+            .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityIdentifier("today.watching")
     }

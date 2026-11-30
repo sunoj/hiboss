@@ -12,7 +12,11 @@ struct MacSigninView: View {
     @State private var retainedSummary: SigninRequestSummary?
     @Environment(\.dismiss) private var dismiss
 
-    init(config: ConnectionConfig?, api: HibossAPI?) {
+    /// A sign-in link the app was opened with, accepted as if scanned here.
+    private let initialLink: String?
+
+    init(config: ConnectionConfig?, api: HibossAPI?, initialLink: String? = nil) {
+        self.initialLink = initialLink
         _model = StateObject(wrappedValue: isDemoMode
             ? MacSigninModel(serverURL: DemoDevices.serverURL, api: DemoSigninAPI())
             : MacSigninModel(serverURL: config?.serverURL, api: api))
@@ -25,6 +29,7 @@ struct MacSigninView: View {
             .navigationBarTitleDisplayMode(.inline)
             // Leaving would drop the code for good, so the approved screen ends only through Done.
             .navigationBarBackButtonHidden()
+            .interactiveDismissDisabled(isShowingCode)
             .toolbar {
                 if !isShowingCode {
                     ToolbarItem(placement: .topBarLeading) { SettingsBackButton() }
@@ -217,6 +222,10 @@ struct MacSigninView: View {
     }
 
     private func scanDemoLinkIfPresent() {
+        if let initialLink {
+            _ = model.accept(scanned: initialLink)
+            return
+        }
         guard isDemoMode, let rawValue = ProcessInfo.processInfo.environment["HIBOSS_DEMO_SIGNIN_SCAN"],
               !rawValue.isEmpty else { return }
         _ = model.accept(scanned: rawValue)

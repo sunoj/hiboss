@@ -79,6 +79,7 @@ enum StableWindowSupport {
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         let path = URL(fileURLWithPath: directory).appendingPathComponent("\(name).png").path
         let capture = Process()
+        try ScreenCapturePermission.require()
         capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), path]
         try capture.run()

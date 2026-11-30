@@ -27,7 +27,7 @@ struct PairDeviceView: View {
                     content(state, now: context.date)
                 } footer: {
                     if case .ready = state {
-                        Text("Scan on the other iPhone, or paste the link into Pair with Code on a Mac.")
+                        Text("Scan on the other iPhone, or paste the link into Sign In This Mac on a Mac.")
                         Text("This code works once and expires in five minutes.")
                         Text("This phone stays signed in.")
                     }
