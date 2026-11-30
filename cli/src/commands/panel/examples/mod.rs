@@ -4,7 +4,9 @@
 
 use std::error::Error;
 
-const EXAMPLES: [(&str, &str, &str); 4] = [
+const TODO: &str = include_str!("../../../../../panel-runtime/fixtures/examples/todo.json");
+const EXAMPLES: [(&str, &str, &str); 5] = [
+    ("todo", "Session checklist with ordered tasks and a completed count", TODO),
     ("download-progress", "Known-total transfer with progress and throughput", include_str!("../../../../../panel-runtime/fixtures/examples/download-progress.json")),
     ("e2e-test-run", "Test counts and per-test outcomes in a table", include_str!("../../../../../panel-runtime/fixtures/examples/e2e-test-run.json")),
     ("benchmark-sweep", "Bounded sweep with winner metrics and a bar chart", include_str!("../../../../../panel-runtime/fixtures/examples/benchmark-sweep.json")),
@@ -18,6 +20,18 @@ pub fn render(name: Option<&str>) -> Result<String, Box<dyn Error>> {
     let (_, _, document) = EXAMPLES.iter().find(|(candidate, _, _)| *candidate == name)
         .ok_or_else(|| format!("unknown panel example \"{name}\"; list names with `hiboss panel example`"))?;
     Ok((*document).to_owned())
+}
+
+pub fn todo_state(path: &std::path::Path) -> Result<String, Box<dyn Error>> {
+    let items = super::validation::read_file(path)?;
+    let template: serde_json::Value = serde_json::from_str(TODO)?;
+    let schema = &template["stateSchema"]["properties"]["task"]["properties"]["items"];
+    super::validation::validate_value(schema, &items, "/items")?;
+    let rows = items.as_array().ok_or("expected an array of todo items")?;
+    let done = rows.iter().filter(|row| row["status"] == "Done").count();
+    let progress = format!("{done}/{}", rows.len());
+    let task = serde_json::json!({ "items": items, "progress": progress });
+    Ok(serde_json::to_string_pretty(&task)?)
 }
 
 #[cfg(test)]

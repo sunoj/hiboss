@@ -4,6 +4,7 @@
 
 #[path = "schema.rs"]
 mod schema;
+pub(super) use schema::validate_value;
 use schema::*;
 
 use serde_json::{Map, Value};

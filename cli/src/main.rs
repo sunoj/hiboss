@@ -184,6 +184,9 @@ async fn run_offline(command: &Commands) -> Result<bool, Box<dyn Error>> {
             panel::PanelCommand::Guide => {
                 println!("{}", hiboss::commands::setup_agents::PANEL_GUIDE)
             }
+            panel::PanelCommand::TodoState(args) => {
+                println!("{}", panel::examples::todo_state(&args.file)?)
+            }
             panel::PanelCommand::Validate(arguments) => panel::run_validate(arguments)?,
             panel::PanelCommand::Example { name } => {
                 print!("{}", panel::examples::render(name.as_deref())?)

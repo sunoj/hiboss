@@ -3,7 +3,7 @@
 
 # Live panel authoring examples
 
-Run `hiboss panel example` to list the four built-in publication examples, or `hiboss panel example NAME` to print their JSON from any project.
+Run `hiboss panel example` to list the built-in publication examples, or `hiboss panel example NAME` to print their JSON from any project.
 
 The catalog is the space an agent composes in. These examples are a handful of points
 inside that space, not a menu or a boundary. Compose freely across the catalog: an agent
@@ -29,6 +29,42 @@ its trade-off is the option's `description`; both clients render each option as 
 row with the description beneath it. On iOS, a root `Stack` or `Grid` with three or more
 input children becomes one step per child, then a review page; a `Section` that groups several
 inputs stays on one step (see [questionnaires](questionnaires.md#native-clients)).
+
+## Session todo template
+
+Keep an ordered JSON array in `items.json`. Each item has a title, a status
+(`Pending`, `In progress`, `Blocked`, or `Done`), and an optional note for context.
+
+```json
+[
+  {"title": "Reproduce the issue", "status": "Done"},
+  {"title": "Verify the fix", "status": "Blocked", "note": "Waiting for a test device"}
+]
+```
+
+From the registered execution session, create a panel for this checklist. Choose a task key and title
+for the work. The session summary and the open card both show the completed count, initially `1/2`.
+
+```sh
+hiboss panel todo-state items.json > task.json
+hiboss panel example todo | jq --slurpfile task task.json \
+  '.taskKey = "verify-fix" | .title = "Verify the fix" | .initialState.task = $task[0]' > panel.json
+hiboss panel validate panel.json
+panel_id=$(hiboss panel publish panel.json | jq -er .panelId)
+```
+
+After editing the items, update the same card. Each snapshot replaces the entire list in the supplied
+order, including additions and removals. An empty list has a completed count of `0/0`.
+
+```sh
+hiboss panel todo-state items.json > task.json && hiboss panel update "$panel_id" --file task.json
+```
+
+When the work finishes, save the last checklist as the panel's final state.
+
+```sh
+hiboss panel todo-state items.json > task.json && hiboss panel complete "$panel_id" --final-task @task.json
+```
 
 ## The real boundaries
 
