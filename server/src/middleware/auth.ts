@@ -106,8 +106,10 @@ export async function dualAuth(c: AuthContext, next: Next): Promise<Response | v
   const token = extractToken(c);
   if (!token) return c.text('Unauthorized', 401);
   const keyHash = await hashApiKey(token);
-  if (await resolveAgentAuth(c, keyHash)) return next();
-  if (await resolveBossAuth(c, keyHash)) return next();
+  // Both lookups in one round trip; an agent credential still wins over a boss credential.
+  const [agent, boss] = await Promise.all([findAgent(c.env.DB, keyHash), findBoss(c.env.DB, keyHash)]);
+  if (agent) { applyAgent(c, agent); return next(); }
+  if (boss) { applyBoss(c, boss); return next(); }
   return c.text('Unauthorized', 401);
 }
 
@@ -147,11 +149,15 @@ async function findAgent(db: D1Database, keyHash: string): Promise<AgentAuthRow 
 async function resolveAgentAuth(c: AuthContext, keyHash: string): Promise<boolean> {
   const agent = await findAgent(c.env.DB, keyHash);
   if (!agent) return false;
+  applyAgent(c, agent);
+  return true;
+}
+
+function applyAgent(c: AuthContext, agent: AgentAuthRow): void {
   c.agentId = agent.id;
   c.agentKeyId = agent.key_id;
   if (agent.agent_stale) touchUsage(c, 'api_keys', 'last_used_at', agent.id);
   if (agent.key_id && agent.key_stale) touchUsage(c, 'agent_keys', 'last_used_at', agent.key_id, true);
-  return true;
 }
 
 function findBoss(db: D1Database, keyHash: string) {
@@ -189,6 +195,13 @@ function touchUsage(c: AuthContext, table: UsageTable, column: 'last_used_at' | 
 async function resolveBossAuth(c: AuthContext, keyHash: string): Promise<boolean> {
   const boss = await findBoss(c.env.DB, keyHash);
   if (!boss) return false;
+  applyBoss(c, boss);
+  return true;
+}
+
+type BossAuthRow = NonNullable<Awaited<ReturnType<typeof findBoss>>>;
+
+function applyBoss(c: AuthContext, boss: BossAuthRow): void {
   if (boss.token_stale) touchUsage(c, 'boss_tokens', 'last_used_at', boss.token_id, true);
   if (boss.client_id && boss.client_stale) touchUsage(c, 'boss_clients', 'last_seen_at', boss.client_id, true);
   c.bossId = boss.id;
@@ -196,5 +209,4 @@ async function resolveBossAuth(c: AuthContext, keyHash: string): Promise<boolean
   c.clientId = boss.client_id;
   c.bossRole = boss.role;
   c.bossName = boss.name;
-  return true;
 }

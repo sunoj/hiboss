@@ -77,6 +77,10 @@ export const READ_PATHS: ReadPath[] = [
   { id: 'boss-inbox-page', kind: 'endpoint', budget: 1_500, statementBudget: 8,
     insight: 'GET /api/boss/messages (agent_to_boss: message_counts total + idx_messages_boss_page)',
     measure: () => driveRequest(get('/api/boss/messages?limit=50', boss)) },
+  // Opening a card in the apps: every sequential statement is a round trip to D1.
+  { id: 'panel-detail', kind: 'endpoint', budget: 60, statementBudget: 6,
+    insight: 'GET /api/panels/:id (panel, definition and preference in one joined statement)',
+    measure: () => driveRequest(get('/api/panels/rb-live-p-0', boss)) },
   { id: 'message-detail-by-prefix', kind: 'endpoint', budget: 100,
     insight: 'GET /api/boss/messages/:id (messages.id range seek for a full id or a prefix)',
     measure: () => driveRequest(get('/api/boss/messages/rb-m-5', boss)) },
