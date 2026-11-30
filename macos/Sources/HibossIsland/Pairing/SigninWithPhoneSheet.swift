@@ -50,7 +50,8 @@ struct SigninWithPhoneSheet: View {
         .frame(minWidth: 430, minHeight: 520)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(L("Cancel")) { dismiss() }
+                // Closing while the code is completing would drop the token the server is issuing.
+                Button(L("Cancel")) { dismiss() }.disabled(model.phase == .completing)
             }
             ToolbarItem(placement: .confirmationAction) { confirmButton }
         }

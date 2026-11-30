@@ -3,7 +3,7 @@
 // Dependencies: XCTest, HibossKit Signin types, SigninWithPhoneSupport doubles, HibossIsland.
 
 import Foundation
-import HibossKit
+@testable import HibossKit
 import CryptoKit
 import XCTest
 @testable import HibossIsland
@@ -218,6 +218,32 @@ final class SigninWithPhoneTests: XCTestCase {
         let signature = try P256.Signing.ECDSASignature(rawRepresentation: try XCTUnwrap(Self.base64URL(sent.proof)))
         XCTAssertTrue(publicKey.isValidSignature(signature, for: input), "the server verifies this exact input")
         XCTAssertEqual(persistedKey?.publicKey, key.publicKey, "the key reaches persistence to be bound")
+    }
+
+    /// A token that cannot be stored leaves the previous key in place, never a new key on an old token.
+    func testAdoptRestoresThePreviousKeyWhenTheTokenCannotBeStored() throws {
+        let signers = MemorySignerStore()
+        let previous = SecureEnclaveMessageSigner(keyRepresentation: Data([1]), keyID: "key-old", bossID: "boss-1",
+                                                  clientKind: .macos)
+        try signers.write(previous)
+        let settings = AppSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString)),
+                                   keychain: RefusingTokens(), signerStore: signers)
+        let next = SecureEnclaveMessageSigner(keyRepresentation: Data([2]), keyID: "key-new", bossID: "boss-1",
+                                              clientKind: .macos)
+        XCTAssertThrowsError(try settings.adopt(Self.grant, server: ScriptedSigninClient.server, signer: next))
+        XCTAssertEqual(try signers.read()?.keyID, "key-old")
+    }
+
+    /// The key the server bound is stored under its key ID and boss; a grant without one binds nothing.
+    func testSignerBindsTheServersKeyIDAndBoss() throws {
+        guard SecureEnclave.isAvailable else { throw XCTSkip("This Mac has no Secure Enclave") }
+        let key = try PendingSecureEnclaveSigner.create(clientKind: .macos)
+        let bound = PairingRedemptionGrant(token: "hb_boss_signed_in", bossID: "boss-9", signingKeyID: "key-42")
+        let signer = try XCTUnwrap(AppSettings.signer(key, boundBy: bound))
+        XCTAssertEqual(signer.keyID, "key-42")
+        XCTAssertEqual(signer.bossID, "boss-9")
+        XCTAssertNil(AppSettings.signer(key, boundBy: Self.grant), "no signing_key_id, no signer")
+        XCTAssertNil(AppSettings.signer(nil, boundBy: bound))
     }
 
     func testCopyIsDistinctAndLocalized() throws {

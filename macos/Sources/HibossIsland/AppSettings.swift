@@ -242,9 +242,16 @@ final class AppSettings: ObservableObject {
         _ grant: PairingRedemptionGrant, server: URL, signer: SecureEnclaveMessageSigner? = nil
     ) throws -> ConnectionConfig {
         let accepted = ConnectionConfig(serverURL: server, bossToken: grant.token)
-        // The signer changes first: if the Keychain refuses, the old token and key stay as they were.
+        // The token and its key change together: if the token cannot be written, the previous key is
+        // put back, so the Mac never pairs a new key with an old token (every reply would be refused).
+        let previousSigner = try signerStore.read()
         try MacMessageSigning.replace(with: signer, in: signerStore)
-        try keychain.write(accepted.bossToken)
+        do {
+            try keychain.write(accepted.bossToken)
+        } catch {
+            try? MacMessageSigning.replace(with: previousSigner, in: signerStore)
+            throw error
+        }
         defaults.set(accepted.serverURL.absoluteString, forKey: AppConstants.Storage.serverURL)
         serverAddress = accepted.serverURL.absoluteString
         bossToken = accepted.bossToken

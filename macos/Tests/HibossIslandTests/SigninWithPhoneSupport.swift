@@ -105,3 +105,9 @@ func eventually(
     }
     XCTFail(message, file: file, line: line)
 }
+
+/// A token store that refuses every write, as a locked Keychain does.
+final class RefusingTokens: TokenStoring, @unchecked Sendable {
+    func read() throws -> String? { nil }
+    func write(_ token: String) throws { throw SettingsError.keychain(-25308) }
+}
