@@ -101,6 +101,7 @@ final class ProgressPolishSnapshotTests: XCTestCase {
     }
 
     private func captureOpenMenu(_ menu: NSMenu, in host: NSView, name: String) throws {
+        try ScreenCapturePermission.require()
         let directory = ProcessInfo.processInfo.environment["HIBOSS_SNAPSHOT_DIR"]
             ?? FileManager.default.temporaryDirectory.appendingPathComponent("progress-polish").path
         let output = URL(fileURLWithPath: directory).appendingPathComponent(name + ".png")
@@ -238,6 +239,7 @@ final class ProgressPolishSnapshotTests: XCTestCase {
         try FileManager.default.createDirectory(at: output.deletingLastPathComponent(),
             withIntermediateDirectories: true)
         let process = Process()
+        try ScreenCapturePermission.require()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         process.arguments = ["-x", "-o", "-l", String(window.windowNumber), output.path]
         try process.run()

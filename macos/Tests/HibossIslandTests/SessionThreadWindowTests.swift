@@ -49,6 +49,7 @@ final class SessionThreadWindowTests: XCTestCase {
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         let path = URL(fileURLWithPath: directory).appendingPathComponent("\(name).png").path
         let process = Process()
+        try ScreenCapturePermission.require()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         process.arguments = ["-x", "-o", "-l", String(window.windowNumber), path]
         try process.run()

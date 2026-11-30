@@ -125,6 +125,7 @@ final class BoxBrowserSnapshotTests: XCTestCase {
         guard let directory = ProcessInfo.processInfo.environment["HIBOSS_SNAPSHOT_DIR"] else { return }
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         let capture = Process()
+        try ScreenCapturePermission.require()
         capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         capture.arguments = ["-x", "-o", "-l", String(window.windowNumber),
             URL(fileURLWithPath: directory).appendingPathComponent("\(name)-window.png").path]

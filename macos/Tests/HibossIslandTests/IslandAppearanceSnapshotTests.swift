@@ -88,6 +88,7 @@ final class IslandAppearanceSnapshotTests: XCTestCase {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         let label = appearance == .aqua ? "light" : "dark"
         let capture = Process()
+        try ScreenCapturePermission.require()
         capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         capture.arguments = ["-x", "-o", "-l", String(controller.panel.windowNumber),
             url.appendingPathComponent("\(name)-\(label).png").path]
