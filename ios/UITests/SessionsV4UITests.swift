@@ -237,14 +237,12 @@ final class SessionsV4UITests: XCTestCase {
     func testSessionPanelKeepsQuestionnaireReachable() {
         let app = launch(extra: ["HIBOSS_DEMO_SESSION": "1", "HIBOSS_DEMO_NATIVE_PANEL": "1"])
         XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
+        // The card is pinned in the strip above the transcript, so no scrolling reaches it.
         let panel = app.descendants(matching: .any)
-            .matching(identifier: "session-panel-demo-panel").firstMatch
-        let composer = app.descendants(matching: .any)["session-reply-composer"]
-        for _ in 0..<8 where !panel.exists || !panel.isHittable
-            || panel.frame.maxY > composer.frame.minY { app.swipeUp() }
+            .matching(identifier: "session-card-demo-panel").firstMatch
         XCTAssertTrue(panel.appears(timeout: 10))
-        XCTAssertLessThanOrEqual(panel.frame.maxY, composer.frame.minY)
-        panel.buttons.firstMatch.tap()
+        XCTAssertTrue(panel.isHittable)
+        panel.tap()
         XCTAssertTrue(app.buttons["Submit checklist"].appears(timeout: 10))
         XCTAssertTrue(app.buttons["Panel actions"].exists)
     }

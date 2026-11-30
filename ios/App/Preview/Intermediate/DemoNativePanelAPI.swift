@@ -1,5 +1,6 @@
 // Server-shaped demo panel and durable questionnaire for held native loading/action states.
-// Exports DemoPanelServices and DemoNativePanelAPI, selected only by HIBOSS_DEMO_NATIVE_PANEL;
+// Exports DemoPanelServices (which also picks the metric and session-card demos) and
+// DemoNativePanelAPI, selected only by HIBOSS_DEMO_NATIVE_PANEL;
 // HIBOSS_DEMO_QUESTIONNAIRE_STEPS swaps in the ten-question stepped intake.
 // Dependencies: HibossKit, DemoDelay and small synthetic wire fixtures.
 
@@ -10,6 +11,9 @@ enum DemoPanelServices {
     static func make() -> any PanelsServing {
         if ProcessInfo.processInfo.environment["HIBOSS_DEMO_METRIC_PANEL"] == "1" {
             return DemoMetricPanelAPI()
+        }
+        if ProcessInfo.processInfo.environment["HIBOSS_DEMO_SESSION_CARDS"] == "1" {
+            return DemoSessionCardsAPI()
         }
         return ProcessInfo.processInfo.environment["HIBOSS_DEMO_NATIVE_PANEL"] == "1"
             ? DemoNativePanelAPI() : DemoHomePanelsAPI()

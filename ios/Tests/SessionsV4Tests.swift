@@ -240,9 +240,9 @@ final class SessionsV4Tests: XCTestCase {
         await model.load()
         XCTAssertEqual(model.tiles.count, 1)
         model.section = .archived
-        XCTAssertEqual(SessionPanelCards(sessionID: "sess-deploy", model: model).tiles.map(\.id),
+        XCTAssertEqual(SessionCardsModel(panels: model, sessionID: "sess-deploy").cards.live.map(\.id),
                        ["demo-panel"])
-        XCTAssertTrue(SessionPanelCards(sessionID: "another-session", model: model).tiles.isEmpty)
+        XCTAssertTrue(SessionCardsModel(panels: model, sessionID: "another-session").cards.isEmpty)
     }
 
     func testExpiredDefaultKeepsDeadlineWithoutMarkingAnActiveOption() {
