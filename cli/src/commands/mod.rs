@@ -42,6 +42,7 @@ mod setup_json_edit;
 mod setup_json_spans;
 mod claude_profiles;
 mod hook_start;
+mod hook_start_source;
 pub(crate) mod hook_helpers;
 pub(crate) mod hook_unacked;
 pub mod inbox;

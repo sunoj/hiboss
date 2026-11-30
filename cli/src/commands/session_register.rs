@@ -13,7 +13,12 @@ const FOREIGN_SESSION: &str = "session does not belong to calling agent";
 
 /// Generate, persist and register a fresh session id in this session's state directory.
 pub(crate) async fn register_new_session(client: &HiBossClient) -> Result<String, Box<dyn Error>> {
-    let id = generate_session_id();
+    register_session_id(client, generate_session_id()).await
+}
+
+/// Persist and register `id`. Registering an id this agent already owns is an upsert on the
+/// server, so a continued conversation keeps its session, cards and peer identity.
+pub(crate) async fn register_session_id(client: &HiBossClient, id: String) -> Result<String, Box<dyn Error>> {
     // The runtime marker is what lets a dispatched sibling tell this directory apart.
     session::write_state(
         session::RUNTIME,

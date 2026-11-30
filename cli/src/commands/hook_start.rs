@@ -4,14 +4,17 @@
 
 use crate::session;
 use std::{error::Error, process::Command};
-use super::{hook_helpers::*, hook_unacked::unacknowledged_outbound_warning, session_register::register_new_session, setup_agents::PROMPT};
+use super::{hook_helpers::*, hook_start_source::continued_session, hook_unacked::unacknowledged_outbound_warning,
+    session_register::{register_new_session, register_session_id}, setup_agents::PROMPT};
 
 pub(super) async fn run() -> Result<(), Box<dyn Error>> {
     // Without a usable state directory nothing could hold the session id, spool or pid.
     let session_id = match session::state_dir() {
         Some(_) => {
+            // Read before the markers are cleared: a compaction or resume keeps this session.
+            let continued = continued_session();
             session::clear_session_markers();
-            let session_id = register_session().await;
+            let session_id = register_session(continued).await;
             if let Err(err) = ensure_session_daemon() {
                 eprintln!("hiboss: daemon start failed: {err}");
             }
@@ -40,9 +43,16 @@ pub(super) async fn run() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-async fn register_session() -> String {
+async fn register_session(continued: Option<String>) -> String {
     let registered = match build_client() {
-        Ok(client) => register_new_session(&client).await,
+        Ok(client) => match continued {
+            // A foreign or rejected id falls back to a fresh session rather than none.
+            Some(id) => match register_session_id(&client, id).await {
+                Ok(id) => Ok(id),
+                Err(_) => register_new_session(&client).await,
+            },
+            None => register_new_session(&client).await,
+        },
         Err(err) => Err(err),
     };
     registered.unwrap_or_else(|err| {
