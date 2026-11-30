@@ -10,7 +10,7 @@ const bossId = 'lifecycle-boss';
 const bossToken = 'hb_lifecycle_boss_0000000000000000000001';
 const bossHeaders = { Authorization: `Bearer ${bossToken}`, 'Content-Type': 'application/json' };
 const url = 'https://test.local/api/panels';
-interface Detail { panelId: string; metadataVersion: number; lifecycle: { taskState: string; dismissAt: string | null }; }
+interface Detail { panelId: string; metadataVersion: number; lifecycle: { taskState: string; lostAt: string | null }; }
 
 beforeAll(async () => {
   await seedDatabase();
@@ -72,7 +72,7 @@ describe('dynamic card lifecycle', () => {
     expect(archive.status).toBe(200);
     expect((await detail(id)).lifecycle.taskState).toBe('running');
     expect((await command(id, 'fail', 1, crypto.randomUUID(), { result: { code: 'source_unavailable', title: 'Source unavailable' } })).status).toBe(200);
-    expect((await detail(id)).lifecycle).toMatchObject({ taskState: 'failed', dismissAt: null });
+    expect((await detail(id)).lifecycle).toMatchObject({ taskState: 'failed', lostAt: null });
   });
 
   it('rejects invalid final data without ending the task and permits cancellation', async () => {

@@ -41,7 +41,7 @@ when needed. Bind chart and table data to state for live updates.
 
 Run `hiboss panel --help` and `hiboss request --help` once. This guide describes protocol v2. The required
 commands are `example`, `todo-state`, `validate`, `publish`, `update`, `stream`, `state`, `complete`,
-`fail`, `cancel`, `pause`, `resume`, `renew`, `doctor`, and `show`.
+`fail`, `cancel`, `pause`, `resume`, `doctor`, and `show`.
 If the CLI lacks a required command, report the version mismatch; never invent flags or search unrelated
 repositories or repeatedly scan configuration. Never display API keys or notification credentials.
 Acknowledge boss replies with `hiboss reply <reply-id> "..."` or `hiboss react <reply-id> 👍`.
@@ -69,7 +69,7 @@ Here the known total is 10 GiB: 6.8 GiB downloaded gives a fraction of 0.68.
   "title": "Artifact download",
   "catalogId": "hiboss.panel",
   "catalogVersion": 1,
-  "lifecycle": { "mode": "run", "expectedUpdateIntervalSeconds": 15, "ttlSeconds": 3600 },
+  "lifecycle": { "mode": "run", "expectedUpdateIntervalSeconds": 15 },
   "spec": {
     "root": "download",
     "elements": {
@@ -143,19 +143,11 @@ printf '%s\n' '{"fraction":0.76,"rate":215,"etaSeconds":12,"rateSeries":[184,nul
 
 A stream renews its lease every 15 seconds and releases it after the final EOF
 acknowledgement. Repeated observations use `state.unchanged`; submit only checked
-observations. Lease renewal cannot refresh old data, and streaming does not extend
-card visibility. Renew the visibility window deliberately:
+observations. Lease renewal does not refresh old data.
 
-```bash
-hiboss panel renew PANEL_ID
-hiboss panel renew PANEL_ID --ttl 7200
-```
-
-`ttlSeconds` is optional at publication, defaults to 3600 seconds, and must be an
-integer from 60 to 604800. Renewal prints the new expiry. `hiboss panel show <id>`
-also prints the stored `expiresAt`. When it lapses, the card leaves the wall but the
-task state is untouched; an explicit renewal brings the card back. A boss pin keeps
-it visible while lapsed.
+Complete or fail the card before ending the session. Ending the session marks running or paused
+cards lost. After 24 hours without panel or session contact, a running card with no active lease
+or open blocking request becomes lost. An owner can reclaim it or report the final outcome.
 
 A new producer must not steal another executor's live lease. The CLI records the
 epoch it claimed for this session. After a crash, a `lease_conflict` is taken over

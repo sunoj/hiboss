@@ -9,7 +9,7 @@ import { base, bossHeaders, create, finish, publishPanel, questionnaire, read, s
 beforeAll(setup);
 
 describe('multi-choice questionnaire completion', () => {
-  it('preserves both choices when the completed card is dismissed immediately', async () => {
+  it('preserves both choices through completion after rejecting a dismissal policy', async () => {
     const panelId = await publishPanel();
     const response = await create(panelId, {
       ...questionnaire, defaults: { features: [] },
@@ -32,9 +32,10 @@ describe('multi-choice questionnaire completion', () => {
     expect((await submit(requestId, answers)).status).toBe(201);
     const pending = await SELF.fetch(`${base}/interaction-requests`, { headers: bossHeaders });
     expect((await pending.json<{ requests: { requestId: string }[] }>()).requests.map(row => row.requestId)).not.toContain(requestId);
-    expect((await finish(panelId, { dismissal: { policy: 'immediate' } })).status).toBe(200);
+    expect((await finish(panelId, { dismissal: { policy: 'immediate' } })).status).toBe(422);
+    expect((await finish(panelId)).status).toBe(200);
     const panel = await SELF.fetch(`${base}/panels/${panelId}`, { headers: bossHeaders });
-    expect(await panel.json()).toMatchObject({ lifecycle: { taskState: 'completed', dismissalPolicy: 'immediate' } });
+    expect(await panel.json()).toMatchObject({ lifecycle: { taskState: 'completed' } });
     expect(await (await read(requestId)).json()).toMatchObject({ state: 'accepted', submission: { answers } });
     expect((await submit(requestId, { features: [] })).status).toBe(409);
   });

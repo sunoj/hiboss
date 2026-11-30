@@ -23,9 +23,6 @@ export const REPEAT_SITES: RepeatSiteEntry[] = [
     paths: ['boss-required-input-stream'] },
   { id: 'routes/session-events.ts#streamLoop', kind: 'loop', paths: ['session-event-stream'] },
   { id: 'routes/messages.ts#routes.post(/:id/poll)', kind: 'loop', paths: ['agent-reply-long-poll'] },
-  { id: 'panels/relay/runtime/engine.ts#PanelEngine.control', kind: 'alarm', paths: [], unmetered: PANEL_ALARM },
+  { id: 'panels/relay/runtime/engine.ts#PanelEngine.persist', kind: 'alarm', paths: [], unmetered: PANEL_ALARM },
   { id: 'panels/relay/runtime/engine.ts#PanelEngine.finish', kind: 'alarm', paths: [], unmetered: PANEL_ALARM },
-  { id: 'panels/relay/wall/signals.ts#WallSignals.schedule', kind: 'alarm', paths: [],
-    unmetered: 'Panel wall expiry alarm: fires once per panel expiry time, then rechecks connected '
-      + 'subscribers\' boss tokens by primary key (boss_tokens.id IN connected sockets).' },
 ];

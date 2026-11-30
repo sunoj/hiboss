@@ -23,7 +23,7 @@ export class PanelRoom extends DurableObject<Env> {
     this.gate = new SubscriberGate(env.DB, ws => this.attachment(ws));
     this.wall = new WallSignals(ctx, ws => this.attachment(ws), this.gate);
     this.engine = new PanelEngine(ctx.storage, env.DB, (id, frame) => this.broadcast(id, frame),
-      (id, agent, expiry, invalidate) => this.wall.changed(id, agent, expiry, invalidate));
+      agent => this.wall.changed(agent));
   }
 
   async fetch(req: Request): Promise<Response> {
@@ -31,6 +31,17 @@ export class PanelRoom extends DurableObject<Env> {
     if (path === '/__issue-ticket' && req.method === 'POST') return issueTicket(this.ctx, req);
     if (path === '/__repair' && req.method === 'POST') { await this.engine.repair(); return new Response(null, { status: 204 }); }
     if (path === '/__evict-subscriber' && req.method === 'POST') return this.evictSubscriber(req);
+    if (path === '/__settle' && req.method === 'POST') {
+      try {
+        const input = await req.json<unknown>();
+        if (!isRecord(input) || typeof input.panelId !== 'string'
+          || (input.reason !== 'session_ended' && input.reason !== 'no_contact')) {
+          throw new PanelFault('invalid_command', 400);
+        }
+        const session = typeof input.sessionId === 'string' ? input.sessionId : undefined;
+        return Response.json(await this.engine.settle(input.panelId, input.reason, input.sweep === true, session));
+      } catch (error) { return faultResponse(error); }
+    }
     if (path === '/__command' && req.method === 'POST') return this.command(req);
     if (path === '/__wall-changed' && req.method === 'POST') return this.wallChanged(req);
     if (req.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('Expected Upgrade: websocket', { status: 426 });
@@ -57,9 +68,8 @@ export class PanelRoom extends DurableObject<Env> {
 
   private async wallChanged(req: Request): Promise<Response> {
     const input: unknown = await req.json();
-    if (!isRecord(input) || typeof input.panelId !== 'string' || typeof input.agentId !== 'string'
-      || typeof input.expiresAt !== 'string') return new Response('Invalid signal', { status: 400 });
-    await this.wall.changed(input.panelId, input.agentId, input.expiresAt);
+    if (!isRecord(input) || typeof input.panelId !== 'string' || typeof input.agentId !== 'string') return new Response('Invalid signal', { status: 400 });
+    await this.wall.changed(input.agentId);
     return new Response(null, { status: 204 });
   }
 
@@ -132,5 +142,5 @@ export class PanelRoom extends DurableObject<Env> {
   webSocketClose(socket: WebSocket): void { try { socket.close(1000); } catch { /* Already closed. */ } }
   webSocketError(socket: WebSocket): void { socket.close(1011, 'Relay connection failed'); }
 
-  async alarm(): Promise<void> { await this.wall.expire(); await this.engine.repair(); }
+  async alarm(): Promise<void> { await this.engine.repair(); }
 }

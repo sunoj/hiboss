@@ -29,6 +29,7 @@ import readBudgetMigration from '../migrations/0069_read_budget_indexes.sql?raw'
 import sessionUpdatesMigration from '../migrations/0070_session_updates.sql?raw';
 import removeChatChannelsMigration from '../migrations/0072_remove_chat_channels.sql?raw';
 import integrationWebhooksMigration from '../migrations/0071_integration_webhooks.sql?raw';
+import panelLostMigration from '../migrations/0077_panel_lost.sql?raw';
 import pushOutcomesMigration from '../migrations/0073_push_outcomes.sql?raw';
 import channelFills from '../migrations/0075_channel_fills.sql?raw';
 import channelRequests from '../migrations/0076_channel_requests.sql?raw';
@@ -86,7 +87,7 @@ const SCHEMA_STATEMENTS = [
   "CREATE TABLE IF NOT EXISTS audit_log (id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))), actor_type TEXT NOT NULL CHECK (actor_type IN ('boss', 'agent', 'system')), actor_id TEXT NOT NULL, action TEXT NOT NULL, resource_type TEXT, resource_id TEXT, details TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))",
   'CREATE INDEX IF NOT EXISTS idx_audit_log_actor ON audit_log(actor_type, actor_id, created_at DESC)',
   'CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action, created_at DESC)',
-  "CREATE TABLE IF NOT EXISTS panels (panel_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL REFERENCES api_keys(id), target_boss_id TEXT NOT NULL REFERENCES bosses(id), task_key TEXT NOT NULL, session_id TEXT NOT NULL REFERENCES sessions(id), title TEXT NOT NULL, catalog_id TEXT NOT NULL, catalog_version INTEGER NOT NULL, definition_revision INTEGER NOT NULL DEFAULT 1, metadata_version INTEGER NOT NULL DEFAULT 1, summary_json TEXT NOT NULL, idempotency_key TEXT NOT NULL, request_hash TEXT NOT NULL, created_at TEXT NOT NULL, lifecycle_json TEXT NOT NULL DEFAULT '{\"taskState\":\"running\",\"mode\":\"run\",\"expectedUpdateIntervalSeconds\":15,\"ttlSeconds\":3600,\"lastObservedAt\":null,\"terminalAt\":null,\"dismissAt\":null,\"dismissalPolicy\":null,\"result\":null}', final_snapshot_json TEXT, last_operation_id TEXT, supersedes_panel_id TEXT, UNIQUE(agent_id, idempotency_key))",
+  "CREATE TABLE IF NOT EXISTS panels (panel_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL REFERENCES api_keys(id), target_boss_id TEXT NOT NULL REFERENCES bosses(id), task_key TEXT NOT NULL, session_id TEXT NOT NULL REFERENCES sessions(id), title TEXT NOT NULL, catalog_id TEXT NOT NULL, catalog_version INTEGER NOT NULL, definition_revision INTEGER NOT NULL DEFAULT 1, metadata_version INTEGER NOT NULL DEFAULT 1, summary_json TEXT NOT NULL, idempotency_key TEXT NOT NULL, request_hash TEXT NOT NULL, created_at TEXT NOT NULL, lifecycle_json TEXT NOT NULL DEFAULT '{\"taskState\":\"running\",\"mode\":\"run\",\"expectedUpdateIntervalSeconds\":15,\"lastObservedAt\":null,\"terminalAt\":null,\"lostAt\":null,\"lostReason\":null,\"result\":null}', final_snapshot_json TEXT, last_operation_id TEXT, supersedes_panel_id TEXT, UNIQUE(agent_id, idempotency_key))",
   'CREATE INDEX IF NOT EXISTS idx_panels_agent_created ON panels(agent_id, created_at DESC, panel_id DESC)',
   'CREATE INDEX IF NOT EXISTS idx_panels_boss_created ON panels(target_boss_id, created_at DESC, panel_id DESC)',
   "CREATE TABLE IF NOT EXISTS panel_definitions (panel_id TEXT NOT NULL REFERENCES panels(panel_id) ON DELETE CASCADE, definition_revision INTEGER NOT NULL, protocol_version INTEGER NOT NULL, catalog_id TEXT NOT NULL, catalog_version INTEGER NOT NULL, spec_json TEXT NOT NULL, state_schema_json TEXT NOT NULL, initial_state_json TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (panel_id, definition_revision))",
@@ -176,7 +177,7 @@ async function seedFinalMigrations(): Promise<void> {
     .map(value => value.trim()).filter(Boolean);
   await env.DB.batch(sessionUpdateStatements.map(sql => env.DB.prepare(sql)));
   const migrations = [integrationWebhooksMigration, removeChatChannelsMigration, pushOutcomesMigration,
-    panelEndedBackfill, channelRequests];
+    panelEndedBackfill, channelRequests, panelLostMigration];
   const finalStatements = migrations.join('\n').replace(/^--.*$/gm, '').split(';')
     .map(value => value.trim()).filter(Boolean);
   await env.DB.batch(finalStatements.map(sql => env.DB.prepare(sql)));

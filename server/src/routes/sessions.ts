@@ -2,6 +2,7 @@
 // Exports sessionsRouter mounted at /api/sessions.
 // Depends on Hono, auth middleware, and Env types.
 
+import { settleSession } from '../panels/lifecycle/settlement';
 import { parseProject, resolveProject, type Project } from '../projects';
 import { SESSION_LABEL_SQL, mapSessionProject, type SessionProjectRow } from '../projects/session-label';
 import { isRecord } from './progress-helpers';
@@ -77,7 +78,10 @@ routes.post('/', async (c) => {
     return c.text('failed to persist session', 500);
   }
   // A completed session has no agent left to read an answer, whichever route completed it.
-  if (status === 'completed') await expireSessionAsks(c.env, agentId, id);
+  if (status === 'completed') {
+    await settleSession(c.env, agentId, id);
+    await expireSessionAsks(c.env, agentId, id);
+  }
   const parentRejected = identity.parentSessionId !== null
     && result.parent_session_id !== identity.parentSessionId;
   const details = await c.env.DB.prepare('SELECT display_name, avatar_url FROM projects WHERE id = ?')
@@ -203,13 +207,16 @@ routes.patch('/:id', async (c) => {
     .first<{ nickname: string | null }>();
   if (!result) return c.text('not found', 404);
   // A completed session has no agent left to read an answer.
-  if (status === 'completed') await expireSessionAsks(c.env, agentId, c.req.param('id'));
+  if (status === 'completed') {
+    await settleSession(c.env, agentId, c.req.param('id'));
+    await expireSessionAsks(c.env, agentId, c.req.param('id'));
+  }
   return c.json({ ok: true, nickname: result.nickname });
 });
 
 // DELETE /api/sessions/:id — deregister. One batch, so a failure leaves the session and its
 // asks untouched. Sessions referenced by panels or notes stay as completed history rows;
-// panel lifecycle still follows the panel lease.
+// their panels settle in the owning room after this batch commits.
 routes.delete('/:id', async (c) => {
   if (isBossAuth(c)) return c.text('agent required', 403);
   const agentId = getAgentId(c);
@@ -229,6 +236,7 @@ routes.delete('/:id', async (c) => {
       AND NOT EXISTS (SELECT 1 FROM session_notes WHERE session_notes.session_id = sessions.id)`)
       .bind(sessionId, agentId),
   ]);
+  await settleSession(c.env, agentId, sessionId);
   await announceSessionAsks(c.env, (expired.results ?? []) as MessageRow[]);
   return c.json({ ok: true });
 });

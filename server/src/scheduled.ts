@@ -6,6 +6,7 @@ import type { Env, MessageRow } from './types';
 import { SENT_MESSAGE_STATUS } from './message-status';
 import { getDeliveryErrorMessage, persistDeliveryFailure } from './routes/delivery';
 import { expireMessageOptions } from './routes/message-options';
+import { settleSilentPanels } from './panels/lifecycle/settlement';
 import { expireStaleAsks } from './abandoned-asks';
 import { notifyBossAgents } from './notify';
 import { destinationsMode, drainDestinationDeliveries } from './delivery';
@@ -34,6 +35,11 @@ export async function handleScheduled(env: Env, minute = new Date().getUTCMinute
     // Hourly is enough for a one-day rule (pending inputs already exclude stale asks), and
     // the sweep query scans messages; isolate it so a failure never blocks delivery.
     if (minute < 5) {
+      try {
+        await settleSilentPanels(env);
+      } catch {
+        console.error('Failed to sweep silent panels');
+      }
       try {
         await expireStaleAsks(env, resolutions.announce);
       } catch {

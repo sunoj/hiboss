@@ -27,7 +27,7 @@
 - A panel only when the task has state the boss would watch change: a series, per-test
   status, sweep counters, a monitor. A progress note, a result, or a final report is
   `hiboss send`; a card holding only static text is a message in the wrong place.
-  Renew visibility deliberately; streaming or lease renewal does not extend expiry.
+  Complete or fail a card before ending the session. A session end marks open cards lost.
 - One question, or one choice among a few labels, is `hiboss ask` with repeatable
   `--option` (and `--option-image` for A/B comparisons). Never publish a questionnaire
   for a single question or a single choice.

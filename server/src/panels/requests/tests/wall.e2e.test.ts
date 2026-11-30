@@ -60,9 +60,7 @@ it('commits blocking publication before signaling and waits for the relay before
     expect(f.other.frames).toEqual([{ kind: 'wall.changed' }]);
     expect(await pending(authHeaders())).toMatchObject([{ requestId, blocking: true }]);
     expect(await pending(otherHeaders)).toEqual([]);
-    const panel = await (await SELF.fetch(`${base}/panels/${f.panelId}`, { headers: bossHeaders }))
-      .json<{ lifecycle: { expiresAt: string } }>();
-    expect(f.probe.inputs).toEqual([{ panelId: f.panelId, agentId: getTestAgentId(), expiresAt: panel.lifecycle.expiresAt }]);
+    expect(f.probe.inputs).toEqual([{ panelId: f.panelId, agentId: getTestAgentId() }]);
   } finally { f.probe.paused = false; await f.close(); }
 });
 
@@ -73,8 +71,8 @@ it('signals revisions changing blocking and expiry, then accepted submission and
     const expiresAt = new Date(Date.now() + 600_000).toISOString();
     expect((await revise(requestId, false, 1, expiresAt)).status).toBe(200);
     expect(f.probe.completed).toBe(2);
-    expect(f.probe.inputs[1].expiresAt).toBe(f.probe.inputs[0].expiresAt);
-    expect(f.probe.inputs[1].expiresAt).not.toBe(expiresAt);
+    expect(f.probe.inputs[1]).toEqual(f.probe.inputs[0]);
+    expect(f.probe.inputs[1]).not.toHaveProperty('expiresAt');
     await expectSignals([f.boss, f.owner], 3);
     expect(await pending()).toMatchObject([{ requestId, requestRevision: 2, blocking: false, expiresAt }]);
     expect((await revise(requestId, true, 2)).status).toBe(200);

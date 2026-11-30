@@ -54,7 +54,7 @@ async function evictBossSubscriptions(env: Env, boss: ArchiveRow): Promise<void>
   const rooms = new Set([boss.id]);
   try {
     const scope = boss.role === 'admin'
-      ? "json_extract(lifecycle_json, '$.taskState') NOT IN ('completed', 'failed', 'cancelled')"
+      ? "json_extract(lifecycle_json, '$.taskState') NOT IN ('completed', 'failed', 'cancelled', 'lost')"
       : 'target_boss_id = ?';
     const query = env.DB.prepare(`SELECT DISTINCT target_boss_id FROM panels WHERE ${scope}`);
     const panels = await (boss.role === 'admin' ? query : query.bind(boss.id)).all<{ target_boss_id: string }>();

@@ -60,6 +60,9 @@ pub(crate) async fn connect(
     let (mut writer, mut reader) = socket.split();
     writer.send(Message::Text(json!({"protocolVersion":2,"kind":"subscribe","panelId":panel_id}).to_string().into())).await?;
     let mut claim = json!({"protocolVersion":2,"kind":"lease.claim","panelId":panel_id,"definitionRevision":revision,"requestId":new_id()});
+    if let Some(session) = crate::session::read_session_id() {
+        claim["sessionId"] = json!(session);
+    }
     if let Some(epoch) = takeover { claim["takeoverEpoch"] = json!(epoch); }
     writer.send(Message::Text(claim.to_string().into())).await?;
     loop {

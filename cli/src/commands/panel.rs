@@ -65,8 +65,6 @@ pub enum PanelCommand {
     Pause(control::PanelLifecycleArgs),
     #[command(about = "Resume a panel using current server CAS values")]
     Resume(control::PanelLifecycleArgs),
-    #[command(about = "Renew a panel's visibility window")]
-    Renew(control::PanelRenewArgs),
 }
 
 #[derive(Debug, Args)]
@@ -127,7 +125,6 @@ pub async fn run(args: &SubcommandArgs<PanelCommand>, client: &HiBossClient) -> 
         PanelCommand::Cancel(arguments) => control::run_shortcut("cancel", arguments, client).await,
         PanelCommand::Pause(arguments) => control::run_shortcut("pause", arguments, client).await,
         PanelCommand::Resume(arguments) => control::run_shortcut("resume", arguments, client).await,
-        PanelCommand::Renew(arguments) => control::run_renew(arguments, client).await,
     }
 }
 
@@ -153,7 +150,8 @@ async fn run_publish(args: &PanelPublishArgs, client: &HiBossClient) -> Result<(
     let key = args.idempotency_key.clone().unwrap_or_else(|| stable_key(&body, args.run_id.as_deref()));
     let response = client.publish_panel(&body, &key).await?;
     let panel = client.get_panel(&response.panel_id).await?;
-    if panel.get("lifecycle").and_then(|value| value.get("taskState")).and_then(Value::as_str).is_some_and(|state| ["completed", "failed", "cancelled"].contains(&state)) {
+    let state = panel.pointer("/lifecycle/taskState").and_then(Value::as_str);
+    if matches!(state, Some("completed" | "failed" | "cancelled" | "lost")) {
         let run_id = args.run_id.as_deref().unwrap_or("<run-id>");
         return Err(format!("publication returned ended panel {}; use a new --run-id (current: {run_id})", response.panel_id).into());
     }
@@ -183,7 +181,7 @@ async fn run_list(args: &PanelListArgs, client: &HiBossClient) -> Result<(), Box
     let Some(panels) = panels else { println!("{}", serde_json::to_string_pretty(&response)?); return Ok(()); };
     if panels.is_empty() { eprintln!("No panels found"); return Ok(()); }
     println!("{:<24} {:<28} {:<10} {}", "ID", "TITLE", "REVISION", "STATUS");
-    for panel in panels { println!("{:<24} {:<28} {:<10} {}", field(panel, &["panelId", "id"]), field(panel, &["title"]), field(panel, &["definitionRevision"]), field(&panel["lifecycle"], &["taskState"])); }
+    for panel in panels { println!("{:<24} {:<28} {:<10} {}", field(panel, &["panelId", "id"]), field(panel, &["title"]), field(panel, &["definitionRevision"]), lifecycle_status(&panel["lifecycle"])); }
     Ok(())
 }
 
@@ -192,10 +190,20 @@ async fn run_show(args: &PanelShowArgs, client: &HiBossClient) -> Result<(), Box
     if args.json { println!("{}", serde_json::to_string_pretty(&response)?); return Ok(()); }
     let Some(object) = response.as_object() else { println!("{}", serde_json::to_string_pretty(&response)?); return Ok(()); };
     for (key, label) in [("panelId", "Panel ID"), ("title", "Title"), ("definitionRevision", "Definition revision"), ("metadataVersion", "Metadata version"), ("status", "Status"), ("createdAt", "Created at")] { if let Some(value) = object.get(key) { println!("{label}: {}", display_value(value)); } }
-    if let Some(value) = object.get("lifecycle").and_then(|lifecycle| lifecycle.get("expiresAt")) { println!("Expires at: {}", display_value(value)); }
+    println!("Task state: {}", lifecycle_status(&response["lifecycle"]));
     println!("Definition:");
     println!("{}", serde_json::to_string_pretty(&response)?);
     Ok(())
+}
+
+fn lifecycle_status(lifecycle: &Value) -> String {
+    let status = field(lifecycle, &["taskState"]);
+    if status == "lost" {
+        if let Some(reason) = lifecycle["lostReason"].as_str() {
+            return format!("{status} ({reason})");
+        }
+    }
+    status
 }
 
 fn publish_output(response: &PanelPublishResponse) -> Value { json!({"panelId": response.panel_id, "definitionRevision": response.definition_revision}) }

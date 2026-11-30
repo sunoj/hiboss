@@ -32,11 +32,11 @@ panelWallRouter.post('/panel-wall-connections', dualAuth, async c => {
   return c.json(await response.json(), 201);
 });
 
-export async function notifyWall(env: Env, bossId: string, panelId: string, agentId: string, expiresAt: string): Promise<void> {
+export async function notifyWall(env: Env, bossId: string, panelId: string, agentId: string): Promise<void> {
   if (!env.PANEL_ROOM) return;
   const room = env.PANEL_ROOM.get(env.PANEL_ROOM.idFromName(bossId));
   const response = await room.fetch(new Request('https://panel-room.internal/__wall-changed', {
-    method: 'POST', body: JSON.stringify({ panelId, agentId, expiresAt }),
+    method: 'POST', body: JSON.stringify({ panelId, agentId }),
   }));
   if (!response.ok) throw new Error('Wall signal unavailable');
 }

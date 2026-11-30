@@ -2,16 +2,17 @@
 // Exports prepareDefinition; replacement installs a validated new baseline and fences leases.
 // Dependencies: publication validators and durable lifecycle operation contracts.
 
+import { storedLifecycle } from './stored';
 import { bodyHash, isJsonValue, isRecord, validatePublication } from '../definition/helpers';
 import type { PendingControl } from './control';
 import type { PanelRecord } from './repository';
-import { PanelFault, terminal, type Checkpoint, type Lifecycle } from './types';
+import { PanelFault, terminal, type Checkpoint } from './types';
 
 export async function prepareDefinition(row: PanelRecord, snapshot: Checkpoint, agentId: string, key: string, value: unknown, epoch: string | null): Promise<PendingControl> {
   if (!isRecord(value) || value.protocolVersion !== 2) throw new PanelFault('unsupported_protocol', 400);
   const allowed = ['protocolVersion', 'expectedMetadataVersion', 'expectedDefinitionRevision', 'expectedEpoch', 'expectedState', 'catalogId', 'catalogVersion', 'spec', 'stateSchema', 'initialState', 'summary'];
   if (Object.keys(value).some(k => !allowed.includes(k))) throw new PanelFault('invalid_command', 422);
-  const lifecycle = { ...JSON.parse(row.lifecycle_json) as Lifecycle, lastObservedAt: null };
+  const lifecycle = { ...storedLifecycle(row.lifecycle_json), lastObservedAt: null };
   if (terminal(lifecycle.taskState)) throw new PanelFault('panel_ended');
   if (value.expectedMetadataVersion !== row.metadata_version || value.expectedDefinitionRevision !== row.definition_revision) throw new PanelFault('revision_conflict');
   if (value.expectedEpoch !== epoch) throw new PanelFault('fenced_epoch');
@@ -22,7 +23,7 @@ export async function prepareDefinition(row: PanelRecord, snapshot: Checkpoint, 
   return { operationId: crypto.randomUUID(), panelId: row.panel_id, agentId, key, hash: await bodyHash(value), expectedVersion: row.metadata_version,
     definitionRevision: row.definition_revision, lifecycle, createdAt: now,
     snapshot: { ...snapshot, definitionRevision: row.definition_revision + 1, epoch: null, sequence: 0, task: value.initialState.task,
-      observationVersion: 0, lastObservedAt: null, staleAt: null, expiresAt: snapshot.expiresAt, leaseExpiresAt: null, persistedAt: Date.now() },
+      observationVersion: 0, lastObservedAt: null, staleAt: null, leaseExpiresAt: null, persistedAt: Date.now() },
     definition: { catalogId: String(value.catalogId), catalogVersion: Number(value.catalogVersion), spec: JSON.stringify(value.spec), schema: JSON.stringify(value.stateSchema), initial: JSON.stringify(value.initialState), summary: JSON.stringify(value.summary ?? {}) },
   };
 }

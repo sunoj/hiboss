@@ -31,6 +31,11 @@ describe('consolidated schema', () => {
     expect(result.status, result.stderr || result.stdout).toBe(0);
   });
 
+  it('preserves legacy panel rows and loss history across migration retries', () => {
+    const result = spawnSync('python3', ['-B', 'scripts/panel-loss-migration.py'], { encoding: 'utf8' });
+    expect(result.status, result.stderr).toBe(0);
+  });
+
   it('matches every migration on two fresh databases', () => {
     const result = check(schema);
     expect(result.status, result.output).toBe(0);

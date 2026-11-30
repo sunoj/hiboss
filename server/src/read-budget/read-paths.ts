@@ -3,6 +3,7 @@
 // Depends on the drivers, the production-shaped seed identities, and the scheduled entry points.
 
 import { env } from 'cloudflare:test';
+import { settleSilentPanels } from '../panels/lifecycle/settlement';
 import { handleScheduled } from '../scheduled';
 import { accessDigest } from '../routes/session-list';
 import { repairPanelRooms } from '../panels/lifecycle/repair';
@@ -112,10 +113,14 @@ export const READ_PATHS: ReadPath[] = [
       await handleScheduled(env, 30);
       await repairPanelRooms({ ...env, PANEL_ROOM: roomStub } as unknown as Env);
     }) },
+  // The room stub excludes per-candidate D1 reads made inside PanelRoom.
+  { id: 'panel-loss-sweep', kind: 'cron', budget: 55,
+    insight: 'hourly active panel settlement candidates',
+    measure: () => driveTask(env => settleSilentPanels({ ...env, PANEL_ROOM: roomStub } as unknown as Env)) },
   { id: 'cron-hourly', kind: 'cron', budget: 25_000,
     exemption: { ceiling: 25_000, reason: 'The abandoned-ask sweep runs 24 times a day and visits every open '
       + 'agent_to_boss row without a deadline; read rows stay open, and the ask predicate is JSON, so no plain '
       + 'index narrows it. ~19 k rows per run at 32 k messages ≈ 0.5 M rows/day.' },
-    insight: 'scheduled first five minutes of the hour: adds the abandoned-ask sweep',
+    insight: 'scheduled first five minutes of the hour: checks abandoned asks and silent panels',
     measure: () => driveTask((env: Env) => handleScheduled(env, 2)) },
 ];
