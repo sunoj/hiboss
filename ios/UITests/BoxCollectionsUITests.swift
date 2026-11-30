@@ -234,6 +234,14 @@ extension XCUIApplication {
         XCTFail("Box chip did not scroll into view: \(identifier)")
     }
 
+    func chooseBoxAuthor(_ label: String) {
+        let menu = buttons["box-author-menu"]
+        XCTAssertTrue(menu.appears(timeout: 5))
+        menu.tap()
+        buttons[label].tap()
+        XCTAssertEqual(menu.label, label)
+    }
+
     func revealBoxTile(_ tile: XCUIElement) {
         let grid = scrollViews["box-grid"]
         XCTAssertTrue(grid.appears(timeout: 5))

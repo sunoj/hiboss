@@ -261,10 +261,10 @@ final class SessionsV4UITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.tabBars.buttons["Box"].appears(timeout: 10))
         app.tabBars.buttons["Box"].tap()
-        app.tapBoxChip("box-author-agents")
+        app.chooseBoxAuthor("From agents")
         XCTAssertTrue(app.buttons["box-item-demo-agent-text"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["box-item-demo-image"].exists)
-        app.tapBoxChip("box-author-mine")
+        app.chooseBoxAuthor("From me")
         XCTAssertTrue(app.buttons["box-item-demo-image"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["box-item-demo-agent-text"].exists)
         let search = app.searchFields.firstMatch
