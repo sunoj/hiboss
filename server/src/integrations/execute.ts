@@ -2,6 +2,7 @@
 // Exports the router mounted at /api/webhooks and /api/v{n}/webhooks for /{id}/{token}.
 // Dependencies: Hono, webhook credentials, the shared send core, and the Discord payload helpers.
 import { Hono, type Context } from 'hono';
+import { cacheSenderAvatar } from './avatar';
 import type { Env, Priority } from '../types';
 import { finishSend, persistSend } from '../routes/message-send';
 import { type SendInput } from '../routes/message-send-input';
@@ -95,6 +96,10 @@ async function deliver(c: WebhookContext, credential: WebhookCredential, body: W
   for (const template of new Set(fills.flatMap((fill) => fill.template ? [fill.template] : []))) {
     c.executionCtx.waitUntil(resolveTemplate(c.env, credential.session_id, template)
       .catch((error) => console.error('fill template inference failed', error)));
+  }
+  if (payload.avatarUrl) {
+    c.executionCtx.waitUntil(cacheSenderAvatar(c.env, credential.agent_id, payload.avatarUrl, c.req.url)
+      .catch((error) => console.error('webhook avatar cache failed', error)));
   }
   const finished = await finishSend(c, input, TARGET, inserted);
   if (finished.status >= 400) return finished;

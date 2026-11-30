@@ -1,5 +1,6 @@
 // Purpose: Approved channel requests and administrative webhook management for HiBossClient.
-// Exports: create_integration, list_integrations, add_webhook, rotate_webhook, revoke_webhook.
+// Exports: create_integration, list_integrations, add_webhook, rotate_webhook, set_integration_avatar,
+// revoke_webhook.
 // Dependencies: serde_json::Value, std::error::Error, super::HiBossClient.
 use super::HiBossClient;
 use serde_json::Value;
@@ -17,6 +18,8 @@ impl HiBossClient {
             &serde_json::json!({ "label": label, "priority_cap": priority });
         rotate_webhook(id: &str) -> Value =
             POST &format!("/api/integrations/webhooks/{}/rotate", id), &serde_json::json!({});
+        set_integration_avatar(agent_id: &str, avatar_url: &serde_json::Value) -> Value =
+            PUT &format!("/api/integrations/{}/avatar", agent_id), &serde_json::json!({ "avatar_url": avatar_url });
         revoke_webhook(id: &str) -> () =
             DELETE_EMPTY &format!("/api/integrations/webhooks/{}", id), "revoke failed";
     }
@@ -69,5 +72,18 @@ mod tests {
         assert_eq!(requests[0].body, json!({"name": "Grafana prod", "priority_cap": "low"}));
         assert_eq!(requests[2].body, json!({"label": "staging", "priority_cap": "high"}));
         assert_eq!(requests[0].header("authorization"), Some("Bearer admin-key"));
+    }
+
+    #[tokio::test]
+    async fn integration_avatar_puts_the_attachment_url_or_null() {
+        let server = Http::start(|_| Response::json(200, json!({"avatar_url": null})));
+        let client = HiBossClient::new(&server.url, "admin-key");
+        client.set_integration_avatar("agent-1", &json!("https://hiboss.test/api/attachments/a.png")).await.unwrap();
+        client.set_integration_avatar("agent-1", &serde_json::Value::Null).await.unwrap();
+        let requests = server.requests();
+        assert_eq!(requests[0].method, "PUT");
+        assert_eq!(requests[0].path, "/api/integrations/agent-1/avatar");
+        assert_eq!(requests[0].body, json!({"avatar_url": "https://hiboss.test/api/attachments/a.png"}));
+        assert_eq!(requests[1].body, json!({"avatar_url": null}));
     }
 }

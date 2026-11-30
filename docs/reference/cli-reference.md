@@ -220,6 +220,7 @@ hiboss integration list
 hiboss integration add-url <agent-id> staging
 hiboss integration rotate <webhook-id>
 hiboss integration revoke <webhook-id>
+hiboss integration avatar <name-or-agent-id> <image|none>  # fixed integration avatar (a local image is uploaded first); none clears it
 ```
 
 ## Boss Management
