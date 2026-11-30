@@ -25,6 +25,11 @@ export async function seedLiveState(): Promise<void> {
   await env.DB.prepare(`WITH RECURSIVE n(x) AS (VALUES(0) UNION ALL SELECT x + 1 FROM n WHERE x < ?)
     INSERT INTO sessions (id, agent_id, label, branch) SELECT 'rb-session-' || x, ?, 'rb/' || x, 'main' FROM n`)
     .bind(SESSIONS - 1, AGENTS[0]).run();
+  // Every session belongs to one of three projects, as production sessions do.
+  await env.DB.prepare(`INSERT INTO projects (id, slug, display_name) VALUES ('rb-p0', 'rb-alpha', 'Alpha'),
+    ('rb-p1', 'rb-beta', 'Beta'), ('rb-p2', 'rb-gamma', 'Gamma')`).run();
+  await env.DB.prepare(`UPDATE sessions SET project_id = 'rb-p' || (CAST(substr(id, 12) AS INTEGER) % 3)
+    WHERE id LIKE 'rb-session-%'`).run();
   const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
   const later = new Date(Date.now() + 7_200_000).toISOString();
   for (let index = 0; index < 6; index += 1) {
