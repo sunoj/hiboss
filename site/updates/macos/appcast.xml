@@ -4,12 +4,12 @@
     <title>HiBoss Island</title>
     <item>
       <title>Version 1.4.0</title>
-      <pubDate>Mon, 30 Nov 2026 02:13:48 +0000</pubDate>
+      <pubDate>Mon, 30 Nov 2026 02:39:39 +0000</pubDate>
       <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
-      <sparkle:version>202611300912</sparkle:version>
+      <sparkle:version>202611300938</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Settings is reorganized into six panes. Device requests move to Settings › Devices; a new request opens its own review window, and Approve takes a click on its button, available after a second. Decisions now raise a Mac notification that clears once answered elsewhere. Island alerts play the sound set for each message's priority. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.4.0/HiBoss-Island-1.4.0.zip" sparkle:edSignature="Zq+CPvaoQyDNvtm2Udz6cy5qw66xdfPEnTQV0+lfpPKGgYbJ4BSFJlfwkHn/7qLZTalkZlnVHGBv8tIcycruBw==" length="8407261" type="application/zip" />
+      <description><![CDATA[ Settings is reorganized into six panes under a centred header. Device requests move to Settings › Devices; a new request opens its own review window, and Approve takes a click on its button, available after a second. Decisions now raise a Mac notification that clears once answered elsewhere. Island alerts play the sound set for each message's priority, and a question with a Markdown attachment no longer flickers. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.4.0/HiBoss-Island-1.4.0.zip" sparkle:edSignature="Si7a6yW3bVWWMFWsAusLDKD0ay4YcXSbVar0aZ7HFExF8V7L0aAili0teom7LoyGnE/v/yvEMPP8MfkIODVNCQ==" length="8421387" type="application/zip" />
     </item>
   </channel>
 </rss>
