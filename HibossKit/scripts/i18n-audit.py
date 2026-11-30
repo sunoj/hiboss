@@ -28,6 +28,7 @@ ALLOWLIST = [
     ("Domain.swift", 'return "Telegram"', "channel brand name, not translated"),
     ("Domain.swift", 'return "Discord"', "channel brand name, not translated"),
     ("Domain.swift", 'return "API"', "technical acronym for the API channel"),
+    ("BotChannel/BotExplorer.swift", "aliases: [", "network names matched against bot field values, not UI copy"),
     ("PanelTypes.swift", 'return "', "demo fixture titles for the offline panel demo (see PanelFixtures)"),
     ("Panels/PanelDashboardContent.swift", '"TextInput", "TextArea"', "panel component type identifiers"),
     ("Questionnaires/QuestionnaireSteps.swift", '"TextInput", "TextArea"', "panel component type identifiers"),
