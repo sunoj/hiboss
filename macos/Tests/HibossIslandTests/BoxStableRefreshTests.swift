@@ -46,7 +46,8 @@ final class BoxStableRefreshTests: XCTestCase {
         await api.waitForHeldRead()
         let early = ContinuousClock.now.advanced(by: .milliseconds(100))
         try await waitForCondition { ContinuousClock.now >= early }
-        XCTAssertFalse(try words(root).contains("Updating"), "Stay quiet before the 300 ms delay")
+        let quiet = try words(root)
+        XCTAssertFalse(quiet.contains("Updating"), "Stay quiet before the 300 ms delay")
         let deadline = ContinuousClock.now.advanced(by: .milliseconds(400))
         try await waitForCondition { ContinuousClock.now >= deadline }
         host.layoutSubtreeIfNeeded()
@@ -56,7 +57,8 @@ final class BoxStableRefreshTests: XCTestCase {
         XCTAssertEqual(table?.convert(table?.bounds ?? .zero, to: host), tableFrame)
         XCTAssertEqual(descendants(root).compactMap { $0 as? NSButton }.map(\.isEnabled), controls)
         XCTAssertEqual(status.convert(status.bounds, to: root), statusFrame, "Reserve the status geometry")
-        XCTAssertTrue(try words(root).contains("Updating"), "Show only the delayed compact status")
+        let delayed = try words(root)
+        XCTAssertTrue(delayed.contains("Updating"), "Show only the delayed compact status")
         XCTAssertEqual(store.items, items)
         let name = "box-\(items.isEmpty ? "empty" : "list")-\(scheme)"
         try capture(window, name: name + "-refresh")
@@ -116,7 +118,7 @@ final class BoxStableRefreshTests: XCTestCase {
         view.cacheDisplay(in: view.bounds, to: bitmap)
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)))
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: " ")
     }
@@ -141,7 +143,7 @@ final class BoxStableRefreshTests: XCTestCase {
         view.cacheDisplay(in: view.bounds, to: bitmap)
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)))
         let text = try XCTUnwrap(request.results?.compactMap { $0.topCandidates(1).first }.first {
             $0.string.contains(L("Retry"))
         })

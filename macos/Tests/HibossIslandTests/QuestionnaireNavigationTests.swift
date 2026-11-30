@@ -89,7 +89,8 @@ final class QuestionnaireNavigationTests: XCTestCase {
         try await StableWindowSupport.capture(window, directory: directory.path, name: "page")
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(url: directory.appendingPathComponent("page.png")).perform([request])
+        try TextRecognitionCapability.perform(request,
+            on: VNImageRequestHandler(url: directory.appendingPathComponent("page.png")))
         return (request.results ?? []).compactMap { result in
             guard let text = result.topCandidates(1).first?.string else { return nil }
             let box = result.boundingBox

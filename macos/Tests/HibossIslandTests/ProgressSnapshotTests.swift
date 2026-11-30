@@ -204,7 +204,7 @@ final class ProgressSnapshotTests: XCTestCase {
                     "Both the image and video poster must finish rendering")
                 let request = VNRecognizeTextRequest()
                 request.recognitionLanguages = ["en-US"]
-                try VNImageRequestHandler(data: data).perform([request])
+                try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(data: data))
                 let labels = request.results?.compactMap { $0.topCandidates(1).first?.string } ?? []
                 for label in ["Builder", "Designer", "Tester", "All projects"] {
                     XCTAssertTrue(labels.contains { $0.contains(label) },

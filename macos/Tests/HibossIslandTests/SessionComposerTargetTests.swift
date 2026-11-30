@@ -142,8 +142,8 @@ final class SessionComposerTargetTests: XCTestCase {
         editor.insertText("Investigate first", replacementRange: editor.selectedRange())
         try await waitForCondition { reply.drafts[old.id] == "Investigate first" }
         host.rootView = SessionComposer(context: context([old, new]), reply: reply, onChoose: send)
-        try await waitForCondition {
-            (try? self.recognize(host).contains { $0.text.contains("Reply to the newer message") }) == true
+        try await waitForRecognizedText {
+            try self.recognize(host).contains { $0.text.contains("Reply to the newer message") }
         }
         let labels = try recognize(host).map(\.text)
         XCTAssertTrue(labels.contains("Replying to: Review the build"), "\(labels)")
@@ -199,7 +199,8 @@ final class SessionComposerTargetTests: XCTestCase {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap(host).cgImage)).perform([request])
+        try TextRecognitionCapability.perform(request,
+            on: VNImageRequestHandler(cgImage: XCTUnwrap(bitmap(host).cgImage)))
         return (request.results ?? []).compactMap { observation in
             observation.topCandidates(1).first.map { ($0.string, observation.boundingBox) }
         }

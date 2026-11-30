@@ -35,7 +35,7 @@ final class SessionThreadRenderingTests: XCTestCase {
         }
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: pixels).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: pixels))
         let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: " ")
         for update in history.suffix(3) {

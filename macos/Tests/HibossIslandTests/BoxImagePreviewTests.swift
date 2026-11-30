@@ -27,8 +27,8 @@ final class BoxImagePreviewTests: XCTestCase {
         try await waitForCondition { detail.attachedSheet != nil }
         let sheet = try XCTUnwrap(detail.attachedSheet)
         let content = try XCTUnwrap(sheet.contentView)
-        try await waitForCondition {
-            (try? self.recognize(content).contains { $0.text.contains(L("Image unavailable")) }) == true
+        try await waitForRecognizedText {
+            try self.recognize(content).contains { $0.text.contains(L("Image unavailable")) }
         }
         try capture(sheet, name: "box-image-error")
         provider.api = ScriptedBoxBrowser(media: try imageData())
@@ -121,7 +121,8 @@ final class BoxImagePreviewTests: XCTestCase {
     }
 
     private func clickLabel(_ label: String, in host: NSView, window: NSWindow) throws {
-        let text = try XCTUnwrap(recognize(host).filter { $0.text == label }
+        let labels = try recognize(host)
+        let text = try XCTUnwrap(labels.filter { $0.text == label }
             .max { $0.bounds.midY < $1.bounds.midY })
         try click(CGPoint(x: text.bounds.midX, y: text.bounds.midY), in: host, window: window)
     }
@@ -143,7 +144,7 @@ final class BoxImagePreviewTests: XCTestCase {
         host.cacheDisplay(in: host.bounds, to: bitmap)
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)))
         return (request.results ?? []).compactMap { observation in
             observation.topCandidates(1).first.map { ($0.string, observation.boundingBox) }
         }

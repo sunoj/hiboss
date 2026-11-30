@@ -29,7 +29,8 @@ final class SessionThreadAnswerRenderingTests: XCTestCase {
         let updated = try text(of: host)
         let fresh = NSHostingView(rootView: view(answeredSnapshot))
         fresh.frame = host.frame
-        XCTAssertEqual(updated, try text(of: fresh), "the answered decision kept its open card")
+        let rerendered = try text(of: fresh)
+        XCTAssertEqual(updated, rerendered, "the answered decision kept its open card")
     }
 
     private func replied(_ message: HistoryMessage) -> HistoryMessage {
@@ -54,7 +55,8 @@ final class SessionThreadAnswerRenderingTests: XCTestCase {
         host.cacheDisplay(in: host.bounds, to: bitmap)
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(cgImage: try XCTUnwrap(bitmap.cgImage)).perform([request])
+        try TextRecognitionCapability.perform(request,
+            on: VNImageRequestHandler(cgImage: try XCTUnwrap(bitmap.cgImage)))
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
     }
 }

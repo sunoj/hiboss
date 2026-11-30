@@ -83,7 +83,7 @@ final class BoxBrowserKeyboardTests: XCTestCase {
             window.makeKeyAndOrderFront(nil)
             window.makeFirstResponder(table)
         } catch {
-            XCTFail("Keyboard phase \(phase) failed: \(error)")
+            if !(error is XCTSkip) { XCTFail("Keyboard phase \(phase) failed: \(error)") }
             throw error
         }
     }
@@ -135,7 +135,7 @@ final class BoxBrowserKeyboardTests: XCTestCase {
         XCTAssertEqual(capture.terminationStatus, 0)
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
-        try VNImageRequestHandler(url: file).perform([request])
+        try TextRecognitionCapability.perform(request, on: VNImageRequestHandler(url: file))
         return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
     }
 
@@ -161,9 +161,10 @@ final class BoxBrowserKeyboardTests: XCTestCase {
         let request = VNRecognizeTextRequest()
         request.recognitionLanguages = ["en-US"]
         do {
-            try VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)).perform([request])
+            try TextRecognitionCapability.perform(request,
+                on: VNImageRequestHandler(cgImage: XCTUnwrap(bitmap.cgImage)))
         } catch {
-            XCTFail("Text recognition failed for \(host.bounds): \(error)")
+            if !(error is XCTSkip) { XCTFail("Text recognition failed for \(host.bounds): \(error)") }
             throw error
         }
         return (request.results ?? []).compactMap { observation in
