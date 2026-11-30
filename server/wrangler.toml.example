@@ -64,3 +64,7 @@ DESTINATIONS_MODE = "off"
 # Secrets (set with `npx wrangler secret put <NAME>`, never in this file):
 #   BOOTSTRAP_SECRET        required for the first machine (/api/join) and the first boss (/api/bootstrap/boss)
 #   APNS_AUTH_KEY           contents of the APNs .p8 private key (PEM), with APNS_KEY_ID and APNS_TEAM_ID
+
+# Run the Worker next to D1: each request pays one hop instead of one per query.
+[placement]
+mode = "smart"
