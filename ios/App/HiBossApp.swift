@@ -39,6 +39,8 @@ struct AppSessionView: View {
                     AppRouter.shared.open(messageID: id)
                     return
                 }
+                // A Mac's sign-in QR code scanned with the Camera opens Sign in a Mac, not Today.
+                if AppRouter.shared.open(url: url) { return }
                 PairingLinkInbox.shared.receive(url)
                 if connection.isConfigured { PairingLinkInbox.shared.discard() }
             }
