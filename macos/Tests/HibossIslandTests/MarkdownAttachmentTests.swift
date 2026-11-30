@@ -22,6 +22,19 @@ final class MarkdownAttachmentTests: XCTestCase {
         XCTAssertEqual(document, MarkdownAttachmentServer.source)
     }
 
+    /// The Island's body builds the attachment view once per ViewThatFits branch. A copy built after
+    /// the first inspection must start resolved, or the copies differ in height and the Island bounces.
+    func testAnInspectedAttachmentStartsResolvedInEveryNewView() async throws {
+        let server = MarkdownAttachmentServer()
+        defer { server.stop() }
+        try await server.start()
+        let url = try XCTUnwrap(URL(string: server.baseURL + "/uploaded-id-\(UUID().uuidString)"))
+        XCTAssertNil(MarkdownAttachmentDocument.cachedInfo(for: url))
+        let info = try await MarkdownAttachmentDocument.inspect(url)
+        XCTAssertEqual(MarkdownAttachmentDocument.cachedInfo(for: url), info)
+        XCTAssertTrue(info.isMarkdown)
+    }
+
     func testUnavailableBinaryAndOversizedDocumentsFailExplicitly() async throws {
         let server = MarkdownAttachmentServer()
         defer { server.stop() }

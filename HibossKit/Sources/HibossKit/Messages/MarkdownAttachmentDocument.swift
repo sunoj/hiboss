@@ -19,6 +19,11 @@ public struct MarkdownAttachmentInfo: Equatable, Sendable {
 
 public enum MarkdownAttachmentDocument {
     public static let maximumBytes = 2 * 1024 * 1024
+    private static let inspected = InspectionCache()
+
+    /// What an earlier `inspect` learned about this URL. A view that is built more than once for one
+    /// attachment (`ViewThatFits` builds every branch) starts from this, so its copies agree on height.
+    public static func cachedInfo(for url: URL) -> MarkdownAttachmentInfo? { inspected.value(for: url) }
 
     public static func inspect(_ url: URL, session: URLSession = .shared) async throws
         -> MarkdownAttachmentInfo {
@@ -27,7 +32,9 @@ public enum MarkdownAttachmentDocument {
         request.timeoutInterval = 15
         let (_, response) = try await session.data(for: request)
         try validate(response)
-        return MarkdownAttachmentInfo(url: url, response: response)
+        let info = MarkdownAttachmentInfo(url: url, response: response)
+        inspected.store(info, for: url)
+        return info
     }
 
     public static func read(_ url: URL, session: URLSession = .shared) async throws -> String {
@@ -64,4 +71,13 @@ public enum MarkdownAttachmentDocument {
             }
         }
     }
+}
+
+/// Inspection results by URL; an attachment URL names immutable content, so results never go stale.
+private final class InspectionCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [URL: MarkdownAttachmentInfo] = [:]
+
+    func value(for url: URL) -> MarkdownAttachmentInfo? { lock.withLock { values[url] } }
+    func store(_ info: MarkdownAttachmentInfo, for url: URL) { lock.withLock { values[url] = info } }
 }

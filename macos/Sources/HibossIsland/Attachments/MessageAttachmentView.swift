@@ -10,6 +10,13 @@ struct MessageAttachmentView: View {
     @State private var documentInfo: MarkdownAttachmentInfo?
     @State private var previewPresented = false
 
+    init(attachment: MessageAttachment) {
+        self.attachment = attachment
+        // Start from what is already known, so every copy of this view (ViewThatFits builds one per
+        // branch) has the same rows and height; copies that disagreed made the Island bounce.
+        _documentInfo = State(initialValue: MarkdownAttachmentDocument.cachedInfo(for: attachment.url))
+    }
+
     private var info: MarkdownAttachmentInfo {
         documentInfo ?? MarkdownAttachmentInfo(url: attachment.url)
     }
@@ -53,8 +60,8 @@ struct MessageAttachmentView: View {
             }
         }
         .task(id: attachment.url) {
-            documentInfo = nil
-            if attachment.kind == .file && attachment.url.pathExtension.isEmpty {
+            documentInfo = MarkdownAttachmentDocument.cachedInfo(for: attachment.url)
+            if documentInfo == nil, attachment.kind == .file && attachment.url.pathExtension.isEmpty {
                 let resolved = try? await MarkdownAttachmentDocument.inspect(attachment.url)
                 if !Task.isCancelled { documentInfo = resolved }
             }
