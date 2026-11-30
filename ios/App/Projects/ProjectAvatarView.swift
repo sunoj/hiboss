@@ -12,6 +12,8 @@ struct ProjectAvatarView: View {
         AsyncImage(url: imageURL) { phase in
             ProjectAvatarContent(placeholder: project.placeholder, phase: phase)
         }
+        // A new project starts from its own placeholder, never the previous project's image.
+        .id(imageURL)
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }

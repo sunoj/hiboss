@@ -139,6 +139,8 @@ routes.post('/:id/reply', async (c) => {
   if (!parent || parent.direction !== 'agent_to_boss') {
     return c.text('not found', 404);
   }
+  // A channel request is decided by a boss in the apps, never through an agent key.
+  if (parent.type === 'channel_create_request') return c.text('answer in the boss app', 403);
   // An agent never answers its own message, even when it also acts as a boss.
   if (parent.agent_id === agentId) {
     return c.text('cannot answer your own message', 403);

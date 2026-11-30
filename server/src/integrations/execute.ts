@@ -12,6 +12,10 @@ import { INVALID_BODY, SUPPRESS_NOTIFICATIONS, type DiscordError, type DiscordPa
 import { renderDiscordMessage } from './discord-render';
 import { listWebhookFiles, readWebhookBody, type WebhookBody } from './webhook-body';
 
+import { decodeFills } from '../channel-charts/fills';
+import { fillStatements } from '../channel-charts/storage';
+import { resolveTemplate } from '../channel-charts/templates';
+
 const router = new Hono<{ Bindings: Env }>({});
 // Responses can echo the URL's token (GET); nothing here may be cached by a proxy.
 router.use('*', async (c, next) => { await next(); c.header('Cache-Control', 'no-store'); });
@@ -84,8 +88,14 @@ async function deliver(c: WebhookContext, credential: WebhookCredential, body: W
     metadata, clientMetadata: null, timeout: null,
     integration: true,
   };
-  const inserted = await persistSend(c, input, TARGET);
+  const fills = decodeFills(payload, new Date().toISOString());
+  const inserted = await persistSend(c, input, TARGET, (id) =>
+    fillStatements(c.env.DB, credential.session_id, id, fills));
   if (inserted instanceof Response) return discordError(c, { ...INVALID_BODY, message: 'Message not stored' });
+  for (const template of new Set(fills.flatMap((fill) => fill.template ? [fill.template] : []))) {
+    c.executionCtx.waitUntil(resolveTemplate(c.env, credential.session_id, template)
+      .catch((error) => console.error('fill template inference failed', error)));
+  }
   const finished = await finishSend(c, input, TARGET, inserted);
   if (finished.status >= 400) return finished;
   await touch(c.env, credential, rendered.title);

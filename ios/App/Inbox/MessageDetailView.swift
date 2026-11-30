@@ -56,7 +56,7 @@ struct MessageDetailView: View {
                     if openTicket {
                         TodayColumnTicket(store: store, message: message, reportError: { actionNote = $0 })
                     } else {
-                        DecisionProvenance(message: message, session: facts.session,
+                        DecisionProvenance(message: message, session: facts.session(for: message.sessionId),
                                            showsDeadline: store.answerability(for: message.id) == .open)
                         question(for: message)
                         DecisionContextCard(message: message)

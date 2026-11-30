@@ -13,8 +13,8 @@ struct DecisionCardInfo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(alignment: .center, spacing: Space.xs) {
-                ProjectAvatarView(project: inventory.first { $0.id == message.sessionId }?.avatarProject
-                                  ?? inventory.project(slug: message.project ?? project),
+                ProjectAvatarView(project: inventory.project(sessionID: message.sessionId,
+                                                             label: message.project ?? project),
                                   size: AvatarSize.compact)
                 metadata
                     .font(.hbCaption.weight(.semibold))

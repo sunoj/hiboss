@@ -3,7 +3,7 @@
 
 # Live panel authoring examples
 
-Run `hiboss panel example` to list the four built-in publication examples, or `hiboss panel example NAME` to print their JSON from any project.
+Run `hiboss panel example` to list the built-in publication examples, or `hiboss panel example NAME` to print their JSON from any project.
 
 The catalog is the space an agent composes in. These examples are a handful of points
 inside that space, not a menu or a boundary. Compose freely across the catalog: an agent
@@ -18,6 +18,7 @@ none of these examples is a success rather than a mistake.
 | Named end-to-end test suite | `e2e-test-run.json` | A display-only `Table` for each test plus passed, failed, running, and total counts |
 | Bounded configuration sweep | `benchmark-sweep.json` | A native metric group for the winner and summary values plus a `BarChart` for comparisons |
 | Continuous monitoring with no end | `service-monitor.json` | Stage, duration, observed values, and freshness; never invent completion |
+| An ordered session checklist | `todo.json` | Per-item status in a bound table, and a completed fraction over the item count |
 
 `mixed-panel.json` happens to demonstrate an interactive decision form, while
 `metric-panel.json` happens to be a smallest display-only smoke test for one scalar.
@@ -29,6 +30,46 @@ its trade-off is the option's `description`; both clients render each option as 
 row with the description beneath it. On iOS, a root `Stack` or `Grid` with three or more
 input children becomes one step per child, then a review page; a `Section` that groups several
 inputs stays on one step (see [questionnaires](questionnaires.md#native-clients)).
+
+## Session checklist
+
+`todo.json` is one reference point for a session checklist, not a required layout. Keep an
+ordered JSON array in `items.json`. Each item has a title of at most 160 characters, a status
+(`Pending`, `In progress`, `Blocked`, or `Done`), and an optional note of at most 400 characters;
+a list holds at most 200 items.
+
+```json
+[
+  {"title": "Reproduce the issue", "status": "Done"},
+  {"title": "Verify the fix", "status": "Blocked", "note": "Waiting for a test device"}
+]
+```
+
+From the registered execution session, create a panel for this checklist. Choose a task key and title
+for the work. The card shows the completed fraction as a progress bar, initially half, and the Today
+tile counts the `Done` rows.
+
+```sh
+hiboss panel todo-state items.json > task.json
+hiboss panel example todo | jq --slurpfile task task.json \
+  '.taskKey = "verify-fix" | .title = "Verify the fix" | .initialState.task = $task[0]' > panel.json
+hiboss panel validate panel.json
+panel_id=$(hiboss panel publish panel.json | jq -er .panelId)
+```
+
+After editing the items, update the same card. Each snapshot replaces the entire list in the supplied
+order, including additions and removals. An empty list has no denominator, so its fraction is `null`
+and no percentage is shown. `todo-state` refuses a list too large for one panel update (64 KiB).
+
+```sh
+hiboss panel todo-state items.json > task.json && hiboss panel update "$panel_id" --file task.json
+```
+
+When the work finishes, save the last checklist as the panel's final state.
+
+```sh
+hiboss panel todo-state items.json > task.json && hiboss panel complete "$panel_id" --final-task @task.json
+```
 
 ## The real boundaries
 

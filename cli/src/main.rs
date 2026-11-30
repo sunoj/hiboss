@@ -62,7 +62,7 @@ enum Commands {
     Whoami(whoami::WhoamiArgs),
     #[command(about = "Manage agent groups for broadcast messaging")]
     Group(SubcommandArgs<group::GroupCommand>),
-    #[command(about = "Manage Discord-compatible webhook integrations (admin agents)")]
+    #[command(about = "Request a Discord-compatible channel or administer webhook integrations")]
     Integration(SubcommandArgs<integration::IntegrationCommand>),
     #[command(about = "Manage boss identities and permissions")]
     Boss(SubcommandArgs<boss::BossCommand>),
@@ -183,6 +183,9 @@ async fn run_offline(command: &Commands) -> Result<bool, Box<dyn Error>> {
         Commands::Panel(args) => match &args.command {
             panel::PanelCommand::Guide => {
                 println!("{}", hiboss::commands::setup_agents::PANEL_GUIDE)
+            }
+            panel::PanelCommand::TodoState(args) => {
+                println!("{}", panel::examples::todo_state(&args.file)?)
             }
             panel::PanelCommand::Validate(arguments) => panel::run_validate(arguments)?,
             panel::PanelCommand::Example { name } => {

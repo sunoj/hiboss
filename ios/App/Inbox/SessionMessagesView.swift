@@ -48,7 +48,7 @@ struct SessionMessagesView: View {
         }
         let primaryDecision = layout.needsYou.first { store.answerability(for: $0.id) == .open }?.id
         return VStack(spacing: 0) {
-            SessionThreadStatus(session: facts.session, agent: sessionAgent,
+            SessionThreadStatus(session: facts.session(for: route.id), agent: sessionAgent,
                                 hasDecision: primaryDecision != nil)
                 .padding(.horizontal, Space.m)
             content(layout: layout)
@@ -123,7 +123,7 @@ struct SessionMessagesView: View {
     private var ground: Color { colorScheme == .dark ? .black : Theme.paper }
 
     private var threadTitle: String {
-        guard let session = facts.session else { return route.label }
+        guard let session = facts.session(for: route.id) else { return route.label }
         guard let project = session.projectRef?.slug ?? session.projectSlug,
               let branch = session.branch, !branch.isEmpty else { return session.displayLabel }
         return "\(project) / \(branch)"
@@ -133,7 +133,7 @@ struct SessionMessagesView: View {
     /// keeps the slot filled (initial and tint) until either arrives. Direct messages have none.
     private var titleProject: ProjectIdentity? {
         guard route.id != SessionGrouping.directSessionID else { return nil }
-        return (facts.session ?? inventory.first { $0.id == route.id })?.avatarProject
+        return (facts.session(for: route.id) ?? inventory.first { $0.id == route.id })?.avatarProject
             ?? ProjectIdentity(id: route.id, slug: route.label, displayName: route.label)
     }
 
@@ -232,6 +232,13 @@ struct SessionMessagesView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
+                    if let charts = store.api as? HibossAPI,
+                       let latest = transcriptEvents.last(where: {
+                           $0.payload?.objectValue?["metadata"]?.objectValue?["source"]?.stringValue == "webhook"
+                       }) {
+                        FillChartView(api: charts, sessionID: route.id, revision: latest.id)
+                            .id(route.id).padding(.horizontal)
+                    }
                     SessionConversation(presentation: layout, store: store, sessionAgent: sessionAgent,
                                         onChoose: handleReply, onExpand: { selectedReplyID = $0 },
                                         focusedMessage: route.focusedMessage, notes: notes, notesAPI: store.api as? any SessionNotesServing)
@@ -292,7 +299,7 @@ struct SessionMessagesView: View {
         guard route.id != SessionGrouping.directSessionID else { return nil }
         // The shared inventory is usually loaded before a session opens, so cards do not gain or
         // lose sender rows when this session's own facts arrive.
-        return facts.session?.agentName ?? inventory.first { $0.id == route.id }?.agentName
+        return facts.session(for: route.id)?.agentName ?? inventory.first { $0.id == route.id }?.agentName
             ?? SessionGrouping.groupBySession(store.history).first { $0.id == route.id }?.agentName
     }
 
