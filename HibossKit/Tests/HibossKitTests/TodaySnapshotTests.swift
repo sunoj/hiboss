@@ -72,6 +72,16 @@ final class TodaySnapshotTests: XCTestCase {
         XCTAssertEqual(Set(snapshot.decisions.map(\.id)), Set(["open", "blocking-note"]))
     }
 
+    /// A bot's events live in its own channel; repeating each one on Today buries the agents' results.
+    func testDeliveredLeavesOutWebhookBotMessages() {
+        let messages = [
+            TodayTestSupport.message("agent-result", age: 1),
+            TodayTestSupport.message("bot-event", age: 2, agent: "deploy-bot", source: "webhook"),
+            TodayTestSupport.message("bot-alert", age: 3, priority: "high", agent: "deploy-bot", source: "webhook"),
+        ]
+        XCTAssertEqual(TodayTestSupport.snapshot(messages).delivered.map(\.id), ["agent-result"])
+    }
+
     func testDeliveredWindowIncludesBoundaryAndRejectsOldFutureAndMalformedDates() {
         let window = TodaySnapshot.deliveredWindow
         let snapshot = TodayTestSupport.snapshot([

@@ -14,12 +14,13 @@ enum TodayTestSupport {
         mode: String? = "async", status: String = "delivered", sessionStatus: String? = "idle",
         direction: String = "agent_to_boss", priority: String = "normal",
         label: String? = "Project", branch: String? = "main", agent: String? = "Agent",
-        expiresIn: TimeInterval? = nil, defaultOption: String? = nil, expired: Bool = false
+        expiresIn: TimeInterval? = nil, defaultOption: String? = nil, expired: Bool = false,
+        source: String? = nil
     ) -> HistoryMessage {
         HistoryMessage(
             id: MessageID(rawValue: id), body: "Body \(id)", agentName: agent,
             direction: direction, status: status, priority: priority, mode: mode,
-            metadata: MessageMetadata(options: options, isExpired: expired, defaultOption: defaultOption),
+            metadata: MessageMetadata(options: options, isExpired: expired, defaultOption: defaultOption, source: source),
             expiresAt: expiresIn.map { now.addingTimeInterval($0).ISO8601Format() },
             createdAt: createdAt ?? now.addingTimeInterval(-age).ISO8601Format(),
             sessionId: session, targetSessionId: targetSession, sessionLabel: label,

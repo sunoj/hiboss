@@ -55,6 +55,8 @@ public struct TodaySnapshot: Equatable, Sendable {
         let openIDs = Set(decisions.map(\.id))
         return Array(messages.filter {
             $0.direction == "agent_to_boss" && $0.mode != "blocking"
+                // A webhook bot's events stay in its own channel; Today lists agents' results.
+                && $0.metadata?.source != "webhook"
                 && !openIDs.contains($0.id)
                 && (TodayMessageRules.isResolved($0) || $0.options.isEmpty)
                 && TodayMessageRules.isRecent(
