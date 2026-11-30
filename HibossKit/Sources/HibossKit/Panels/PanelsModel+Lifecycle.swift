@@ -7,27 +7,52 @@ import Foundation
 extension PanelsModel {
     public var visibleTiles: [PanelTile] { tiles(in: section) }
 
+    public var nowTiles: [PanelTile] { tiles(in: .now) }
+    public var needsLookCount: Int {
+        nowTiles.filter { tile in
+            guard case let .now(group) = placement(tile) else { return false }
+            return group == .needsInput || tile.needsAcknowledgement
+        }.count
+    }
+    private func placement(_ tile: PanelTile) -> PanelWallPlace {
+        PanelWall.place(tile, pendingRequests: pendingCount(for: tile, blockingOnly: true))
+    }
+
     public func tiles(in section: PanelWallSection) -> [PanelTile] {
-        tiles.filter { tile in
-            switch section {
-            case .all:
-                return panelIsVisibleInActiveWall(
-                    taskState: tile.lifecycle.taskState, placement: tile.preference.placement,
-                    expiresAt: expiry(for: tile), serverTime: serverNow(for: tile.id))
-            case .needsInput: return pendingCount(for: tile) > 0
-            case .archived: return tile.preference.placement == .archived
-            case .results: return tile.lifecycle.taskState.isTerminal
-            case .active:
-                guard panelIsVisibleInActiveWall(taskState: tile.lifecycle.taskState,
-                    placement: tile.preference.placement, expiresAt: expiry(for: tile), serverTime: serverNow(for: tile.id)) else { return false }
-                if tile.preference.placement == .pinned || !tile.lifecycle.taskState.isTerminal { return true }
-                if tile.preference.acknowledgedTerminalVersion == tile.metadata?.metadataVersion { return false }
-                return panelDate(tile.lifecycle.dismissAt).map { $0 > serverNow(for: tile.id) } ?? true
-            }
+        switch section {
+        case .now:
+            return tiles.compactMap { tile -> (PanelWallGroup, PanelTile)? in
+                guard case let .now(group) = placement(tile) else { return nil }
+                return (group, tile)
+            }.sorted { ($0.0.rawValue, $0.1.order) < ($1.0.rawValue, $1.1.order) }.map { $0.1 }
+        case .needsInput:
+            // Every open request, optional or blocking: this filter is where an optional
+            // questionnaire is found (docs/live-panels/questionnaires.md). Archive hides any card.
+            return tiles.filter { pendingCount(for: $0) > 0 && placement($0) != .archived }
+                .sorted { $0.order < $1.order }
+        case .archived: return tiles.filter { placement($0) == .archived }
+        case .ended:
+            return tiles.filter { placement($0) == .ended }
+                .sorted { endingRank($0) < endingRank($1) }
         }
     }
-    public var unreadResults: Int {
-        tiles.filter { $0.lifecycle.taskState.isTerminal && $0.preference.seenTerminalVersion != $0.metadata?.metadataVersion }.count
+
+    private func endingRank(_ tile: PanelTile) -> (Double, Int) {
+        let date = tile.lifecycle.endingDate ?? .distantPast
+        return (-date.timeIntervalSince1970, tile.order)
+    }
+
+    public func acknowledgeAll() async {
+        for tile in nowTiles where tile.needsAcknowledgement {
+            await setPreference(tile, acknowledge: true)
+        }
+    }
+
+    public func markSeen(_ tile: PanelTile) async {
+        guard let current = tiles.first(where: { $0.id == tile.id }), current.lifecycle.taskState.isEnded,
+              let version = tile.metadata?.metadataVersion, current.metadata?.metadataVersion == version,
+              current.preference.seenTerminalVersion != version else { return }
+        await setPreference(current, seen: version)
     }
 
     public func serverNow(for id: String) -> Date {
@@ -67,31 +92,40 @@ extension PanelsModel {
         if complete { StartupLog.record("panel coverage complete", count: tiles.count) }
     }
 
-    public func expiry(for tile: PanelTile) -> Date? {
-        [panelDate(tile.lifecycle.expiresAt), panelDate(relayStates[tile.id]?.checkpoint?.expiresAt)].compactMap { $0 }.max()
-    }
-
-    public func freshness(for tile: PanelTile, at reference: Date? = nil) -> PanelFreshness {
-        let anchor = serverClocks[tile.id]
-        let now = anchor.map { anchor in
-            anchor.server.addingTimeInterval(reference.map { $0.timeIntervalSince(anchor.wall) } ?? (ProcessInfo.processInfo.systemUptime - anchor.uptime))
-        } ?? reference ?? self.now
-        if tile.lifecycle.taskState != .running { return .task(tile.lifecycle.taskState) }
-        if tile.agentID != nil {
-            guard let checkpoint = relayStates[tile.id]?.checkpoint else { return .awaitingData }
-            guard checkpoint.lastObservedAt != nil else { return .awaitingData }
-            guard liveSubscriptions.contains(tile.id) else { return .offline }
-            guard let lease = panelDate(checkpoint.leaseExpiresAt), lease > now else { return .offline }
-            guard let stale = panelDate(checkpoint.staleAt), stale > now else { return .stale }
-            return .live
+    public func freshness(for tile: PanelTile, at reference: Date? = nil) -> PanelFreshnessPhrase {
+        let checkpoint = tile.metadata?.finalSnapshot ?? relayStates[tile.id]?.checkpoint
+        let published = panelDate(tile.metadata?.createdAt)
+        let recorded = panelDate(tile.lifecycle.lastObservedAt)
+        let received = panelDate(checkpoint?.lastObservedAt)
+        let observed = [recorded, received].compactMap { $0 }.max() ?? lastUpdated[tile.id]
+        let state = tile.lifecycle.taskState
+        if wallHasConnected && !isWallConnected {
+            if let date = observed ?? published { return .asOf(date) }
         }
-        guard let updated = lastUpdated[tile.id] else { return .offline }
-        let age = now.timeIntervalSince(updated)
-        return age < 5 ? .live : age < 15 ? .stale : .offline
+        if state.isEnded {
+            let noContact = state == .lost && tile.lifecycle.lostReason == "no_contact"
+            return .ended(state, noContact ? observed ?? published : tile.lifecycle.endingDate)
+        }
+        if state == .paused { return .paused(observed) }
+        guard let observed else { return .waitingForFirstUpdate(published: published) }
+        let anchor = serverClocks[tile.id]
+        let now = reference.map { date in
+            anchor.map { $0.server.addingTimeInterval(date.timeIntervalSince($0.wall)) } ?? date
+        } ?? serverNow(for: tile.id)
+        if tile.agentID == nil {
+            return now.timeIntervalSince(observed) < 5 ? .updated(observed) : .quiet(since: observed)
+        }
+        // Without a receiving subscription this client is offline for the card: it shows what it
+        // last saw ("as of"), never "Updated" from an unexpired lease, nor a producer silence it
+        // cannot observe ("No update for").
+        guard liveSubscriptions.contains(tile.id) else { return .asOf(observed) }
+        guard let lease = panelDate(checkpoint?.leaseExpiresAt), lease > now,
+              let stale = panelDate(checkpoint?.staleAt), stale > now else { return .quiet(since: observed) }
+        return .updated(observed)
     }
 
     func startSubscriptions(config: ConnectionConfig) {
-        for tile in tiles where tile.agentID != nil && !tile.lifecycle.taskState.isTerminal && relayConnections[tile.id] == nil {
+        for tile in tiles where tile.agentID != nil && !tile.lifecycle.taskState.isEnded && relayConnections[tile.id] == nil {
             let connection = PanelRelayConnection(config: config, panelID: tile.id) { [weak self] frame in
                 self?.receive(frame, for: tile.id)
             } onDisconnect: { [weak self] in
@@ -113,7 +147,7 @@ extension PanelsModel {
             return
         }
         guard let tile = tiles.first(where: { $0.id == tileID }), let revision = tile.definitionRevision,
-              !tile.lifecycle.taskState.isTerminal else { return }
+              !tile.lifecycle.taskState.isEnded else { return }
         var state = relayStates[tileID] ?? PanelRelayState(panelID: tileID, definitionRevision: revision)
         let result = state.apply(frame)
         if result == .resyncRequired { relayConnections[tileID]?.requestSnapshot(); return }

@@ -9,7 +9,8 @@ import SwiftUI
 struct TodayWatchingTile: View {
     let tile: PanelTile
     @ObservedObject var store: PanelStore
-    let freshness: () -> PanelFreshness
+    let freshness: () -> PanelFreshnessPhrase
+    let clock: () -> Date
     let open: () -> Void
 
     static let palette = PanelMiniChartPalette(done: TodayStyle.settled, failed: .red,
@@ -22,7 +23,8 @@ struct TodayWatchingTile: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(verbatim: tile.fixture.title).font(.callout.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: 8)
-                    PanelFreshnessLabel(freshness: freshness()).font(.caption)
+                    PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason,
+                                    clock: clock).font(.caption)
                 }
                 valueRow(glance).frame(minHeight: 36)
             }
@@ -56,9 +58,15 @@ struct TodayWatchingTile: View {
         }
     }
 
+    /// A failed, lost or paused panel says so instead of showing its last value as if it were live.
+    static func showsState(_ state: PanelTaskState) -> Bool {
+        state.requiresAcknowledgement || state == .paused
+    }
+
     private var tint: Color {
         switch tile.lifecycle.taskState {
         case .failed: .red
+        case .lost: .orange
         case .paused: TodayStyle.tertiary
         default: TodayStyle.live
         }
@@ -69,7 +77,7 @@ struct TodayWatchingTile: View {
     @ViewBuilder private func summary(_ glance: PanelGlance) -> some View {
         let state = tile.lifecycle.taskState
         VStack(alignment: .leading, spacing: 2) {
-            if state == .failed || state == .paused {
+            if Self.showsState(state) {
                 Label { Text(verbatim: state.title) } icon: { Image(systemName: state.symbol) }
                     .font(.callout.weight(.semibold)).foregroundStyle(tint)
             } else if let headline = glance.headline {

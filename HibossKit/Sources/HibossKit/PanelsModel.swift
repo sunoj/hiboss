@@ -1,5 +1,5 @@
 // Loads server-backed panels and preserves the fixture wall for explicit demo mode.
-// Exports: PanelsModel, PanelTile, and PanelFreshness.
+// Exports: PanelsModel, PanelTile, and PanelFreshnessPhrase.
 // Dependencies: PanelsServing, injected ConnectionConfig, and panel renderer models.
 
 import Combine
@@ -38,10 +38,11 @@ public final class PanelsModel: ObservableObject {
     var reconciliationTask: Task<Void, Never>?
     var wallConnection: PanelRelayConnection?
     var wallConfig: ConnectionConfig?
+    var wallHasConnected = false
     @Published var isWallConnected = false
     var lastReconciled = Date.distantPast
     var reportedPanelCoverage = false
-    @Published public var section: PanelWallSection = .active
+    @Published public var section: PanelWallSection = .now
     @Published public internal(set) var preferenceError: String?
     @Published public internal(set) var pendingPreferenceIDs: Set<String> = []
     @Published public internal(set) var pendingQuestionnaires: [PendingQuestionnaire] = []
@@ -117,10 +118,9 @@ public final class PanelsModel: ObservableObject {
 
     public func positions(for width: CGFloat) -> [PanelTilePosition] {
         PanelWallLayout.arrange(
-            visibleTiles.map {
+            visibleTiles.enumerated().map { index, tile in
                 PanelLayoutPanel(
-                    id: $0.id, size: $0.fixture.spec.tileSize, order: $0.order,
-                    isPinned: $0.preference.placement == .pinned)
+                    id: tile.id, size: tile.fixture.spec.tileSize, order: index, isPinned: false)
             }, width: width)
     }
 
@@ -130,11 +130,8 @@ public final class PanelsModel: ObservableObject {
 
     public func open(_ tileID: String) {
         selectedTileID = tileID
-        guard let tile = tiles.first(where: { $0.id == tileID }), let metadata = tile.metadata,
-            tile.lifecycle.taskState.isTerminal,
-            tile.preference.seenTerminalVersion != metadata.metadataVersion
-        else { return }
-        Task { await setPreference(tile, seen: metadata.metadataVersion) }
+        guard let tile = selectedTile else { return }
+        Task { await markSeen(tile) }
     }
     public func closeDetail() { selectedTileID = nil }
 

@@ -7,20 +7,27 @@ import XCTest
 
 @MainActor
 final class QuestionnairePresentationTests: XCTestCase {
-    func testPendingFilterFindsArchivedAndVisibilityExpiredPanels() throws {
+    /// Archive hides any card, even one with open requests; on the wall, Needs input lists every
+    /// open request, optional ones included.
+    func testArchiveHidesPendingPanelsAndNeedsInputFindsOptionalRequests() throws {
         let model = PanelsModel(demoMode: false, autoload: false)
         model.clockTask?.cancel()
         let tile = try tile(placement: .archived)
         model.tiles = [tile]
         model.pendingQuestionnaires = [pending("optional", blocking: false), pending("required"), pending("expired", expiresAt: "2000-01-01T00:00:00Z")]
-        XCTAssertEqual(model.visibleTiles.count, 0)
+        XCTAssertTrue(model.nowTiles.isEmpty)
         model.section = .needsInput
-        XCTAssertEqual(model.visibleTiles.map(\.id), [tile.id])
+        XCTAssertTrue(model.visibleTiles.isEmpty)
         XCTAssertEqual(model.pendingQuestionnaireCount, 2)
+        let open = try self.tile(placement: .automatic)
+        model.tiles = [open]
+        model.pendingQuestionnaires = [pending("optional", blocking: false)]
+        XCTAssertEqual(model.visibleTiles.map(\.id), [open.id], "an optional questionnaire is found here")
+        model.pendingQuestionnaires = [pending("optional", blocking: false), pending("required"), pending("expired", expiresAt: "2000-01-01T00:00:00Z")]
         model.tiles = [try self.tile(placement: .automatic)]
         XCTAssertEqual(model.visibleTiles.count, 1)
-        model.section = .active
-        XCTAssertEqual(model.visibleTiles.count, 0)
+        model.section = .now
+        XCTAssertEqual(model.visibleTiles.count, 1)
     }
 
     func testTerminalPanelsCannotKeepStalePendingBadges() throws {
@@ -31,6 +38,7 @@ final class QuestionnairePresentationTests: XCTestCase {
         model.section = .needsInput
         XCTAssertEqual(model.pendingQuestionnaireCount, 0)
         XCTAssertTrue(model.visibleTiles.isEmpty)
+        XCTAssertEqual(model.nowTiles.map(\.id), model.tiles.map(\.id))
     }
 
     func testAcceptedChoicesUseLabelsAndKeepAdditionalAnswersReadable() {
@@ -64,7 +72,7 @@ final class QuestionnairePresentationTests: XCTestCase {
     private func tile(placement: PanelPlacement = .automatic, state: PanelTaskState = .running) throws -> PanelTile {
         let fixture = try XCTUnwrap(PanelFixtures.load().all.first)
         let lifecycle = PanelLifecycle(taskState: state, mode: "run", expectedUpdateIntervalSeconds: 15,
-            expiresAt: "2000-01-01T00:00:00Z", terminalAt: nil, dismissAt: nil, dismissalPolicy: nil, result: nil)
+            lastObservedAt: nil, terminalAt: nil, lostAt: nil, lostReason: nil, result: nil)
         let metadata = PanelMetadata(serverTime: 0, lifecycle: lifecycle, preference: PanelPreference(preferenceVersion: 1, placement: placement),
             finalSnapshot: nil, supersedesPanelId: nil, panelId: "panel", agentId: "agent", agentName: nil, targetBossId: "boss",
             taskKey: "task", sessionId: "session", sessionLabel: nil, title: "Settings", catalogId: "hiboss.panel", catalogVersion: 1,

@@ -14,6 +14,27 @@ public protocol PanelsServing: Sendable {
 public struct PanelListPage: Codable, Equatable, Sendable {
     public let panels: [PanelMetadata]
     public let nextCursor: String?
+
+    public init(panels: [PanelMetadata], nextCursor: String?) {
+        self.panels = panels
+        self.nextCursor = nextCursor
+    }
+
+    /// Decodes each panel on its own: a panel a newer server describes with a state this client
+    /// does not know is left out, instead of failing the whole wall.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        var items = try values.nestedUnkeyedContainer(forKey: .panels)
+        var panels: [PanelMetadata] = []
+        while !items.isAtEnd {
+            if let panel = try? items.decode(PanelMetadata.self) { panels.append(panel) }
+            else { _ = try items.decode(SkippedPanel.self) }
+        }
+        self.panels = panels
+        nextCursor = try values.decodeIfPresent(String.self, forKey: .nextCursor)
+    }
+
+    private struct SkippedPanel: Decodable {}
 }
 
 public struct PanelMetadata: Codable, Equatable, Sendable, Identifiable {

@@ -35,8 +35,8 @@ final class StableSurfaceRenderTests: XCTestCase {
     }
 
     func testPanelNoticeKeepsItsReservedHeightThroughRecovery() async {
-        let settled = await height(PanelPendingNotice(freshness: .live, retry: {}))
-        let pending = await height(PanelPendingNotice(freshness: .awaitingData, retry: {}))
+        let settled = await height(PanelPendingNotice(freshness: .updated(.now), retry: {}))
+        let pending = await height(PanelPendingNotice(freshness: .waitingForFirstUpdate(published: nil), retry: {}))
         XCTAssertEqual(pending, settled, accuracy: 1)
     }
 

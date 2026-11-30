@@ -42,7 +42,7 @@ final class PanelsModelTests: XCTestCase {
             task: .object(["done": .number(4)]), observationVersion: 1, lastObservedAt: Date().ISO8601Format(),
             staleAt: Date().addingTimeInterval(30).ISO8601Format(), leaseExpiresAt: Date().addingTimeInterval(45).ISO8601Format()
         )), for: tile.id)
-        if case .live = model.freshness(for: tile) {} else {
+        if case .updated = model.freshness(for: tile) {} else {
             XCTFail("a receiving subscription should claim live")
         }
 
@@ -75,8 +75,8 @@ final class PanelsModelTests: XCTestCase {
         XCTAssertEqual(metric.firstMetricHeadline?.label, "Completed tests")
     }
 
-    private func assertNotLive(_ freshness: PanelFreshness, file: StaticString = #filePath, line: UInt = #line) {
-        if case .live = freshness { XCTFail("a tile without a receiving subscription claimed live", file: file, line: line) }
+    private func assertNotLive(_ freshness: PanelFreshnessPhrase, file: StaticString = #filePath, line: UInt = #line) {
+        if case .updated = freshness { XCTFail("a tile without a receiving subscription claimed live", file: file, line: line) }
     }
 }
 
