@@ -1,4 +1,4 @@
-// One pane choice in the Settings toolbar: icon over label, evenly spaced, highlighted only when selected.
+// One pane choice in the Settings header: icon over label, evenly spaced, highlighted only when selected.
 // Exports: SettingsPaneButton (SwiftUI) and SettingsPaneButton.Metrics.
 // Dependencies: SwiftUI and SettingsPane's title and SF Symbol.
 
@@ -10,7 +10,7 @@ struct SettingsPaneButton: View {
     let choose: () -> Void
 
     enum Metrics {
-        /// Wide enough for "Notifications" at the toolbar label size, so every choice gets the same slot.
+        /// Wide enough for "Notifications" at the label size, so every choice gets the same slot.
         static let width: CGFloat = 84
         static let height: CGFloat = 48
     }

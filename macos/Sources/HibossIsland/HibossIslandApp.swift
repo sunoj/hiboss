@@ -38,7 +38,7 @@ struct HibossIslandApp: App {
                 joinRequests: appDelegate.joinRequests, review: appDelegate.openReview
             )
         }
-        .defaultSize(width: 680, height: 560)
+        .defaultSize(width: SettingsWindowChrome.size.width, height: SettingsWindowChrome.size.height)
         .windowResizability(.contentSize)
         .commandsRemoved()
     }

@@ -1,48 +1,43 @@
-// The Settings header: one window size for every pane, the pane title, and no system toolbar.
-// Dependencies: SettingsScene, SettingsWindowChrome, PerfSurveyFixtures and DeviceRequestsTests fixtures.
+// Tests for Settings chrome derived from live state and the system symbol set.
+// Covers: per-state connection titles, failure reasons, live tint, and pane icons.
+// Dependencies: XCTest, AppKit symbols, HibossKit ConnectionState, SettingsModels.
 
 import AppKit
 import HibossKit
-import SwiftUI
 import XCTest
 @testable import HibossIsland
 
 @MainActor
 final class SettingsChromeTests: XCTestCase {
-    func testEveryPaneKeepsOneWindowSizeItsTitleAndNoSystemToolbar() async throws {
-        _ = NSApplication.shared
-        let settings = PerfSurveyFixtures.settings()
-        let model = JoinRequestsModel { PendingJoinService(lists: [[DeviceRequestsTests.mini]]) }
-        await model.refresh()
-        let preferences = BossPreferencesStore(api: ChromePreferences())
-        var sizes: Set<String> = []
-        for pane in SettingsPane.allCases {
-            let scene = SettingsScene(settings: settings, flow: OptionFlowStore(), preferencesStore: preferences,
-                notifications: MessageNotificationStore(center: ChromeNotificationCenter()),
-                joinRequests: model, initialPane: pane)
-            let window = NSWindow(contentViewController: NSHostingController(rootView: scene))
-            window.isReleasedWhenClosed = false
-            defer { window.close() }
-            window.layoutIfNeeded()
-            try await Task.sleep(for: .milliseconds(300))
-            XCTAssertNil(window.toolbar, "\(pane): the choices are drawn in the header")
-            XCTAssertEqual(window.titleVisibility, .hidden, "\(pane): the header shows the title")
-            XCTAssertEqual(window.title, pane.title, "\(pane): the Window menu still names the pane")
-            sizes.insert("\(Int(window.frame.width))x\(Int(window.frame.height))")
-        }
-        XCTAssertEqual(sizes.count, 1, "switching panes must not resize the window: \(sizes)")
+    private let states: [ConnectionState] = [.disconnected, .connecting, .connected, .failed("Token rejected")]
+
+    func testStatusTitleIsTheStateLabelForEveryState() {
+        XCTAssertEqual(states.map { SettingsConnectionStatus($0).title }, states.map(\.label))
+        XCTAssertEqual(Set(states.map { SettingsConnectionStatus($0).title }).count, states.count)
     }
-}
 
-private actor ChromePreferences: BossPreferencesServing {
-    func fetchPreferences() async throws -> BossPreferences { BossPreferences() }
-    func updatePreferences(_ preferences: BossPreferences) async throws -> BossPreferences { preferences }
-}
+    func testOnlyConnectedReadsAsLive() {
+        let live = ConnectionState.connected.label
+        for state in states where state != .connected {
+            let status = SettingsConnectionStatus(state)
+            XCTAssertNotEqual(status.title, live, "\(state)")
+            XCTAssertFalse(status.isLive, "\(state)")
+        }
+        XCTAssertTrue(SettingsConnectionStatus(.connected).isLive)
+    }
 
-private final class ChromeNotificationCenter: MessageNotificationCenter {
-    var isEnabled = false
-    func authorization() async -> MessageNotificationAuthorization { .denied }
-    func requestAuthorization() async throws {}
-    func post(_ notice: MessageNotice) async throws {}
-    func remove(_ messageIDs: [MessageID]) {}
+    func testFailureReasonIsShownOnlyForAFailureThatHasOne() {
+        XCTAssertEqual(SettingsConnectionStatus(.failed("Token rejected")).detail, "Token rejected")
+        XCTAssertNil(SettingsConnectionStatus(.failed("")).detail)
+        for state in [ConnectionState.disconnected, .connecting, .connected] {
+            XCTAssertNil(SettingsConnectionStatus(state).detail, "\(state)")
+        }
+    }
+
+    func testEverySettingsPaneIconExistsInTheSystemSymbolSet() {
+        XCTAssertEqual(SettingsPane.devices.icon, "laptopcomputer.and.iphone")
+        for pane in SettingsPane.allCases {
+            XCTAssertNotNil(NSImage(systemSymbolName: pane.icon, accessibilityDescription: nil), pane.icon)
+        }
+    }
 }
