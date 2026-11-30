@@ -14,14 +14,15 @@ struct TodayWatchingSummary: View {
     static let limit = 2
 
     var body: some View {
-        let tiles = model.nowTiles
+        // Lost panels wait in Watching; Today shows only work still in progress.
+        let tiles = model.todayTiles
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Watching").hbSectionHeader()
                 Spacer()
                 NavigationLink(value: WatchingRoute()) {
                     // The wall it opens shows the filtered panels, so the count matches that.
-                    Text("All \(String(tiles.count))").font(.hbSmall)
+                    Text("All \(String(model.nowTiles.count))").font(.hbSmall)
                         .frame(minHeight: 45)
                         .contentShape(Rectangle())
                 }

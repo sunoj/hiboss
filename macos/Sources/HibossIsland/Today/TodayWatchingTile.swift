@@ -23,8 +23,11 @@ struct TodayWatchingTile: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(verbatim: tile.fixture.title).font(.callout.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: 8)
-                    PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason,
-                                    clock: clock).font(.caption)
+                    // A failed or paused card says its state once, with its time, in the body.
+                    if !Self.showsState(tile.lifecycle.taskState) {
+                        PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason,
+                                        clock: clock).font(.caption)
+                    }
                 }
                 valueRow(glance).frame(minHeight: 36)
             }
@@ -78,7 +81,7 @@ struct TodayWatchingTile: View {
         let state = tile.lifecycle.taskState
         VStack(alignment: .leading, spacing: 2) {
             if Self.showsState(state) {
-                Label { Text(verbatim: state.title) } icon: { Image(systemName: state.symbol) }
+                PanelFreshnessLabel(freshness: freshness(), lostReason: tile.lifecycle.lostReason, clock: clock)
                     .font(.callout.weight(.semibold)).foregroundStyle(tint)
             } else if let headline = glance.headline {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {

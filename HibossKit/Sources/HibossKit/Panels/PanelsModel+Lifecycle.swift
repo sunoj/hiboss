@@ -8,9 +8,13 @@ extension PanelsModel {
     public var visibleTiles: [PanelTile] { tiles(in: section) }
 
     public var nowTiles: [PanelTile] { tiles(in: .now) }
+    /// Today's panels: the wall's Now without lost ones. A lost panel is clean-up, not work in
+    /// progress; it waits in Watching for acknowledgement and never crowds Today.
+    public var todayTiles: [PanelTile] { nowTiles.filter { $0.lifecycle.taskState != .lost } }
+    /// Panels that want the boss: open input or a failure to acknowledge. Lost panels are not counted.
     public var needsLookCount: Int {
         nowTiles.filter { tile in
-            guard case let .now(group) = placement(tile) else { return false }
+            guard case let .now(group) = placement(tile), tile.lifecycle.taskState != .lost else { return false }
             return group == .needsInput || tile.needsAcknowledgement
         }.count
     }
