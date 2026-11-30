@@ -24,21 +24,36 @@ struct TodayWatchingTile: View {
                     Spacer(minLength: 8)
                     PanelFreshnessLabel(freshness: freshness()).font(.caption)
                 }
-                HStack(alignment: .center, spacing: 16) {
-                    summary(glance).frame(maxWidth: .infinity, alignment: .leading)
-                    if let chart = glance.chart {
-                        PanelMiniChartView(chart: chart, tint: tint, palette: Self.palette).frame(width: 200)
-                    }
-                }
-                .frame(minHeight: 30)
+                valueRow(glance).frame(minHeight: 36)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // Fills the row's height, so two cards side by side end together.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(TodayStyle.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("today.watching.\(tile.id)")
+    }
+
+    /// The chart beside the value when the card is wide enough for both, else under it at full
+    /// width, so a narrow window never squeezes the value out.
+    @ViewBuilder private func valueRow(_ glance: PanelGlance) -> some View {
+        if let chart = glance.chart {
+            let drawn = PanelMiniChartView(chart: chart, tint: tint, palette: Self.palette)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 16) {
+                    summary(glance).frame(minWidth: 140, idealWidth: 140, maxWidth: .infinity, alignment: .leading)
+                    drawn.frame(minWidth: 120, idealWidth: 120, maxWidth: 200)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    summary(glance)
+                    drawn.frame(maxWidth: .infinity)
+                }
+            }
+        } else {
+            summary(glance).frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private var tint: Color {
