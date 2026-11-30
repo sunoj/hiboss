@@ -26,9 +26,10 @@ extension PanelsModel {
                 return (group, tile)
             }.sorted { ($0.0.rawValue, $0.1.order) < ($1.0.rawValue, $1.1.order) }.map { $0.1 }
         case .needsInput:
-            // Every open request, optional or blocking and whatever the placement: this filter is
-            // where an optional questionnaire is found (docs/live-panels/questionnaires.md).
-            return tiles.filter { pendingCount(for: $0) > 0 }.sorted { $0.order < $1.order }
+            // Every open request, optional or blocking: this filter is where an optional
+            // questionnaire is found (docs/live-panels/questionnaires.md). Archive hides any card.
+            return tiles.filter { pendingCount(for: $0) > 0 && placement($0) != .archived }
+                .sorted { $0.order < $1.order }
         case .archived: return tiles.filter { placement($0) == .archived }
         case .ended:
             return tiles.filter { placement($0) == .ended }
