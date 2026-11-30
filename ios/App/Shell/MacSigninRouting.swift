@@ -7,17 +7,22 @@ import SwiftUI
 struct MacSigninRouting: ViewModifier {
     @ObservedObject var router: AppRouter
     @ObservedObject var connection: ConnectionStore
+    /// Closes the shell's own sheets first, as a tapped notification does, so this one can show.
+    let closeOthers: () -> Void
     @State private var target: MacSigninTarget?
 
     func body(content: Content) -> some View {
         content
             .onChange(of: router.pendingMacSignin, initial: true) {
-                if let pending = router.takeMacSignin() { target = pending }
+                guard let pending = router.takeMacSignin() else { return }
+                closeOthers()
+                target = pending
             }
             .sheet(item: $target) { target in
                 NavigationStack {
                     MacSigninView(config: connection.config, api: connection.makeAPI(), initialLink: target.link)
                 }
+                .closesOnRouteTakeover { self.target = nil }
             }
     }
 }

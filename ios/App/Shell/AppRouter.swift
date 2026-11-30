@@ -66,7 +66,8 @@ final class AppRouter: ObservableObject {
     /// Routes a link the app was opened with; false when it is not one the router handles.
     @discardableResult
     func open(url: URL) -> Bool {
-        guard url.scheme?.lowercased() == "hiboss", url.host()?.lowercased() == "signin" else { return false }
+        // Only a well-formed sign-in link takes over the screen; anything else closes nothing.
+        guard case .success = SigninLink.parse(url.absoluteString) else { return false }
         takeover.send()
         pendingMacSignin = MacSigninTarget(link: url.absoluteString)
         return true
