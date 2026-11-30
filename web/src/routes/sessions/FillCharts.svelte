@@ -1,6 +1,7 @@
 <!-- Hourly fill volume, realized net and provider totals for a webhook session.
      Uses the transcript refresh marker to update the same window as new cards arrive. -->
 <script lang="ts">
+	import { t } from '$lib/i18n';
   import type { BossApiClient } from '$lib/api/client';
   let { client, session, revision }: { client: BossApiClient; session: string; revision: string } = $props();
   interface Totals { fills: number; priced: number; net_units: number }
@@ -36,36 +37,36 @@
 </script>
 
 {#if error}
-  <p role="status">Fill chart unavailable. <button onclick={() => attempts++}>Retry</button></p>
+  <p role="status">{t('fills.unavailable')} <button onclick={() => attempts++}>{t('common.retry')}</button></p>
 {/if}
 {#if chart && count}
-  <section aria-label="Fill analytics">
-    <header><h2>Fill analytics</h2><span>Last 24 hourly buckets · UTC</span></header>
+  <section aria-label={t('fills.title')}>
+    <header><h2>{t('fills.title')}</h2><span>{t('fills.window')}</span></header>
     <div class="charts">
       <figure>
-        <figcaption>Realized net <strong>{priced ? usd(net) : '—'}</strong></figcaption>
+        <figcaption>{t('fills.net')} <strong>{priced ? usd(net) : '—'}</strong></figcaption>
         {#if priced}
-          <svg viewBox="0 0 232 52" role="img" aria-label="Cumulative reported net profit">
+          <svg viewBox="0 0 232 52" role="img" aria-label={t('fills.netChart')}>
             <polyline {points} fill="none" stroke="currentColor" stroke-width="2" />
           </svg>
         {/if}
-        {#if priced < count}<small>{count - priced} unpriced</small>{/if}
+        {#if priced < count}<small>{t('fills.unpriced', { count: count - priced })}</small>{/if}
       </figure>
       <figure>
-        <figcaption>Hourly fills <strong>{count}</strong></figcaption>
+        <figcaption>{t('fills.hourly')} <strong>{count}</strong></figcaption>
         <div class="bars">{#each chart.buckets as row (row.hour)}
           <span title={row.hour + ':00 UTC · ' + row.fills} style:height={(row.fills / peak) * 100 + '%'}></span>
         {/each}</div>
       </figure>
     </div>
-    <table><thead><tr><th>Provider</th><th>Fills</th><th>Reported net</th></tr></thead>
+    <table><thead><tr><th>{t('fills.provider')}</th><th>{t('fills.count')}</th><th>{t('fills.net')}</th></tr></thead>
       <tbody>{#each chart.providers as row (row.provider)}
         <tr><td>{row.provider}</td><td>{row.fills}</td><td>{row.priced ? usd(row.net_units) : '—'}</td></tr>
       {/each}</tbody>
     </table>
   </section>
 {:else if chart}
-  <p>No reported fills in the last 24 hourly buckets.</p>
+  <p>{t('fills.none')}</p>
 {/if}
 
 <style>

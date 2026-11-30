@@ -71,3 +71,41 @@ it('refuses denied, expired and fabricated approvals', async () => {
   expect((await claim(expired)).status).toBe(410);
   expect((await claim('fake')).status).toBe(404);
 });
+
+it('refuses a taken name and labels the request with the agent, not the system', async () => {
+  const taken = await call('/api/channel-requests', { name: 'PCSX sample', priority_cap: 'low' });
+  expect(taken.status).toBe(409);
+  const id = await request('Provenance channel');
+  const meta = JSON.parse((await env.DB.prepare('SELECT metadata FROM messages WHERE id = ?').bind(id)
+    .first<string>('metadata'))!) as { source: string; provenance: { actor: { kind: string; id: string } } };
+  expect(meta.source).toBe('api');
+  expect(meta.provenance.actor).toEqual({ kind: 'agent', id: 'test-agent-id' });
+});
+
+it('refuses a signing agent, whose bearer key alone must not ask for a webhook', async () => {
+  const headers = await createAgentAuth('signing-chart-agent', 'signing-chart-credential');
+  await env.DB.prepare(`INSERT INTO agent_keys (id, agent_id, key_hash, label)
+    VALUES ('signing-chart-key', 'signing-chart-agent', 'signing-chart-hash', 'test')`).run();
+  await env.DB.prepare(`INSERT INTO agent_signing_keys (key_id, agent_id, agent_key_id, algorithm, public_key, enrolled_via)
+    VALUES ('kid', 'signing-chart-agent', 'signing-chart-key', 'ES256', 'pk', 'first_use')`).run();
+  const res = await call('/api/channel-requests', { name: 'Signed channel', priority_cap: 'low' }, headers);
+  expect(res.status).toBe(409);
+});
+
+it('restarts the claim window at approval and never approves an expired request', async () => {
+  const late = await request('Late approval');
+  await env.DB.prepare('UPDATE channel_requests SET expires = unixepoch() + 5 WHERE id = ?').bind(late).run();
+  expect((await reply(late, 'Approve')).status).toBe(201);
+  const window = await env.DB.prepare('SELECT expires - unixepoch() AS left FROM channel_requests WHERE id = ?')
+    .bind(late).first<number>('left');
+  expect(window).toBeGreaterThan(3500);
+  expect((await claim(late)).status).toBe(201);
+
+  const stale = await request('Stale approval');
+  await env.DB.prepare('UPDATE channel_requests SET expires = unixepoch() - 1 WHERE id = ?').bind(stale).run();
+  expect((await reply(stale, 'Approve')).status).not.toBe(201);
+  expect(await env.DB.prepare('SELECT decision FROM channel_requests WHERE id = ?').bind(stale)
+    .first('decision')).toBeNull();
+  expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM messages WHERE reply_to = ? AND direction = 'boss_to_agent'`)
+    .bind(stale).first('n')).toBe(0);
+});

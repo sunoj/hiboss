@@ -2,7 +2,8 @@
 // The boss reply path records the decision atomically, and creation consumes it in the provisioning batch.
 import { Hono } from 'hono';
 import { apiAuth, getAgentId } from '../middleware/auth';
-import { systemMetadata } from '../message-security/provenance';
+import { agentApiMetadata } from '../message-security/provenance';
+import { agentRequiresSignature } from '../message-security';
 import { checkRateLimit } from '../routes/message-helpers';
 import { persistSend, finishSend } from '../routes/message-send';
 import type { SendInput } from '../routes/message-send-input';
@@ -27,6 +28,13 @@ routes.post('/', async (c) => {
   if (cap !== 'low' && cap !== 'normal' && cap !== 'high') return c.text('invalid priority', 400);
   const session = typeof body?.session_id === 'string' ? body.session_id : null;
   if (!await ownsSession(c.env.DB, session, actor)) return c.text('invalid session', 403);
+  // The question is written by the server, so there is nothing for a signing agent to sign; a
+  // signing agent's bearer key alone must not be able to ask for a webhook (as group broadcast).
+  if (await agentRequiresSignature(c.env, actor)) {
+    return c.text('channel requests are unavailable to a signing agent; ask the boss to create the channel', 409);
+  }
+  const taken = await c.env.DB.prepare('SELECT 1 FROM api_keys WHERE name = ?').bind(name).first();
+  if (taken) return c.text('a channel or agent with this name exists', 409);
   const limit = await c.env.DB.prepare('SELECT rate_limit FROM api_keys WHERE id = ?')
     .bind(actor).first<number>('rate_limit');
   if (limit && await checkRateLimit(c.env, actor, limit)) return c.text('request rate exceeded', 429);
@@ -34,8 +42,9 @@ routes.post('/', async (c) => {
   const input: SendInput = {
     agentId: actor, body: `Create channel “${name}” with ${cap} notification priority?`,
     payload: { timeout: 3600 }, mode: 'blocking', priority: 'normal', options,
-    metadata: systemMetadata({ options, ask_deadline: true, content:
-      'Approval lets the requesting agent claim one send-only Discord webhook for this channel.' }),
+    // The requesting agent's provenance, not the system's: the boss sees who is asking.
+    metadata: { ...agentApiMetadata(actor), options, ask_deadline: true, content:
+      'Approval lets the requesting agent claim one send-only Discord webhook for this channel.' },
     messageType: 'channel_create_request', sessionId: session, toAgent: null, fileUrl: undefined,
     idempotencyKey: null, clientMetadata: null, timeout: 3600,
   };

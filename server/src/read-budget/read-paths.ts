@@ -77,10 +77,11 @@ export const READ_PATHS: ReadPath[] = [
         await accessDigest(agents.results.map(row => row.id))}`;
       return driveRequest(get(`/api/boss/sessions?include_inactive=true&updated_after=${encodeURIComponent(cursor)}`, boss));
     } },
-  // Externally driven: a misconfigured CI loop can make it hot, so its reads and statements are capped.
+  // Polled by the apps for a webhook session's header charts.
   { id: 'channel-fill-chart', kind: 'endpoint', budget: 100, statementBudget: 8,
     insight: 'Session access and indexed hourly provider buckets for the visible 24-hour window',
     measure: () => driveRequest(get('/api/sessions/rb-webhook-session/fill-chart', boss)) },
+  // Externally driven: a misconfigured CI loop can make it hot, so its reads and statements are capped.
   { id: 'discord-webhook-post', kind: 'endpoint', budget: 40, statementBudget: 14,
     insight: 'POST /api/webhooks/:id/:token (agent_webhooks by id, rate window upsert, app-only send)',
     measure: () => driveRequest(() => new Request(`http://localhost${WEBHOOK_PATH}`, { method: 'POST',

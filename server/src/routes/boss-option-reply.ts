@@ -58,10 +58,14 @@ export async function persistOptionReply(
   if (!insertSql.includes('VALUES (') || !insertSql.includes('RETURNING *')) {
     throw new Error('reply insert must use VALUES and RETURNING');
   }
+  // A channel request is answered only while the request itself is open, so a stored Approve
+  // always comes with a recorded decision.
+  const channelOpen = channelBoss ? `AND EXISTS (SELECT 1 FROM channel_requests r WHERE r.id = parent.id
+      AND r.expires > unixepoch() AND r.decision IS NULL)` : '';
   const openAsk = `parent.id = ? AND ${OPEN_MESSAGE_STATUS.replace('status', 'parent.status')}
     AND (? = 1 OR parent.expires_at IS NULL OR parent.expires_at > ?)
     AND NOT EXISTS (SELECT 1 FROM messages answer WHERE answer.reply_to = parent.id
-      AND answer.direction = 'boss_to_agent')`;
+      AND answer.direction = 'boss_to_agent') ${channelOpen}`;
   const conditionalInsert = insertSql.replace('VALUES (', 'SELECT ').replace(
     /\) (ON CONFLICT|RETURNING \*)/, ` FROM messages parent WHERE ${openAsk} $1`,
   );
@@ -70,7 +74,9 @@ export async function persistOptionReply(
     env.DB.prepare(`UPDATE messages SET status = 'replied', updated_at = datetime('now')
       WHERE id = ? AND EXISTS (SELECT 1 FROM messages WHERE id = ?)`).bind(parent.id, String(insertBinds[0])),
   ];
-  if (channelBoss) statements.push(env.DB.prepare(`UPDATE channel_requests SET decision = ?, boss_id = ?
+  // The claim window restarts at the decision: an approval near the hour's end is still claimable.
+  if (channelBoss) statements.push(env.DB.prepare(`UPDATE channel_requests SET decision = ?, boss_id = ?,
+    expires = unixepoch() + 3600
     WHERE id = ? AND expires > unixepoch() AND decision IS NULL AND EXISTS (SELECT 1 FROM messages WHERE id = ?)`)
     .bind(choice, channelBoss, parent.id, String(insertBinds[0])));
   if (sessionId) statements.push(messageEventStatement(env, sessionId, String(insertBinds[0])));

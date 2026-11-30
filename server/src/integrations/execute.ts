@@ -93,7 +93,8 @@ async function deliver(c: WebhookContext, credential: WebhookCredential, body: W
     fillStatements(c.env.DB, credential.session_id, id, fills));
   if (inserted instanceof Response) return discordError(c, { ...INVALID_BODY, message: 'Message not stored' });
   for (const template of new Set(fills.flatMap((fill) => fill.template ? [fill.template] : []))) {
-    c.executionCtx.waitUntil(resolveTemplate(c.env, credential.session_id, template));
+    c.executionCtx.waitUntil(resolveTemplate(c.env, credential.session_id, template)
+      .catch((error) => console.error('fill template inference failed', error)));
   }
   const finished = await finishSend(c, input, TARGET, inserted);
   if (finished.status >= 400) return finished;

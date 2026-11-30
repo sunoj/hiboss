@@ -52,7 +52,15 @@ export async function resolveTemplate(env: Env, session: string, template: strin
       WHERE day < excluded.day OR (day = excluded.day AND calls < ?) RETURNING calls`)
     .bind(session, day, dailyLimit).first();
   if (!allowed) return;
-  const field = await infer(env.TYPESAFE_API_KEY, template);
+  let field: string | null;
+  try {
+    field = await infer(env.TYPESAFE_API_KEY, template);
+  } catch {
+    // A timeout or a failed response is no answer: give the call back and retry after the lease.
+    await env.DB.prepare(`UPDATE channel_template_usage SET calls = calls - 1
+      WHERE session_id = ? AND day = ? AND calls > 0`).bind(session, day).run();
+    return;
+  }
   if (!field) {
     await env.DB.prepare('UPDATE channel_templates SET next_attempt = ? WHERE session_id = ? AND template = ?')
       .bind(now + 86400, session, template).run();

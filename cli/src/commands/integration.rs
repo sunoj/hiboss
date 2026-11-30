@@ -31,7 +31,7 @@ pub enum IntegrationCommand {
     /// Create an integration and its first webhook URL (Discord Execute Webhook compatible)
     Create(CreateArgs),
     /// Ask a boss to approve one channel without granting agent administration
-    Request(CreateArgs),
+    Request(RequestArgs),
     /// Claim the send-only webhook after approval (URL on stdout)
     Claim { request_id: String },
     /// List integrations and their webhook URLs (never the tokens)
@@ -50,6 +50,15 @@ pub struct CreateArgs {
     pub name: String,
     /// Priority of messages from this URL; a post with SUPPRESS_NOTIFICATIONS is always low
     #[arg(long, value_enum, default_value = "normal")]
+    pub priority: Priority,
+}
+
+#[derive(Debug, Args)]
+pub struct RequestArgs {
+    /// Name shown as the sender in the apps, e.g. "Grafana prod"
+    pub name: String,
+    /// Highest priority the channel may use; low unless the boss approves more
+    #[arg(long, value_enum, default_value = "low")]
     pub priority: Priority,
 }
 
