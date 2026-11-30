@@ -1,23 +1,40 @@
 // Renders selectable Markdown using native text, semantic fonts, and Dynamic Type.
 // Exports MessageMarkdownView for iOS and macOS message details and transcripts.
-// Dependencies: SwiftUI and the Foundation-backed MessageMarkdown block parser.
+// Dependencies: SwiftUI, the MessageMarkdown block parser, MarkdownDocumentSections and MarkdownTableView.
 
 import SwiftUI
 
 public struct MessageMarkdownView: View {
-    private let blocks: [MessageMarkdownBlock]
+    /// A message is prose blocks and pipe tables, in source order; fenced code is never a table.
+    enum Piece { case block(MessageMarkdownBlock), table(MarkdownDocumentTable) }
+
+    private let pieces: [Piece]
     private let cards: Bool
 
     /// `cards: false` is for text that sits inside a card, so it can never draw another card.
     public init(_ source: String, cards: Bool = true) {
-        blocks = MessageMarkdown.blocks(source)
+        pieces = Self.pieces(source)
         self.cards = cards
+    }
+
+    static func pieces(_ source: String) -> [Piece] {
+        guard source.contains("|") else { return MessageMarkdown.blocks(source).map(Piece.block) }
+        return MarkdownDocumentSections.parse(source).flatMap { section -> [Piece] in
+            switch section {
+            case .text(let text): MessageMarkdown.blocks(text).map(Piece.block)
+            case .table(let table): [.table(table)]
+            }
+        }
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                blockView(block)
+            ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
+                switch piece {
+                case .block(let block): blockView(block)
+                case .table(let table):
+                    MarkdownTableView(table: table).accessibilityIdentifier("message.markdown.table")
+                }
             }
         }
         .textSelection(.enabled)
