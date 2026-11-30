@@ -12,7 +12,7 @@ function payload(value: unknown): DiscordPayload {
 
 describe('severityOfColor', () => {
   it.each([
-    [0xed4245, 'critical'], [0xe74c3c, 'critical'], [0xe91e63, 'critical'],
+    [0xed4245, 'critical'], [0xe74c3c, 'critical'], [0xf44336, 'critical'], [0xe91e63, null],
     [0xf1c40f, 'warning'], [0xe67e22, 'warning'], [0xffa500, 'warning'], [0xfee75c, 'warning'],
     [0x3498db, null], [0x2ecc71, null], [0x95a5a6, null], [0x000000, null], [0x2c1010, null], [null, null],
   ])('%s is %s', (color, expected) => {
