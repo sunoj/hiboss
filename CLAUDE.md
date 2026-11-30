@@ -98,7 +98,7 @@ hiboss panel state <id>
 ```
 
 Start from a reference in `panel-runtime/fixtures/examples/` — download progress, an
-end-to-end suite, a benchmark sweep, a continuous monitor, an intake questionnaire.
+end-to-end suite, a benchmark sweep, a continuous monitor, a session checklist, an intake questionnaire.
 They are **reference points, not templates**: the catalog is the space you compose in,
 and a panel resembling none of them is a success. `docs/live-panels/authoring-examples.md`
 says where the real limits are.

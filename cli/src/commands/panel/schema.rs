@@ -20,7 +20,9 @@ pub(super) fn validate_schema(value: &Value, path: &str) -> Result<(), Validatio
     Ok(())
 }
 
-pub(super) fn validate_value(schema: &Value, value: &Value, path: &str) -> Result<(), ValidationError> {
+pub(in crate::commands::panel) fn validate_value(
+    schema: &Value, value: &Value, path: &str,
+) -> Result<(), ValidationError> {
     let schema = schema.as_object().ok_or_else(|| error("invalid_spec", path, "state schema must be an object"))?;
     let schema_types = schema_types(schema, path)?;
     if !schema_types.iter().any(|schema_type| value_matches_type(schema_type, value)) { return Err(error("invalid_spec", path, &format!("initial state does not match schema type {}", schema_types.join(" or ")))); }
