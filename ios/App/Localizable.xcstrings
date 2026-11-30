@@ -10227,74 +10227,19 @@
         }
       }
     },
-    "Scan on the other iPhone, or paste the link into Pair with Code on a Mac.": {
+    "Scan on the other iPhone, or paste the link into Sign In This Mac on a Mac.": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scan on the other iPhone, or paste the link into Pair with Code on a Mac."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在另一部 iPhone 上扫描，或在 Mac 的“使用代码配对”中粘贴链接。"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "もう一方の iPhone でスキャンするか、Mac の「コードでペアリング」にリンクをペーストしてください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다른 iPhone에서 스캔하거나 Mac의 ‘코드로 페어링’에 링크를 붙여넣으세요."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "สแกนบน iPhone อีกเครื่อง หรือวางลิงก์ใน “จับคู่ด้วยรหัส” บน Mac"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escanéalo en el otro iPhone o pega el enlace en «Vincular con código» en un Mac."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "दूसरे iPhone पर स्कैन करें, या Mac पर “कोड से पेयर करें” में लिंक पेस्ट करें।"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "امسح الرمز على جهاز iPhone الآخر، أو الصق الرابط في «الإقران برمز» على Mac."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escaneie no outro iPhone ou cole o link em “Parear com código” em um Mac."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scannez-le sur l’autre iPhone, ou collez le lien dans « Jumeler avec un code » sur un Mac."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отсканируйте на другом iPhone или вставьте ссылку в «Привязка по коду» на Mac."
-          }
-        }
+        "en": { "stringUnit": { "state": "translated", "value": "Scan on the other iPhone, or paste the link into Sign In This Mac on a Mac." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "在另一台 iPhone 上扫码，或在 Mac 上把链接粘贴到“登录这台 Mac”。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "別のiPhoneでスキャンするか、Macの「このMacにサインイン」にリンクを貼り付けます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "다른 iPhone에서 스캔하거나 Mac의 이 Mac에 로그인에 링크를 붙여넣으세요." } },
+        "th": { "stringUnit": { "state": "translated", "value": "สแกนบน iPhone อีกเครื่อง หรือวางลิงก์ใน ลงชื่อเข้า Mac เครื่องนี้ บน Mac" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Escanéalo en el otro iPhone o pega el enlace en Iniciar sesión en este Mac en un Mac." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "दूसरे iPhone पर स्कैन करें, या Mac पर लिंक को इस Mac में साइन इन करें में चिपकाएँ।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "امسح الرمز على جهاز iPhone الآخر، أو الصق الرابط في تسجيل الدخول على هذا الـMac على جهاز Mac." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Escaneie no outro iPhone ou cole o link em Iniciar sessão neste Mac em um Mac." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Scannez-le sur l’autre iPhone, ou collez le lien dans Connecter ce Mac sur un Mac." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отсканируйте на другом iPhone или вставьте ссылку в «Войти на этом Mac» на Mac." } }
       }
     },
     "This code works once and expires in five minutes.": {

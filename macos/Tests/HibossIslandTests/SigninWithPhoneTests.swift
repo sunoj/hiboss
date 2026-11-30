@@ -196,7 +196,7 @@ final class SigninWithPhoneTests: XCTestCase {
         XCTAssertEqual(Set(endings.map { SigninPhoneCopy.ending($0).title }).count, endings.count)
         let notices: [SigninWithPhoneModel.Notice] = [.codeMismatch, .tooManyRequests, .requestFailed]
         XCTAssertEqual(Set(notices.map(SigninPhoneCopy.notice)).count, notices.count)
-        XCTAssertEqual(ConnectionSheet.signinWithPhone.id, "signinWithPhone")
+        XCTAssertEqual(ConnectionSheet.signIn.id, "signIn")
         let path = try XCTUnwrap(appResourceBundle.path(forResource: "zh-Hans", ofType: "lproj"))
         let bundle = try XCTUnwrap(Bundle(path: path))
         XCTAssertEqual(String(localized: "Sign in with iPhone", bundle: bundle, locale: Locale(identifier: "zh-Hans")),

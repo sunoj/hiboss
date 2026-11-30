@@ -17,9 +17,9 @@ struct FirstRunGate: ViewModifier {
             ContentUnavailableView {
                 Label(L("Connect to HiBoss"), systemImage: "antenna.radiowaves.left.and.right.slash")
             } description: {
-                Text(L("Pair this Mac with a one-time code from a signed-in iPhone or Mac, or paste its hiboss://pair link."))
+                Text(L("Sign this Mac in from a signed-in iPhone, or paste a pairing link from another device."))
             } actions: {
-                Button(L("Pair with Code…")) { pairing = true }
+                Button(L("Sign In This Mac…")) { pairing = true }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("firstRun.pairWithCode")
                     .layoutProbe("firstRun.pairWithCode")
@@ -29,7 +29,7 @@ struct FirstRunGate: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityIdentifier("firstRun.connect")
             .sheet(isPresented: $pairing) {
-                PairWithCodeSheet(settings: settings, initialLink: "", onPaired: onPaired)
+                SignInThisMacSheet(settings: settings, onSignedIn: onPaired)
             }
         } else {
             content

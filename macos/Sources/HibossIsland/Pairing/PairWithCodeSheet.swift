@@ -28,7 +28,7 @@ struct PairWithCodeSheet: View {
             } header: {
                 Text(L("Paste a link"))
             } footer: {
-                Text(L("On a signed-in iPhone or Mac, open Pair another device and copy its link."))
+                Text(L("On a signed-in iPhone or Mac, open Add a Device and copy its link."))
                     .foregroundStyle(.secondary)
             }
 
