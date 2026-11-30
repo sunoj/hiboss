@@ -20,6 +20,7 @@ struct TodayDecisionColumn: View {
                     HomePanelDetail(tile: tile, model: panels).id(tile.id)
                 } else if let decisionID {
                     MessageDetailView(store: inbox, messageID: decisionID, showsTodayTicket: true, fromToday: true)
+                        .id(decisionID)
                 } else {
                     ContentUnavailableView(
                         "Select a decision", systemImage: "checklist",
