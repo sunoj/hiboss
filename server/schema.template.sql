@@ -281,3 +281,4 @@ CREATE TABLE channel_templates;
 CREATE TRIGGER channel_fill_count BEGIN SELECT 1; END;
 CREATE TRIGGER channel_fill_price BEGIN SELECT 1; END;
 CREATE TABLE channel_requests;
+CREATE TABLE channel_template_usage;

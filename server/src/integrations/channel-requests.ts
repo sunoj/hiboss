@@ -27,7 +27,9 @@ routes.post('/', async (c) => {
   if (cap !== 'low' && cap !== 'normal' && cap !== 'high') return c.text('invalid priority', 400);
   const session = typeof body?.session_id === 'string' ? body.session_id : null;
   if (!await ownsSession(c.env.DB, session, actor)) return c.text('invalid session', 403);
-  if (await checkRateLimit(c.env, actor, 5)) return c.text('request rate exceeded', 429);
+  const limit = await c.env.DB.prepare('SELECT rate_limit FROM api_keys WHERE id = ?')
+    .bind(actor).first<number>('rate_limit');
+  if (limit && await checkRateLimit(c.env, actor, limit)) return c.text('request rate exceeded', 429);
   const options = ['Approve', 'Decline'];
   const input: SendInput = {
     agentId: actor, body: `Create channel “${name}” with ${cap} notification priority?`,

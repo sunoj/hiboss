@@ -39,13 +39,19 @@ export async function resolveTemplate(env: Env, session: string, template: strin
   if (stored?.field) return apply(env.DB, session, template, stored.field);
   const now = Math.floor(Date.now() / 1000);
   const lease = await env.DB.prepare(`INSERT INTO channel_templates (session_id, template, next_attempt)
-    SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM channel_templates
-      WHERE session_id = ? AND next_attempt > ?) < ?
+    VALUES (?, ?, ?)
     ON CONFLICT(session_id, template) DO UPDATE SET next_attempt = excluded.next_attempt
       WHERE field IS NULL AND next_attempt <= ? RETURNING template`)
-    .bind(session, template, now + retrySeconds, session, now - 86400 + retrySeconds, dailyLimit, now)
+    .bind(session, template, now + retrySeconds, now)
     .first();
   if (!lease) return;
+  const day = Math.floor(now / 86400);
+  const allowed = await env.DB.prepare(`INSERT INTO channel_template_usage VALUES (?, ?, 1)
+    ON CONFLICT(session_id) DO UPDATE SET day = excluded.day,
+      calls = CASE WHEN day < excluded.day THEN 1 ELSE calls + 1 END
+      WHERE day < excluded.day OR (day = excluded.day AND calls < ?) RETURNING calls`)
+    .bind(session, day, dailyLimit).first();
+  if (!allowed) return;
   const field = await infer(env.TYPESAFE_API_KEY, template);
   if (!field) {
     await env.DB.prepare('UPDATE channel_templates SET next_attempt = ? WHERE session_id = ? AND template = ?')

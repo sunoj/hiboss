@@ -2,7 +2,7 @@
 // Uses real D1 and the same authenticated endpoints as the agent CLI and boss apps.
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
-import { authHeaders, seedBossToken, seedDatabase } from '../test-helpers';
+import { authHeaders, createAgentAuth, seedBossToken, seedDatabase } from '../test-helpers';
 
 const admin = 'chart-test-admin';
 const viewer = 'chart-test-viewer';
@@ -31,6 +31,11 @@ it('creates exactly one approved channel and counts unique priced and unpriced f
   const id = await request('PCSX sample');
   expect((await claim(id)).status).toBe(409);
   expect((await reply(id, 'Approve', viewer)).status).toBe(403);
+  const outsider = await createAgentAuth('other-chart-agent', 'other-chart-credential');
+  expect((await call('/api/channel-requests/' + id + '/claim', {}, outsider)).status).toBe(404);
+  const edit = await SELF.fetch('https://test.local/api/messages/' + id, { method: 'PATCH',
+    headers: authHeaders(), body: JSON.stringify({ body: 'Changed purpose' }) });
+  expect(edit.status).toBe(409);
   expect((await reply(id, 'Approve')).status).toBe(201);
   const responses = await Promise.all([claim(id), claim(id)]);
   expect(responses.map(r => r.status).sort()).toEqual([201, 409]);

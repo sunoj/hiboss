@@ -43,7 +43,7 @@ export async function insertMessageWithRecovery(
       [messageId, agentId, direction, mode, channel, body, 'sent', priority, messageType, idempotencyKey, metadataJson, sessionId, targetAgentId, targetSessionId],
       // The event belongs to the sender's own session; a peer's session is not the sender's transcript.
       sessionId ?? (targetAgentId === agentId ? targetSessionId : null),
-      [...noteReplyStatements(env, metadataJson, messageId), ...extras?.(messageId) ?? []],
+      [...noteReplyStatements(env, metadataJson, messageId), ...(extras?.(messageId) ?? [])],
     );
     return { inserted, existing: null };
   } catch (error) {

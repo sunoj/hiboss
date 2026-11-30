@@ -46,3 +46,10 @@ WHEN OLD.net_units IS NULL AND NEW.net_units IS NOT NULL BEGIN
   UPDATE channel_fill_hours SET priced = priced + 1, net_units = net_units + NEW.net_units
     WHERE session_id = NEW.session_id AND hour = NEW.hour AND provider = NEW.provider;
 END;
+
+-- One daily inference counter per session, including retries after a provider outage.
+CREATE TABLE channel_template_usage (
+  session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+  day INTEGER NOT NULL,
+  calls INTEGER NOT NULL
+);
