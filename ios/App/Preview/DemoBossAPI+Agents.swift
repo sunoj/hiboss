@@ -5,6 +5,6 @@ import HibossKit
 
 extension DemoBossAPI {
     func fetchAgents() async throws -> [BossAgent] {
-        [AgentAvatarDemo.agent(name: "worker-design")]
+        [AgentAvatarDemo.agent(name: "worker-design")] + DemoBotChannel.agents
     }
 }

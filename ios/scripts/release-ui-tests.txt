@@ -9,6 +9,7 @@ skip TwoColumnUITests           # skips on iPhone; iPad landscape layout
 skip UXTourUITests              # screenshot tour, run by ux-tour.sh
 ActivityNavigationUITests/testHomeSessionMenuOpensTranscriptWithoutOpeningDetail
 AgentAvatarUITests/testDemoRegisteredAvatarInMessageList
+BotChannelUITests/testAlertingBotShowsNoFillUI
 BoxCardSwipeUITests/testGridContextMenuKeepsDeleteLikeAndShare
 BoxCollectionsUITests/testContextMenuTogglesLike
 BoxUITests/testVideoDetailSharesOriginalDownloadedFile

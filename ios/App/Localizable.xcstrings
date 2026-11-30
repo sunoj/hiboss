@@ -42122,6 +42122,156 @@
         "fr": {"stringUnit": {"state": "translated", "value": "Expiré à %@ · en attente du résultat"}},
         "ru": {"stringUnit": {"state": "translated", "value": "Срок истёк в %@ · ожидаем результат"}}
       }
+    },
+    "Notify": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Notify" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "通知" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "通知" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "알림" } },
+        "th": { "stringUnit": { "state": "translated", "value": "แจ้งเตือน" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Avisar" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "सूचित करें" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الإشعار" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Notificar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Notifier" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Уведомлять" } }
+      }
+    },
+    "Notify: %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Notify: %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "通知：%@" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "通知：%@" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "알림: %@" } },
+        "th": { "stringUnit": { "state": "translated", "value": "แจ้งเตือน: %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Avisar: %@" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "सूचना: %@" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الإشعار: %@" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Notificar: %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Notifier : %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Уведомлять: %@" } }
+      }
+    },
+    "Bots can't read replies": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Bots can't read replies" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "机器人无法读取回复" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ボットは返信を読めません" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "봇은 답장을 읽을 수 없습니다" } },
+        "th": { "stringUnit": { "state": "translated", "value": "บอตอ่านการตอบกลับไม่ได้" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Los bots no pueden leer respuestas" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "बॉट जवाब नहीं पढ़ सकते" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا تستطيع الروبوتات قراءة الردود" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Bots não leem respostas" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Les bots ne lisent pas les réponses" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Боты не читают ответы" } }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Show" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "显示" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "表示" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "표시" } },
+        "th": { "stringUnit": { "state": "translated", "value": "แสดง" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mostrar" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "दिखाएँ" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "عرض" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Mostrar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Afficher" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Показать" } }
+      }
+    },
+    "Alerts %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Alerts %lld" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "警报 %lld" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "アラート %lld" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "알림 %lld" } },
+        "th": { "stringUnit": { "state": "translated", "value": "การแจ้งเตือน %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Alertas %lld" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "अलर्ट %lld" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "التنبيهات %lld" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Alertas %lld" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Alertes %lld" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Тревоги %lld" } }
+      }
+    },
+    "Fills %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Fills %lld" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "成交 %lld" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "約定 %lld" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "체결 %lld" } },
+        "th": { "stringUnit": { "state": "translated", "value": "การจับคู่ %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ejecuciones %lld" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "फ़िल %lld" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "التنفيذات %lld" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Execuções %lld" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Exécutions %lld" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сделки %lld" } }
+      }
+    },
+    "Status %lld": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Status %lld" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "状态 %lld" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ステータス %lld" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "상태 %lld" } },
+        "th": { "stringUnit": { "state": "translated", "value": "สถานะ %lld" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Estado %lld" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "स्थिति %lld" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الحالة %lld" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Status %lld" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Statut %lld" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Статус %lld" } }
+      }
+    },
+    "Couldn't change notifications. Try again.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn't change notifications. Try again." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无法更改通知设置，请重试。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "通知を変更できませんでした。もう一度お試しください。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "알림을 변경하지 못했습니다. 다시 시도하세요." } },
+        "th": { "stringUnit": { "state": "translated", "value": "เปลี่ยนการแจ้งเตือนไม่ได้ ลองอีกครั้ง" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudieron cambiar las notificaciones. Inténtalo de nuevo." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "सूचनाएँ नहीं बदली जा सकीं। फिर से कोशिश करें।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "تعذّر تغيير الإشعارات. حاول مرة أخرى." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Não foi possível alterar as notificações. Tente novamente." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Impossible de modifier les notifications. Réessayez." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось изменить уведомления. Попробуйте ещё раз." } }
+      }
+    },
+    "This channel has not posted yet.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This channel has not posted yet." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "此频道尚未发布任何内容。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "このチャンネルはまだ投稿していません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이 채널은 아직 게시하지 않았습니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "ช่องนี้ยังไม่ได้โพสต์" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Este canal aún no ha publicado nada." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "इस चैनल ने अभी तक कुछ पोस्ट नहीं किया है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لم تنشر هذه القناة شيئًا بعد." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Este canal ainda não publicou nada." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ce canal n'a encore rien publié." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Этот канал ещё ничего не публиковал." } }
+      }
+    },
+    "Loading channel…": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Loading channel…" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在加载频道…" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "チャンネルを読み込み中…" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "채널 불러오는 중…" } },
+        "th": { "stringUnit": { "state": "translated", "value": "กำลังโหลดช่อง…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cargando canal…" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "चैनल लोड हो रहा है…" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "جارٍ تحميل القناة…" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Carregando canal…" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Chargement du canal…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Загрузка канала…" } }
+      }
     }
   },
   "version": "1.0"

@@ -26,7 +26,7 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
         messages = ProcessInfo.processInfo.environment["HIBOSS_DEMO_TEXT_ASK"] == "1"
             ? [DemoTextAsk.message] : DemoMessageAttachments.queue(
                 fallback: DemoOptionMediaFixtures.queue(fallback: DemoFixtures.queue))
-        messages = DemoMarkdown.queue(fallback: DemoProjectPeers.queue(fallback: messages))
+        messages = DemoBotChannel.appending(to: DemoMarkdown.queue(fallback: DemoProjectPeers.queue(fallback: messages)))
         if ProcessInfo.processInfo.environment["HIBOSS_DEMO_THREADS"] == "1" {
             messages = DemoThreads.appending(to: messages)
         }
