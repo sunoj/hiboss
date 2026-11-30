@@ -1,4 +1,4 @@
-// Routes a clicked hiboss://pair link, or the Pair with Code button, to the redeem sheet.
+// Routes a clicked hiboss://pair link to the Sign In This Mac sheet, in paste-a-link mode.
 // Exports: PairingLinkRouter, PairingSheetRequest, and the pure PairWithCodeForm state.
 // Dependencies: AppKit activation, Foundation, and HibossKit's PairingPayload parser.
 

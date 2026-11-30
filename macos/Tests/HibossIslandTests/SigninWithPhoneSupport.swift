@@ -7,6 +7,7 @@ import HibossKit
 import XCTest
 
 actor ScriptedSigninClient: SigninRequesting {
+    private(set) var submittedSignings: [PairingSigningRegistration?] = []
     static let requestID = String(repeating: "c3", count: 16)
     static let server = URL(string: "https://hiboss.example")!
 
@@ -46,6 +47,7 @@ actor ScriptedSigninClient: SigninRequesting {
         _ ticket: SigninTicket, code: String, signing: PairingSigningRegistration?
     ) async throws -> PairingRedemptionGrant {
         submittedCodes.append(code)
+        submittedSignings.append(signing)
         guard !completions.isEmpty else { throw SigninError.invalidResponse }
         return try completions.removeFirst().get()
     }

@@ -14,6 +14,8 @@ struct SignInThisMacSheet: View {
     let onSignedIn: (ConnectionConfig) -> Void
     private let initialLink: String
     @State private var method: Method
+    /// True while a sign-in is being completed; switching then would drop the token being issued.
+    @State private var isBusy = false
 
     init(settings: AppSettings, method: Method = .iPhone, initialLink: String = "",
          onSignedIn: @escaping (ConnectionConfig) -> Void) {
@@ -27,9 +29,9 @@ struct SignInThisMacSheet: View {
         VStack(spacing: 0) {
             switch method {
             case .iPhone:
-                SigninWithPhoneSheet(settings: settings, onSignedIn: onSignedIn)
+                SigninWithPhoneSheet(settings: settings, onSignedIn: onSignedIn) { isBusy = $0 }
             case .link:
-                PairWithCodeSheet(settings: settings, initialLink: initialLink, onPaired: onSignedIn)
+                PairWithCodeSheet(settings: settings, initialLink: initialLink, onPaired: onSignedIn) { isBusy = $0 }
             }
             Divider()
             HStack {
@@ -38,10 +40,13 @@ struct SignInThisMacSheet: View {
                     method = method == .iPhone ? .link : .iPhone
                 }
                 .buttonStyle(.link)
+                .disabled(isBusy)
                 .accessibilityIdentifier("sign-in-this-mac.switch-method")
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
         }
+        // One size for both methods, so switching does not resize the sheet.
+        .frame(minWidth: 480, minHeight: 560)
     }
 }

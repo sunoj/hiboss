@@ -421,72 +421,72 @@
         }
       }
     },
-    "On a signed-in iPhone or Mac, open Add a Device and copy its link.": {
+    "On a signed-in iPhone or Mac, open Settings › Devices and copy its pairing link.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On a signed-in iPhone or Mac, open Add a Device and copy its link."
+            "value": "On a signed-in iPhone or Mac, open Settings › Devices and copy its pairing link."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在已登录的 iPhone 或 Mac 上打开“添加设备”，复制它的链接。"
+            "value": "在已登录的 iPhone 或 Mac 上打开“设置 › 设备”，复制配对链接。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サインイン済みのiPhoneまたはMacで「デバイスを追加」を開き、リンクをコピーします。"
+            "value": "サインイン済みのiPhoneまたはMacで「設定 › デバイス」を開き、ペアリングリンクをコピーします。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "로그인된 iPhone 또는 Mac에서 기기 추가를 열고 링크를 복사하세요."
+            "value": "로그인된 iPhone 또는 Mac에서 설정 › 기기를 열고 페어링 링크를 복사하세요."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "บน iPhone หรือ Mac ที่ลงชื่อเข้าใช้แล้ว ให้เปิด เพิ่มอุปกรณ์ แล้วคัดลอกลิงก์"
+            "value": "บน iPhone หรือ Mac ที่ลงชื่อเข้าใช้แล้ว ให้เปิด การตั้งค่า › อุปกรณ์ แล้วคัดลอกลิงก์จับคู่"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En un iPhone o Mac con la sesión iniciada, abre Añadir un dispositivo y copia su enlace."
+            "value": "En un iPhone o Mac con la sesión iniciada, abre Ajustes › Dispositivos y copia su enlace de vinculación."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "साइन-इन किए हुए iPhone या Mac पर डिवाइस जोड़ें खोलें और उसका लिंक कॉपी करें।"
+            "value": "साइन-इन किए हुए iPhone या Mac पर सेटिंग्स › डिवाइस खोलें और उसका पेयरिंग लिंक कॉपी करें।"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "على iPhone أو Mac مسجّل الدخول، افتح إضافة جهاز وانسخ رابطه."
+            "value": "على iPhone أو Mac مسجّل الدخول، افتح الإعدادات › الأجهزة وانسخ رابط الإقران."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Em um iPhone ou Mac com sessão iniciada, abra Adicionar um dispositivo e copie o link."
+            "value": "Em um iPhone ou Mac com sessão iniciada, abra Ajustes › Dispositivos e copie o link de pareamento."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur un iPhone ou un Mac connecté, ouvrez Ajouter un appareil et copiez son lien."
+            "value": "Sur un iPhone ou un Mac connecté, ouvrez Réglages › Appareils et copiez son lien d’association."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На iPhone или Mac, где выполнен вход, откройте «Добавить устройство» и скопируйте ссылку."
+            "value": "На iPhone или Mac, где выполнен вход, откройте «Настройки › Устройства» и скопируйте ссылку для связывания."
           }
         }
       }

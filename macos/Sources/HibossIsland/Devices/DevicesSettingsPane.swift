@@ -18,14 +18,16 @@ struct DevicesSettingsPane: View {
             DeviceRequestsView(model: model, review: review)
             // Two directions only: bring another device in, or sign this Mac in. A signed-in Mac
             // keeps the second as "Re-pair", which also gives it a signing key.
+            // A live connection decides, not a saved token: a rejected account signs in again,
+            // and nothing is offered while the stored token is still loading.
             Section {
-                if settings.isConfigured {
+                if settings.activeClientConfig != nil {
                     Button(L("Add a Device…")) { sheet = .addDevice }
-                } else {
+                } else if settings.needsSignIn {
                     Button(L("Sign In This Mac…")) { sheet = .signIn }
                 }
             } footer: {
-                if settings.isConfigured {
+                if settings.activeClientConfig != nil {
                     VStack(alignment: .leading, spacing: 4) {
                         Button(L("Re-pair This Mac…")) { sheet = .signIn }.buttonStyle(.link)
                         Text(L("Signs this Mac in again from another device and gives it a new signing key."))

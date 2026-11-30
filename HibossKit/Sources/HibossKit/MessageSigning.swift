@@ -80,8 +80,18 @@ public struct PendingSecureEnclaveSigner: Sendable {
         )
     }
 
+    /// The key's proof for redeeming a pairing code.
     public func registration(pairingCode: String) throws -> PairingSigningRegistration {
-        let input = Data("hiboss-pair-v1\n\(pairingCode)\n\(clientKind.rawValue)\n\(publicKey)".utf8)
+        try registration(domain: "hiboss-pair-v1", subject: pairingCode)
+    }
+
+    /// The key's proof for completing a Sign in with iPhone request; the request ID is the subject.
+    public func registration(signinRequestID: String) throws -> PairingSigningRegistration {
+        try registration(domain: "hiboss-signin-v1", subject: signinRequestID)
+    }
+
+    private func registration(domain: String, subject: String) throws -> PairingSigningRegistration {
+        let input = Data("\(domain)\n\(subject)\n\(clientKind.rawValue)\n\(publicKey)".utf8)
         let key = try SecureEnclave.P256.Signing.PrivateKey(
             dataRepresentation: keyRepresentation
         )
