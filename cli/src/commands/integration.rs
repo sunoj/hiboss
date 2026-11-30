@@ -137,6 +137,10 @@ async fn set_avatar(client: &HiBossClient, args: &AvatarArgs) -> Result<(), Box<
     let value = if args.image == "none" {
         serde_json::Value::Null
     } else {
+        let lower = args.image.to_lowercase();
+        if !["png", "jpg", "jpeg", "gif", "webp"].iter().any(|ext| lower.ends_with(&format!(".{ext}"))) {
+            return Err("avatar must be a PNG, JPEG, GIF or WebP image".into());
+        }
         serde_json::Value::String(client.upload_file(&args.image).await?.url)
     };
     client.set_integration_avatar(&agent_id, &value).await?;

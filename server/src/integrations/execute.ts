@@ -97,12 +97,12 @@ async function deliver(c: WebhookContext, credential: WebhookCredential, body: W
     c.executionCtx.waitUntil(resolveTemplate(c.env, credential.session_id, template)
       .catch((error) => console.error('fill template inference failed', error)));
   }
+  const finished = await finishSend(c, input, TARGET, inserted);
+  if (finished.status >= 400) return finished;
   if (payload.avatarUrl) {
     c.executionCtx.waitUntil(cacheSenderAvatar(c.env, credential.agent_id, payload.avatarUrl, c.req.url)
       .catch((error) => console.error('webhook avatar cache failed', error)));
   }
-  const finished = await finishSend(c, input, TARGET, inserted);
-  if (finished.status >= 400) return finished;
   await touch(c.env, credential, rendered.title);
   if (!isTruthy(c.req.query('wait'))) return c.body(null, 204);
   return c.json({ id: inserted.id, type: 0, channel_id: null, content: payload.content ?? '',

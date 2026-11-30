@@ -65,9 +65,8 @@ router.put('/:agentId/avatar', async (c) => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
   const value = body.avatar_url;
   if (value !== null && typeof value !== 'string') return c.text('avatar_url must be a string or null', 400);
-  const origin = new URL(c.req.url).origin;
-  const result = await setIntegrationAvatar(c.env, c.req.param('agentId'), value, origin);
-  if (result === 'invalid') return c.text('avatar_url must be an image uploaded to /api/attachments', 400);
+  const result = await setIntegrationAvatar(c.env, c.req.param('agentId'), value, new URL(c.req.url), getAgentId(c));
+  if (result === 'invalid') return c.text('avatar_url must be an image uploaded to this server\'s /api/attachments', 400);
   return result === 'ok' ? c.json({ avatar_url: value }) : c.text('integration not found', 404);
 });
 

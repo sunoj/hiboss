@@ -188,7 +188,9 @@ async function seedFinalMigrations(): Promise<void> {
   const counts = messageCounts.replace(/^--.*$/gm, '').trim().split(/;\s*\n\s*\n/)
     .map(value => value.trim()).filter(Boolean);
   await env.DB.batch(counts.map(sql => env.DB.prepare(sql)));
-  await env.DB.prepare(integrationAvatars.replace(/^--.*$/gm, '').trim().replace(/;$/, '')).run();
+  const avatarStatements = integrationAvatars.replace(/^--.*$/gm, '').split(/;\s*\n\s*\n/)
+    .map(value => value.trim().replace(/;$/, '')).filter(Boolean);
+  await env.DB.batch(avatarStatements.map(sql => env.DB.prepare(sql)));
 }
 
 export function authHeaders(): Record<string, string> {
