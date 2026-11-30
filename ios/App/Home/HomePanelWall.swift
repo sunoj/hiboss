@@ -87,48 +87,43 @@ struct HomePanelWall: View {
     }
 }
 
+/// Scroll targets inside the panel detail: the questionnaire (Answer) and the renderer.
+enum PanelDetailAnchor: String { case questions, content }
+
 struct HomePanelDetail: View {
     let tile: PanelTile
     @ObservedObject var model: PanelsModel
     @ObservedObject private var store: PanelStore
     @Environment(\.openConnectionSettings) private var openSettings
     @State private var preferenceConfirmed = false
+    private let anchor: PanelDetailAnchor?
+    private let showsOpenSession: Bool
 
-    init(tile: PanelTile, model: PanelsModel) {
+    /// - Parameters:
+    ///   - anchor: where the detail scrolls once laid out (a session card's Answer opens the form).
+    ///   - showsOpenSession: false when the detail opens from inside its own session.
+    init(tile: PanelTile, model: PanelsModel, anchor: PanelDetailAnchor? = nil, showsOpenSession: Bool = true) {
         self.tile = tile
         self.model = model
+        self.anchor = anchor
+        self.showsOpenSession = showsOpenSession
         _store = ObservedObject(wrappedValue: tile.store)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text(verbatim: tile.sourceLabel).font(.callout).foregroundStyle(Theme.ink2)
-                PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model), lostReason: tile.lifecycle.lostReason,
-                                    clock: { model.serverNow(for: tile.id) })
-                    .font(.caption)
-                PanelPendingNotice(freshness: displayedPanelFreshness(tile, model: model),
-                                   retry: { await model.retryLoading() })
-                PanelOutcomeView(tile: tile)
-                PanelQuestionnairesView(tile: tile, panels: model)
-                panelActions
-                PanelRenderer(spec: tile.fixture.spec, store: store, webModel: model.webModel)
-                    .disabled(tile.lifecycle.taskState != .running)
-                if let answer = store.submittedAnswerText {
-                    Text("Captured submission").font(.headline)
-                    if store.submissionWasEdited {
-                        Text("The form has changed since this submission.")
-                            .font(.callout).foregroundStyle(Theme.ink2)
-                    }
-                    Text(verbatim: answer).font(.caption.monospaced()).textSelection(.enabled)
+        ScrollViewReader { reader in
+            ScrollView { content.padding(20) }
+                .task(id: tile.id) {
+                    guard let anchor else { return }
+                    // Let the questionnaire and renderer lay out before scrolling to them.
+                    try? await Task.sleep(for: .milliseconds(150))
+                    reader.scrollTo(anchor, anchor: .top)
                 }
-            }
-            .padding(20)
         }
         .navigationTitle(Text(verbatim: tile.fixture.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let id = tile.metadata?.sessionId {
+            if showsOpenSession, let id = tile.metadata?.sessionId {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: SessionRoute(id: id, label: tile.sourceLabel)) {
                         Label("Open session", systemImage: "bubble.left.and.bubble.right")
@@ -143,6 +138,31 @@ struct HomePanelDetail: View {
             Text(verbatim: tile.sourceLabel)
         }
         .toolbar(.visible, for: .tabBar)
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text(verbatim: tile.sourceLabel).font(.callout).foregroundStyle(Theme.ink2)
+            PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model), lostReason: tile.lifecycle.lostReason,
+                                clock: { model.serverNow(for: tile.id) })
+                .font(.caption)
+            PanelPendingNotice(freshness: displayedPanelFreshness(tile, model: model),
+                               retry: { await model.retryLoading() })
+            PanelOutcomeView(tile: tile)
+            PanelQuestionnairesView(tile: tile, panels: model).id(PanelDetailAnchor.questions)
+            panelActions
+            PanelRenderer(spec: tile.fixture.spec, store: store, webModel: model.webModel)
+                .disabled(tile.lifecycle.taskState != .running)
+                .id(PanelDetailAnchor.content)
+            if let answer = store.submittedAnswerText {
+                Text("Captured submission").font(.headline)
+                if store.submissionWasEdited {
+                    Text("The form has changed since this submission.")
+                        .font(.callout).foregroundStyle(Theme.ink2)
+                }
+                Text(verbatim: answer).font(.caption.monospaced()).textSelection(.enabled)
+            }
+        }
     }
 
     private var panelActions: some View {

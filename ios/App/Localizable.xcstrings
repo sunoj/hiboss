@@ -1,6 +1,38 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Live cards": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Live cards" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "实时卡片" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "即時卡片" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ライブカード" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "라이브 카드" } },
+        "th": { "stringUnit": { "state": "translated", "value": "การ์ดสด" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tarjetas en vivo" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "लाइव कार्ड" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "البطاقات المباشرة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Cartões ao vivo" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Cartes en direct" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Живые карточки" } }
+      }
+    },
+    "This card is no longer available.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This card is no longer available." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "此卡片已不可用。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "此卡片已無法使用。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "このカードは利用できなくなりました。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이 카드는 더 이상 사용할 수 없어요." } },
+        "th": { "stringUnit": { "state": "translated", "value": "การ์ดนี้ไม่พร้อมใช้งานแล้ว" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esta tarjeta ya no está disponible." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "यह कार्ड अब उपलब्ध नहीं है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لم تعد هذه البطاقة متاحة." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Este cartão não está mais disponível." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Cette carte n’est plus disponible." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Эта карточка больше недоступна." } }
+      }
+    },
     "Archived": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Archived" } },

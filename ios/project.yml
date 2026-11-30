@@ -47,6 +47,10 @@ targets:
       - path: Shared
       - path: ShareCore
       - path: PushRelay
+      # Catalog examples, the demo session cards' specs (DemoSessionCards).
+      - path: ../panel-runtime/fixtures/examples
+        buildPhase: resources
+        group: PanelExamples
     dependencies:
       - package: HibossKit
       - target: HiBossWidgets

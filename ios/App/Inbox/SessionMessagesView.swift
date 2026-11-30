@@ -1,6 +1,6 @@
 // Session transcript: live events or cached history, with scroll lock and in-place decisions.
 // Exports: SessionMessagesView bound to SessionStreamStore, InboxStore and SessionRoute.
-// Dependencies: SwiftUI, HibossKit SessionStreamStore, and native navigation.
+// Dependencies: SwiftUI, HibossKit SessionStreamStore, SessionCardsPlacement and native navigation.
 
 import HibossKit
 import SwiftUI
@@ -42,8 +42,7 @@ struct SessionMessagesView: View {
     }
     private var connectedTranscript: some View {
         let messages = SessionThreadMessages.messages(sessionID: route.id, history: store.history,
-                                                      events: transcriptEvents,
-                                                      requiredInputs: store.requiredInputs)
+                                                      events: transcriptEvents, requiredInputs: store.requiredInputs)
         let layout = SessionThreads(messages: messages, keepsTimedOutTickets: true) {
             store.answerability(for: $0, now: .distantPast) == .open
         }
@@ -52,16 +51,14 @@ struct SessionMessagesView: View {
             if isBotChannel {
                 BotChannelView(route: route, messages: messages, jumpRequest: jumpToLatestRequest,
                                stream: stream, store: store)
+                    .frame(maxWidth: ReadableWidth.maximum).frame(maxWidth: .infinity)
+            } else if let panels { // the session's own cards: a strip above, or a column when wide
+                SessionCardsPlacement(panels: panels, sessionID: route.id) { thread(layout, messages, primaryDecision) }
+                    .id(route.id)
             } else {
-                SessionThreadStatus(session: facts.session(for: route.id), agent: sessionAgent,
-                                    hasDecision: primaryDecision != nil)
-                    .padding(.horizontal, Space.m)
-                content(layout: layout)
-                composer(messages: messages, primaryDecision: primaryDecision, isIntegration: isBotChannel)
+                thread(layout, messages, primaryDecision)
             }
         }
-        .frame(maxWidth: ReadableWidth.maximum)
-        .frame(maxWidth: .infinity)
         .background(ground.ignoresSafeArea())
         .navigationTitle(Text(verbatim: threadTitle))
         .navigationBarTitleDisplayMode(.inline)
@@ -154,12 +151,22 @@ struct SessionMessagesView: View {
         }
     }
 
+    private func thread(_ layout: SessionThreads, _ messages: [HistoryMessage], _ primaryDecision: MessageID?) -> some View {
+        VStack(spacing: 0) {
+            SessionThreadStatus(session: facts.session(for: route.id), agent: sessionAgent,
+                                hasDecision: primaryDecision != nil)
+                .padding(.horizontal, Space.m)
+            content(layout: layout)
+            composer(messages: messages, primaryDecision: primaryDecision, isIntegration: isBotChannel)
+        }
+        .frame(maxWidth: ReadableWidth.maximum).frame(maxWidth: .infinity)
+    }
+
     private func composer(messages: [HistoryMessage], primaryDecision: MessageID?, isIntegration: Bool) -> some View {
         SessionReplyComposer(targets: SessionReplyTarget.eligible(events: transcriptEvents, store: store,
                                                                   messages: messages),
                              primaryDecision: primaryDecision, store: store, thread: store.threadState(for: route.id),
-                             sessionID: route.id, isIntegration: isIntegration,
-                             canCreateNotes: canCreateNotes,
+                             sessionID: route.id, isIntegration: isIntegration, canCreateNotes: canCreateNotes,
                              onNoteSent: { note in
                                  notes.removeAll { $0.id == note.id }
                                  notes.append(note)
@@ -227,7 +234,6 @@ struct SessionMessagesView: View {
                                                   onChoose: handleReply)
                             .id(item.id)
                     }
-                    if let panels { SessionPanelCards(sessionID: route.id, model: panels) }
                     SessionTranscriptStatus(stream: stream,
                                             isDirect: route.id == SessionGrouping.directSessionID)
                 }
