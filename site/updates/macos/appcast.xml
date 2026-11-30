@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.5.0</title>
-      <pubDate>Mon, 30 Nov 2026 07:50:20 +0000</pubDate>
-      <sparkle:shortVersionString>1.5.0</sparkle:shortVersionString>
-      <sparkle:version>202611301449</sparkle:version>
+      <title>Version 1.5.1</title>
+      <pubDate>Mon, 30 Nov 2026 11:10:51 +0000</pubDate>
+      <sparkle:shortVersionString>1.5.1</sparkle:shortVersionString>
+      <sparkle:version>202611301808</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Watching is rebuilt around Now, Needs input and Ended: a panel whose agent stops reporting shows Lost contact instead of looking live, and a panel from a newer server never breaks the wall. A message's choices stay pinned at the bottom of its sheet as large buttons (Command-1, Command-2, Return for the default). Today lists forms an agent is waiting on, and is not all clear while one waits. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.5.0/HiBoss-Island-1.5.0.zip" sparkle:edSignature="Z9wfxlNvQRq+qjUIugqeyZSSq2t1OtmfjYOmi9ctT8PJY8/4cX94wtZswlF+bLNhj3mqBJklZrbARp91g+RJAQ==" length="8602164" type="application/zip" />
+      <description><![CDATA[ Today no longer shows lost cards, and they no longer count toward the look count. Markdown tables in messages render as tables. Device join requests refresh every 30 seconds while a requests view is open and every 5 minutes otherwise. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.5.1/HiBoss-Island-1.5.1.zip" sparkle:edSignature="FMggQzmiHk06sYUvxWVwXIjYrHBfQkXGFLtCc8kRVHyZ4FCX9WSnCqyNoUwpmPCYMMRqmHHaLSzH9V/GxASmBA==" length="8609276" type="application/zip" />
     </item>
   </channel>
 </rss>
