@@ -27,6 +27,8 @@ struct TodayWatchingSummary: View {
                         freshness: { panels.freshness(for: tile) }) { panels.open(tile.id) }
                 }
             }
+            // The row takes its tallest card's height and every card fills it.
+            .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityIdentifier("today.watching")
     }
