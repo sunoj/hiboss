@@ -20,12 +20,17 @@ describe('channelPushPriority', () => {
     expect(channelPushPriority(webhook('alert'), null)).toBe('normal');
     expect(channelPushPriority(webhook('alert', 'high'), null)).toBe('high');
     expect(channelPushPriority(webhook('status'), null)).toBeNull();
-    expect(channelPushPriority(webhook('fill'), null)).toBeNull();
+    expect(channelPushPriority(webhook('record'), null)).toBeNull();
+  });
+
+  it('never pushes a record at level alerts, even from a high-cap URL', () => {
+    expect(channelPushPriority(webhook('record', 'high'), level('alerts'))).toBeNull();
+    expect(channelPushPriority(webhook('record', 'critical'), null)).toBeNull();
   });
 
   it('pushes every classified event at level all, and nothing at level off', () => {
     expect(channelPushPriority(webhook('status'), level('all'))).toBe('normal');
-    expect(channelPushPriority(webhook('fill', 'high'), level('all'))).toBe('high');
+    expect(channelPushPriority(webhook('record', 'high'), level('all'))).toBe('high');
     expect(channelPushPriority(webhook('alert'), level('off'))).toBeNull();
     expect(channelPushPriority(webhook(null, 'normal'), level('off'))).toBeNull();
   });
@@ -62,8 +67,8 @@ describe('prepareBossPush with a channel level', () => {
   };
 
   it('delivers a low-cap alert as a normal push and drops a status event', () => {
-    expect(prepareBossPush(row, 'PCSX Filler', null, 'boss-1', null)?.apnsPriority).toBe('5');
-    expect(prepareBossPush({ ...row, metadata: webhook('status').metadata }, 'PCSX Filler', null, 'boss-1', null))
+    expect(prepareBossPush(row, 'Billing Bot', null, 'boss-1', null)?.apnsPriority).toBe('5');
+    expect(prepareBossPush({ ...row, metadata: webhook('status').metadata }, 'Billing Bot', null, 'boss-1', null))
       .toBeNull();
   });
 });

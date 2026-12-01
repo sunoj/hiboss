@@ -1,6 +1,6 @@
 // Purpose: Approved channel requests and administrative webhook management for HiBossClient.
 // Exports: create_integration, list_integrations, add_webhook, rotate_webhook, set_integration_avatar,
-// revoke_webhook.
+// propose_template, revoke_webhook.
 // Dependencies: serde_json::Value, std::error::Error, super::HiBossClient.
 use super::HiBossClient;
 use serde_json::Value;
@@ -20,6 +20,8 @@ impl HiBossClient {
             POST &format!("/api/integrations/webhooks/{}/rotate", id), &serde_json::json!({});
         set_integration_avatar(agent_id: &str, avatar_url: &serde_json::Value) -> Value =
             PUT &format!("/api/integrations/{}/avatar", agent_id), &serde_json::json!({ "avatar_url": avatar_url });
+        propose_template(agent_id: &str, spec: &serde_json::Value) -> Value =
+            PUT &format!("/api/integrations/{}/templates", agent_id), &serde_json::json!({ "spec": spec });
         revoke_webhook(id: &str) -> () =
             DELETE_EMPTY &format!("/api/integrations/webhooks/{}", id), "revoke failed";
     }
@@ -35,13 +37,13 @@ mod tests {
     async fn integration_channel_approval_routes_use_agent_authentication() {
         let server = Http::start(|_| Response::json(201, json!({"id": "test-request"})));
         let client = HiBossClient::new(&server.url, "test-agent-key");
-        client.request_channel("PCSX Filler", "low").await.unwrap();
+        client.request_channel("deploy-bot", "low").await.unwrap();
         client.claim_channel("test-request").await.unwrap();
         let requests = server.requests();
         assert_eq!(requests.len(), 2);
         assert_eq!(requests[0].method, "POST");
         assert_eq!(requests[0].path, "/api/channel-requests");
-        assert_eq!(requests[0].body, json!({"name": "PCSX Filler", "priority_cap": "low"}));
+        assert_eq!(requests[0].body, json!({"name": "deploy-bot", "priority_cap": "low"}));
         assert_eq!(requests[1].method, "POST");
         assert_eq!(requests[1].path, "/api/channel-requests/test-request/claim");
         assert_eq!(requests[1].body, json!({}));
@@ -85,5 +87,18 @@ mod tests {
         assert_eq!(requests[0].path, "/api/integrations/agent-1/avatar");
         assert_eq!(requests[0].body, json!({"avatar_url": "https://hiboss.test/api/attachments/a.png"}));
         assert_eq!(requests[1].body, json!({"avatar_url": null}));
+    }
+
+    #[tokio::test]
+    async fn integration_template_puts_the_spec_for_the_agent() {
+        let server = Http::start(|_| Response::json(200, json!({"id": "tpl-1", "status": "proposed"})));
+        let client = HiBossClient::new(&server.url, "admin-key");
+        let spec = json!({"version": 1, "name": "Deploys", "match": {"titlePrefix": "Deploy finished"}});
+        let created = client.propose_template("agent-1", &spec).await.unwrap();
+        assert_eq!(created["status"], "proposed");
+        let requests = server.requests();
+        assert_eq!(requests[0].method, "PUT");
+        assert_eq!(requests[0].path, "/api/integrations/agent-1/templates");
+        assert_eq!(requests[0].body, json!({"spec": spec}));
     }
 }

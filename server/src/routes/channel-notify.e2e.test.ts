@@ -1,5 +1,5 @@
 // Exercises the bot-channel contract through the Worker: the class stamped on webhook messages,
-// the per-boss notify level endpoint, and the fill chart's last-fill time.
+// and the per-boss notify level endpoint. Templates and records: channel-templates.e2e.test.ts.
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
 import { authHeaders, seedBossToken, seedDatabase } from '../test-helpers';
@@ -39,7 +39,7 @@ it('stamps each webhook message with its class', async () => {
   const post = (body: unknown) => call(channel.webhook.url, { body });
   expect((await post({ embeds: [{ title: 'Executor gas balance low', color: 0xf1c40f }] })).status).toBe(204);
   expect(await latestChannelClass()).toEqual({ kind: 'alert', severity: 'warning', suppressed: false });
-  expect((await post({ embeds: [{ title: 'px-filler started', color: 0x3498db }], flags: 4096 })).status).toBe(204);
+  expect((await post({ embeds: [{ title: 'deploy-bot started', color: 0x3498db }], flags: 4096 })).status).toBe(204);
   expect(await latestChannelClass()).toEqual({ kind: 'status', severity: null, suppressed: true });
   expect((await post({ content: 'Usage above 80%' })).status).toBe(204);
   expect(await latestChannelClass()).toBeNull();
@@ -84,21 +84,4 @@ it('refuses a level on an agent conversation', async () => {
     .run();
   const res = await call('/api/sessions/agent-session-notify/notify', { headers: boss(admin) });
   expect(res.status).toBe(404);
-});
-
-it('reports the hour of the last fill, or null before the first one', async () => {
-  const chart = () => call(`/api/sessions/${channel.session_id}/fill-chart`, { headers: boss(admin) })
-    .then((res) => res.json<{ last_fill_at: string | null }>());
-  expect((await chart()).last_fill_at).toBeNull();
-  const fill = { title: 'Order Filled — BSC | USDT/ANTB | Profit $0.0619', fields: [{ name: 'net', value: '$0.0619' },
-    { name: 'provider', value: 'alpha' }, { name: 'order', value: '0x' + '1'.repeat(64) },
-    { name: 'tx', value: '0x' + '2'.repeat(64) }] };
-  expect((await call(channel.webhook.url, { body: { embeds: [fill] } })).status).toBe(204);
-  expect(await latestChannelClass()).toEqual({ kind: 'fill', severity: null, suppressed: false });
-  const first = (await chart()).last_fill_at;
-  expect(first).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:00:00Z$/);
-  const future = { ...fill, timestamp: '2030-01-01T00:00:00Z', fields: fill.fields.map((field) =>
-    field.name === 'tx' ? { ...field, value: '0x' + '3'.repeat(64) } : field) };
-  expect((await call(channel.webhook.url, { body: { embeds: [future] } })).status).toBe(204);
-  expect((await chart()).last_fill_at).toBe(first);
 });

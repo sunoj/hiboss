@@ -221,6 +221,7 @@ hiboss integration add-url <agent-id> staging
 hiboss integration rotate <webhook-id>
 hiboss integration revoke <webhook-id>
 hiboss integration avatar <name-or-agent-id> <image|none>  # fixed integration avatar (a local image is uploaded first); none clears it
+hiboss integration template <agent-id> <spec.json>  # propose a channel template (the boss confirms it in the apps)
 ```
 
 ## Boss Management

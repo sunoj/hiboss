@@ -150,6 +150,33 @@ Discord Execute Webhook compatible (`{id}` is 17–20 digits; `/api/v{n}/webhook
 URL once. `GET` lists URLs without tokens. `POST /api/integrations/:agentId/webhooks`
 `{label, priority_cap?}` adds a URL; `POST /api/integrations/webhooks/:id/rotate` replaces its
 token; `DELETE /api/integrations/webhooks/:id` revokes it.
+`PUT /api/integrations/:agentId/templates` `{spec}` creates, or replaces the agent's own proposal of
+the same name, a `proposed` template with source `agent` (never active) on the session its webhook
+posts into; 400 for an invalid spec.
+
+### Channel templates and records (bosses)
+All under `/api/sessions/:id`, boss auth only, 404 unless the session is visible to the boss and
+belongs to an integration. Writes need role admin or manager (viewer: 403). See
+[Tracked events](../discord-webhooks.md#tracked-events) for the spec.
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/templates` | `{ "templates": [Template] }` |
+| POST | `/templates` | `{ "spec": Spec }` → 201 Template (`proposed`, source `boss`); 409 at 32 templates |
+| PUT | `/templates/:tid` | `{ "spec"?, "status"?: "active"\|"disabled"\|"proposed", "if_updated_at"? }` → Template; 409 beyond 8 active; with `status: "active"`, 409 `{reason: "changed"}` unless `if_updated_at` equals the row's `updated_at`: echo the template's `updated_at` string verbatim (it is compared as text, not parsed as a date) |
+| DELETE | `/templates/:tid` | 204; its records go with it |
+| GET | `/templates/shapes` | `{ "shapes": [{ titlePrefix, labels, count, example: { title, fields } }] }` (last 200 messages, ≤ 10, count desc) |
+| POST | `/templates/propose` | 201 Template (`proposed`, source `ai`); 404 `{reason: "nothing_repeats"}`, 503 `{reason: "unavailable"}`, 429 `{reason: "daily_limit"}` |
+| GET | `/records` | `{ "charts": [Chart] }`, active templates in creation order |
+
+`Template = { id, name, status, source: "ai"|"boss"|"agent", spec, created_at, updated_at, seen }`, where
+`seen` counts matching embeds in the last 200 messages. `Chart = { template_id, name, unit, decimals,
+has_value, columns: [label] (the template's columns in order), buckets: [{ hour: "YYYY-MM-DDTHH", events, valued, value_units }] (24, oldest first),
+series: [{ series, events, valued, value_units }] (value desc, then events), last_record_at }`.
+Any spec change deletes the template's records. `status: "active"` always rebuilds (repeat it to
+repair a failed rebuild); changing an active template's spec, disabling or deleting one also rebuilds
+the channel's last 24 hours (at most 500 messages, first match across its active templates) and
+restamps those messages.
 
 ## Attachment Endpoints
 

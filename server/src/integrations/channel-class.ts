@@ -1,9 +1,8 @@
-// Classifies one integration message as a fill, an alert or a status event, once, at ingest.
-// Exports ChannelClass, classifyChannel and severityOfColor; depends on the Discord payload shape.
+// Classifies one integration message as a record, an alert or a status event, at ingest and backfill.
+// Exports ChannelClass, ChannelRecordStamp, classifyChannel and severityOfColor; pure.
 // The push gate and both apps read the stamped class, so they never disagree about a message.
-import type { DiscordPayload } from './discord-payload';
 
-export type ChannelKind = 'fill' | 'alert' | 'status';
+export type ChannelKind = 'record' | 'alert' | 'status';
 export type ChannelSeverity = 'critical' | 'warning';
 
 export interface ChannelClass {
@@ -11,20 +10,36 @@ export interface ChannelClass {
   severity: ChannelSeverity | null;
   /** The sender set Discord's SUPPRESS_NOTIFICATIONS flag: the message never pushes. */
   suppressed: boolean;
+  /** One entry per new record an active template read (repeats are not stamped again): on kind "record", or on
+   *  "alert" when another embed alerts. Present, possibly empty, whenever a template matched an embed. */
+  records?: ChannelRecordStamp[];
+}
+
+/** What a client needs to draw a grouped row without knowing the template's spec. */
+export interface ChannelRecordStamp {
+  template: string;
+  embed: number;
+  columns: Record<string, string>;
+  units: number | null;
 }
 
 const RANK: Record<ChannelSeverity, number> = { warning: 1, critical: 2 };
 
 /**
- * Null for a message with no embed and no fill: text-only senders (such as Cloudflare
+ * Null for a message with no embed and no record: text-only senders (such as Cloudflare
  * Notifications) carry no colour, so they keep the priority tiers they had before.
+ * `read` lists every embed a template matched, fresh or a repeat; `records` stamps only the fresh ones.
+ * A message whose matched embeds are all repeats, beside no alerting embed, is a record with no stamps.
  */
-export function classifyChannel(payload: DiscordPayload, fillCount: number, suppressed: boolean): ChannelClass | null {
-  if (fillCount > 0) return { kind: 'fill', severity: null, suppressed };
-  // A suppressed plain-text message is quiet, so it is stamped as status rather than left to its priority tier.
-  if (payload.embeds.length === 0) return suppressed ? { kind: 'status', severity: null, suppressed } : null;
-  const severity = payload.embeds.map((embed) => severityOfColor(embed.color))
+export function classifyChannel(embeds: { color: number | null }[], records: ChannelRecordStamp[],
+  suppressed: boolean, read: number[] = records.map((record) => record.embed)): ChannelClass | null {
+  // An embed a template read is an event, whatever its colour; any other embed may still alert.
+  const matched = new Set(read);
+  const severity = embeds.filter((_, index) => !matched.has(index)).map((embed) => severityOfColor(embed.color))
     .reduce<ChannelSeverity | null>((worst, next) => (next && (!worst || RANK[next] > RANK[worst]) ? next : worst), null);
+  if (matched.size > 0) return { kind: severity ? 'alert' : 'record', severity, suppressed, records };
+  // A suppressed plain-text message is quiet, so it is stamped as status rather than left to its priority tier.
+  if (embeds.length === 0) return suppressed ? { kind: 'status', severity: null, suppressed } : null;
   return { kind: severity ? 'alert' : 'status', severity, suppressed };
 }
 

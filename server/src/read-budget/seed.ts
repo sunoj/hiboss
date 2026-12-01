@@ -56,6 +56,12 @@ async function seedWebhook(): Promise<void> {
     env.DB.prepare(`INSERT INTO agent_webhooks (id, agent_id, session_id, token_hash, label, created_by_agent_id)
       VALUES ('1234567890123456789', 'rb-webhook', 'rb-webhook-session', ?, 'Read Budget Hook', ?)`)
       .bind(await hashApiKey('rb-webhook-token'), AGENTS[0]),
+    // An active template, so every post runs the per-post lookup and writes a record.
+    env.DB.prepare(`INSERT INTO channel_templates (id, session_id, name, spec, status, source)
+      VALUES ('rb-template', 'rb-webhook-session', 'Deploys', ?, 'active', 'boss')`).bind(JSON.stringify({
+      version: 1, name: 'Deploys', match: { titlePrefix: 'Deploy finished', fields: ['service', 'build'] },
+      title: null, identity: ['service', 'build'], series: 'service',
+      value: { field: 'duration', unit: 's', decimals: 1 }, columns: ['service', 'build', 'duration'] })),
   ]);
 }
 

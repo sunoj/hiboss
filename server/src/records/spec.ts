@@ -57,7 +57,8 @@ function titleParts(value: unknown): TemplateSpec['title'] | string {
 
 function valueOf(value: unknown): TemplateValue | null | string {
   if (value === undefined || value === null) return null;
-  if (!isRecord(value) || typeof value.field !== 'string' || !label(value.field)) return 'value.field is required';
+  if (!isRecord(value) || typeof value.field !== 'string' || !label(value.field)
+    || label(value.field).length > SPEC_LIMITS.label) return `value.field must be a label of 1 to ${SPEC_LIMITS.label} characters`;
   const unit = typeof value.unit === 'string' ? value.unit.trim() : '';
   const decimals = value.decimals ?? 0;
   if (unit.length > SPEC_LIMITS.unit) return `value.unit is at most ${SPEC_LIMITS.unit} characters`;

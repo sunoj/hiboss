@@ -50,17 +50,17 @@ describe('parseAmount', () => {
 });
 
 describe('extractRecord', () => {
-  it('reads title parts, fields, series, amount and hour from one embed', () => {
+  it('reads title parts, fields, series, amount and timestamp from one embed', () => {
     const record = extractRecord(deploys, { title: 'Deploy finished — api  42 s', timestamp: '2026-11-30T09:59:30Z',
       fields: [field('Build', '[#1287](https://ci.example/1287)'), field('region', 'eu-west')] }, at);
-    expect(record).toEqual({ identity: 'api\u001f#1287', series: 'api', units: 420, hour: '2026-11-30T09',
-      columns: { service: 'api', build: '#1287', duration: '42 s' } });
+    expect(record).toEqual({ identity: 'api\u001f#1287', series: 'api', units: 420,
+      at: '2026-11-30T09:59:30.000Z', columns: { service: 'api', build: '#1287', duration: '42 s' } });
   });
 
-  it('lets a field win over a title part of the same name, and falls back to the receive time', () => {
+  it('lets a field win over a title part of the same name, and has no timestamp without one', () => {
     const record = extractRecord(deploys, { title: 'Deploy finished — api  42 s', timestamp: null,
       fields: [field('build', '1'), field('Service', 'worker')] }, at);
-    expect(record).toMatchObject({ series: 'worker', hour: '2026-11-30T10' });
+    expect(record).toMatchObject({ series: 'worker', at: null });
   });
 
   it('does not match another title, a missing required field, a wrong part count or a repeated label', () => {
