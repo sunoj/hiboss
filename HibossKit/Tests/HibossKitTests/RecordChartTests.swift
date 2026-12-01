@@ -13,8 +13,9 @@ final class RecordChartTests: XCTestCase {
         XCTAssertEqual(RecordFormat.value(units: 3_206, unit: "s", decimals: 0, locale: english), "3,206\u{2009}s")
         XCTAssertEqual(RecordFormat.value(units: 12_345, unit: "ms", decimals: 1, locale: english), "1,234.5\u{2009}ms")
         XCTAssertEqual(RecordFormat.value(units: 7, unit: "", decimals: 0, locale: english), "7")
-        XCTAssertEqual(RecordFormat.value(units: 4_900, unit: "€", decimals: 2, locale: english), "49.00\u{2009}€",
-                       "only $ is a prefix")
+        XCTAssertEqual(RecordFormat.value(units: 4_900, unit: "€", decimals: 2, locale: english), "€49.00",
+                       "$ € £ ¥ are prefixes (tracked-events design, unit rule)")
+        XCTAssertEqual(RecordFormat.value(units: 4_900, unit: "kr", decimals: 2, locale: english), "49.00\u{2009}kr")
     }
 
     func testCountsUseTheTemplateNameWhenItReadsAsAPlural() {

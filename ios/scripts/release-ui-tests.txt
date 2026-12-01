@@ -6,11 +6,12 @@ skip BoxV2CaptureUITests        # screenshot capture only
 skip DuoRailActionsUITests      # skips on iPhone; iPad landscape layout
 skip DuoRailInsetUITests        # skips off the folded Duo; run on the iPhone Duo simulator
 skip SettingsTourUITests        # screenshot capture only
+skip TrackedEventsCaptureUITests # screenshot capture only
 skip TwoColumnUITests           # skips on iPhone; iPad landscape layout
 skip UXTourUITests              # screenshot tour, run by ux-tour.sh
 ActivityNavigationUITests/testHomeSessionMenuOpensTranscriptWithoutOpeningDetail
 AgentAvatarUITests/testDemoRegisteredAvatarInMessageList
-BotChannelUITests/testAlertingBotShowsNoFillUI
+BotChannelUITests/testAlertingBotShowsNoChartUI
 BoxCardSwipeUITests/testGridContextMenuKeepsDeleteLikeAndShare
 BoxCollectionsUITests/testContextMenuTogglesLike
 BoxUITests/testVideoDetailSharesOriginalDownloadedFile
@@ -56,6 +57,7 @@ SlowSourceNoticeUITests/testSharedSlowNoticeNamesQuestionnaires
 StableSurfaceUITests/testMissingMessageRetryRetainsTheCompletedResult
 TodayStartupUITests/testLoadingQuestionnairesCannotShowLiveOrAllClear
 TodayV4UITests/testSlowPanelsNeverCoverLoadedWorkingRows
+TrackedEventsUITests/testTurningOffAsksOnceAndRemovesTheCard
 UXSurfaceUITests/testDeviceNotificationOpensTheMatchingReview
 TodayWatchingUITests/testWatchingScreenOpensPanelDetail
 DisplayFactsUITests/testDisplayFactsReportThisWindowAndCopy

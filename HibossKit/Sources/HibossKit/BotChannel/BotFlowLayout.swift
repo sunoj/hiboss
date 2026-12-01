@@ -1,20 +1,25 @@
 // Wraps chips onto as many lines as they need, so large Dynamic Type sizes never truncate them.
-// Exports internal BotFlowLayout. Dependencies: SwiftUI Layout.
+// Exports BotFlowLayout (the iOS tracked-events form wraps its field chips with it too). Dependencies: SwiftUI Layout.
 
 import SwiftUI
 
-struct BotFlowLayout: Layout {
+public struct BotFlowLayout: Layout {
     var spacing: CGFloat = 6
     var lineSpacing: CGFloat = 6
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    public init(spacing: CGFloat = 6, lineSpacing: CGFloat = 6) {
+        self.spacing = spacing
+        self.lineSpacing = lineSpacing
+    }
+
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let lines = arrange(width: proposal.width ?? .infinity, subviews: subviews)
         let width = lines.map(\.width).max() ?? 0
         let height = lines.map(\.height).reduce(0, +) + lineSpacing * CGFloat(max(0, lines.count - 1))
         return CGSize(width: width, height: height)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for line in arrange(width: bounds.width, subviews: subviews) {
             var x = bounds.minX

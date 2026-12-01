@@ -1,8 +1,10 @@
-// The screen for an integration (webhook bot) session: record chart cards, category filter,
-// day-grouped event rows newest first, and the notify bar in place of a composer.
+// The screen for an integration (webhook bot) session: record chart cards, the quiet hint for a
+// waiting tracked-event suggestion, category filter, day-grouped event rows newest first, the
+// notify bar in place of a composer, and (i) opening the channel info sheet (Notify, Tracked events).
 // Exports BotChannelView; SessionMessagesView hosts it inside its navigation chrome and passes the
 // session's messages and stream, so read tracking, live updates and paging stay shared.
-// Dependencies: SwiftUI, HibossKit bot-channel layer, BotChannelModel, the transcript helpers.
+// Dependencies: SwiftUI, HibossKit bot-channel layer and ChannelTemplatesStore, BotChannelModel,
+// ChannelInfoSheet, the transcript helpers.
 
 import HibossKit
 import SwiftUI
@@ -14,6 +16,9 @@ struct BotChannelView: View {
     @ObservedObject var stream: SessionStreamStore
     @ObservedObject var store: InboxStore
     @StateObject private var model = BotChannelModel()
+    @StateObject private var templates: ChannelTemplatesStore
+    /// The open info sheet and the screen it starts on.
+    @State private var info: InfoRequest?
     @State private var expanded: Set<MessageID> = []
     @State private var expandedRecords: Set<String> = []
     @State private var focusedItem: MessageID?
@@ -32,10 +37,15 @@ struct BotChannelView: View {
         self.store = store
         _storedFolds = AppStorage(wrappedValue: "{}", "bot-channel.chart-folds.\(route.id)")
         _storedFilter = AppStorage(wrappedValue: BotFilter.all.rawValue, "bot-channel.filter.\(route.id)")
+        _templates = StateObject(wrappedValue: ChannelTemplatesStore(
+            sessionID: route.id, api: store.api as? any ChannelTemplateServing))
     }
 
     private var wide: Bool { sizeClass == .regular }
-    private var hasLoaded: Bool { (stream.didLoad || stream.usesHistory) && model.chartSettled }
+    /// Charts and tracked events both answered, so neither a card nor the hint pushes the list down.
+    private var hasLoaded: Bool {
+        (stream.didLoad || stream.usesHistory) && model.chartSettled && templates.isSettled
+    }
     private var palette: BotChannelPalette { .theme }
     private var timeline: BotChannelTimeline { model.timeline }
 
@@ -80,6 +90,13 @@ struct BotChannelView: View {
         .onChange(of: messages, initial: true) { _, messages in model.update(messages: messages) }
         .task(id: chartRevision) { await model.loadChart(sessionID: route.id, api: chartAPI) }
         .task(id: route.id) { await model.loadNotify(sessionID: route.id, api: notifyAPI) }
+        .task(id: route.id) { await templates.load() }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ChannelInfoButton(hasSuggestion: !templates.waiting.isEmpty) { openInfo([]) }
+            }
+        }
+        .sheet(item: $info) { request in infoSheet(request.path) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bot-channel")
     }
@@ -87,9 +104,21 @@ struct BotChannelView: View {
     private var chartAPI: (any RecordChartServing)? { store.api as? any RecordChartServing }
     private var notifyAPI: (any ChannelNotifyServing)? { store.api as? any ChannelNotifyServing }
 
-    /// Reloads the charts when the bot posts: any message may be a new template's first record.
+    /// Reloads the charts when the bot posts (any message may be a new template's first record)
+    /// and after every tracked-event change.
     private var chartRevision: String {
-        "\(route.id)/\(timeline.events.first?.id.rawValue ?? "")"
+        "\(route.id)/\(timeline.events.first?.id.rawValue ?? "")/\(templates.revision)"
+    }
+
+    private func openInfo(_ path: [TrackedEventsRoute]) { info = InfoRequest(path: path) }
+
+    private func infoSheet(_ path: [TrackedEventsRoute]) -> some View {
+        ChannelInfoSheet(title: route.label, channel: model, templates: templates,
+                         context: TrackedEventsContext(examples: timeline.templateExamples,
+                                                       events: model.chart.eventsByTemplate, palette: palette),
+                         path: path) { level in
+            Task { await model.setNotify(level, sessionID: route.id, api: notifyAPI) }
+        }
     }
 
     private var list: some View {
@@ -135,6 +164,11 @@ struct BotChannelView: View {
                 Task { await model.loadChart(sessionID: route.id, api: chartAPI) }
             }
             .padding(.bottom, Space.s)
+        }
+        if let first = templates.waiting.first {
+            TrackedEventsHintRow(waiting: templates.waiting, onReview: { openInfo([.template(first.id)]) },
+                                 onDismiss: { templates.waiting.forEach(templates.dismissHint) })
+                .padding(.bottom, Space.s)
         }
         if showsFilter {
             BotChannelFilterBar(filters: model.filters, title: model.title, selection: filter)
