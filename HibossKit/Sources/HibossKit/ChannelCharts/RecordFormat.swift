@@ -7,7 +7,10 @@ public enum RecordFormat {
     /// A thin space between a number and a suffix unit ("42 s").
     static let thinSpace = "\u{2009}"
 
-    /// `units` scaled by `decimals`, grouped for the locale. "$" is a prefix; any other unit a suffix.
+    /// Currency symbols written before the number; any other unit follows it after a thin space.
+    public static let prefixUnits: Set<String> = ["$", "€", "£", "¥"]
+
+    /// `units` scaled by `decimals`, grouped for the locale. `$ € £ ¥` are prefixes; any other unit a suffix.
     public static func value(units: Int64, unit: String, decimals: Int, locale: Locale = .current) -> String {
         let places = max(0, min(decimals, 9))
         var magnitude = Decimal(units.magnitude)
@@ -16,7 +19,7 @@ public enum RecordFormat {
         let sign = units < 0 ? "-" : ""
         let unit = unit.trimmingCharacters(in: .whitespaces)
         if unit.isEmpty { return sign + number }
-        return unit == "$" ? "\(sign)$\(number)" : "\(sign)\(number)\(thinSpace)\(unit)"
+        return prefixUnits.contains(unit) ? "\(sign)\(unit)\(number)" : "\(sign)\(number)\(thinSpace)\(unit)"
     }
 
     /// "74 deploys" / "1 deploy" when the name reads as an English plural (ends in "s"); otherwise

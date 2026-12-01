@@ -40,7 +40,7 @@ public struct RecordChart: Codable, Equatable, Identifiable, Sendable {
 
     public let templateID: String
     public let name: String
-    /// A display string: "$" goes before the number, anything else after it.
+    /// A display string: `$ € £ ¥` go before the number, anything else after it.
     public let unit: String
     public let decimals: Int
     /// False for a template that only counts events.
