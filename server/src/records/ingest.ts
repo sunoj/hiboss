@@ -1,5 +1,5 @@
 // Applies a channel's active templates to one message's displayed embeds and writes the records.
-// Exports ActiveTemplate, RecordMatch, PlannedRecord, activeTemplates, loadActiveTemplates, matchRecords,
+// Exports ActiveTemplate, RecordMatch, PlannedRecord, SortedRecords, ArrivalRecords, activeTemplates, loadActiveTemplates, matchRecords,
 // recordStamps, planRecords, dropRepeats, arrivalRecords and recordStatements. Record inserts join the message's atomic batch and can
 // never fail it: each inserts only while its template is still active, and a repeated identity inserts nothing.
 import type { ChannelRecordStamp } from '../integrations/channel-class';
@@ -9,8 +9,15 @@ import { parseSpec, type TemplateSpec } from './spec';
 
 export interface ActiveTemplate { id: string; spec: TemplateSpec }
 export interface RecordMatch { template: string; embed: number; record: ExtractedRecord }
-/** A match with its stored key; null until the message id is known (no identity: message id + embed). */
-export interface PlannedRecord extends RecordMatch { key: string | null }
+/**
+ * A match with its stored key; null until the message id is known (no identity: message id + embed).
+ * `message` is set when the message is already stored (a rebuild), so its own stored record is recognised.
+ */
+export interface PlannedRecord extends RecordMatch { key: string | null; message?: string }
+/** `fresh` records are inserted and stamped; `own` ones are already stored for the same message: stamped only. */
+export interface SortedRecords { fresh: PlannedRecord[]; own: PlannedRecord[] }
+/** Arrival: every match (each read embed is an event, not an alert) and the new records among them. */
+export interface ArrivalRecords { matched: RecordMatch[]; fresh: PlannedRecord[] }
 
 export const SERIES_PER_DAY = 24;
 export const OTHER_SERIES = 'Other';
@@ -90,42 +97,57 @@ export async function planRecords(matches: RecordMatch[]): Promise<PlannedRecord
 
 const PAIRS_PER_READ = 45; // two bound values each, under D1's 100 per statement
 
-/**
- * Drops records whose identity is already stored or already planned (`seen`, in order), so a repeated
- * delivery is neither counted nor stamped again. One indexed read per 45 identities, in one batch.
- */
-export async function dropRepeats(db: D1Database, session: string, planned: PlannedRecord[],
-  seen = new Set<string>()): Promise<PlannedRecord[]> {
-  const keyed = planned.filter((item) => item.key !== null);
+/** One indexed read per 45 identities, in one batch: stored identity → the message that holds it. */
+async function storedOwners(db: D1Database, session: string, keyed: PlannedRecord[]): Promise<Map<string, string>> {
   const reads: D1PreparedStatement[] = [];
   for (let index = 0; index < keyed.length; index += PAIRS_PER_READ) {
     const chunk = keyed.slice(index, index + PAIRS_PER_READ);
-    reads.push(db.prepare(`SELECT template_id, identity FROM channel_records WHERE session_id = ? AND (${
+    reads.push(db.prepare(`SELECT template_id, identity, message_id FROM channel_records WHERE session_id = ? AND (${
       chunk.map(() => '(template_id = ? AND identity = ?)').join(' OR ')})`)
       .bind(session, ...chunk.flatMap((item) => [item.template, item.key])));
   }
-  const stored = reads.length ? await db.batch<{ template_id: string; identity: string }>(reads) : [];
-  for (const row of stored.flatMap((result) => result.results)) seen.add(`${row.template_id}\u001f${row.identity}`);
-  return planned.filter((item) => {
-    if (item.key === null) return true;
-    const id = `${item.template}\u001f${item.key}`;
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
+  const stored = reads.length
+    ? await db.batch<{ template_id: string; identity: string; message_id: string }>(reads) : [];
+  return new Map(stored.flatMap((result) => result.results)
+    .map((row) => [`${row.template_id}\u001f${row.identity}`, row.message_id]));
 }
 
-/** Arrival: the new records one message adds. Never throws, so a template problem never costs the message. */
+/**
+ * Sorts planned records (in order) so a repeated delivery is neither counted nor stamped again. A stored
+ * identity is a repeat, unless it is stored for the planned record's own message: that one is stamped
+ * (once) and not inserted again. An identity planned earlier in the list is a repeat too.
+ */
+export async function dropRepeats(db: D1Database, session: string, planned: PlannedRecord[]): Promise<SortedRecords> {
+  const owners = await storedOwners(db, session, planned.filter((item) => item.key !== null));
+  const sorted: SortedRecords = { fresh: [], own: [] };
+  const claimed = new Set<string>();
+  for (const item of planned) {
+    if (item.key === null) { sorted.fresh.push(item); continue; }
+    const id = `${item.template}\u001f${item.key}`;
+    const owner = owners.get(id);
+    if (owner !== undefined) {
+      if (owner === item.message && !claimed.has(`own\u001f${id}`)) sorted.own.push(item);
+      claimed.add(`own\u001f${id}`);
+      continue;
+    }
+    if (!claimed.has(id)) sorted.fresh.push(item);
+    claimed.add(id);
+  }
+  return sorted;
+}
+
+/** Arrival: the matches and the new records one message adds. Never throws, so a template problem never costs the message. */
 export async function arrivalRecords(db: D1Database, session: string, embeds: DisplayedEmbed[],
-  receivedAt: string): Promise<PlannedRecord[]> {
-  if (!embeds.length) return [];
+  receivedAt: string): Promise<ArrivalRecords> {
+  if (!embeds.length) return { matched: [], fresh: [] };
   try {
     const templates = await activeTemplates(db, session);
-    if (!templates.length) return [];
-    return await dropRepeats(db, session, await planRecords(matchRecords(templates, embeds, receivedAt)));
+    if (!templates.length) return { matched: [], fresh: [] };
+    const matched = matchRecords(templates, embeds, receivedAt);
+    return { matched, fresh: (await dropRepeats(db, session, await planRecords(matched))).fresh };
   } catch (error) {
     console.warn('channel records skipped', error instanceof Error ? error.message : error);
-    return [];
+    return { matched: [], fresh: [] };
   }
 }
 

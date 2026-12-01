@@ -1,7 +1,8 @@
 // Rebuilds a channel's last 24 hours after its templates change (activation, a new spec, disabling or
 // deleting): per channel, first match across every active template, exactly as arrival applies them.
 // Exports rebuildWindow, stampFor and the window limits; reads at most 500 messages.
-// Re-runnable: it first clears the window for every active template (and the changed one), then reinserts.
+// Re-runnable: it first clears the window (up to the newest message read) for every active template (and
+// the changed one), then reinserts.
 // Each message's record inserts and its restamp commit in the same batch; records older than the window,
 // and messages older than the window, are left as they are.
 import { classifyChannel, type ChannelClass } from '../integrations/channel-class';
@@ -16,8 +17,11 @@ export const BACKFILL_MESSAGES = 500;
 const BATCH = 50;
 const HOUR = 3_600_000;
 
-/** The rebuilt window: records from `hour` on, of messages at or after (`createdAt`, `rowid`). */
-interface Window { hour: string; day: string; createdAt: string; rowid: number }
+/**
+ * The rebuilt window: records from `hour` on, of messages at or after (`createdAt`, `rowid`) and at or
+ * before the newest message read (`newestAt`, `newestRowid`; '' and -1 when none was read, so none is).
+ */
+interface Window { hour: string; day: string; createdAt: string; rowid: number; newestAt: string; newestRowid: number }
 
 function parseStamp(json: string | null): Record<string, unknown> | null {
   if (!json) return null;
@@ -32,11 +36,14 @@ function parseStamp(json: string | null): Record<string, unknown> | null {
 /**
  * The stamp the message should carry now, or undefined to leave it alone. Only a message that has or had
  * records changes: alert and status stamps written at arrival without records stay as they are.
+ * `matched` is every embed a template read (a repeat included); `stamped` the records the message holds.
  */
-export function stampFor(message: StoredMessage, matches: RecordMatch[]): ChannelClass | null | undefined {
+export function stampFor(message: StoredMessage, matched: RecordMatch[],
+  stamped: RecordMatch[] = matched): ChannelClass | null | undefined {
   const previous = parseStamp(message.channel);
-  if (!matches.length && previous?.kind !== 'record' && !Array.isArray(previous?.records)) return undefined;
-  return classifyChannel(message.embeds, recordStamps(matches), previous?.suppressed === true);
+  if (!matched.length && previous?.kind !== 'record' && !Array.isArray(previous?.records)) return undefined;
+  return classifyChannel(message.embeds, recordStamps(stamped), previous?.suppressed === true,
+    matched.map((match) => match.embed));
 }
 
 function restamp(db: D1Database, id: string, stamp: ChannelClass | null): D1PreparedStatement {
@@ -54,8 +61,9 @@ function clearStatements(db: D1Database, session: string, template: string, wind
   const scope = 'template_id = ?1 AND session_id = ?2';
   return [
     db.prepare(`DELETE FROM channel_records WHERE ${scope} AND hour >= ?3 AND NOT EXISTS (SELECT 1 FROM messages m
-      WHERE m.id = channel_records.message_id AND (m.created_at < ?4 OR (m.created_at = ?4 AND m.rowid < ?5)))`)
-      .bind(template, session, window.hour, window.createdAt, window.rowid),
+      WHERE m.id = channel_records.message_id AND (m.created_at < ?4 OR (m.created_at = ?4 AND m.rowid < ?5)
+        OR m.created_at > ?6 OR (m.created_at = ?6 AND m.rowid > ?7)))`)
+      .bind(template, session, window.hour, window.createdAt, window.rowid, window.newestAt, window.newestRowid),
     db.prepare(`DELETE FROM channel_record_hours WHERE ${scope} AND hour >= ?3`).bind(template, session, window.hour),
     db.prepare(`INSERT INTO channel_record_hours (session_id, template_id, hour, series, events, valued, value_units)
       SELECT ?2, ?1, hour, series, COUNT(*), COUNT(value_units), COALESCE(SUM(value_units), 0)
@@ -70,22 +78,30 @@ function clearStatements(db: D1Database, session: string, template: string, wind
 /** Window start on an hour boundary; when the read hit its limit, the oldest message read bounds it. */
 function windowOf(start: string, messages: StoredMessage[]): Window {
   const oldest = messages.length === BACKFILL_MESSAGES ? messages[messages.length - 1].position : undefined;
+  const newest = messages[0]?.position;
   return { hour: start.slice(0, 13), day: start.slice(0, 10),
-    createdAt: oldest?.createdAt ?? start.slice(0, 19).replace('T', ' '), rowid: oldest?.rowid ?? 0 };
+    createdAt: oldest?.createdAt ?? start.slice(0, 19).replace('T', ' '), rowid: oldest?.rowid ?? 0,
+    newestAt: newest?.createdAt ?? '', newestRowid: newest?.rowid ?? -1 };
 }
 
-/** Oldest first; a repeated identity (stored before the window, or earlier in it) is neither counted nor stamped. */
+/**
+ * Oldest first; a repeated identity (stored before the window, or earlier in it) is neither counted nor
+ * stamped. A record the message itself still holds (kept because its hour is before the window) is stamped.
+ */
 async function messageGroups(db: D1Database, channel: ChannelRef, messages: StoredMessage[],
   templates: ActiveTemplate[]): Promise<D1PreparedStatement[][]> {
-  const planned = await Promise.all(messages.map((message) =>
-    planRecords(matchRecords(templates, message.embeds, message.receivedAt))));
-  const kept = new Set(await dropRepeats(db, channel.session, planned.flat()));
+  const planned = await Promise.all(messages.map(async (message) =>
+    (await planRecords(matchRecords(templates, message.embeds, message.receivedAt)))
+      .map((item): PlannedRecord => ({ ...item, message: message.id }))));
+  const sorted = await dropRepeats(db, channel.session, planned.flat());
+  const fresh = new Set(sorted.fresh);
+  const stamped = new Set([...sorted.fresh, ...sorted.own]);
   const groups: D1PreparedStatement[][] = [];
   for (const [index, message] of messages.entries()) {
-    const fresh = planned[index].filter((item: PlannedRecord) => kept.has(item));
-    const stamp = stampFor(message, fresh);
+    const stamp = stampFor(message, planned[index], planned[index].filter((item) => stamped.has(item)));
     if (stamp === undefined) continue;
-    const statements = await recordStatements(db, channel.session, message.id, fresh);
+    const statements = await recordStatements(db, channel.session, message.id,
+      planned[index].filter((item) => fresh.has(item)));
     const unchanged = JSON.stringify(stamp) === JSON.stringify(parseStamp(message.channel));
     groups.push(unchanged ? statements : [...statements, restamp(db, message.id, stamp)]);
   }
@@ -112,6 +128,9 @@ export async function rebuildWindow(db: D1Database, channel: ChannelRef, changed
   const [templates, messages] = await Promise.all([loadActiveTemplates(db, channel.session),
     recentMessages(db, channel, BACKFILL_MESSAGES, start.slice(0, 19).replace('T', ' '))]);
   const window = windowOf(start, messages);
+  // The clear is bounded by the newest message read, not run before the read: the window's oldest bound
+  // depends on what the read returns (its 500-message cap), and a message arriving after the read keeps
+  // the record its arrival wrote, which the recomputed hourly totals then count.
   const cleared = new Set([...templates.map((template) => template.id), ...(changed ? [changed] : [])]);
   if (cleared.size) await db.batch([...cleared].flatMap((id) => clearStatements(db, channel.session, id, window)));
   await runGroups(db, await messageGroups(db, channel, messages.reverse(), templates));

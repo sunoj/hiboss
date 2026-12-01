@@ -80,13 +80,16 @@ async function deliver(c: WebhookContext, credential: WebhookCredential, body: W
   const priority = priorityOf(credential, payload);
   // Templates read the embeds as displayed, exactly as the activation backfill reads them back.
   const embeds = displayedEmbeds(rendered.richContent, rendered.title);
-  const records = await arrivalRecords(c.env.DB, credential.session_id, embeds, new Date().toISOString());
+  const { matched, fresh: records } = await arrivalRecords(c.env.DB, credential.session_id, embeds,
+    new Date().toISOString());
   const metadata: Record<string, unknown> = { content: rendered.content,
     ...webhookProvenance(credential.agent_id, credential.id) };
   metadata.rich_content = rendered.richContent;
   if (payload.threadName) metadata.webhook = { thread_name: payload.threadName };
   const suppressed = (payload.flags & SUPPRESS_NOTIFICATIONS) !== 0;
-  const channel = classifyChannel(payload.embeds, recordStamps(records), suppressed);
+  // Every matched embed reads as a record, even a repeat that is not counted or stamped again.
+  const channel = classifyChannel(payload.embeds, recordStamps(records), suppressed,
+    matched.map((match) => match.embed));
   if (channel) metadata.channel = channel;
   const input: SendInput = {
     agentId: credential.agent_id, payload: {}, body: rendered.title, idempotencyKey: null,

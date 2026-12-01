@@ -27,6 +27,14 @@ describe('classifyChannel', () => {
       .toEqual({ kind: 'record', severity: null, suppressed: false, records: [record] });
   });
 
+  it('N1: reads a matched repeat as a record with no stamps, beside a calm embed or an alert', () => {
+    const red = { title: 'Deploy finished', color: 0xed4245 };
+    expect(classifyChannel(payload({ embeds: [red] }), [], false, [0]))
+      .toEqual({ kind: 'record', severity: null, suppressed: false, records: [] });
+    expect(classifyChannel(payload({ embeds: [red, { title: 'Disk almost full', color: 0xf1c40f }] }), [], false, [0]))
+      .toEqual({ kind: 'alert', severity: 'warning', suppressed: false, records: [] });
+  });
+
   it('takes the worst severity across embeds', () => {
     const embeds = [{ title: 'a', color: 0x3498db }, { title: 'b', color: 0xf1c40f }, { title: 'c', color: 0xed4245 }];
     expect(classifyChannel(payload({ embeds }), [], false)).toEqual({ kind: 'alert', severity: 'critical', suppressed: false });

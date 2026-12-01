@@ -50,7 +50,8 @@ it('I2: a repeated identity is not stamped as a record again', async () => {
   const [first, mixed, repeat] = await messageIds(channel);
   expect((await stampOf(first))?.kind).toBe('record');
   expect((await stampOf(mixed))?.records).toMatchObject([{ embed: 1, columns: { build: '2' } }]);
-  expect(await stampOf(repeat)).toEqual({ kind: 'status', severity: null, suppressed: false });
+  // N1: still a record (a matched embed never alerts), with nothing stamped again.
+  expect(await stampOf(repeat)).toEqual({ kind: 'record', severity: null, suppressed: false, records: [] });
 });
 
 it('G: a template deleted while the message is written costs the record, never the message', async () => {

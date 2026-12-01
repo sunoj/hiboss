@@ -10,7 +10,8 @@ export interface ChannelClass {
   severity: ChannelSeverity | null;
   /** The sender set Discord's SUPPRESS_NOTIFICATIONS flag: the message never pushes. */
   suppressed: boolean;
-  /** One entry per embed an active template read: on kind "record", or on "alert" when another embed alerts. */
+  /** One entry per new record an active template read (repeats are not stamped again): on kind "record", or on
+   *  "alert" when another embed alerts. Present, possibly empty, whenever a template matched an embed. */
   records?: ChannelRecordStamp[];
 }
 
@@ -27,14 +28,16 @@ const RANK: Record<ChannelSeverity, number> = { warning: 1, critical: 2 };
 /**
  * Null for a message with no embed and no record: text-only senders (such as Cloudflare
  * Notifications) carry no colour, so they keep the priority tiers they had before.
+ * `read` lists every embed a template matched, fresh or a repeat; `records` stamps only the fresh ones.
+ * A message whose matched embeds are all repeats, beside no alerting embed, is a record with no stamps.
  */
 export function classifyChannel(embeds: { color: number | null }[], records: ChannelRecordStamp[],
-  suppressed: boolean): ChannelClass | null {
+  suppressed: boolean, read: number[] = records.map((record) => record.embed)): ChannelClass | null {
   // An embed a template read is an event, whatever its colour; any other embed may still alert.
-  const read = new Set(records.map((record) => record.embed));
-  const severity = embeds.filter((_, index) => !read.has(index)).map((embed) => severityOfColor(embed.color))
+  const matched = new Set(read);
+  const severity = embeds.filter((_, index) => !matched.has(index)).map((embed) => severityOfColor(embed.color))
     .reduce<ChannelSeverity | null>((worst, next) => (next && (!worst || RANK[next] > RANK[worst]) ? next : worst), null);
-  if (records.length > 0) return { kind: severity ? 'alert' : 'record', severity, suppressed, records };
+  if (matched.size > 0) return { kind: severity ? 'alert' : 'record', severity, suppressed, records };
   // A suppressed plain-text message is quiet, so it is stamped as status rather than left to its priority tier.
   if (embeds.length === 0) return suppressed ? { kind: 'status', severity: null, suppressed } : null;
   return { kind: severity ? 'alert' : 'status', severity, suppressed };
