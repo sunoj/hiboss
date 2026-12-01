@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.6.0</title>
-      <pubDate>Mon, 30 Nov 2026 13:04:20 +0000</pubDate>
-      <sparkle:shortVersionString>1.6.0</sparkle:shortVersionString>
-      <sparkle:version>202611302002</sparkle:version>
+      <title>Version 1.6.1</title>
+      <pubDate>Tue, 01 Dec 2026 02:10:26 +0000</pubDate>
+      <sparkle:shortVersionString>1.6.1</sparkle:shortVersionString>
+      <sparkle:version>202612010908</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Bot channels get their own screen: key fields on every row, warnings with copy and explorer actions, repeats folded, fills grouped, and a per-channel notify level. A bot channel shows the bot's own avatar. A session's live cards are no longer collapsed: they sit at the top of the right column, or under the title in a narrow window, and a session without cards shows nothing. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.6.0/HiBoss-Island-1.6.0.zip" sparkle:edSignature="PcPuE7OCAf0A4n2C+OgmoXvE50Ya2vV8Srm+RIt+PpRcjadDA7Hi/BiyGAb5ZfNojFl3oOcu+xAR92yjyugjBA==" length="9329318" type="application/zip" />
+      <description><![CDATA[ Today's Delivered list no longer repeats bot messages; they stay in the bot's own channel. A bot channel's chart shows at once when reopened and refreshes behind. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.6.1/HiBoss-Island-1.6.1.zip" sparkle:edSignature="rnYsbcUmNDUIdZkxSOneOKHwEAzoboqgtda/2qtsWAqUNCCuW4VIjKbPOJvg9S+5YpPWD8GCezibt4fCkZ0pAg==" length="9337402" type="application/zip" />
     </item>
   </channel>
 </rss>
