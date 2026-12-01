@@ -9,6 +9,8 @@ export interface Chart {
   unit: string;
   decimals: number;
   has_value: boolean;
+  /** The template's columns in the boss's order; a JSON object of columns has no order of its own. */
+  columns: string[];
   buckets: ({ hour: string } & Totals)[];
   series: ({ series: string } & Totals)[];
   last_record_at: string | null;
@@ -42,7 +44,7 @@ function chartOf(template: TemplateRow, rows: HourRow[], start: number): Chart {
   }
   return {
     template_id: template.id, name: template.name, unit: spec?.value?.unit ?? '',
-    decimals: spec?.value?.decimals ?? 0, has_value: !!spec?.value, buckets,
+    decimals: spec?.value?.decimals ?? 0, has_value: !!spec?.value, columns: spec?.columns ?? [], buckets,
     series: [...series.values()].sort((a, b) => b.value_units - a.value_units || b.events - a.events),
     last_record_at: template.last_hour ? `${template.last_hour}:00:00Z` : null,
   };

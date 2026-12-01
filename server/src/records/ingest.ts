@@ -126,8 +126,11 @@ export async function dropRepeats(db: D1Database, session: string, planned: Plan
     const id = `${item.template}\u001f${item.key}`;
     const owner = owners.get(id);
     if (owner !== undefined) {
-      if (owner === item.message && !claimed.has(`own\u001f${id}`)) sorted.own.push(item);
-      claimed.add(`own\u001f${id}`);
+      // Only the holder claims it: an earlier repeat from another message must not take the stamp.
+      if (owner === item.message && !claimed.has(`own\u001f${id}`)) {
+        sorted.own.push(item);
+        claimed.add(`own\u001f${id}`);
+      }
       continue;
     }
     if (!claimed.has(id)) sorted.fresh.push(item);
@@ -140,14 +143,16 @@ export async function dropRepeats(db: D1Database, session: string, planned: Plan
 export async function arrivalRecords(db: D1Database, session: string, embeds: DisplayedEmbed[],
   receivedAt: string): Promise<ArrivalRecords> {
   if (!embeds.length) return { matched: [], fresh: [] };
+  let matched: ArrivalRecords['matched'] = [];
   try {
     const templates = await activeTemplates(db, session);
     if (!templates.length) return { matched: [], fresh: [] };
-    const matched = matchRecords(templates, embeds, receivedAt);
+    matched = matchRecords(templates, embeds, receivedAt);
     return { matched, fresh: (await dropRepeats(db, session, await planRecords(matched))).fresh };
   } catch (error) {
+    // What matched stays "read" even if the repeat lookup failed, so a coloured record is not an alert.
     console.warn('channel records skipped', error instanceof Error ? error.message : error);
-    return { matched: [], fresh: [] };
+    return { matched, fresh: [] };
   }
 }
 

@@ -171,7 +171,7 @@ belongs to an integration. Writes need role admin or manager (viewer: 403). See
 
 `Template = { id, name, status, source: "ai"|"boss"|"agent", spec, created_at, updated_at, seen }`, where
 `seen` counts matching embeds in the last 200 messages. `Chart = { template_id, name, unit, decimals,
-has_value, buckets: [{ hour: "YYYY-MM-DDTHH", events, valued, value_units }] (24, oldest first),
+has_value, columns: [label] (the template's columns in order), buckets: [{ hour: "YYYY-MM-DDTHH", events, valued, value_units }] (24, oldest first),
 series: [{ series, events, valued, value_units }] (value desc, then events), last_record_at }`.
 Any spec change deletes the template's records. `status: "active"` always rebuilds (repeat it to
 repair a failed rebuild); changing an active template's spec, disabling or deleting one also rebuilds

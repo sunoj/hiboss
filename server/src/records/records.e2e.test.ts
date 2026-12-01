@@ -45,7 +45,7 @@ it('stamps a matching message as a record and counts a repeated delivery once', 
   expect(await stampOf(alert)).toEqual({ kind: 'alert', severity: 'critical', suppressed: false });
   expect((await stampOf(quiet))?.suppressed).toBe(true);
   const [chart] = await charts(channel);
-  expect(chart).toMatchObject({ template_id: id, name: 'Deploys', unit: 's', decimals: 1, has_value: true });
+  expect(chart).toMatchObject({ template_id: id, name: 'Deploys', unit: 's', decimals: 1, has_value: true, columns: ['service', 'build', 'duration'] });
   expect(chart.buckets).toHaveLength(24);
   expect(chart.series).toEqual([
     { series: 'web', events: 1, valued: 1, value_units: 12340 },
