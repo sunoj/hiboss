@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.6.1</title>
-      <pubDate>Tue, 01 Dec 2026 02:10:26 +0000</pubDate>
-      <sparkle:shortVersionString>1.6.1</sparkle:shortVersionString>
-      <sparkle:version>202612010908</sparkle:version>
+      <title>Version 1.7.0</title>
+      <pubDate>Tue, 01 Dec 2026 04:34:22 +0000</pubDate>
+      <sparkle:shortVersionString>1.7.0</sparkle:shortVersionString>
+      <sparkle:version>202612011132</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Today's Delivered list no longer repeats bot messages; they stay in the bot's own channel. A bot channel's chart shows at once when reopened and refreshes behind. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.6.1/HiBoss-Island-1.6.1.zip" sparkle:edSignature="rnYsbcUmNDUIdZkxSOneOKHwEAzoboqgtda/2qtsWAqUNCCuW4VIjKbPOJvg9S+5YpPWD8GCezibt4fCkZ0pAg==" length="9337402" type="application/zip" />
+      <description><![CDATA[ Bot channels use tracked events: charts and grouped rows come from each channel's own rules, suggested from its recent messages and confirmed by you. Each line in a group opens to its full message. Tracked events are managed from the channel header. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.0/HiBoss-Island-1.7.0.zip" sparkle:edSignature="Sq9xSvkge7uhNh9vzDZDtXAIYiB15KLQT7d797kSQXsnDt8Hgdqv00uZx6A1csEqfoD/SF9nBrHwG4rufwg3BA==" length="9971804" type="application/zip" />
     </item>
   </channel>
 </rss>
