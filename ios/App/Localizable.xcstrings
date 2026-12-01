@@ -1,6 +1,51 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Machine": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Machine" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "机器" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "マシン" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "기기" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เครื่อง" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Máquina" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "मशीन" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الجهاز" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Máquina" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Machine" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Машина" } }
+      }
+    },
+    "Session details": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Session details" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "会话详情" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "セッションの詳細" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "세션 세부 정보" } },
+        "th": { "stringUnit": { "state": "translated", "value": "รายละเอียดเซสชัน" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Detalles de la sesión" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "सेशन विवरण" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "تفاصيل الجلسة" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Detalhes da sessão" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Détails de la session" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сведения о сеансе" } }
+      }
+    },
+    "Started": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Started" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "开始时间" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "開始" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "시작" } },
+        "th": { "stringUnit": { "state": "translated", "value": "เริ่มเมื่อ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Inicio" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "शुरू हुआ" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "البدء" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Início" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Début" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Начало" } }
+      }
+    },
     "Live cards": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Live cards" } },

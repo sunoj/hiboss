@@ -25,6 +25,7 @@
 		0A23C961B06C44238EC6E450 /* BotChannelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A05055F8C61C405D79381C6 /* BotChannelView.swift */; };
 		0A33C435CDE42BF3D60E99A5 /* AgentAvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24822144570CE5CB53E106E5 /* AgentAvatarView.swift */; };
 		0A548EC3CF2C9D5A59D55487 /* OrientationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2EE7B992EA93B6B4C9584E /* OrientationPolicy.swift */; };
+		0AA1F08E86DCF55EDA77C501 /* SessionCardsColumnFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A6904C12999DA8815B89A3 /* SessionCardsColumnFacts.swift */; };
 		0B8ABB37FC006226311C7AA9 /* SessionNotePhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4EC097917C2D6475C4FAEA /* SessionNotePhoto.swift */; };
 		0B8AD0F0F15C84EFBB4F2C2E /* DemoLaunchRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E35550632DFB12DC17F132B /* DemoLaunchRouteTests.swift */; };
 		0C1CD5E0504F57DC7C0CB519 /* TodayPanelCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F6347FE1FDCF5AF2D1023BD /* TodayPanelCoverage.swift */; };
@@ -907,6 +908,7 @@
 		C6B314F08C0392FE9DAD0DEB /* DemoOptionMediaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoOptionMediaTests.swift; sourceTree = "<group>"; };
 		C6C6F55390489AA4BD3AAEFA /* JoinRequestPushTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinRequestPushTests.swift; sourceTree = "<group>"; };
 		C76F5B20D445D2CCF43D4D37 /* SharePreviewRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharePreviewRow.swift; sourceTree = "<group>"; };
+		C7A6904C12999DA8815B89A3 /* SessionCardsColumnFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCardsColumnFacts.swift; sourceTree = "<group>"; };
 		C85600C74B87CD9CF4E2EB35 /* TodayWatchingChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWatchingChart.swift; sourceTree = "<group>"; };
 		C8CAE40FA6311B1E6C280A9E /* ConnectedPanelsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectedPanelsStore.swift; sourceTree = "<group>"; };
 		C9E98D799C15EEEC429FF495 /* MediaViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaViewer.swift; sourceTree = "<group>"; };
@@ -1573,6 +1575,7 @@
 		C76E0FEE1CA119311B9DB906 /* Cards */ = {
 			isa = PBXGroup;
 			children = (
+				C7A6904C12999DA8815B89A3 /* SessionCardsColumnFacts.swift */,
 				14F2F46F58E9927472BB483E /* SessionCardSheets.swift */,
 				33D364BBDBE348A99864D342 /* SessionCardsPlacement.swift */,
 				687E0C7335AE35AE5C6C5FAA /* SessionCardsRouting.swift */,
@@ -2574,6 +2577,7 @@
 				A6D52D02F7F9A096BEC123B0 /* RootTabView.swift in Sources */,
 				37B98A22DF9AE35A9DA25537 /* ServerAddressPolicy.swift in Sources */,
 				8BBDD82DCCB4F961BA7437D3 /* SessionCardSheets.swift in Sources */,
+				0AA1F08E86DCF55EDA77C501 /* SessionCardsColumnFacts.swift in Sources */,
 				0054A0A03FC22617869E2888 /* SessionCardsPlacement.swift in Sources */,
 				AD6B5E5589B3E1B2DF8988CB /* SessionCardsRouting.swift in Sources */,
 				B69D2BB9D0456A9CC02B674E /* SessionDecisionBubble.swift in Sources */,

@@ -53,7 +53,7 @@ struct SessionMessagesView: View {
                                stream: stream, store: store)
                     .frame(maxWidth: ReadableWidth.maximum).frame(maxWidth: .infinity)
             } else if let panels { // the session's own cards: a strip above, or a column when wide
-                SessionCardsPlacement(panels: panels, sessionID: route.id) { thread(layout, messages, primaryDecision) }
+                SessionCardsPlacement(panels: panels, sessionID: route.id, facts: facts) { thread(layout, messages, primaryDecision) }
                     .id(route.id)
             } else {
                 thread(layout, messages, primaryDecision)
