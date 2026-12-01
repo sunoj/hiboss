@@ -1,7 +1,9 @@
-// The bot-channel screen for an integration (webhook bot) session: fixed header with Notify, then
+// The bot-channel screen for an integration (webhook bot) session: fixed header with Tracked events
+// and Notify (the Tracked events sheet opens over it, and every change reloads the charts), then
 // one scroll surface with the record chart cards (one per template that has had records), the filter
 // (when the events span two or more kinds) and day-grouped rows; a quiet footer replaces the composer.
-// Exports BotChannelView. Dependencies: SwiftUI, HibossKit, BotChannelModel and the BotChannel parts.
+// Exports BotChannelView. Dependencies: SwiftUI, HibossKit, BotChannelModel, ChannelTemplatesStore and the
+// BotChannel parts.
 
 import HibossKit
 import SwiftUI
@@ -13,11 +15,14 @@ struct BotChannelView: View {
     let isLoading: Bool
     let now: Date
     @ObservedObject var model: BotChannelModel
+    @ObservedObject var templates: ChannelTemplatesStore
     var palette: BotChannelPalette = .mac
+    @State private var tracked: TrackedEventsRequest?
 
     var body: some View {
         VStack(spacing: 0) {
-            BotChannelHeader(title: title, agentName: messages.first?.agentName, model: model)
+            BotChannelHeader(title: title, agentName: messages.first?.agentName, model: model,
+                             templates: templates) { tracked = $0 }
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -43,12 +48,22 @@ struct BotChannelView: View {
         .onChange(of: messages) { _, latest in model.update(messages: latest) }
         .task(id: revision) { await model.loadChart() }
         .task { await model.loadNotify() }
+        .task { await templates.load() }
+        .sheet(item: $tracked) { request in
+            TrackedEventsSheet(templates: templates, context: trackedContext, request: request) { tracked = nil }
+        }
         .accessibilityIdentifier("bot-channel")
     }
 
-    /// The newest message id: the chart reloads whenever the bot posts.
+    /// The newest message id and the tracked-event revision: the charts reload whenever the bot
+    /// posts and after every tracked-event change.
     private var revision: String {
-        model.timeline.events.first?.id.rawValue ?? ""
+        "\(model.timeline.events.first?.id.rawValue ?? "")/\(templates.revision)"
+    }
+
+    private var trackedContext: TrackedEventsContext {
+        TrackedEventsContext(channel: title, examples: model.timeline.templateExamples,
+                             events: model.chart.eventsByTemplate, palette: palette)
     }
 
     @ViewBuilder private var content: some View {

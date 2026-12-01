@@ -52,7 +52,8 @@ final class BotChannelRenderTests: XCTestCase {
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: appearance)
         window.contentViewController = NSHostingController(rootView: BotChannelView(
-            title: title, messages: messages, isLoading: false, now: Fx.now, model: model)
+            title: title, messages: messages, isLoading: false, now: Fx.now, model: model,
+            templates: ChannelTemplatesStore(sessionID: Fx.sessionID, api: nil, defaults: defaults))
             .frame(width: size.width, height: size.height))
         window.setContentSize(size)
         try await SettingsWindowCapture.write(window, directory: directory, name: name)

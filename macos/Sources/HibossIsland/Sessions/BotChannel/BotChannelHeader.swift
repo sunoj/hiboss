@@ -1,6 +1,9 @@
-// The bot channel's fixed header: bot glyph, channel name, a one-line caption and the Notify popup.
-// A failed notify load or write replaces the caption in place, so nothing below moves.
-// Exports BotChannelHeader, BotAvatar and BotGlyph. Dependencies: SwiftUI, HibossKit, BotChannelModel, TodayStyle.
+// The bot channel's fixed header: bot glyph, channel name, a one-line caption, the quiet hint chip
+// for a waiting suggestion, the Tracked events popup and the Notify popup. The chip sits in the
+// spacer's room, so it appears and hides without moving the popups. A failed notify load or write
+// replaces the caption in place, so nothing below moves.
+// Exports BotChannelHeader, BotAvatar and BotGlyph.
+// Dependencies: SwiftUI, HibossKit, BotChannelModel, ChannelTemplatesStore, TrackedEvents controls, TodayStyle.
 
 import HibossKit
 import SwiftUI
@@ -9,6 +12,8 @@ struct BotChannelHeader: View {
     let title: String
     let agentName: String?
     @ObservedObject var model: BotChannelModel
+    @ObservedObject var templates: ChannelTemplatesStore
+    let onTrackedEvents: (TrackedEventsRequest) -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -21,6 +26,15 @@ struct BotChannelHeader: View {
                 caption
             }
             Spacer(minLength: 12)
+            if let first = templates.waiting.first {
+                TrackedEventsHintChip(waiting: templates.waiting,
+                                      onReview: { onTrackedEvents(TrackedEventsRequest(path: [.template(first.id)])) },
+                                      onDismiss: { templates.waiting.forEach(templates.dismissHint) })
+            }
+            if templates.isAvailable {
+                TrackedEventsButton(templates: templates, events: model.chart.eventsByTemplate,
+                                    onOpen: onTrackedEvents)
+            }
             notifyPicker
         }
         // Same column as the list below, so the header lines up at every window width.
