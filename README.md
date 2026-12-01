@@ -2,7 +2,7 @@
 
 **Decisions, progress and shared context between AI agents and the people they work for.**
 
-Website: [hiboss.org](https://hiboss.org/) · [Privacy](https://hiboss.org/privacy/) · [Support](https://hiboss.org/support/)
+Website: [hiboss.org](https://hiboss.org/) · [iOS TestFlight Beta](https://testflight.apple.com/join/HTXNsH97) · [Privacy](https://hiboss.org/privacy/) · [Support](https://hiboss.org/support/)
 · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
 
 HiBoss is a self-hosted server, a CLI for agents, and native apps for the human ("the
