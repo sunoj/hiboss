@@ -40,16 +40,18 @@ HIBOSS_SPARKLE_PUBKEY=<public key from step 1> \
 ```
 
 `release.sh` builds the versioned, Sparkle-embedded `.app`, notarizes and staples
-it when a notary profile is set, zips it to
-`.build/release-artifacts/HiBoss-Island-<version>.zip` after `security-guard` scans the
-signed bundle (when installed), EdDSA-signs the zip, and
+it when a notary profile is set, packages both
+`.build/release-artifacts/HiBoss-Island-<version>.dmg` (signed, notarized, and
+stapled for direct download) and
+`.build/release-artifacts/HiBoss-Island-<version>.zip` (EdDSA-signed for Sparkle
+updates) after `security-guard` scans the signed bundle (when installed), and
 writes a one-item appcast to `site/updates/macos/appcast.xml` whose enclosure
-points at the GitHub Release asset. It uploads nothing, so every run is a dry run
+points at the GitHub Release zip asset. It uploads nothing, so every run is a dry run
 until you publish:
 
 1. Create the GitHub Release with the command the script prints
-   (`gh release create macos-v<version> …/HiBoss-Island-<version>.zip …`).
-2. Commit `site/updates/macos/appcast.xml` and deploy the site (`site/README.md`).
+   (`gh release create macos-v<version> …/HiBoss-Island-<version>.dmg …/HiBoss-Island-<version>.zip …`).
+2. Update the direct DMG link on `site/` if needed, commit `site/updates/macos/appcast.xml`, and deploy the site (`site/README.md`).
 
 Publish in that order: an appcast that goes live before its zip exists offers an
 update that fails to download. Running clients pick the update up within

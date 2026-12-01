@@ -37,6 +37,7 @@ MIN_OS="14.0"
 BUILD="$(date +%Y%m%d%H%M)"          # monotonic-ish CFBundleVersion
 OUT_DIR=".build/release-artifacts"
 ZIP="HiBoss-Island-$VERSION.zip"
+DMG="HiBoss-Island-$VERSION.dmg"
 APP="$ROOT_DIR/dist/HiBoss Island.app"
 APPCAST="$(cd "$ROOT_DIR/.." && pwd)/site/updates/macos/appcast.xml"
 DOWNLOAD_URL="https://github.com/$REPO/releases/download/$TAG/$ZIP"
@@ -80,6 +81,26 @@ fi
 rm -f "$OUT_DIR/$ZIP"
 /usr/bin/ditto -c -k --keepParent "$APP" "$OUT_DIR/$ZIP"
 
+# 2b. build a drag-to-Applications .dmg (signed and notarized when configured).
+rm -f "$OUT_DIR/$DMG"
+DMG_STAGE="$(mktemp -d)"
+trap 'rm -rf "$DMG_STAGE"' EXIT
+/usr/bin/ditto "$APP" "$DMG_STAGE/HiBoss Island.app"
+ln -s /Applications "$DMG_STAGE/Applications"
+/usr/bin/hdiutil create -volname "HiBoss Island" -srcfolder "$DMG_STAGE" \
+  -ov -format UDZO "$OUT_DIR/$DMG" >/dev/null
+rm -rf "$DMG_STAGE"
+trap - EXIT
+if [ -n "${HIBOSS_SIGNING_IDENTITY:-}" ]; then
+  codesign --force --timestamp --sign "$HIBOSS_SIGNING_IDENTITY" "$OUT_DIR/$DMG"
+fi
+if [ -n "${NOTARY_PROFILE:-}" ] && [ -n "${HIBOSS_SIGNING_IDENTITY:-}" ]; then
+  echo "submitting DMG to Apple notary (profile: $NOTARY_PROFILE)…"
+  xcrun notarytool submit "$OUT_DIR/$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$OUT_DIR/$DMG"
+  echo "DMG notarized + stapled ✓"
+fi
+
 # 3. EdDSA-sign the zip → sparkle:edSignature="…" length="…".
 SIG_LINE="$("$SIGN_UPDATE" ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} "$OUT_DIR/$ZIP")"
 LENGTH="$(printf '%s' "$SIG_LINE" | sed -n 's/.*length="\([0-9]*\)".*/\1/p')"
@@ -104,9 +125,9 @@ cat > "$APPCAST" <<XML
 </rss>
 XML
 
-printf 'Built HiBoss Island %s (build %s, %s bytes). Nothing was uploaded.\n' \
+printf 'Built HiBoss Island %s (build %s, %s bytes zip). Nothing was uploaded.\n' \
   "$VERSION" "$BUILD" "$LENGTH"
-printf '  zip:     %s\n  appcast: %s\n' "$OUT_DIR/$ZIP" "$APPCAST"
-printf 'Publish the zip first, then commit the appcast and deploy the site:\n'
-printf '  gh release create %q %q --repo %q --title %q --notes %q\n' \
-  "$TAG" "$ROOT_DIR/$OUT_DIR/$ZIP" "$REPO" "HiBoss Island $VERSION" "$NOTES"
+printf '  dmg:     %s\n  zip:     %s\n  appcast: %s\n' "$OUT_DIR/$DMG" "$OUT_DIR/$ZIP" "$APPCAST"
+printf 'Publish the assets first, then commit the appcast and deploy the site:\n'
+printf '  gh release create %q %q %q --repo %q --title %q --notes %q\n' \
+  "$TAG" "$ROOT_DIR/$OUT_DIR/$DMG" "$ROOT_DIR/$OUT_DIR/$ZIP" "$REPO" "HiBoss Island $VERSION" "$NOTES"
