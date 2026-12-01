@@ -15,16 +15,12 @@ export interface ExtractedRecord {
   series: string;
   /** The amount scaled by the template's decimals; null when the value is absent or not a number. */
   units: number | null;
-  /** UTC hour, "YYYY-MM-DDTHH": the embed's timestamp when it is within 48 h of arrival, else arrival. */
-  hour: string;
   /** The embed's own timestamp (ISO) or null; the store checks it against the stored row's created_at. */
   at: string | null;
   columns: Record<string, string>;
 }
 
 export const SERIES_MAX = 40;
-/** An embed timestamp further than this from arrival is a sender clock or a replay: arrival counts. */
-export const TIMESTAMP_SKEW_MS = 48 * 3_600_000;
 const MARKS = new Set(['*', '_', '`', '~']);
 
 /** At most `max` characters; cuts on code points, so a surrogate pair is never split. */
@@ -86,12 +82,10 @@ function titleValues(spec: TemplateSpec, title: string): Map<string, string> | n
   return values;
 }
 
-function hourOf(timestamp: string | null, receivedAt: string): { hour: string; at: string | null } {
+/** The embed's own timestamp as ISO, or null; the store places the hour (within 48 h of the stored row). */
+function atOf(timestamp: string | null): string | null {
   const own = timestamp ? Date.parse(timestamp) : Number.NaN;
-  const arrival = Date.parse(receivedAt);
-  const near = !Number.isNaN(own) && Math.abs(own - arrival) <= TIMESTAMP_SKEW_MS;
-  return { hour: new Date(near ? own : arrival).toISOString().slice(0, 13),
-    at: Number.isNaN(own) ? null : new Date(own).toISOString() };
+  return Number.isNaN(own) ? null : new Date(own).toISOString();
 }
 
 /** Raw field values by label, or null when a label repeats (an ambiguous embed) or a required one is missing. */
@@ -118,8 +112,11 @@ function usedValues(spec: TemplateSpec, raw: Map<string, string>, parts: Map<str
   return values;
 }
 
-/** Null when the embed is not this template's event, or is ambiguous (a label twice). */
-export function extractRecord(spec: TemplateSpec, embed: EmbedLike, receivedAt: string): ExtractedRecord | null {
+/**
+ * Null when the embed is not this template's event, or is ambiguous (a label twice). `receivedAt` is no
+ * longer read (the record's hour comes from the stored row); it stays so the callers stay unchanged.
+ */
+export function extractRecord(spec: TemplateSpec, embed: EmbedLike, _receivedAt: string): ExtractedRecord | null {
   const title = (embed.title ?? '').trim();
   if (spec.match.titlePrefix && !title.startsWith(spec.match.titlePrefix)) return null;
   const raw = fieldsByLabel(spec, embed);
@@ -132,7 +129,7 @@ export function extractRecord(spec: TemplateSpec, embed: EmbedLike, receivedAt: 
     identity: identity.length ? identity.join('\u001f') : null,
     series: cutChars(spec.series ? values.get(spec.series) ?? '' : '', SERIES_MAX),
     units: spec.value ? parseAmount(values.get(spec.value.field) ?? '', spec.value.decimals) : null,
-    ...hourOf(embed.timestamp, receivedAt),
+    at: atOf(embed.timestamp),
     columns: Object.fromEntries(spec.columns.map((name) => [name, values.get(name) ?? ''])),
   };
 }

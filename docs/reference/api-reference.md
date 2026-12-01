@@ -163,7 +163,7 @@ belongs to an integration. Writes need role admin or manager (viewer: 403). See
 |---|---|---|
 | GET | `/templates` | `{ "templates": [Template] }` |
 | POST | `/templates` | `{ "spec": Spec }` → 201 Template (`proposed`, source `boss`); 409 at 32 templates |
-| PUT | `/templates/:tid` | `{ "spec"?, "status"?: "active"\|"disabled"\|"proposed", "if_updated_at"? }` → Template; 409 beyond 8 active; with `status: "active"`, 409 `{reason: "changed"}` unless `if_updated_at` equals the row's `updated_at` |
+| PUT | `/templates/:tid` | `{ "spec"?, "status"?: "active"\|"disabled"\|"proposed", "if_updated_at"? }` → Template; 409 beyond 8 active; with `status: "active"`, 409 `{reason: "changed"}` unless `if_updated_at` equals the row's `updated_at`: echo the template's `updated_at` string verbatim (it is compared as text, not parsed as a date) |
 | DELETE | `/templates/:tid` | 204; its records go with it |
 | GET | `/templates/shapes` | `{ "shapes": [{ titlePrefix, labels, count, example: { title, fields } }] }` (last 200 messages, ≤ 10, count desc) |
 | POST | `/templates/propose` | 201 Template (`proposed`, source `ai`); 404 `{reason: "nothing_repeats"}`, 503 `{reason: "unavailable"}`, 429 `{reason: "daily_limit"}` |

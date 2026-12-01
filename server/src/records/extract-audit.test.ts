@@ -62,17 +62,17 @@ describe('I3: cuts never split a character', () => {
 
   it('cuts a stamp column on characters', () => {
     const [stamp] = recordStamps([{ template: 't', embed: 0, record: { identity: null, series: '', units: null,
-      hour: '2026-11-30T10', at: null, columns: { note: `${'n'.repeat(119)}😀😀` } } }]);
+      at: null, columns: { note: `${'n'.repeat(119)}😀😀` } } }]);
     expect(points(stamp.columns.note)).toEqual(points(`${'n'.repeat(119)}😀`));
   });
 });
 
 describe('I4: an embed timestamp far from arrival is ignored', () => {
-  it('uses arrival for a timestamp more than 48 hours away, and keeps one inside', () => {
+  it('passes the embed timestamp on as `at` (the store keeps it only within 48 h of the stored row)', () => {
     const embed = (timestamp: string) => ({ title: 'Cost', timestamp, fields: [] });
-    expect(extractRecord(amounts, embed('2030-01-01T00:00:00Z'), at)?.hour).toBe('2026-11-30T10');
-    expect(extractRecord(amounts, embed('2026-11-27T10:00:00Z'), at)?.hour).toBe('2026-11-30T10');
-    expect(extractRecord(amounts, embed('2026-11-29T09:00:00Z'), at)?.hour).toBe('2026-11-29T09');
+    expect(extractRecord(amounts, embed('2030-01-01T00:00:00Z'), at)).toMatchObject({ at: '2030-01-01T00:00:00.000Z' });
+    expect(extractRecord(amounts, embed('not a time'), at)).toMatchObject({ at: null });
+    expect(extractRecord(amounts, embed('2026-11-29T09:00:00Z'), at)).not.toHaveProperty('hour');
   });
 });
 

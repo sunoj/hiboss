@@ -155,7 +155,8 @@ and the channel's template reads it:
 - Each embed is one event: a message with four matching embeds yields four records, and for each
   embed the first active template (in creation order) that reads it wins.
 - A record's hour is the embed's `timestamp` when it lies within 48 hours of arrival, otherwise the
-  stored arrival time. A repeated identity is neither counted nor stamped as a record again.
+  stored arrival time. A repeated identity is neither counted nor stamped as a record again; the
+  message is still a `record` (with `records: []` when nothing else is new), never an alert.
 
 A matching message is stamped `metadata.channel.kind = "record"` (see below), and the session page
 shows 24 UTC hourly buckets per active template. Any change to a template's spec deletes the records
@@ -170,7 +171,9 @@ mean the message is stored without records.
 
 Known limits: records and hourly totals are kept without a retention period; stamps of messages older
 than the 24-hour rebuild window are never rewritten, so they keep the template ids and columns they
-were stamped with.
+were stamped with. A rebuild is not atomic: if it fails midway, repeat PUT `status: "active"` on any
+active template of the channel to rebuild. Deploy order: the Worker before migration 0080 (until the
+migration runs, template reads fail and messages are stored without records).
 
 `POST /api/sessions/{id}/templates/propose` suggests a template for the channel's most frequent shape
 not yet covered (embeds of the last 200 messages grouped by their sorted field labels, at least 3).
@@ -195,7 +198,7 @@ Every message gets one class when it arrives, stored as `metadata.channel`:
 
 | `kind` | When | `severity` |
 |---|---|---|
-| `record` | An active template read at least one embed, and no other embed alerts; `records` lists them | `null` |
+| `record` | An active template read at least one embed, and no other embed alerts; `records` lists the new ones (repeats are not listed, so it can be empty) | `null` |
 | `alert` | An embed no template read is red (`critical`) or amber to yellow (`warning`); the worst wins. Embeds a template read are still listed in `records` | `critical` or `warning` |
 | `status` | Embeds whose colours are calm (blue, green, grey) or absent | `null` |
 
