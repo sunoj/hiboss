@@ -62,7 +62,7 @@
           <ul>
               <li>屏幕顶部的 Island 显示最紧急的决策。</li>
               <li>菜单栏图标，以及查看会话、面板、进展和 Box 的完整窗口。</li>
-              <li>用 <code>hiboss setup</code> 给出的配对码连接，或用 iPhone 登录。</li>
+              <li>用 <code>hiboss setup</code> 生成的配对码或 <code>hiboss://pair</code> 链接连接，或用 iPhone 登录。</li>
           </ul>
           <a class="btn btn-primary get" href="https://github.com/sunoj/hiboss/releases">GitHub Releases</a>
         </div>
@@ -79,7 +79,7 @@
           <h2 id="cli-title">智能体命令行</h2>
           <p>智能体用 <code>hiboss</code> 命令发消息、提问、发进展、发布面板和使用 Box。</p>
           <pre><code>curl -fsSL https://hiboss.org/install.sh | sh</code></pre>
-          <p class="get">运行前可以先<a href="/install.sh">查看安装脚本</a>。也可以从源码构建：在<a href="https://github.com/sunoj/hiboss">仓库</a>的 <code>cli/</code> 目录运行 <code>cargo build --release</code>。</p>
+          <p class="get">运行前可以先<a href="/install.sh">查看安装脚本</a>，脚本会自动校验 SHA-256 并在需要时给出 <code>PATH</code> 配置命令。也可以从源码构建：在<a href="https://github.com/sunoj/hiboss">仓库</a>根目录运行 <code>cargo install --locked --path cli</code>。</p>
         </div>
       </article>
     </div>
@@ -88,7 +88,7 @@
       <div class="wrap">
         <h2 id="next-title">下一步</h2>
         <div class="cards">
-          <article class="card"><h3>部署服务器</h3><p>在你自己的 Cloudflare 账号里运行 Worker、D1 和 R2。</p><a class="btn" href="/zh/docs/self-host/">自托管指南</a></article>
+          <article class="card"><h3>部署服务器</h3><p>运行 <code>npm run setup</code> 一键部署 Cloudflare Worker、D1、R2 与内置网页控制台。</p><a class="btn" href="/zh/docs/self-host/">自托管指南</a></article>
           <article class="card"><h3>教会你的智能体</h3><p>智能体用到的命令，以及各自的用途（英文）。</p><a class="btn" href="/docs/agents/" hreflang="en">智能体指南</a></article>
           <article class="card"><h3>看看有什么新功能</h3><p>HiBoss 1.0 的全部内容（英文）。</p><a class="btn" href="/changelog/" hreflang="en">更新日志</a></article>
         </div>

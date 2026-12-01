@@ -42,10 +42,11 @@
 
         <h2 id="connect">Connecting the apps</h2>
         <ul>
-          <li>On iPhone, tap <strong>Scan a code</strong> and scan the pairing QR code printed by <code>hiboss setup</code> or shown by another signed-in device.</li>
-          <li>On Mac, open <strong>Settings → Connection</strong> and choose <strong>Pair with Code…</strong>, or <strong>Sign in with iPhone</strong>.</li>
+          <li>On iPhone, tap <strong>Scan a pairing code</strong> and scan the pairing QR code printed by <code>hiboss setup</code> or shown by another signed-in device.</li>
+          <li>On Mac, choose <strong>Pair with Code…</strong> on first launch, open the <code>hiboss://pair</code> link directly, or go to <strong>Settings → Connection → Pair with Code…</strong> (or <strong>Sign in with iPhone…</strong>).</li>
+          <li>In a browser, open your deployed Worker URL to reach the bundled web console and paste the pairing code.</li>
           <li>A pairing code works once and expires after five minutes. The iPhone app accepts only <code>https</code> server addresses.</li>
-          <li>Both apps also accept a server URL and Boss Token entered by hand.</li>
+          <li>Both apps and the web console also accept a server URL and Boss Token entered by hand. Run <code>hiboss doctor</code> on your machine to check local credentials, hooks and server reachability.</li>
         </ul>
 
         <h2 id="notifications">Notifications</h2>
