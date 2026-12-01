@@ -48,6 +48,8 @@ class SiteBuildTests(unittest.TestCase):
     def test_build_contains_exactly_the_public_pages_and_assets(self) -> None:
         assets = {'install.sh', 'robots.txt', 'sitemap.xml', 'updates/macos/appcast.xml',
                   'assets/site.css', 'assets/island-demo.css', 'assets/island-demo.js',
+                  'assets/promo-video.js', 'assets/promo-en.mp4', 'assets/promo-en.jpg',
+                  'assets/promo-zh.mp4', 'assets/promo-zh.jpg',
                   'assets/icon.png', 'assets/apple-touch-icon.png', 'assets/og.jpg',
                   'assets/island-day.svg', 'assets/island-night.svg'}
         assets.update(f'assets/shots/{screen}-{theme}.jpg'
@@ -77,7 +79,7 @@ class SiteBuildTests(unittest.TestCase):
             parser = References()
             parser.feed((self.output / page).read_text(encoding='utf-8'))
             for attrs in parser.links:
-                for name in ['href', 'src', 'srcset']:
+                for name in ['href', 'src', 'srcset', 'poster']:
                     reference = attrs.get(name) or ''
                     if reference.startswith('/') and not reference.startswith('//'):
                         path = urlsplit(reference).path.lstrip('/')
@@ -123,6 +125,35 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual(sum('data-default' in a for a in choices), 1)
                 self.assertTrue(any(a.get('role') == 'status' for a in parser.links))
                 self.assertTrue(any(a.get('class') == 'island-fallback' for a in parser.links))
+
+    def test_home_pages_embed_their_own_language_promo_video(self) -> None:
+        for page, language in [('index.html', 'en'), ('zh/index.html', 'zh')]:
+            with self.subTest(page=page):
+                parser = References()
+                parser.feed((self.output / page).read_text(encoding='utf-8'))
+                videos = [a for a in parser.links if 'data-promo-video' in a]
+                self.assertEqual(len(videos), 1)
+                video = videos[0]
+                for flag in ['controls', 'muted', 'playsinline']:
+                    self.assertIn(flag, video)
+                self.assertNotIn('autoplay', video)
+                self.assertEqual((video.get('width'), video.get('height'), video.get('preload')),
+                                 ('1920', '1080', 'none'))
+                self.assertTrue(video.get('aria-label'))
+                expected = {}
+                for name in [f'promo-{language}.jpg', f'promo-{language}.mp4', 'promo-video.js']:
+                    data = (self.output / 'assets' / name).read_bytes()
+                    expected[name] = f'/assets/{name}?v={hashlib.sha256(data).hexdigest()[:12]}'
+                self.assertEqual(video.get('poster'), expected[f'promo-{language}.jpg'])
+                sources = [a.get('src') for a in parser.links if a.get('type') == 'video/mp4']
+                self.assertEqual(sources, [expected[f'promo-{language}.mp4']])
+                self.assertIn(expected['promo-video.js'], [a.get('src') for a in parser.links])
+
+    def test_promo_media_stays_within_the_size_budget(self) -> None:
+        for language in ['en', 'zh']:
+            with self.subTest(language=language):
+                self.assertLess((self.output / f'assets/promo-{language}.mp4').stat().st_size, 4_000_000)
+                self.assertLess((self.output / f'assets/promo-{language}.jpg').stat().st_size, 400_000)
 
     def test_build_rejects_missing_relative_and_existing_outputs(self) -> None:
         before = sorted(path.relative_to(self.output) for path in self.output.rglob('*'))

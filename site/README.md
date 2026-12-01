@@ -29,6 +29,14 @@ resources. It is separate from the authenticated admin console in `web/`.
   `island-demo.css` pins the card to the browser content edge and respects reduced-motion preferences.
 - The renderer fingerprints demo asset URLs from their file bytes so updated motion and behavior
   reach browsers that cached an earlier version.
+- The home pages show a silent 31-second promo video, `assets/promo-en.mp4` and `promo-zh.mp4`, with a
+  poster each. `promo-video.js` plays it while it is on screen and leaves it paused for visitors who
+  prefer reduced motion. The source is `promo/composition.html`: every motion is a CSS animation, and
+  `promo/render.cjs` seeks the page frame by frame in headless Chrome and pipes the frames to `ffmpeg`.
+  It uses the screenshots in `assets/shots/` and sentences from the home pages. After a change, render
+  both languages with `NODE_PATH=<dir with playwright-core>/node_modules node site/promo/render.cjs en`
+  (then `zh`); `--frames-at 2,8,15 --out-dir <dir>` writes review stills instead. Keep each video under
+  4 MB. `promo/` is not part of the public output.
 - A new file must also be added to the list in `build.sh`.
 - `404.html` at the root is what Cloudflare Pages serves, with status 404, for an unknown path.
 - `updates/macos/appcast.xml` is the Mac app's Sparkle feed; `macos/scripts/release.sh` rewrites it for each release (`macos/RELEASE.md`).

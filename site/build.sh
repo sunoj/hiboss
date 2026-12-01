@@ -17,7 +17,8 @@ files=(
   docs/self-host/index.html docs/agents/index.html
   zh/index.html zh/download/index.html zh/docs/self-host/index.html
   updates/macos/appcast.xml
-  assets/site.css assets/island-demo.css assets/island-demo.js
+  assets/site.css assets/island-demo.css assets/island-demo.js assets/promo-video.js
+  assets/promo-en.mp4 assets/promo-en.jpg assets/promo-zh.mp4 assets/promo-zh.jpg
   assets/icon.png assets/apple-touch-icon.png assets/og.jpg
   assets/island-day.svg assets/island-night.svg
 )

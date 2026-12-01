@@ -1,0 +1,60 @@
+/* Promo composition: the 1920×1080 stage, shared type and the timing primitives.
+   Colours follow site.css (light palette). Scene-specific rules are in scenes.css. */
+:root {
+  --ink: #111317; --muted: #4a505a; --faint: #5f6570; --surface: #ffffff; --line: #e4e6ea;
+  --signal: #c2410c; --live: #1d5fd8; --settled: #15803d;
+  --font: system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: #0e0f12; overflow: hidden; }
+.stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; color: var(--ink);
+  font: 34px/1.45 var(--font); transform-origin: 0 0; }
+h1, h2, h3, p, ol, pre { margin: 0; }
+img { display: block; }
+
+.sky { position: absolute; inset: 0; background:
+  radial-gradient(circle at 86% 170px, #ffd46b 0 46px, rgb(255 231 163 / 85%) 47px, transparent 190px),
+  linear-gradient(#8fd0f0, #e8f6fb 66%, #f2f3f5); }
+.cloud { position: absolute; height: 44px; border-radius: 44px; background: rgb(255 255 255 / 80%);
+  animation: drift 40s linear infinite; }
+.cloud::before { content: ""; position: absolute; left: 22%; bottom: 40%; width: 46%; height: 120%;
+  border-radius: 50%; background: inherit; }
+.c1 { width: 190px; left: 9%; top: 120px; }
+.c2 { width: 130px; left: 44%; top: 64px; opacity: 0.8; animation-duration: 55s; }
+.c3 { width: 160px; left: 66%; top: 250px; opacity: 0.65; animation-duration: 70s; }
+@keyframes drift { to { transform: translateX(220px); } }
+
+/* A scene is visible between --s and --e (seconds on the video clock). */
+.scene { position: absolute; inset: 0; opacity: 0;
+  animation: fade-in 0.45s linear var(--s) both, fade-out 0.4s linear var(--e) forwards; }
+.rise { animation: rise 0.8s var(--ease) calc(var(--s) + var(--d, 0s)) both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(46px); } to { opacity: 1; transform: none; } }
+
+h1 { font-size: 112px; font-weight: 800; line-height: 1.08; letter-spacing: -0.034em; }
+h1 span { display: block; }
+h1 .ask { font-weight: 500; }
+h2 { font-size: 88px; font-weight: 750; line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; }
+:lang(zh-Hans) h1, :lang(zh-Hans) h2 { letter-spacing: 0; line-height: 1.2; }
+.sub { font-size: 42px; line-height: 1.4; color: var(--muted); margin-top: 28px; text-wrap: pretty; }
+.eyebrow { font-size: 34px; font-weight: 600; color: var(--faint); margin-bottom: 12px; }
+.chip { display: inline-flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 600;
+  padding: 10px 26px 10px 22px; border-radius: 999px; background: var(--surface); color: var(--muted);
+  margin-bottom: 30px; box-shadow: 0 1px 2px rgb(17 19 23 / 6%); }
+.chip::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--faint); }
+.chip.signal::before { background: var(--signal); }
+.chip.live::before { background: var(--live); }
+.chip.settled::before { background: var(--settled); }
+
+.split { display: grid; grid-template-columns: 1fr 760px; align-items: center; padding: 0 0 0 150px; }
+.split .copy { position: relative; }
+.split .visual { height: 100%; display: flex; align-items: center; justify-content: center; }
+.headline { position: absolute; top: 76px; left: 0; right: 0; text-align: center; padding: 0 160px; }
+.headline .sub { max-width: 1300px; margin-left: auto; margin-right: auto; }
+
+.phone { position: relative; width: 430px; padding: 13px; border-radius: 66px; background: #0b0c0e;
+  box-shadow: 0 2px 4px rgb(17 19 23 / 10%), 0 50px 90px -40px rgb(17 40 60 / 55%); }
+.phone img { width: 100%; height: auto; border-radius: 53px; }

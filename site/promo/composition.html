@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- Source composition for the home page promo video. Not part of the public build.
+     Every animation is a CSS animation, so render.cjs can seek the whole page to any time. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HiBoss promo composition</title>
+  <link rel="stylesheet" href="composition.css">
+  <link rel="stylesheet" href="scenes.css">
+</head>
+<body>
+  <div class="stage">
+    <div class="sky"><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i></div>
+
+    <section class="scene s-ask" style="--s: 0s; --e: 3.9s">
+      <p class="chip signal rise" data-t="needsYou"></p>
+      <div class="terminal rise" style="--d: .15s">
+        <div class="terminal-bar"><i></i><i></i><i></i></div>
+        <pre><span class="c" data-t="termComment"></span>
+<span class="prompt">$ </span><span class="type" style="--t0: .7s" data-t="termLine1"></span>
+<span class="type" data-after="termLine1" data-t="termLine2"></span></pre>
+      </div>
+    </section>
+
+    <section class="scene s-decide split" style="--s: 4.3s; --e: 12.7s">
+      <div class="copy">
+        <div class="swap out">
+          <h1 class="rise"><span class="ask" data-t="heroAsk"></span><span data-t="heroDecide"></span></h1>
+          <p class="sub rise" style="--d: .2s" data-t="heroSub"></p>
+        </div>
+        <div class="swap in">
+          <p class="chip signal" data-t="needsYou"></p>
+          <h2 data-t="defaultTitle"></h2>
+          <p class="sub" data-t="defaultSub"></p>
+        </div>
+      </div>
+      <div class="visual">
+        <div class="phone rise zoom" style="--d: .1s">
+          <img data-shot="decision" alt="">
+          <i class="ring"></i>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene s-mac" style="--s: 13.1s; --e: 18.4s">
+      <div class="headline">
+        <p class="eyebrow rise">HiBoss for Mac</p>
+        <h2 class="rise" style="--d: .1s" data-t="macTitle"></h2>
+      </div>
+      <div class="display rise" style="--d: .2s">
+        <div class="screen">
+          <div class="menubar"><b>Finder</b><span>File</span><span>Edit</span><span>View</span></div>
+          <div class="island">
+            <div class="island-head">
+              <div><strong><i class="dot"></i>mac-client</strong><p data-t="islandDefault"></p></div>
+              <span class="close">×</span>
+            </div>
+            <h3 data-t="islandQuestion"></h3>
+            <div class="choice chosen">
+              <span class="choice-title"><kbd>↵</kbd><span data-t="choiceA"></span>
+                <em data-t="defaultBadge"></em><i class="go">↗</i><i class="ok">✓</i></span>
+              <span class="choice-desc" data-t="choiceADesc"></span>
+            </div>
+            <div class="choice other">
+              <span class="choice-title"><span data-t="choiceB"></span><i class="go">↗</i></span>
+              <span class="choice-desc" data-t="choiceBDesc"></span>
+            </div>
+            <div class="reply"><span data-t="replyPlaceholder"></span><b>↑</b></div>
+          </div>
+        </div>
+      </div>
+      <svg class="pointer" viewBox="0 0 24 24" width="44" height="44" aria-hidden="true">
+        <path d="M5 2 L5 19 L9.5 15 L12.6 22 L15.4 20.8 L12.4 14 L18.5 14 Z" fill="#fff" stroke="#111" stroke-width="1.3"/>
+      </svg>
+      <i class="click"></i>
+    </section>
+
+    <section class="scene s-quiet split" style="--s: 18.8s; --e: 22.7s">
+      <div class="copy">
+        <p class="chip live rise" data-t="noPush"></p>
+        <h2 class="rise" style="--d: .1s" data-t="quietTitle"></h2>
+        <p class="sub rise" style="--d: .2s" data-t="quietSub"></p>
+      </div>
+      <div class="visual duo">
+        <div class="phone rise" style="--d: .15s"><img src="../assets/shots/panels-light.jpg" alt=""></div>
+        <div class="phone rise" style="--d: .35s"><img data-shot="progress" alt=""></div>
+      </div>
+    </section>
+
+    <section class="scene s-own" style="--s: 23.1s; --e: 26.4s">
+      <div class="headline">
+        <h2 class="rise" data-t="ownTitle"></h2>
+        <p class="sub rise" style="--d: .1s" data-t="ownSub"></p>
+      </div>
+      <ol class="flow">
+        <li class="rise" style="--d: .25s"><strong data-t="flowAgents"></strong><p data-t="flowAgentsSub"></p></li>
+        <li class="link rise" style="--d: .45s"><i></i></li>
+        <li class="rise mine" style="--d: .5s"><strong data-t="flowServer"></strong><p data-t="flowServerSub"></p></li>
+        <li class="link rise" style="--d: .7s"><i></i></li>
+        <li class="rise" style="--d: .75s"><strong data-t="flowApps"></strong><p data-t="flowAppsSub"></p></li>
+      </ol>
+    </section>
+
+    <section class="scene s-end" style="--s: 26.7s; --e: 40s">
+      <img class="shore" src="../assets/island-day.svg" alt="">
+      <div class="end-copy">
+        <div class="brand rise" style="--d: .3s"><img src="../assets/icon.png" alt=""><b>HiBoss</b></div>
+        <p class="chip settled rise" style="--d: .45s" data-t="allClear"></p>
+        <h2 class="rise" style="--d: .55s" data-t="endTitle"></h2>
+        <p class="url rise" style="--d: .75s">hiboss.org</p>
+      </div>
+    </section>
+  </div>
+  <script src="composition.js"></script>
+</body>
+</html>

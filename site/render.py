@@ -38,8 +38,12 @@ def render_page(relative: str) -> str:
             raise ValueError(f'expected one {kind} include in {relative}')
         source = source.replace(marker, fragment(kind, url))
     if url in ('/', '/zh/'):
-        for name in ('island-demo.css', 'island-demo.js'):
+        language = 'zh' if url == '/zh/' else 'en'
+        for name in ('island-demo.css', 'island-demo.js', 'promo-video.js',
+                     f'promo-{language}.mp4', f'promo-{language}.jpg'):
             digest = hashlib.sha256((SOURCE / 'assets' / name).read_bytes()).hexdigest()[:12]
+            if f'/assets/{name}"' not in source:
+                raise ValueError(f'expected {name} in {relative}')
             source = source.replace(f'/assets/{name}"', f'/assets/{name}?v={digest}"')
     if '<!-- include ' in source or '{{language}}' in source:
         raise ValueError(f'unresolved template marker in {relative}')

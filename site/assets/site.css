@@ -264,6 +264,11 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--li
 th { font-weight: 700; border-bottom-color: var(--ink); }
 .table-scroll { overflow-x: auto; }
 
+/* Promo video: explicit dimensions keep the page still while the poster and video load. */
+.promo { padding-bottom: 24px; }
+.promo-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #8fd0f0;
+  border-radius: var(--radius); box-shadow: var(--shadow); }
+
 @media (prefers-reduced-motion: no-preference) {
   .btn, .lang { transition: border-color 0.15s, opacity 0.15s; }
 }
