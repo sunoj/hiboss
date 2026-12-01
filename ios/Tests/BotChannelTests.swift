@@ -1,5 +1,6 @@
 // Unit coverage for the bot-channel screen's routing and state: agent kind, then the webhook
-// fallback, the notify level's optimistic change and revert, and the chart's no-fill rule.
+// fallback, the notify level's optimistic change and revert, the record charts' "no template, no
+// card" rule, segments per template, and records reading as status when the charts fail.
 // Exports BotChannelTests. Dependencies: XCTest, HibossKit and the app module. Synthetic values only.
 
 import HibossKit
@@ -9,16 +10,16 @@ import XCTest
 @MainActor
 final class BotChannelTests: XCTestCase {
     private func message(source: String?) -> HistoryMessage {
-        HistoryMessage(id: "m1", body: "Started", agentName: "px-filler", direction: "agent_to_boss",
+        HistoryMessage(id: "m1", body: "Started", agentName: "deploy-bot", direction: "agent_to_boss",
                        status: "delivered", priority: "normal",
                        metadata: MessageMetadata(options: [], source: source), createdAt: "2026-11-30T10:00:00Z",
                        sessionId: "sess-bot")
     }
 
     func testAgentKindDecidesBeforeTheWebhookFallback() {
-        let bots = AgentAvatarStore(agents: [BossAgent(id: "b", name: "px-filler", kind: "integration"),
+        let bots = AgentAvatarStore(agents: [BossAgent(id: "b", name: "deploy-bot", kind: "integration"),
                                              BossAgent(id: "a", name: "worker", kind: "agent")])
-        XCTAssertTrue(BotChannelRoute.isIntegration(agent: "px-filler", agents: bots, events: [], messages: []),
+        XCTAssertTrue(BotChannelRoute.isIntegration(agent: "deploy-bot", agents: bots, events: [], messages: []),
                       "an empty integration session still opens the bot screen")
         XCTAssertFalse(BotChannelRoute.isIntegration(agent: "worker", agents: bots, events: [],
                                                      messages: [message(source: "api")]))
@@ -46,17 +47,50 @@ final class BotChannelTests: XCTestCase {
         XCTAssertNotNil(model.notifyError)
     }
 
-    func testChannelWithoutFillHistoryShowsNoFillUI() async {
+    func testChannelWithoutTemplatesShowsNoChartAndRecordsFollowTheCharts() async {
         let model = BotChannelModel()
+        model.chartCache = RecordChartCache(directory: nil)
+        model.update(messages: [record("d1", template: "tpl-deploys"), record("x1", template: "tpl-failed")])
         XCTAssertFalse(model.chartSettled)
-        await model.loadChart(sessionID: "sess-bot", api: ChartStub(chart: FillChart(buckets: [], providers: [])))
+        await model.loadChart(sessionID: "sess-bot", api: ChartStub(charts: []))
         XCTAssertTrue(model.chartSettled)
-        XCTAssertFalse(model.hasFillHistory)
-        let quiet = FillChart(buckets: [], providers: [], lastFillAt: Date(timeIntervalSince1970: 1_700_000_000))
-        await model.loadChart(sessionID: "sess-bot", api: ChartStub(chart: quiet))
-        XCTAssertTrue(model.hasFillHistory)
-        await model.loadChart(sessionID: "sess-bot", api: ChartStub(chart: nil))
-        XCTAssertTrue(model.hasFillHistory, "a failed reload keeps the card that loaded")
+        XCTAssertFalse(model.showsCharts, "a channel without an active template shows no card")
+        XCTAssertEqual(model.filters, [.all, .alerts, .status])
+        XCTAssertEqual(model.timeline.items.map(\.kind), [.status, .status], "no active template: status rows")
+
+        let deploys = chart("tpl-deploys", "Deploys", last: Date(timeIntervalSince1970: 1_700_000_000))
+        await model.loadChart(sessionID: "sess-bot", api: ChartStub(charts: [deploys, chart("tpl-new", "Refunds", last: nil)]))
+        XCTAssertTrue(model.showsCharts)
+        XCTAssertEqual(model.filters, [.all, .records(templateID: "tpl-deploys"), .alerts, .status],
+                       "a template that never recorded has no card and no segment")
+        XCTAssertEqual(model.title(.records(templateID: "tpl-deploys")), "Deploys 1")
+        XCTAssertEqual(model.timeline.items.map(\.kind), [.status, .record])
+        await model.loadChart(sessionID: "sess-bot", api: ChartStub(charts: nil))
+        XCTAssertEqual(model.chart, .loaded([deploys, chart("tpl-new", "Refunds", last: nil)]),
+                       "a failed reload keeps the charts that loaded")
+    }
+
+    func testAFirstFailureShowsTheErrorCardAndRecordsAsStatus() async {
+        let model = BotChannelModel()
+        model.chartCache = RecordChartCache(directory: nil)
+        model.update(messages: [record("d1", template: "tpl-deploys")])
+        await model.loadChart(sessionID: "sess-bot", api: ChartStub(charts: nil))
+        XCTAssertEqual(model.chart, .failed)
+        XCTAssertTrue(model.showsCharts, "the error stays inside a card with Retry")
+        XCTAssertEqual(model.timeline.items.map(\.kind), [.status])
+    }
+
+    private func record(_ id: String, template: String) -> HistoryMessage {
+        let stamp = BotRecordStamp(template: template, embed: 0, columns: ["service": "api"])
+        return HistoryMessage(id: MessageID(rawValue: id), body: "Deploy finished", agentName: "deploy-bot",
+                              direction: "agent_to_boss", status: "delivered", priority: "normal",
+                              metadata: MessageMetadata(options: [], source: "webhook",
+                                                        channelClass: BotChannelClass(kind: .record, records: [stamp])),
+                              createdAt: id == "d1" ? "2026-11-30T10:00:00Z" : "2026-11-30T13:00:00Z", sessionId: "sess-bot")
+    }
+
+    private func chart(_ id: String, _ name: String, last: Date?) -> RecordChart {
+        RecordChart(templateID: id, name: name, buckets: [], lastRecordAt: last)
     }
 }
 
@@ -75,23 +109,23 @@ private final class NotifyStub: ChannelNotifyServing, @unchecked Sendable {
     }
 }
 
-private struct ChartStub: FillChartServing {
-    let chart: FillChart?
+private struct ChartStub: RecordChartServing {
+    let charts: [RecordChart]?
 
-    func fillChart(sessionID: String) async throws -> FillChart {
-        guard let chart else { throw URLError(.timedOut) }
-        return chart
+    func recordCharts(sessionID: String) async throws -> [RecordChart] {
+        guard let charts else { throw URLError(.timedOut) }
+        return charts
     }
 }
 
 @MainActor
 final class BotAvatarTests: XCTestCase {
     func testOnlyIntegrationSendersWearTheBotMark() {
-        let agents = AgentAvatarStore(agents: [BossAgent(id: "b", name: "px-filler", kind: "integration"),
+        let agents = AgentAvatarStore(agents: [BossAgent(id: "b", name: "deploy-bot", kind: "integration"),
                                                BossAgent(id: "a", name: "worker", kind: "agent")])
-        XCTAssertTrue(BotAvatar.isBot("px-filler", avatars: agents))
+        XCTAssertTrue(BotAvatar.isBot("deploy-bot", avatars: agents))
         XCTAssertFalse(BotAvatar.isBot("worker", avatars: agents))
         XCTAssertFalse(BotAvatar.isBot(nil, avatars: agents))
-        XCTAssertFalse(BotAvatar.isBot("px-filler", avatars: nil))
+        XCTAssertFalse(BotAvatar.isBot("deploy-bot", avatars: nil))
     }
 }

@@ -1,4 +1,4 @@
-// The bot-channel list body: the category filter and the day-grouped event rows.
+// The bot-channel list body: the category filter and the day-grouped event and record rows.
 // Exports BotChannelFilterBar and BotChannelSections. Expanded state is kept by row id in the
 // screen, so a row stays open while it scrolls away and back.
 // Dependencies: SwiftUI, HibossKit bot-channel rows and grouping, Theme.
@@ -6,36 +6,49 @@
 import HibossKit
 import SwiftUI
 
-/// All · Alerts · Fills · Status with counts. Fills appears only for a channel that has had fills.
+/// All · one segment per active template · Alerts · Status, each with its count. Up to four
+/// segments fit a segmented control; more scroll sideways as chips, so no name is cut short.
 struct BotChannelFilterBar: View {
-    let counts: BotFilterCounts
-    let showsFills: Bool
+    let filters: [BotFilter]
+    let title: (BotFilter) -> String
     @Binding var selection: BotFilter
 
-    private var segments: [BotFilter] {
-        BotFilter.allCases.filter { $0 != .fills || showsFills }
-    }
-
     var body: some View {
-        Picker(selection: $selection) {
-            ForEach(segments, id: \.self) { filter in
-                Text(verbatim: label(filter)).monospacedDigit().tag(filter)
+        if filters.count > 4 {
+            chips
+        } else {
+            Picker(selection: $selection) {
+                ForEach(filters, id: \.self) { filter in
+                    Text(verbatim: title(filter)).monospacedDigit().tag(filter)
+                }
+            } label: {
+                Text("Show")
             }
-        } label: {
-            Text("Show")
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("bot-filter")
         }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("bot-filter")
     }
 
-    private func label(_ filter: BotFilter) -> String {
-        let count = counts[filter]
-        switch filter {
-        case .all: return String(localized: "All \(count)")
-        case .alerts: return String(localized: "Alerts \(count)")
-        case .fills: return String(localized: "Fills \(count)")
-        case .status: return String(localized: "Status \(count)")
+    private var chips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Space.xs) {
+                ForEach(filters, id: \.self) { filter in
+                    let selected = filter == selection
+                    Button { selection = filter } label: {
+                        Text(verbatim: title(filter)).font(.footnote.weight(.semibold)).monospacedDigit()
+                            .lineLimit(1).fixedSize()
+                            .foregroundStyle(selected ? Theme.live : Theme.ink2)
+                            .padding(.horizontal, Space.s)
+                            .frame(minHeight: 32)
+                            .background(selected ? Theme.liveSoft : Theme.surface2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("bot-filter")
     }
 }
 
@@ -44,6 +57,8 @@ struct BotChannelSections: View {
     let layout: BotRowLayout
     let palette: BotChannelPalette
     @Binding var expanded: Set<MessageID>
+    /// Record lines opened to their full message, by record id.
+    @Binding var expandedRecords: Set<String>
 
     var body: some View {
         ForEach(sections) { section in
@@ -65,8 +80,9 @@ struct BotChannelSections: View {
         switch item {
         case let .event(group):
             BotEventRow(group: group, palette: palette, layout: layout, isExpanded: binding(item.id))
-        case let .fills(group):
-            BotFillsGroupRow(group: group, palette: palette, layout: layout, isExpanded: binding(item.id))
+        case let .records(group):
+            BotRecordsGroupRow(group: group, palette: palette, layout: layout, isExpanded: binding(item.id),
+                               expandedRecords: $expandedRecords.animation(.snappy(duration: 0.2)))
         }
     }
 

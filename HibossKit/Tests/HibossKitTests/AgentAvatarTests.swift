@@ -32,15 +32,15 @@ final class AgentAvatarTests: XCTestCase {
     }
 
     func testIntegrationLookupFollowsAgentKind() {
-        let store = AgentAvatarStore(agents: [BossAgent(id: "b1", name: "px-filler", kind: "integration"),
+        let store = AgentAvatarStore(agents: [BossAgent(id: "b1", name: "deploy-bot", kind: "integration"),
                                               BossAgent(id: "a1", name: "Build Agent", kind: "agent"),
                                               BossAgent(id: "a2", name: "Old Agent")])
-        XCTAssertTrue(store.isIntegration(name: "px-filler"))
+        XCTAssertTrue(store.isIntegration(name: "deploy-bot"))
         XCTAssertFalse(store.isIntegration(name: "Build Agent"))
         XCTAssertFalse(store.isIntegration(name: "Old Agent"))
         XCTAssertFalse(store.isIntegration(name: "unknown"))
         store.disconnect()
-        XCTAssertFalse(store.isIntegration(name: "px-filler"))
+        XCTAssertFalse(store.isIntegration(name: "deploy-bot"))
     }
 
     func testLookupUsesExactNameOnlyAndRejectsNonPublicURLs() {

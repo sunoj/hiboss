@@ -1,5 +1,5 @@
-// Day-grouped bot-channel rows, newest first: fold groups as BotEventRow, fill runs as
-// BotFillsGroupRow. Expanded state lives in the model per row id, so it survives scrolling and updates.
+// Day-grouped bot-channel rows, newest first: fold groups as BotEventRow, record runs as
+// BotRecordsGroupRow. Expanded state lives in the model per row id, so it survives scrolling and updates.
 // Exports BotChannelList. Dependencies: SwiftUI, HibossKit bot-channel rows, BotChannelModel.
 
 import HibossKit
@@ -29,8 +29,9 @@ struct BotChannelList: View {
         case let .event(group):
             BotEventRow(group: group, palette: palette, layout: .wide, isExpanded: expanded)
                 .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(palette.hairline) }
-        case let .fills(group):
-            BotFillsGroupRow(group: group, palette: palette, layout: .wide, isExpanded: expanded)
+        case let .records(group):
+            BotRecordsGroupRow(group: group, palette: palette, layout: .wide, isExpanded: expanded,
+                               expandedRecords: Binding(get: { model.expandedRecords }, set: { model.expandedRecords = $0 }))
                 .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(palette.hairline) }
         }
     }

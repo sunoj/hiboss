@@ -1,5 +1,5 @@
 // What VoiceOver reads for bot-channel rows: one sentence per row, addresses as "address ending FEE1".
-// Exports BotEventSpeech: labels and hints for fold groups and fills groups.
+// Exports BotEventSpeech: labels and hints for fold groups and records groups.
 // Dependencies: BotEvent, BotEventGrouping, BotAddress and the package catalog.
 
 import Foundation
@@ -25,17 +25,18 @@ public enum BotEventSpeech {
         group.latest.description.map { readable(BotFormat.plain($0), addresses: group.latest.addresses) }
     }
 
-    /// "3 orders filled, +$0.1784, last at 2:12 PM".
-    public static func label(for group: BotFillsGroup) -> String {
-        let headline = kitL("\(group.fills.count) orders filled")
-        return list([headline, BotFormat.money(units: group.netUnits),
-                     kitL("last at \(BotFormat.time(group.latestTime))")])
+    /// "3 × Deploys, 131 s, last at 2:12 PM".
+    public static func label(for group: BotRecordsGroup) -> String {
+        let total = group.totalUnits.flatMap { units in group.template.map { $0.format(units: units) } }
+        return list([RecordFormat.times(group.records.count, group.name)] + [total].compactMap { $0 }
+                    + [kitL("last at \(BotFormat.time(group.latestTime))")])
     }
 
-    /// One phrase per fill: network, pair, provider, net and time.
-    public static func hint(for group: BotFillsGroup) -> String {
-        group.fills.map { fill in
-            list([fill.network, fill.pair, fill.provider, fill.net].compactMap { $0 } + [BotFormat.time(fill.time)])
+    /// One phrase per record: its columns in order, then the time.
+    public static func hint(for group: BotRecordsGroup) -> String {
+        group.records.map { record in
+            list(record.columns(orderedBy: group.template?.columns).map(\.value).filter { !$0.isEmpty }
+                 + [BotFormat.time(record.time)])
         }.joined(separator: "; ")
     }
 
@@ -43,8 +44,7 @@ public enum BotEventSpeech {
         switch (event.kind, event.severity) {
         case (.alert, .critical): kitL("Critical")
         case (.alert, _): kitL("Warning")
-        case (.fill, _): kitL("Fill")
-        case (.status, _): kitL("Status")
+        case (.record, _), (.status, _): kitL("Status")
         }
     }
 

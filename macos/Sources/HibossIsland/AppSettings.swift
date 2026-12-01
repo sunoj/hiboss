@@ -64,6 +64,8 @@ final class AppSettings: ObservableObject {
     @Published private(set) var activeClientConfig: ConnectionConfig? {
         willSet {
             if let newValue { identity.connect(newValue) }
+            // Sign-out or another account: the last account's channel charts must not draw.
+            if activeClientConfig != nil, newValue != activeClientConfig { RecordChartCache.shared.removeAll() }
         }
     }
     /// Set once the stored token has been read, so a signed-in launch never flashes first run.

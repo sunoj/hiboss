@@ -1,5 +1,5 @@
 // The bot-channel screen for an integration (webhook bot) session: fixed header with Notify, then
-// one scroll surface with the fill chart card (only for channels that have had fills), the filter
+// one scroll surface with the record chart cards (one per template that has had records), the filter
 // (when the events span two or more kinds) and day-grouped rows; a quiet footer replaces the composer.
 // Exports BotChannelView. Dependencies: SwiftUI, HibossKit, BotChannelModel and the BotChannel parts.
 
@@ -22,7 +22,8 @@ struct BotChannelView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if model.showsChart {
-                        FillChartView(state: model.chart, style: .wide, palette: palette, now: now) {
+                        RecordChartView(state: model.chart, style: .wide, palette: palette,
+                                        focus: model.filter.templateID, now: now) {
                             Task { await model.loadChart() }
                         }
                     }
@@ -51,8 +52,8 @@ struct BotChannelView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.timeline.events.isEmpty {
-            if isLoading {
+        if model.timeline.events.isEmpty || model.isChartPending {
+            if isLoading || model.isChartPending {
                 ProgressView(L("Loading messages…")).padding(24).frame(maxWidth: .infinity)
             } else {
                 ContentUnavailableView(L("No Events Yet"), systemImage: "tray",

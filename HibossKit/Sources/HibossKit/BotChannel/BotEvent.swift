@@ -1,7 +1,7 @@
 // One integration (webhook bot) message, read for the bot-channel screen.
 // Exports BotEvent and BotKeyField. Everything here depends only on the message itself, never on
 // which other messages are loaded, so a row never changes when another page arrives.
-// Dependencies: HistoryMessage, MessageMarkdown, MessageEmbed, BotChannelClass, BotAddress, BotExplorer.
+// Dependencies: HistoryMessage, MessageMarkdown, MessageEmbed, BotChannelClass, BotRecord, BotAddress, BotExplorer.
 
 import Foundation
 
@@ -20,7 +20,8 @@ public struct BotKeyField: Hashable, Sendable {
 
 public struct BotEvent: Identifiable, Equatable, Sendable {
     public let id: MessageID
-    public let kind: BotEventKind
+    /// `.record` only while its template is active; the timeline reads other records as status.
+    public internal(set) var kind: BotEventKind
     public let severity: BotSeverity?
     /// The sender asked not to notify; the event still shows.
     public let isSuppressed: Bool
@@ -40,10 +41,8 @@ public struct BotEvent: Identifiable, Equatable, Sendable {
     public let cards: [MessageEmbed]
     /// EVM addresses and transaction hashes in the description, fields and text, in that order.
     public let addresses: [BotAddress]
-    /// The address after "top up" in the description or text.
-    public let topUpAddress: BotAddress?
-    /// One entry per decoded order-fill card; empty unless `kind == .fill`.
-    public let fills: [BotFill]
+    /// One entry per stamped record, in embed order; empty unless `kind == .record`.
+    public internal(set) var records: [BotRecord]
     /// The network named by a discriminator field, when it is in the built-in explorer table.
     public let network: BotExplorer?
     let links: [String: URL]
@@ -68,16 +67,25 @@ public struct BotEvent: Identifiable, Equatable, Sendable {
         self.cards = cards
         let searchable = [description] + fields.map(\.value) + [content.text]
         addresses = BotAddress.find(in: searchable.compactMap { $0 }.joined(separator: "\n"))
-        topUpAddress = description.flatMap(BotAddress.topUp) ?? content.text.flatMap(BotAddress.topUp)
         links = BotEventContent.explorerLinks(in: searchable.compactMap { $0 } + cards.compactMap(\.url?.absoluteString))
         let receivedAt = time
-        let links = links
-        let decodedFills = channel.kind == .fill ? cards.enumerated().map {
-            BotFill(card: $1, index: $0, messageID: message.id, time: receivedAt, links: links)
+        records = channel.kind == .record ? channel.records.map {
+            BotRecord(stamp: $0, cards: cards, messageID: message.id, time: receivedAt)
         } : []
-        fills = decodedFills
-        let fillNetwork = decodedFills.lazy.compactMap(\.explorer).first
-        network = Self.network(in: fields) ?? fillNetwork
+        network = Self.network(in: fields)
+        // A record stamp without records (an older or partial stamp) reads as status.
+        if channel.kind == .record, records.isEmpty { kind = .status }
+    }
+
+    /// The template of the first record: a message groups under one template.
+    public var templateID: String? { records.first?.templateID }
+
+    /// The same event shown as a status row (its template is not active).
+    func asStatus() -> BotEvent {
+        var copy = self
+        copy.kind = .status
+        copy.records = []
+        return copy
     }
 
     /// The bot's own link for this address first, else the built-in explorer for the event's network.
@@ -85,9 +93,9 @@ public struct BotEvent: Identifiable, Equatable, Sendable {
         links[address.id] ?? network?.url(for: address)
     }
 
-    /// The address the warning actions copy: the top-up address, else the first address.
+    /// The address the warning actions copy: the first address, else the first transaction.
     public var actionAddress: BotAddress? {
-        topUpAddress ?? addresses.first { $0.kind == .address } ?? addresses.first
+        addresses.first { $0.kind == .address } ?? addresses.first
     }
 
     /// Events fold into one row only when this matches: title, key-field values and kind.
@@ -95,10 +103,21 @@ public struct BotEvent: Identifiable, Equatable, Sendable {
         ([kind.rawValue, title] + keyFields.map(\.value)).joined(separator: "\u{1F}")
     }
 
+    /// The whole message as plain text: per card the title, description, "name: value" for every
+    /// field and the footer; for "Copy message text".
+    public var messageText: String {
+        guard !cards.isEmpty else { return [title, description].compactMap { $0 }.joined(separator: "\n") }
+        return cards.map { card in
+            ([card.title, card.description].compactMap { $0 }.map(BotFormat.plain)
+             + card.fields.map { "\(BotFormat.plain($0.name)): \(BotFormat.plain($0.value))" }
+             + [card.footer].compactMap { $0 }.map(BotFormat.plain)).joined(separator: "\n")
+        }.joined(separator: "\n\n")
+    }
+
     /// Whether a row has anything beyond its collapsed lines to show when expanded.
     public var hasDetails: Bool {
         fields.count > keyFields.count || footer != nil || cardTime != nil
-            || (kind != .alert && description != nil) || !fills.isEmpty
+            || (kind != .alert && description != nil)
     }
 }
 

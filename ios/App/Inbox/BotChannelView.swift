@@ -1,4 +1,4 @@
-// The screen for an integration (webhook bot) session: fill chart card, category filter,
+// The screen for an integration (webhook bot) session: record chart cards, category filter,
 // day-grouped event rows newest first, and the notify bar in place of a composer.
 // Exports BotChannelView; SessionMessagesView hosts it inside its navigation chrome and passes the
 // session's messages and stream, so read tracking, live updates and paging stay shared.
@@ -15,8 +15,10 @@ struct BotChannelView: View {
     @ObservedObject var store: InboxStore
     @StateObject private var model = BotChannelModel()
     @State private var expanded: Set<MessageID> = []
+    @State private var expandedRecords: Set<String> = []
     @State private var focusedItem: MessageID?
-    @AppStorage private var chartCollapsed: Bool
+    /// The boss's folded/open choice per template card, as JSON `{template id: folded}`.
+    @AppStorage private var storedFolds: String
     @AppStorage private var storedFilter: String
     @Environment(\.horizontalSizeClass) private var sizeClass
     private static let top = "bot-channel-top"
@@ -28,7 +30,7 @@ struct BotChannelView: View {
         self.jumpRequest = jumpRequest
         self.stream = stream
         self.store = store
-        _chartCollapsed = AppStorage(wrappedValue: false, "bot-channel.chart-collapsed.\(route.id)")
+        _storedFolds = AppStorage(wrappedValue: "{}", "bot-channel.chart-folds.\(route.id)")
         _storedFilter = AppStorage(wrappedValue: BotFilter.all.rawValue, "bot-channel.filter.\(route.id)")
     }
 
@@ -37,24 +39,23 @@ struct BotChannelView: View {
     private var palette: BotChannelPalette { .theme }
     private var timeline: BotChannelTimeline { model.timeline }
 
-    /// A channel that never had a fill shows no Fills segment; a failed chart load keeps it when
-    /// fill events are loaded.
-    private var showsFills: Bool {
-        model.hasFillHistory || (model.chart == .failed && timeline.counts.fills > 0)
-    }
+    /// The kit's latch: two or more of alerts, status and active templates have loaded.
+    private var showsFilter: Bool { timeline.showsFilter }
 
-    /// The kit's latch (two or more categories loaded), counting fills only where the Fills segment shows.
-    private var showsFilter: Bool {
-        let counts = timeline.counts
-        let categories = [counts.alerts > 0, showsFills && counts.fills > 0, counts.status > 0].filter { $0 }.count
-        return timeline.showsFilter && categories >= 2
-    }
-
+    /// The stored choice while its segment exists; a template that turned off falls back to All.
     private var filter: Binding<BotFilter> {
         Binding(get: {
             let stored = BotFilter(rawValue: storedFilter) ?? .all
-            return showsFilter && (stored != .fills || showsFills) ? stored : .all
+            return showsFilter && model.filters.contains(stored) ? stored : .all
         }, set: { storedFilter = $0.rawValue })
+    }
+
+    private var folds: Binding<[String: Bool]> {
+        Binding(get: {
+            (try? JSONDecoder().decode([String: Bool].self, from: Data(storedFolds.utf8))) ?? [:]
+        }, set: { folds in
+            storedFolds = (try? JSONEncoder().encode(folds)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        })
     }
 
     var body: some View {
@@ -83,12 +84,12 @@ struct BotChannelView: View {
         .accessibilityIdentifier("bot-channel")
     }
 
-    private var chartAPI: (any FillChartServing)? { store.api as? any FillChartServing }
+    private var chartAPI: (any RecordChartServing)? { store.api as? any RecordChartServing }
     private var notifyAPI: (any ChannelNotifyServing)? { store.api as? any ChannelNotifyServing }
 
-    /// Reloads the chart when a newer fill arrives.
+    /// Reloads the charts when the bot posts: any message may be a new template's first record.
     private var chartRevision: String {
-        "\(route.id)/\(timeline.events.first { $0.kind == .fill }?.id.rawValue ?? "")"
+        "\(route.id)/\(timeline.events.first?.id.rawValue ?? "")"
     }
 
     private var list: some View {
@@ -98,7 +99,8 @@ struct BotChannelView: View {
                     Color.clear.frame(height: 0).id(Self.top)
                     header
                     BotChannelSections(sections: timeline.sections(filter: filter.wrappedValue),
-                                       layout: wide ? .wide : .compact, palette: palette, expanded: $expanded)
+                                       layout: wide ? .wide : .compact, palette: palette, expanded: $expanded,
+                                       expandedRecords: $expandedRecords)
                     if stream.hasEarlier { SessionEarlierEvents(stream: stream) }
                     SessionTranscriptStatus(stream: stream, isDirect: false)
                 }
@@ -127,15 +129,15 @@ struct BotChannelView: View {
     }
 
     @ViewBuilder private var header: some View {
-        if showsFills {
-            FillChartView(state: model.chart, style: wide ? .wide : .compact, palette: palette,
-                          isCollapsed: wide ? nil : $chartCollapsed) {
+        if model.showsCharts {
+            RecordChartView(state: model.chart, style: wide ? .wide : .compact, palette: palette,
+                            folds: wide ? nil : folds, focus: filter.wrappedValue.templateID) {
                 Task { await model.loadChart(sessionID: route.id, api: chartAPI) }
             }
             .padding(.bottom, Space.s)
         }
         if showsFilter {
-            BotChannelFilterBar(counts: timeline.counts, showsFills: showsFills, selection: filter)
+            BotChannelFilterBar(filters: model.filters, title: model.title, selection: filter)
                 .padding(.bottom, Space.xxs)
         }
     }

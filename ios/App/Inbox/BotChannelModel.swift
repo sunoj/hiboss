@@ -1,36 +1,51 @@
-// Screen state for one integration (webhook bot) channel: the event timeline, the fill chart and
-// the boss's notify level. Exports BotChannelModel, FillChartServing and the Theme palette.
-// Dependencies: HibossKit BotChannelTimeline, FillChart, ChannelNotifyServing; SwiftUI Theme.
+// Screen state for one integration (webhook bot) channel: the event timeline, the record charts
+// (one per active template; they also tell the timeline which records are active) and the boss's
+// notify level. Exports BotChannelModel, RecordChartServing and the Theme palette.
+// Dependencies: HibossKit BotChannelTimeline, RecordChart, ChannelNotifyServing; SwiftUI Theme.
 
 import HibossKit
 import SwiftUI
 
-/// The fill chart source; the live API and the demo both serve it.
-protocol FillChartServing: Sendable {
-    func fillChart(sessionID: String) async throws -> FillChart
+/// The record chart source; the live API and the demo both serve it.
+protocol RecordChartServing: Sendable {
+    func recordCharts(sessionID: String) async throws -> [RecordChart]
 }
 
-extension HibossAPI: FillChartServing {}
+extension HibossAPI: RecordChartServing {}
 
 @MainActor
 final class BotChannelModel: ObservableObject {
     @Published private(set) var timeline = BotChannelTimeline()
     /// Stays `.loading` only until the first answer; later reloads keep the last card on screen.
-    @Published private(set) var chart: FillChartLoadState = .loading
-    var chartCache: FillChartCache = .shared
+    @Published private(set) var chart: RecordChartLoadState = .loading
+    var chartCache: RecordChartCache = .shared
     /// The server's level; nil until it loads (the bar shows the default meanwhile).
     @Published private(set) var notify: ChannelNotifyLevel?
     @Published private(set) var notifyError: String?
     @Published private(set) var savingNotify = false
     private var chartAttempt = 0
 
-    /// True once the chart answered, so the list never shifts when the card arrives.
+    /// True once the charts answered, so the list never shifts when the cards arrive.
     var chartSettled: Bool { chart != .loading }
 
-    /// A channel that has never had a fill shows no fill UI at all: no card and no Fills segment.
-    var hasFillHistory: Bool {
-        if case let .loaded(chart) = chart, chart.showsCard { return true }
-        return false
+    /// A card shows for each template that has ever had a record; a load error shows in a card
+    /// only where records were stamped, so an alerts-only bot never gains chart UI.
+    var showsCharts: Bool {
+        !chart.visibleCharts.isEmpty || (chart == .failed && timeline.hasStampedRecords)
+    }
+
+    var filters: [BotFilter] { timeline.filters(charts: chart.visibleCharts) }
+
+    /// The segment title: a template's name, else the category word.
+    func title(_ filter: BotFilter) -> String {
+        let count = timeline.counts[filter]
+        switch filter {
+        case .all: return String(localized: "All \(count)")
+        case .alerts: return String(localized: "Alerts \(count)")
+        case .status: return String(localized: "Status \(count)")
+        case let .records(templateID):
+            return "\(timeline.name(of: templateID) ?? "") \(count.formatted())"
+        }
     }
 
     func update(messages: [HistoryMessage]) {
@@ -39,25 +54,34 @@ final class BotChannelModel: ObservableObject {
         if next.events != timeline.events || next.items != timeline.items { timeline = next }
     }
 
-    func loadChart(sessionID: String, api: (any FillChartServing)?) async {
+    func loadChart(sessionID: String, api: (any RecordChartServing)?) async {
         guard let api else {
-            chart = .loaded(FillChart(buckets: [], providers: []))
+            show(.loaded([]))
             return
         }
         chartAttempt += 1
         let attempt = chartAttempt
-        // The chart this channel showed last time draws at once; the request refreshes it.
-        if chart == .loading, let cached = chartCache.chart(sessionID: sessionID) { chart = .loaded(cached) }
+        // The charts this channel showed last time draw at once; the request refreshes them.
+        if chart == .loading, let cached = chartCache.charts(sessionID: sessionID) { show(.loaded(cached)) }
         do {
-            let loaded = try await api.fillChart(sessionID: sessionID)
+            let loaded = try await api.recordCharts(sessionID: sessionID)
             guard attempt == chartAttempt, !Task.isCancelled else { return }
             chartCache.store(loaded, sessionID: sessionID)
-            chart = .loaded(loaded)
+            show(.loaded(loaded))
         } catch {
             guard attempt == chartAttempt, !Task.isCancelled else { return }
-            // A failed reload keeps a card that already loaded; only a first failure shows the error.
-            if !hasFillHistory { chart = .failed }
+            // A failed reload keeps charts that already loaded; only a first failure shows the error,
+            // and records then read as status rows (no template is known to be active).
+            if case .loaded = chart { return }
+            show(.failed)
         }
+    }
+
+    private func show(_ state: RecordChartLoadState) {
+        chart = state
+        var next = timeline
+        next.update(templates: state.templates ?? [])
+        if next.items != timeline.items || next.templates != timeline.templates { timeline = next }
     }
 
     func loadNotify(sessionID: String, api: (any ChannelNotifyServing)?) async {

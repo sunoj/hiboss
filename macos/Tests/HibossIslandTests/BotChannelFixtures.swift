@@ -1,20 +1,23 @@
-// Synthetic bot-channel messages and fill charts for the Mac bot-channel tests and renders,
-// mirroring the design mockups: two "started" events on two networks, a gas warning repeated
-// three times, three fills; plus a plain alerting bot with no fills. Synthetic values only.
-// Dependencies: Foundation, HibossKit.
+// Synthetic bot-channel messages and record charts for the Mac bot-channel tests and renders, from
+// made-up bots: deploy-bot (Deploy started, a slow-rollout warning ×3, Deploy finished records for
+// Deploys and a Deploy failed record for the count-only Failed deploys), billing-bot (Invoice paid
+// records in $, a declined card) and uptime-watch (alerts and status, no templates).
+// Synthetic values only. Dependencies: Foundation, HibossKit.
 
 import Foundation
 import HibossKit
 
 enum BotChannelFixtures {
     static let sessionID = "bot-session"
-    static let executor = "0x5EED" + String(repeating: "0", count: 32) + "FEE1"
-    static let filler = "0xF111" + String(repeating: "0", count: 32) + "EEF2"
+    static let wallet = "0x5EED" + String(repeating: "0", count: 32) + "FEE1"
     static let now = ISO8601DateFormatter().date(from: "2026-11-30T15:00:00Z")!
+    static let deploys = "tpl-deploys"
+    static let failed = "tpl-failed"
+    static let invoices = "tpl-invoices"
 
     static func message(_ id: String, at time: String, cards: [[String: Any]], text: String? = nil,
                         channel: BotChannelClass? = nil, priority: String = "normal",
-                        agent: String = "px-filler") -> HistoryMessage {
+                        agent: String = "deploy-bot") -> HistoryMessage {
         var blocks = cards.map { card -> String in
             let data = (try? JSONSerialization.data(withJSONObject: card, options: [.sortedKeys])) ?? Data()
             return "```hiboss-embed\n\(String(decoding: data, as: UTF8.self))\n```"
@@ -38,60 +41,88 @@ enum BotChannelFixtures {
         return card
     }
 
-    static func gasWarning(_ id: String, at time: String, network: String, balance: String) -> HistoryMessage {
+    static func rollout(_ id: String, at time: String, progress: String) -> HistoryMessage {
         message(id, at: time, cards: [card(
-            title: "Executor gas balance low", color: 0xFFA500,
-            description: "\(executor) holds \(balance) native · floor 0.01500 — top up \(executor)",
-            fields: [("network", network)])], channel: BotChannelClass(kind: .alert, severity: .warning))
+            title: "Rollout slow", color: 0xFFA500,
+            description: "worker rollout at \(progress) after 10 minutes; signer \(wallet)",
+            fields: [("service", "worker")])], channel: BotChannelClass(kind: .alert, severity: .warning))
     }
 
-    static func started(_ id: String, at time: String, network: String) -> HistoryMessage {
+    static func started(_ id: String, at time: String, service: String, build: String) -> HistoryMessage {
         message(id, at: time, cards: [card(
-            title: "px-filler started", color: 0x2ECC71,
-            fields: [("mode", "live (private send)"), ("network", network), ("executor", executor),
-                     ("filler", filler), ("send endpoints", "3"), ("daily loss cap", "$50"), ("version", "0.1.51")],
-            footer: "px-filler")], channel: BotChannelClass(kind: .status))
+            title: "Deploy started", color: 0x2ECC71,
+            fields: [("service", service), ("build", build), ("mode", "blue-green"), ("signer", wallet),
+                     ("replicas", "3"), ("version", "2.4.0")],
+            footer: "deploy-bot")], channel: BotChannelClass(kind: .status))
     }
 
-    static func fill(_ id: String, at time: String, network: String, pair: String, provider: String,
-                     net: String, tail: String) -> HistoryMessage {
-        let tx = "0x7e57" + String(repeating: "0", count: 56) + tail
+    static func deploy(_ id: String, at time: String, service: String, build: String, seconds: Int64) -> HistoryMessage {
+        let duration = "\(seconds) s"
+        let stamp = BotRecordStamp(template: deploys, embed: 0,
+                                   columns: ["service": service, "build": build, "duration": duration], units: seconds)
         return message(id, at: time, cards: [card(
-            title: "Order Filled — \(network) | \(pair) | Profit \(net)", color: 0x3498DB,
-            fields: [("net", net), ("provider", provider),
-                     ("order", "0x" + String(repeating: "0", count: 60) + tail), ("tx", tx)])],
-            channel: BotChannelClass(kind: .fill))
+            title: "Deploy finished | \(service) | \(duration)", color: 0x3498DB,
+            fields: [("service", service), ("build", build), ("duration", duration), ("region", "eu-west")])],
+            channel: BotChannelClass(kind: .record, records: [stamp]))
     }
 
-    /// The trading bot from the mockups; `fills: false` drops the three fills (quiet variant).
-    static func trading(fills: Bool = true) -> [HistoryMessage] {
+    static func deployFailed(_ id: String, at time: String, service: String, build: String) -> HistoryMessage {
+        let stamp = BotRecordStamp(template: failed, embed: 0, columns: ["service": service, "build": build])
+        return message(id, at: time, cards: [card(
+            title: "Deploy failed", color: 0x3498DB, fields: [("service", service), ("build", build)])],
+            channel: BotChannelClass(kind: .record, records: [stamp]))
+    }
+
+    /// deploy-bot from the mockups; `records: false` drops the records (quiet variant).
+    static func deployBot(records: Bool = true) -> [HistoryMessage] {
         var messages = [
-            started("s-arb", at: "2026-11-30T13:29:00Z", network: "Arbitrum (42161)"),
-            started("s-bsc", at: "2026-11-30T13:30:00Z", network: "BSC (56)"),
-            gasWarning("w-bsc", at: "2026-11-30T13:31:00Z", network: "BSC (56)", balance: "0.01402"),
-            gasWarning("w1", at: "2026-11-30T13:50:00Z", network: "Arbitrum (42161)", balance: "0.01402"),
-            gasWarning("w2", at: "2026-11-30T14:05:00Z", network: "Arbitrum (42161)", balance: "0.01250"),
-            gasWarning("w3", at: "2026-11-30T14:20:00Z", network: "Arbitrum (42161)", balance: "0.01161"),
+            started("s-1280", at: "2026-11-30T09:29:00Z", service: "api", build: "#1280"),
+            rollout("w1", at: "2026-11-30T10:50:00Z", progress: "40%"),
+            rollout("w2", at: "2026-11-30T11:05:00Z", progress: "55%"),
+            rollout("w3", at: "2026-11-30T11:20:00Z", progress: "60%"),
+            started("s-1288", at: "2026-11-30T14:18:00Z", service: "api", build: "#1288"),
         ]
-        if fills {
+        if records {
             messages += [
-                fill("f1", at: "2026-11-30T12:40:00Z", network: "BSC", pair: "USDT/ANTB", provider: "alpha",
-                     net: "$0.0277", tail: "0cc3"),
-                fill("f2", at: "2026-11-30T12:55:00Z", network: "Arbitrum", pair: "USDC/WETH", provider: "beta",
-                     net: "$0.0888", tail: "0bb2"),
-                fill("f3", at: "2026-11-30T13:10:00Z", network: "BSC", pair: "USDT/ANTB", provider: "alpha",
-                     net: "$0.0619", tail: "0aa1"),
+                deployFailed("x1", at: "2026-11-30T11:30:00Z", service: "web", build: "#1281"),
+                deploy("d1", at: "2026-11-30T13:58:00Z", service: "worker", build: "#1285", seconds: 51),
+                deploy("d2", at: "2026-11-30T14:05:00Z", service: "web", build: "#1286", seconds: 38),
+                deploy("d3", at: "2026-11-30T14:12:00Z", service: "api", build: "#1287", seconds: 42),
             ]
         }
         return messages
     }
 
-    /// A plain alerting bot (uptime checks): text and coloured embeds, never a fill.
+    static func billingBot() -> [HistoryMessage] {
+        func invoice(_ id: String, _ time: String, _ customer: String, _ plan: String, _ amount: String,
+                     _ cents: Int64, _ number: String) -> HistoryMessage {
+            let stamp = BotRecordStamp(template: invoices, embed: 0,
+                                       columns: ["customer": customer, "plan": plan, "amount": amount], units: cents)
+            return message(id, at: time, cards: [card(
+                title: "Invoice paid", color: 0x2ECC71,
+                fields: [("customer", customer), ("plan", plan), ("amount", amount), ("invoice", number)])],
+                channel: BotChannelClass(kind: .record, records: [stamp]), agent: "billing-bot")
+        }
+        return [
+            invoice("i1", "2026-11-30T13:41:00Z", "Blue Fern Co.", "Starter", "$9.00", 900, "INV-20416"),
+            invoice("i2", "2026-11-30T14:02:00Z", "Northwind Labs", "Team", "$149.00", 14_900, "INV-20417"),
+            invoice("i3", "2026-11-30T14:16:00Z", "Acme Studio", "Pro", "$49.00", 4_900, "INV-20418"),
+            message("c1", at: "2026-11-30T13:55:00Z", cards: [card(
+                title: "Card declined", color: 0xFFA500, description: "Northwind Labs renewal failed; retry scheduled.",
+                fields: [("customer", "Northwind Labs"), ("plan", "Team")])],
+                channel: BotChannelClass(kind: .alert, severity: .warning), agent: "billing-bot"),
+            message("r1", at: "2026-11-30T12:30:00Z", cards: [card(
+                title: "Refund issued", color: 0x2ECC71, fields: [("customer", "Blue Fern Co."), ("amount", "$9.00")])],
+                channel: BotChannelClass(kind: .status), agent: "billing-bot"),
+        ]
+    }
+
+    /// A plain alerting bot (uptime checks): text and coloured embeds, no templates.
     static func alertsOnly() -> [HistoryMessage] {
         let agent = "uptime-watch"
         return [
             message("u1", at: "2026-11-30T09:12:00Z", cards: [card(
-                title: "Deploy finished", color: 0x3B82F6, fields: [("service", "api"), ("version", "2.4.0")])],
+                title: "Backup finished", color: 0x3B82F6, fields: [("service", "db-primary"), ("size", "42 GB")])],
                 channel: BotChannelClass(kind: .status), agent: agent),
             message("u2", at: "2026-11-30T11:02:00Z", cards: [card(
                 title: "Database unreachable", color: 0xE53935, description: "db-primary refused 5 of 5 probes",
@@ -104,25 +135,4 @@ enum BotChannelFixtures {
                     text: "API latency above 2 s on /v1/sessions for 5 minutes", priority: "high", agent: agent),
         ]
     }
-
-    /// 24 synthetic hours ending 2026-11-30T14. `fills: false` is a channel quiet for three days.
-    static func chart(fills: Bool) -> FillChart {
-        let counts = [0, 0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 3, 0, 1, 0, 0, 2, 0]
-        let buckets = counts.enumerated().map { index, count in
-            let hour = (15 + index) % 24
-            let day = index < 9 ? 29 : 30
-            return FillChart.Bucket(hour: String(format: "2026-11-%02dT%02d", day, hour), // i18n-exempt: data key
-                fills: fills ? count : 0, priced: fills ? max(0, count - (index == 17 ? 1 : 0)) : 0,
-                netUnits: fills ? Int64(count) * 383 : 0)
-        }
-        let providers = fills ? [FillChart.Provider(provider: "alpha", priced: 7, fills: 7, netUnits: 2_611),
-                                 FillChart.Provider(provider: "beta", priced: 3, fills: 4, netUnits: 1_599)] : []
-        let last = ISO8601DateFormatter().date(from: fills ? "2026-11-30T13:00:00Z" : "2026-11-27T09:00:00Z")
-        return FillChart(buckets: buckets, providers: providers, lastFillAt: last)
-    }
-
-    /// What the server answers for a channel that has never had a fill.
-    static let neverFilled = FillChart(
-        buckets: (0..<24).map { FillChart.Bucket(hour: "2026-11-30T\($0)", fills: 0, priced: 0, netUnits: 0) },
-        providers: [], lastFillAt: nil)
 }

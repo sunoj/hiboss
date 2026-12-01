@@ -1,12 +1,21 @@
-// Classifies one integration message as a fill, an alert or a status event.
+// Classifies one integration message as a record (a tracked event), an alert or a status event.
 // Exports BotEventKind, BotSeverity and BotChannelClass (the server's `metadata.channel`) plus the
 // client fallback for messages stored before the server stamped a class.
-// Dependencies: Foundation and MessageEmbed; mirrors server/src/integrations/channel-class.ts.
+// Dependencies: Foundation, MessageEmbed, BotRecordStamp; mirrors server/src/integrations/channel-class.ts.
 
 import Foundation
 
 public enum BotEventKind: String, Codable, CaseIterable, Sendable {
-    case fill, alert, status
+    case record, alert, status
+
+    /// Messages stamped "fill" on 2026-11-30, before records replaced it, read as status.
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let kind = raw == "fill" ? .status : Self(rawValue: raw) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: raw))
+        }
+        self = kind
+    }
 }
 
 public enum BotSeverity: String, Codable, Comparable, Sendable {
@@ -21,11 +30,15 @@ public struct BotChannelClass: Codable, Equatable, Sendable {
     public let severity: BotSeverity?
     /// The sender asked Discord not to notify: the message never pushes.
     public let suppressed: Bool
+    /// One entry per embed that matched an active template; empty unless `kind == .record`.
+    public let records: [BotRecordStamp]
 
-    public init(kind: BotEventKind, severity: BotSeverity? = nil, suppressed: Bool = false) {
+    public init(kind: BotEventKind, severity: BotSeverity? = nil, suppressed: Bool = false,
+                records: [BotRecordStamp] = []) {
         self.kind = kind
         self.severity = severity
         self.suppressed = suppressed
+        self.records = records
     }
 
     public init(from decoder: Decoder) throws {
@@ -33,9 +46,18 @@ public struct BotChannelClass: Codable, Equatable, Sendable {
         kind = try values.decode(BotEventKind.self, forKey: .kind)
         severity = try? values.decodeIfPresent(BotSeverity.self, forKey: .severity)
         suppressed = (try? values.decodeIfPresent(Bool.self, forKey: .suppressed)) == true
+        records = (try? values.decodeIfPresent([BotRecordStamp].self, forKey: .records)) ?? []
     }
 
-    private enum CodingKeys: String, CodingKey { case kind, severity, suppressed }
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(kind, forKey: .kind)
+        try values.encodeIfPresent(severity, forKey: .severity)
+        try values.encode(suppressed, forKey: .suppressed)
+        if !records.isEmpty { try values.encode(records, forKey: .records) }
+    }
+
+    private enum CodingKeys: String, CodingKey { case kind, severity, suppressed, records }
 
     /// The client fallback for a message without a stamped class. The worst card colour wins;
     /// a message without a card is an alert only when its priority is high or critical.

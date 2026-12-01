@@ -1,7 +1,9 @@
 // The bot-channel list model a screen keeps for its lifetime: loaded events, rows, filter counts
 // and the filter-visibility latch. Exports BotChannelTimeline.
 // Row ids stay put as pages load: a row keeps the id it was first given while any member remains.
-// Dependencies: BotEvent and BotEventGrouping.
+// Records count as records only while their template is active (in the loaded charts); once the
+// templates are known, records of any other template read as status rows.
+// Dependencies: BotEvent, BotEventGrouping and BotRecordTemplate.
 
 import Foundation
 
@@ -11,9 +13,12 @@ public struct BotChannelTimeline: Sendable {
     /// Rows in list order (newest first) before filtering.
     public private(set) var items: [BotChannelItem] = []
     public private(set) var counts = BotFilterCounts()
-    /// True once the loaded events span two or more of alerts, fills and status; never false again.
+    /// True once the loaded events span two or more of alerts, status and templates; never false again.
     public private(set) var showsFilter = false
+    /// The active templates in chart order; nil until the charts have loaded.
+    public private(set) var templates: [BotRecordTemplate]?
     public let calendar: Calendar
+    private var loaded: [BotEvent] = []
     private var anchors: [MessageID: MessageID] = [:]
     private var parsed: [MessageID: (message: HistoryMessage, event: BotEvent)] = [:]
 
@@ -40,10 +45,43 @@ public struct BotChannelTimeline: Sendable {
     public mutating func update(events: [BotEvent]) {
         var unique: [MessageID: BotEvent] = [:]
         for event in events { unique[event.id] = event }
-        self.events = BotEventGrouping.sorted(Array(unique.values))
-        items = anchored(BotEventGrouping.items(self.events, calendar: calendar))
-        counts = BotEventGrouping.counts(self.events)
+        loaded = Array(unique.values)
+        rebuild()
+    }
+
+    /// Sets the channel's active templates (from its charts); unchanged templates rebuild nothing.
+    public mutating func update(templates: [BotRecordTemplate]) {
+        guard templates != self.templates else { return }
+        self.templates = templates
+        rebuild()
+    }
+
+    private mutating func rebuild() {
+        let active = templates.map { Set($0.map(\.id)) }
+        let resolved = loaded.map { event -> BotEvent in
+            guard event.kind == .record, let active else { return event }
+            return event.templateID.map { active.contains($0) } == true ? event : event.asStatus()
+        }
+        events = BotEventGrouping.sorted(resolved)
+        let byID = Dictionary((templates ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        items = anchored(BotEventGrouping.items(events, templates: byID, calendar: calendar))
+        counts = BotEventGrouping.counts(events)
         if counts.categories >= 2 { showsFilter = true }
+    }
+
+    /// Whether any loaded message carries a record stamp, active template or not.
+    public var hasStampedRecords: Bool { loaded.contains { $0.kind == .record } }
+
+    /// All · one per active template that has a card or loaded records · Alerts · Status.
+    public func filters(charts: [RecordChart]) -> [BotFilter] {
+        let visible = Set(charts.filter(\.showsCard).map(\.templateID))
+        let shown = (templates ?? []).filter { visible.contains($0.id) || counts.records[$0.id] != nil }
+        return [.all] + shown.map { .records(templateID: $0.id) } + [.alerts, .status]
+    }
+
+    /// A records segment's name: its template's name.
+    public func name(of templateID: String) -> String? {
+        templates?.first { $0.id == templateID }?.name
     }
 
     public func sections(filter: BotFilter = .all) -> [BotDaySection] {
@@ -62,7 +100,9 @@ public struct BotChannelTimeline: Sendable {
             for event in item.events { next[event.id] = id }
             switch item {
             case let .event(group): return .event(BotFoldGroup(id: id, events: group.events))
-            case let .fills(group): return .fills(BotFillsGroup(id: id, events: group.events))
+            case let .records(group):
+                return .records(BotRecordsGroup(id: id, templateID: group.templateID, events: group.events,
+                                                template: group.template))
             }
         }
         anchors = next

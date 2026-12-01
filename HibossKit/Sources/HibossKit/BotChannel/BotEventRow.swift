@@ -109,7 +109,7 @@ public struct BotEventRow: View {
 
     @ViewBuilder private var accessibilityActions: some View {
         if let address = event.actionAddress {
-            Button(event.topUpAddress != nil ? kitL("Copy top-up address") : kitL("Copy address")) {
+            Button(kitL("Copy address")) {
                 CopyableTextBlock.copy(address.value)
                 copied = true
                 copies += 1

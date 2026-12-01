@@ -76,6 +76,7 @@ final class ConnectionStore: ObservableObject {
         authorizationObservation = AccountAuthorization.shared.observe { [weak self] _ in
             guard let self, AccountAuthorization.shared.hasRejectedAccount, config != nil else { return }
             onSignOut(nil)
+            RecordChartCache.shared.removeAll()
             config = nil
         }
     }
@@ -208,6 +209,7 @@ final class ConnectionStore: ObservableObject {
 
     func signOut() {
         onSignOut(makeAPI())
+        RecordChartCache.shared.removeAll()
         try? legacyKeychain?.delete()
         try? keychain.write("")
         try? signerStore.delete()

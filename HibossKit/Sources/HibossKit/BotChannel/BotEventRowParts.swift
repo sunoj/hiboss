@@ -39,7 +39,7 @@ struct BotDescriptionText: View {
     }
 }
 
-/// "Copy top-up address" (or "Copy address") and "Explorer"; Explorer is hidden without a URL.
+/// "Copy address" and "Explorer"; Explorer is hidden without a URL.
 struct BotRowActions: View {
     let event: BotEvent
     let explorerURL: URL?
@@ -60,7 +60,7 @@ struct BotRowActions: View {
                     copied = true
                     copies += 1
                 } label: {
-                    Label(copied ? kitL("Copied") : copyTitle, systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label(copied ? kitL("Copied") : kitL("Copy address"), systemImage: copied ? "checkmark" : "doc.on.doc")
                 }
                 .buttonStyle(BotActionStyle(fill: prominent ? palette.signal : palette.chipFill,
                                             text: prominent ? palette.onSignal : palette.live))
@@ -72,10 +72,6 @@ struct BotRowActions: View {
                     .accessibilityIdentifier("bot-explorer")
             }
         }
-    }
-
-    private var copyTitle: String {
-        event.topUpAddress != nil ? kitL("Copy top-up address") : kitL("Copy address")
     }
 }
 
@@ -109,45 +105,13 @@ struct BotEventDetails: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if !event.fields.isEmpty { fieldList }
+            if !event.fields.isEmpty { BotFieldList(fields: event.fields, event: event, palette: palette, layout: layout) }
             if let line = footerLine {
                 Text(verbatim: line).font(.caption).foregroundStyle(palette.tertiary)
             }
             if group.count > 1 { repeats }
         }
         .padding(.top, 4)
-    }
-
-    @ViewBuilder private var fieldList: some View {
-        let fields = Array(event.fields.enumerated())
-        if layout == .wide {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .topLeading), count: 3),
-                      alignment: .leading, spacing: 8) {
-                ForEach(fields, id: \.offset) { _, field in
-                    VStack(alignment: .leading, spacing: 2) {
-                        name(field)
-                        BotFieldValue(value: field.value, event: event, palette: palette)
-                    }
-                }
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(fields, id: \.offset) { _, field in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        name(field)
-                        Spacer(minLength: 8)
-                        BotFieldValue(value: field.value, event: event, palette: palette)
-                            .multilineTextAlignment(.trailing)
-                    }
-                    .padding(.vertical, 6)
-                    .overlay(alignment: .top) { Rectangle().fill(palette.hairline).frame(height: 0.5) }
-                }
-            }
-        }
-    }
-
-    private func name(_ field: MessageEmbed.Field) -> some View {
-        Text(MessageMarkdown.inline(field.name)).font(.caption).foregroundStyle(palette.secondary)
     }
 
     private var footerLine: String? {

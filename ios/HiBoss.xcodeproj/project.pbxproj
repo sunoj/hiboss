@@ -362,6 +362,7 @@
 		B8C734A6AED58099F2EEF86B /* ShareMediaPreparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17DBD7104E58A437359CA43F /* ShareMediaPreparer.swift */; };
 		B97C7284B01AC80CE892A264 /* Priority.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04E38393C7F0BB67A364CC15 /* Priority.swift */; };
 		B9A610E458C2BB78AB2A0B3E /* PairingLinkInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 375C897171ACEE794A96EEC5 /* PairingLinkInbox.swift */; };
+		B9E6FFA1047185595A5A4A66 /* DemoBotMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BA7B2C5AC69239DEA4EFFE0 /* DemoBotMessages.swift */; };
 		BA440D51F3A11B23FBE36A0C /* DisplayFactsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69EE5EC27B21F9EF2D04832A /* DisplayFactsUITests.swift */; };
 		BB3345E4F369A647AAD5372E /* DecisionTicketTiming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68437B13B32C622FB2276035 /* DecisionTicketTiming.swift */; };
 		BBB283C767C793176360BF6B /* SessionTranscriptLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = C142C39DF099EFEE4912C755 /* SessionTranscriptLayout.swift */; };
@@ -679,6 +680,7 @@
 		4B1773A4676DD7307BFDA473 /* TodayPanelCoverageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayPanelCoverageTests.swift; sourceTree = "<group>"; };
 		4B517EF4CD2BE1123C37FC62 /* ResolvedBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolvedBanner.swift; sourceTree = "<group>"; };
 		4B92F1178DE294C4CD02C585 /* DemoDecisionReplies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoDecisionReplies.swift; sourceTree = "<group>"; };
+		4BA7B2C5AC69239DEA4EFFE0 /* DemoBotMessages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoBotMessages.swift; sourceTree = "<group>"; };
 		4BE1C8259B39600A8E58A4CD /* HomePanelWall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomePanelWall.swift; sourceTree = "<group>"; };
 		4C3AB4832D107CD089DA5B12 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		4C56170A9814A9E4CE506C6A /* BotChannelModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotChannelModel.swift; sourceTree = "<group>"; };
@@ -1121,6 +1123,7 @@
 				260E23D5C8773E5336099497 /* Resources */,
 				20DF2459E88B6108A43A9E17 /* DemoBossAPI+Agents.swift */,
 				8B0D4AC35BCC4833FE9D279D /* DemoBotChannel.swift */,
+				4BA7B2C5AC69239DEA4EFFE0 /* DemoBotMessages.swift */,
 				B163D0EA15F13BCEE14F9311 /* DemoBoxAPI.swift */,
 				EE1D3A99001B989C506BE6F3 /* DemoBoxAPI+Collections.swift */,
 				F597A1C1B2BC35D4C954FD0B /* DemoBoxShareLinks.swift */,
@@ -2441,6 +2444,7 @@
 				9F63F9FAEA66374A17CA7A8D /* DemoBossAPI+Session.swift in Sources */,
 				353E5560B40766919DCFD349 /* DemoBossClientsAPI.swift in Sources */,
 				D831EF65476C0C55F267AB49 /* DemoBotChannel.swift in Sources */,
+				B9E6FFA1047185595A5A4A66 /* DemoBotMessages.swift in Sources */,
 				FFCC1A28CF2A634FF2FA8072 /* DemoBoxAPI+Collections.swift in Sources */,
 				1F32627CD507F6B93C49D066 /* DemoBoxAPI.swift in Sources */,
 				A1CD37635ED2EC245AD92D61 /* DemoBoxShareLinks.swift in Sources */,

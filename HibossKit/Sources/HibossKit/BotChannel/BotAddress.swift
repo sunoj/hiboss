@@ -1,5 +1,5 @@
 // Finds EVM addresses and transaction hashes in bot text and shortens them for display.
-// Exports BotAddress: detection, the "top up <address>" reading, middle truncation, spoken label.
+// Exports BotAddress: detection, middle truncation, spoken label.
 // Dependencies: Foundation regular expressions only.
 
 import Foundation
@@ -32,13 +32,6 @@ public struct BotAddress: Hashable, Sendable, Identifiable {
         return matches(in: text).compactMap { match in
             seen.insert(match.address.id).inserted ? match.address : nil
         }
-    }
-
-    /// The address named right after "top up" ("top up 0x…", "top-up: `0x…`"), if any.
-    public static func topUp(in text: String) -> BotAddress? {
-        let pattern = /(?i)top[\s-]?up[\s:`*\[]{1,4}(0x[0-9a-f]{40})(?![0-9a-f])/
-        guard let match = text.firstMatch(of: pattern) else { return nil }
-        return BotAddress(value: String(match.1), kind: .address)
     }
 
     /// Whether the whole of `text` reads as an identifier (address, hash or long hex) rather than words.
