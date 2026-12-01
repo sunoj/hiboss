@@ -9,8 +9,8 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright-core');
 
 const FPS = 30;
-const SECONDS = 31;
-const POSTER_AT = 8;
+const SECONDS = 28;
+const POSTER_AT = 7.5;
 const SIZE = { width: 1920, height: 1080 };
 const CHROME = process.env.PROMO_CHROME
   || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';

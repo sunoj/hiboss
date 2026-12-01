@@ -3,18 +3,18 @@
 const COPY = {
   en: {
     needsYou: 'Needs you', termComment: '# An agent asks, and waits for your answer',
-    termLine1: 'hiboss ask --option "Ship" --option "Wait" --default "Wait" \\',
-    termLine2: '    "Deploy v2.4 to production?"',
+    termLine1: 'hiboss ask "Which release banner grid should ship?" \\',
+    termLine2: '    --option "Coarse grid" --option-image "Coarse grid=coarse.png" \\',
+    termLine3: '    --option "Fine grid" --option-image "Fine grid=fine.png" \\',
+    termLine4: '    --default "Coarse grid"',
     heroAsk: 'Your agents ask.', heroDecide: 'You decide.',
-    heroSub: 'You answer from your iPhone, your Mac or a chat app.',
-    defaultTitle: 'Silence is never approval',
-    defaultSub: 'A deadline can pick a default so work moves on. It is recorded as a default, never as your decision.',
+    heroSub: 'Options come with images, descriptions, a default and an optional deadline.',
     macTitle: 'Decide from the top of your Mac', islandDefault: 'Chooses Sidebar by default',
     islandQuestion: 'Which navigation should we ship?', choiceA: 'Sidebar', defaultBadge: 'Default',
     choiceADesc: 'Keep projects and sessions within easy reach.', choiceB: 'Tabs',
     choiceBDesc: 'Give the active workspace more room.', replyPlaceholder: 'Reply with your own instruction…',
-    noPush: 'No notification', quietTitle: 'Quiet until it needs you',
-    quietSub: 'Live panels and progress posts send no notification. You look when you choose.',
+    liveChip: 'Live panels · No notification', liveTitle: 'Watch the work without being interrupted',
+    liveSub: 'An agent publishes a live panel: a transfer, a test run, a benchmark sweep or a service monitor.',
     ownTitle: 'Your server, your data',
     ownSub: 'Open source under the MIT License. No HiBoss cloud in the middle.',
     flowAgents: 'Your agents', flowAgentsSub: 'Claude Code, Codex and others call the hiboss CLI.',
@@ -24,18 +24,18 @@ const COPY = {
   },
   zh: {
     needsYou: '需要你', termComment: '# 智能体提问，并等待你的答复',
-    termLine1: 'hiboss ask --option "上线" --option "等等" --default "等等" \\',
-    termLine2: '    "现在把 v2.4 发布到生产环境吗？"',
+    termLine1: 'hiboss ask "发布横幅该用哪种网格？" \\',
+    termLine2: '    --option "粗网格" --option-image "粗网格=coarse.png" \\',
+    termLine3: '    --option "细网格" --option-image "细网格=fine.png" \\',
+    termLine4: '    --default "粗网格"',
     heroAsk: '智能体来问，', heroDecide: '你来拍板。',
-    heroSub: '在 iPhone、Mac 或聊天应用里回复就行。',
-    defaultTitle: '不回复，绝不算批准',
-    defaultSub: '到点可以自动选默认项，让工作继续。它被记为默认项，绝不算你的决定。',
+    heroSub: '选项可以附上图片和描述，还能指定默认项与截止时间。',
     macTitle: '在 Mac 屏幕顶部，直接拍板', islandDefault: '默认选择侧栏',
     islandQuestion: '我们应该采用哪种导航？', choiceA: '侧栏', defaultBadge: '默认',
     choiceADesc: '随时访问项目和会话。', choiceB: '标签页',
     choiceBDesc: '给当前工作区留出更多空间。', replyPlaceholder: '用自己的话回复…',
-    noPush: '不推送通知', quietTitle: '不需要你时保持安静',
-    quietSub: '实时面板和进展帖子都不推送通知，你想看时再看。',
+    liveChip: '实时面板 · 不推送通知', liveTitle: '不被打扰，也能看着进度',
+    liveSub: '智能体可以发布实时面板：下载、测试、基准扫描或服务监控。',
     ownTitle: '你的服务器，你的数据',
     ownSub: '以 MIT 许可开源。中间没有 HiBoss 云。',
     flowAgents: '你的智能体', flowAgentsSub: 'Claude Code、Codex 等通过 hiboss 命令行接入。',
@@ -44,7 +44,7 @@ const COPY = {
     allClear: '没有需要你处理的事', endTitle: '放手让智能体干活，拍板的始终是你。',
   },
 };
-const STEP_MS = 24;
+const STEP_MS = 14;
 
 const params = new URLSearchParams(location.search);
 const chinese = params.get('lang') === 'zh';
