@@ -160,6 +160,12 @@ pre .c { color: #9ea5af; }
   border-radius: 0 0 28px 28px; }
 .mac-showcase figcaption { margin-top: 18px; color: var(--muted); font-size: 0.9rem;
   text-align: center; }
+.mac-window { margin-top: 56px; }
+.mac-window figure { margin: 0; }
+.mac-window-shot { width: 100%; border-radius: 14px; box-shadow: var(--shadow);
+  border: 1px solid var(--line); }
+.mac-window figcaption { margin-top: 16px; color: var(--muted); font-size: 0.9rem;
+  text-align: center; }
 @media (min-width: 860px) {
   .mac-showcase { grid-template-columns: 0.9fr 1.1fr; gap: 64px; }
 }

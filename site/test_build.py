@@ -54,8 +54,8 @@ class SiteBuildTests(unittest.TestCase):
                   'assets/island-day.svg', 'assets/island-night.svg'}
         assets.update(f'assets/shots/{screen}-{theme}.jpg'
                       for screen in ['home', 'decision', 'session', 'sessions', 'box', 'allclear', 'panels', 'progress',
-                                     'mac-island', 'home-zh', 'decision-zh', 'session-zh', 'sessions-zh', 'box-zh', 'progress-zh',
-                                     'allclear-zh']
+                                     'mac-island', 'mac-window', 'home-zh', 'decision-zh', 'session-zh', 'sessions-zh',
+                                     'box-zh', 'progress-zh', 'allclear-zh', 'mac-window-zh']
                       for theme in ['light', 'dark'])
         actual = {str(path.relative_to(self.output)) for path in self.output.rglob('*') if path.is_file()}
         self.assertEqual(actual, set(PAGES) | assets)
@@ -96,7 +96,7 @@ class SiteBuildTests(unittest.TestCase):
         self.assertNotIn('Published by', privacy)
 
     def test_home_pages_show_mac_decisions_in_both_appearances(self) -> None:
-        for page in ['index.html', 'zh/index.html']:
+        for page, window_screen in [('index.html', 'mac-window'), ('zh/index.html', 'mac-window-zh')]:
             with self.subTest(page=page):
                 parser = References()
                 parser.feed((self.output / page).read_text(encoding='utf-8'))
@@ -105,6 +105,12 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual(images[0].get('src'), '/assets/shots/mac-island-light.jpg')
                 self.assertTrue(images[0].get('alt'))
                 self.assertTrue(any(attrs.get('srcset') == '/assets/shots/mac-island-dark.jpg'
+                                    for attrs in parser.links))
+                window_images = [attrs for attrs in parser.links if attrs.get('class') == 'mac-window-shot']
+                self.assertEqual(len(window_images), 1)
+                self.assertEqual(window_images[0].get('src'), f'/assets/shots/{window_screen}-light.jpg')
+                self.assertTrue(window_images[0].get('alt'))
+                self.assertTrue(any(attrs.get('srcset') == f'/assets/shots/{window_screen}-dark.jpg'
                                     for attrs in parser.links))
 
     def test_home_pages_include_local_interactive_demo_with_screenshot_fallback(self) -> None:

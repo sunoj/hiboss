@@ -22,8 +22,8 @@ files=(
   assets/icon.png assets/apple-touch-icon.png assets/og.jpg
   assets/island-day.svg assets/island-night.svg
 )
-for screen in home decision session sessions box allclear panels progress mac-island \
-  home-zh decision-zh session-zh sessions-zh box-zh progress-zh allclear-zh; do
+for screen in home decision session sessions box allclear panels progress mac-island mac-window \
+  home-zh decision-zh session-zh sessions-zh box-zh progress-zh allclear-zh mac-window-zh; do
   files+=("assets/shots/$screen-light.jpg" "assets/shots/$screen-dark.jpg")
 done
 
