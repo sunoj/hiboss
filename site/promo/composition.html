@@ -12,19 +12,19 @@
   <div class="stage">
     <div class="sky"><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i></div>
 
-    <section class="scene s-ask" style="--s: 0s; --e: 3.9s">
+    <section class="scene s-ask" style="--s: 0s; --e: 3.1s">
       <p class="chip signal rise" data-t="needsYou"></p>
       <div class="terminal rise" style="--d: .15s">
         <div class="terminal-bar"><i></i><i></i><i></i></div>
         <pre><span class="c" data-t="termComment"></span>
-<span class="prompt">$ </span><span class="type" style="--t0: .7s" data-t="termLine1"></span>
+<span class="prompt">$ </span><span class="type" style="--t0: .5s" data-t="termLine1"></span>
 <span class="type" data-after="termLine1" data-t="termLine2"></span>
 <span class="type" data-after="termLine2" data-t="termLine3"></span>
 <span class="type" data-after="termLine3" data-t="termLine4"></span></pre>
       </div>
     </section>
 
-    <section class="scene s-decide split" style="--s: 4.3s; --e: 8.9s">
+    <section class="scene s-decide split" style="--s: 3.4s; --e: 6.9s">
       <div class="copy">
         <h1 class="rise"><span class="ask" data-t="heroAsk"></span><span data-t="heroDecide"></span></h1>
         <p class="sub rise" style="--d: .2s" data-t="heroSub"></p>
@@ -36,7 +36,7 @@
       </div>
     </section>
 
-    <section class="scene s-mac" style="--s: 9.3s; --e: 14.6s">
+    <section class="scene s-mac" style="--s: 7.2s; --e: 11.6s">
       <div class="headline">
         <p class="eyebrow rise">HiBoss for Mac</p>
         <h2 class="rise" style="--d: .1s" data-t="macTitle"></h2>
@@ -69,7 +69,7 @@
       <i class="click"></i>
     </section>
 
-    <section class="scene s-quiet split" style="--s: 15s; --e: 19.8s">
+    <section class="scene s-quiet split" style="--s: 11.9s; --e: 15.3s">
       <div class="copy">
         <p class="chip live rise" data-t="liveChip"></p>
         <h2 class="rise" style="--d: .1s" data-t="liveTitle"></h2>
@@ -81,27 +81,41 @@
       </div>
     </section>
 
-    <section class="scene s-own" style="--s: 20.2s; --e: 23.5s">
+    <section class="scene s-sign" style="--s: 15.6s; --e: 18.7s">
+      <div class="headline">
+        <h2 class="rise" data-t="signTitle"></h2>
+        <p class="sub rise" style="--d: .1s" data-t="signSub"></p>
+      </div>
+      <ol class="flow">
+        <li class="rise" style="--d: .2s"><strong data-t="signAgent"></strong><p data-t="signAgentSub"></p></li>
+        <li class="link rise" style="--d: .3s"><i></i></li>
+        <li class="rise seal" style="--d: .35s"><strong data-t="signSeal"></strong><p data-t="signSealSub"></p></li>
+        <li class="link back rise" style="--d: .45s"><i></i></li>
+        <li class="rise" style="--d: .5s"><strong data-t="signBoss"></strong><p data-t="signBossSub"></p></li>
+      </ol>
+    </section>
+
+    <section class="scene s-own" style="--s: 19s; --e: 21.7s">
       <div class="headline">
         <h2 class="rise" data-t="ownTitle"></h2>
         <p class="sub rise" style="--d: .1s" data-t="ownSub"></p>
       </div>
       <ol class="flow">
-        <li class="rise" style="--d: .25s"><strong data-t="flowAgents"></strong><p data-t="flowAgentsSub"></p></li>
+        <li class="rise" style="--d: .2s"><strong data-t="flowAgents"></strong><p data-t="flowAgentsSub"></p></li>
+        <li class="link rise" style="--d: .3s"><i></i></li>
+        <li class="rise mine" style="--d: .35s"><strong data-t="flowServer"></strong><p data-t="flowServerSub"></p></li>
         <li class="link rise" style="--d: .45s"><i></i></li>
-        <li class="rise mine" style="--d: .5s"><strong data-t="flowServer"></strong><p data-t="flowServerSub"></p></li>
-        <li class="link rise" style="--d: .7s"><i></i></li>
-        <li class="rise" style="--d: .75s"><strong data-t="flowApps"></strong><p data-t="flowAppsSub"></p></li>
+        <li class="rise" style="--d: .5s"><strong data-t="flowApps"></strong><p data-t="flowAppsSub"></p></li>
       </ol>
     </section>
 
-    <section class="scene s-end" style="--s: 23.9s; --e: 40s">
+    <section class="scene s-end" style="--s: 22s; --e: 40s">
       <img class="shore" src="../assets/island-day.svg" alt="">
       <div class="end-copy">
-        <div class="brand rise" style="--d: .3s"><img src="../assets/icon.png" alt=""><b>HiBoss</b></div>
-        <p class="chip settled rise" style="--d: .45s" data-t="allClear"></p>
-        <h2 class="rise" style="--d: .55s" data-t="endTitle"></h2>
-        <p class="url rise" style="--d: .75s">hiboss.org</p>
+        <div class="brand rise" style="--d: .15s"><img src="../assets/icon.png" alt=""><b>HiBoss</b></div>
+        <p class="chip settled rise" style="--d: .25s" data-t="allClear"></p>
+        <h2 class="rise" style="--d: .35s" data-t="endTitle"></h2>
+        <p class="url rise" style="--d: .5s">hiboss.org</p>
       </div>
     </section>
   </div>

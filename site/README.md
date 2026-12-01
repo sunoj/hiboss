@@ -29,7 +29,7 @@ resources. It is separate from the authenticated admin console in `web/`.
   `island-demo.css` pins the card to the browser content edge and respects reduced-motion preferences.
 - The renderer fingerprints demo asset URLs from their file bytes so updated motion and behavior
   reach browsers that cached an earlier version.
-- The home pages show a silent 28-second promo video, `assets/promo-en.mp4` and `promo-zh.mp4`, with a
+- The home pages show a silent 25-second promo video, `assets/promo-en.mp4` and `promo-zh.mp4`, with a
   poster each. `promo-video.js` plays it while it is on screen and leaves it paused for visitors who
   prefer reduced motion. The source is `promo/composition.html`: every motion is a CSS animation, and
   `promo/render.cjs` seeks the page frame by frame in headless Chrome and pipes the frames to `ffmpeg`.

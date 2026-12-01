@@ -19,8 +19,8 @@
 @keyframes caret { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
 /* 2. The decision on the phone, drifting in towards its image options. */
-.zoom { animation: rise 0.8s var(--ease) calc(var(--s) + var(--d)) both,
-  zoom 3s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--s) + 1.2s) forwards; transform-origin: 50% 48%; }
+.zoom { animation: rise 0.6s var(--ease) calc(var(--s) + var(--d)) both,
+  zoom 2.4s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--s) + 0.8s) forwards; transform-origin: 50% 48%; }
 @keyframes zoom { from { transform: none; } to { transform: scale(1.14); } }
 
 /* 3. The Mac Island. Card values follow island-demo.css, scaled for the stage. */
@@ -36,8 +36,8 @@
 .island { position: absolute; top: 0; left: calc(50% - 330px); width: 660px; z-index: 1; font-size: 22px;
   padding: 50px 28px 24px; border-radius: 0 0 32px 32px; background: #050505; color: #f5f5f5;
   box-shadow: 0 0 0 1px #2c3b2e, 0 26px 70px -20px rgb(0 0 0 / 45%); transform-origin: 50% 0;
-  animation: unfold 0.65s var(--ease) calc(var(--s) + 0.9s) both,
-    fold 0.45s cubic-bezier(0.6, 0, 0.8, 0.2) calc(var(--s) + 4.75s) forwards; }
+  animation: unfold 0.65s var(--ease) calc(var(--s) + 0.5s) both,
+    fold 0.45s cubic-bezier(0.6, 0, 0.8, 0.2) calc(var(--s) + 3.45s) forwards; }
 @keyframes unfold {
   0% { opacity: 0; transform: translateY(calc(-100% + 40px)) scaleX(0.72); }
   65% { opacity: 1; transform: scaleX(1.02); }
@@ -54,8 +54,8 @@
 .choice { display: block; border: 1px solid transparent; background: #1a1a1a; border-radius: 18px;
   padding: 14px 18px; margin-top: 12px; }
 .choice.chosen { background: #292929; border-color: #777;
-  animation: choose 0.16s linear calc(var(--s) + 3.6s) forwards; }
-.choice.other { animation: dim 0.16s linear calc(var(--s) + 3.6s) forwards; }
+  animation: choose 0.16s linear calc(var(--s) + 2.4s) forwards; }
+.choice.other { animation: dim 0.16s linear calc(var(--s) + 2.4s) forwards; }
 @keyframes choose { to { background: #153c25; border-color: #32d158; } }
 @keyframes dim { to { opacity: 0.38; } }
 .choice-title { display: flex; align-items: center; gap: 12px; font-weight: 650; }
@@ -64,21 +64,21 @@
   background: #505050; color: #eee; }
 .choice-title .go, .choice-title .ok { font-style: normal; margin-left: auto; color: #929292; }
 .choice-title .ok { color: #32d158; margin-left: -1em; width: 1em; text-align: right; opacity: 0;
-  animation: fade-in 0.16s linear calc(var(--s) + 3.6s) forwards; }
-.chosen .go, .chosen kbd, .chosen em { animation: fade-out 0.16s linear calc(var(--s) + 3.6s) forwards; }
+  animation: fade-in 0.16s linear calc(var(--s) + 2.4s) forwards; }
+.chosen .go, .chosen kbd, .chosen em { animation: fade-out 0.16s linear calc(var(--s) + 2.4s) forwards; }
 .choice-desc { display: block; color: #b4b4b4; font-size: 19px; margin-top: 3px; }
 .reply { display: flex; align-items: center; justify-content: space-between; border: 1px solid #3b3b3b;
   border-radius: 18px; padding: 6px 8px 6px 18px; margin-top: 14px; color: #a0a0a0;
-  animation: fade-out 0.16s linear calc(var(--s) + 3.6s) forwards; }
+  animation: fade-out 0.16s linear calc(var(--s) + 2.4s) forwards; }
 .reply b { width: 50px; height: 50px; border-radius: 50%; background: #292929; color: #f5f5f5;
   text-align: center; line-height: 50px; font-weight: 400; }
 .pointer { position: absolute; left: 0; top: 0; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 35%));
-  animation: point 1.3s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--s) + 2.1s) both,
-    fade-out 0.3s linear calc(var(--s) + 4.6s) forwards; }
+  animation: point 1s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--s) + 1.25s) both,
+    fade-out 0.3s linear calc(var(--s) + 3.3s) forwards; }
 @keyframes point { from { opacity: 0; transform: translate(1480px, 1010px); }
   25% { opacity: 1; } to { opacity: 1; transform: translate(1010px, 588px); } }
 .click { position: absolute; left: 980px; top: 558px; width: 60px; height: 60px; border-radius: 50%;
-  border: 4px solid #fff; opacity: 0; animation: click 0.5s ease-out calc(var(--s) + 3.5s); }
+  border: 4px solid #fff; opacity: 0; animation: click 0.5s ease-out calc(var(--s) + 2.3s); }
 @keyframes click { from { opacity: 0.9; transform: scale(0.3); } to { opacity: 0; transform: scale(1.5); } }
 
 /* 4. Live panels, with the progress timeline behind. */
@@ -97,13 +97,16 @@
 .flow li:not(.link) { flex: 1; background: var(--surface); border-radius: 28px; padding: 40px 40px 44px;
   border-top: 6px solid var(--ink); box-shadow: 0 40px 80px -44px rgb(17 40 60 / 50%); }
 .flow li.mine { border-top-color: var(--live); }
+.flow li.seal { border-top-color: var(--settled); }
+.flow li.seal strong::before { content: "✓ "; color: var(--settled); }
+.flow .link.back i { animation-direction: reverse; }
 .flow strong { display: block; font-size: 48px; line-height: 1.2; margin-bottom: 14px; }
 .flow p { font-size: 32px; line-height: 1.4; color: var(--muted); }
 .flow .link { width: 120px; position: relative; }
 .flow .link::before { content: ""; position: absolute; left: 14px; right: 14px; top: 50%; height: 4px;
   background: rgb(17 19 23 / 25%); border-radius: 2px; }
 .flow .link i { position: absolute; top: calc(50% - 8px); left: 14px; width: 20px; height: 20px;
-  border-radius: 50%; background: var(--live); animation: travel 1.2s ease-in-out calc(var(--s) + 1s) infinite; }
+  border-radius: 50%; background: var(--live); animation: travel 1s ease-in-out calc(var(--s) + 0.7s) infinite; }
 @keyframes travel { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; }
   100% { transform: translateX(72px); opacity: 0; } }
 

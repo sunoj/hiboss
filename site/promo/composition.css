@@ -28,8 +28,8 @@ img { display: block; }
 
 /* A scene is visible between --s and --e (seconds on the video clock). */
 .scene { position: absolute; inset: 0; opacity: 0;
-  animation: fade-in 0.45s linear var(--s) both, fade-out 0.4s linear var(--e) forwards; }
-.rise { animation: rise 0.8s var(--ease) calc(var(--s) + var(--d, 0s)) both; }
+  animation: fade-in 0.35s linear var(--s) both, fade-out 0.3s linear var(--e) forwards; }
+.rise { animation: rise 0.6s var(--ease) calc(var(--s) + var(--d, 0s)) both; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(46px); } to { opacity: 1; transform: none; } }

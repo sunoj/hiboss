@@ -9,8 +9,8 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright-core');
 
 const FPS = 30;
-const SECONDS = 28;
-const POSTER_AT = 7.5;
+const SECONDS = 24.5;
+const POSTER_AT = 6;
 const SIZE = { width: 1920, height: 1080 };
 const CHROME = process.env.PROMO_CHROME
   || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -45,7 +45,7 @@ async function encode(page, target) {
   const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS),
     '-c:v', 'png', '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23',
     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', target], { stdio: ['pipe', 'inherit', 'inherit'] });
-  for (let index = 0; index < FPS * SECONDS; index += 1) {
+  for (let index = 0; index < Math.round(FPS * SECONDS); index += 1) {
     if (!ffmpeg.stdin.write(await frame(page, index / FPS, 'png'))) await once(ffmpeg.stdin, 'drain');
   }
   ffmpeg.stdin.end();
