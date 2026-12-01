@@ -1,11 +1,12 @@
 // Proposes a template for a channel's most frequent untemplated shape. Only the shape's field labels
 // leave the Worker (never values or titles): Typesafe answers three closed-set choices over them.
-// Exports askRoles, takeProposalSlot, releaseProposalSlot, buildProposal and the limits.
-import { parseAmount } from './extract';
+// Exports askRoles, takeProposalSlot, releaseProposalSlot, buildProposal, canPropose, readsShape and the limits.
+import { cutUnits, extractRecord, parseAmount } from './extract';
 import type { Shape } from './shapes';
-import { parseSpec, SPEC_LIMITS, type TemplateSpec } from './spec';
+import { label, parseSpec, SPEC_LIMITS, type TemplateSpec } from './spec';
 
 export interface Roles { amount: string | null; identity: string | null; category: string | null }
+export const NO_ROLES: Roles = { amount: null, identity: null, category: null };
 interface Choice { choice?: unknown; confidence?: unknown }
 
 export const PROPOSAL_ENDPOINT = 'https://api.typesafe.ai/v1/systemone';
@@ -76,7 +77,7 @@ function valueOf(shape: Shape, field: string): TemplateSpec['value'] {
   if (!values.some((value) => parseAmount(value, decimals) !== null)) return null;
   const sample = values.find((value) => parseAmount(value, decimals) !== null) ?? '';
   const unit = /[$€£¥]/.exec(sample)?.[0] ?? /[^\d\s.,]{1,8}$/u.exec(sample.trim())?.[0] ?? '';
-  return { field, unit: unit.slice(0, SPEC_LIMITS.unit), decimals };
+  return { field, unit: cutUnits(unit, SPEC_LIMITS.unit), decimals };
 }
 
 /** The proposed spec, or null when no valid spec can be formed from the shape. */
@@ -85,8 +86,27 @@ export function buildProposal(shape: Shape, roles: Roles): TemplateSpec | null {
   const chosen = [roles.identity, roles.category, value?.field].filter((name): name is string => !!name);
   const fields = [...new Set([...chosen, ...shape.labels])].slice(0, SPEC_LIMITS.list);
   const columns = [...new Set(chosen.length ? chosen : shape.labels.slice(0, 3))].slice(0, SPEC_LIMITS.list);
-  const name = (shape.titlePrefix || 'Events').slice(0, SPEC_LIMITS.name).trim();
+  const name = cutUnits(shape.titlePrefix || 'Events', SPEC_LIMITS.name).trim();
   const parsed = parseSpec({ version: 1, name, match: { titlePrefix: shape.titlePrefix, fields },
     identity: roles.identity ? [roles.identity] : [], series: roles.category, value, columns });
   return 'spec' in parsed ? parsed.spec : null;
+}
+
+/** The spec reads at least MIN_SHAPE_EMBEDS of the shape's own embeds (a proposal that reads nothing is no proposal). */
+export function readsShape(spec: TemplateSpec, shape: Shape): boolean {
+  const at = new Date(0).toISOString();
+  return shape.embeds.filter((embed) => extractRecord(spec, embed, at)).length >= MIN_SHAPE_EMBEDS;
+}
+
+/**
+ * Whether a proposal can be built for the shape, checked before any lookup is spent: every label is a valid
+ * spec label (1 to 40 characters, still distinct as cut for display), and a spec with no roles validates
+ * (a title prefix or at least one field) and reads the shape's embeds.
+ */
+export function canPropose(shape: Shape): boolean {
+  const labels = (shape.embeds[0]?.fields ?? []).map((field) => label(field.name));
+  if (labels.some((name) => !name || name.length > SPEC_LIMITS.label)) return false;
+  if (new Set(shape.labels).size !== shape.labels.length) return false;
+  const spec = buildProposal(shape, NO_ROLES);
+  return spec !== null && readsShape(spec, shape);
 }

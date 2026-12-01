@@ -42,6 +42,9 @@ CREATE TABLE channel_records (
   PRIMARY KEY (session_id, template_id, identity)
 );
 
+-- Leads with template_id: the cascade from a deleted template and a rebuild's window delete by hour.
+CREATE INDEX idx_channel_records_template ON channel_records(template_id, hour);
+
 CREATE TABLE channel_record_hours (
   session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
   template_id TEXT NOT NULL REFERENCES channel_templates(id) ON DELETE CASCADE,
@@ -53,12 +56,32 @@ CREATE TABLE channel_record_hours (
   PRIMARY KEY (session_id, template_id, hour, series)
 );
 
+CREATE INDEX idx_channel_record_hours_template ON channel_record_hours(template_id, hour);
+
+-- The series names admitted per template and UTC day (at most 24; the rest count under "Other"), so the
+-- daily cap is an indexed count of at most 24 rows instead of a distinct count over hourly rows.
+CREATE TABLE channel_record_series (
+  session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  template_id TEXT NOT NULL REFERENCES channel_templates(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  series TEXT NOT NULL,
+  PRIMARY KEY (session_id, template_id, day, series)
+);
+
+CREATE INDEX idx_channel_record_series_template ON channel_record_series(template_id, day);
+
 -- Hourly totals change in the same transaction as each new record; a conflicting insert fires nothing.
 CREATE TRIGGER channel_record_count AFTER INSERT ON channel_records BEGIN
   INSERT INTO channel_record_hours VALUES (NEW.session_id, NEW.template_id, NEW.hour, NEW.series, 1,
     NEW.value_units IS NOT NULL, COALESCE(NEW.value_units, 0))
   ON CONFLICT(session_id, template_id, hour, series) DO UPDATE SET events = events + 1,
     valued = valued + excluded.valued, value_units = value_units + excluded.value_units;
+END;
+
+-- A record under its own series name admits that name for its day, in the same transaction.
+CREATE TRIGGER channel_record_admit AFTER INSERT ON channel_records WHEN NEW.series <> 'Other' BEGIN
+  INSERT OR IGNORE INTO channel_record_series VALUES (NEW.session_id, NEW.template_id, substr(NEW.hour, 1, 10),
+    NEW.series);
 END;
 
 -- One daily proposal counter per channel, including calls given back after a provider failure.

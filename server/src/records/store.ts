@@ -55,25 +55,34 @@ export async function upsertAgentTemplate(db: D1Database, session: string, spec:
 }
 
 /**
- * Writes the new spec and status. Null when the row is gone, or when activating would make more than
- * MAX_ACTIVE active templates in the channel.
+ * Writes the new spec and status. Null when the row is gone, when `expected` is set and the row's
+ * updated_at differs (the boss confirmed another version), or when activating would make more than
+ * MAX_ACTIVE active templates in the channel. With `specChanged`, every record the old spec made is
+ * dropped in the same transaction, and only if the update happened.
  */
 export async function updateTemplate(db: D1Database, row: TemplateRow, spec: TemplateSpec,
-  status: TemplateStatus): Promise<TemplateRow | null> {
-  return db.prepare(`UPDATE channel_templates SET name = ?, spec = ?, status = ?, updated_at = ${NOW}
-    WHERE id = ? AND session_id = ? AND (? <> 'active' OR (SELECT COUNT(*) FROM channel_templates
-      WHERE session_id = ? AND status = 'active' AND id <> ?) < ?)
+  status: TemplateStatus, expected: string | null, specChanged: boolean): Promise<TemplateRow | null> {
+  const json = JSON.stringify(spec);
+  const update = db.prepare(`UPDATE channel_templates SET name = ?, spec = ?, status = ?, updated_at = ${NOW}
+    WHERE id = ? AND session_id = ? AND (? IS NULL OR updated_at = ?) AND (? <> 'active' OR (SELECT COUNT(*)
+      FROM channel_templates WHERE session_id = ? AND status = 'active' AND id <> ?) < ?)
     RETURNING ${COLUMNS}`)
-    .bind(spec.name, JSON.stringify(spec), status, row.id, row.session_id, status, row.session_id, row.id, MAX_ACTIVE)
-    .first<TemplateRow>();
+    .bind(spec.name, json, status, row.id, row.session_id, expected, expected, status, row.session_id, row.id, MAX_ACTIVE);
+  const drop = specChanged ? deleteRecordStatements(db, row.session_id, row.id, json) : [];
+  const [updated] = await db.batch<TemplateRow>([update, ...drop]);
+  return updated.results[0] ?? null;
 }
 
-/** The template's records and hourly totals; the caller batches them with what comes next. */
-export function deleteRecordStatements(db: D1Database, session: string, id: string): D1PreparedStatement[] {
-  return [
-    db.prepare('DELETE FROM channel_record_hours WHERE session_id = ? AND template_id = ?').bind(session, id),
-    db.prepare('DELETE FROM channel_records WHERE session_id = ? AND template_id = ?').bind(session, id),
-  ];
+/**
+ * The template's records, hourly totals and admitted series; the caller batches them with what comes next.
+ * With `ifSpec`, only while the row holds that spec (the update before it in the batch happened).
+ */
+export function deleteRecordStatements(db: D1Database, session: string, id: string,
+  ifSpec: string | null = null): D1PreparedStatement[] {
+  const guard = ifSpec === null ? '' : ' AND EXISTS (SELECT 1 FROM channel_templates WHERE id = ?2 AND spec = ?3)';
+  return ['channel_record_hours', 'channel_record_series', 'channel_records'].map((table) =>
+    db.prepare(`DELETE FROM ${table} WHERE session_id = ?1 AND template_id = ?2${guard}`)
+      .bind(session, id, ...(ifSpec === null ? [] : [ifSpec])));
 }
 
 export async function deleteTemplate(db: D1Database, session: string, id: string): Promise<void> {

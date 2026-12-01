@@ -39,8 +39,9 @@ it('stamps a matching message as a record and counts a repeated delivery once', 
     { template: id, embed: 0, units: 425, columns: { service: 'api', build: '101', duration: '42.5 s' } },
     { template: id, embed: 1, units: 12340, columns: { service: 'web', build: '7', duration: '1,234 s' } },
   ];
-  expect(await stampOf(first)).toEqual({ kind: 'record', severity: null, suppressed: false, records });
-  expect(await stampOf(repeated)).toEqual(await stampOf(first));
+  // The red embed beside the records still alerts; the repeat is neither counted nor stamped again.
+  expect(await stampOf(first)).toEqual({ kind: 'alert', severity: 'critical', suppressed: false, records });
+  expect(await stampOf(repeated)).toEqual({ kind: 'alert', severity: 'critical', suppressed: false });
   expect(await stampOf(alert)).toEqual({ kind: 'alert', severity: 'critical', suppressed: false });
   expect((await stampOf(quiet))?.suppressed).toBe(true);
   const [chart] = await charts(channel);

@@ -103,7 +103,9 @@ export const READ_PATHS: ReadPath[] = [
     measure: () => driveRequest(get('/api/sessions/rb-webhook-session/templates', boss)) },
   // Externally driven: a misconfigured CI loop can make it hot, so its reads and statements are capped.
   { id: 'discord-webhook-post', kind: 'endpoint', budget: 40, statementBudget: 14,
-    insight: 'POST /api/webhooks/:id/:token (agent_webhooks by id, rate window upsert, active templates by session, app-only send)',
+    insight: 'POST /api/webhooks/:id/:token (agent_webhooks by id, rate window upsert, active templates by session, '
+      + 'stored identities by primary key, app-only send; each record insert reads its message row, the template '
+      + 'and at most 24 admitted series of its day by primary key in channel_record_series)',
     measure: () => driveRequest(() => new Request(`http://localhost${WEBHOOK_PATH}`, { method: 'POST',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ embeds: [{ title: 'Deploy finished',
         fields: [{ name: 'service', value: 'api' }, { name: 'build', value: String(Date.now()) },

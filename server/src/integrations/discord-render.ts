@@ -1,5 +1,5 @@
 // Renders a parsed Discord webhook payload as a HiBoss title and Markdown details.
-// Exports renderDiscordMessage and normalizeDiscordMarkup; no tables, no remote images fetched.
+// Exports renderDiscordMessage, normalizeDiscordMarkup and plainTitle; no tables, no remote images fetched.
 // Dependencies: the payload types from discord-payload.ts.
 import type { DiscordEmbed, DiscordPayload } from './discord-payload';
 
@@ -34,6 +34,12 @@ function clampTitle(text: string): string {
   return chars.length <= TITLE_MAX ? text : `${chars.slice(0, TITLE_MAX - 1).join('')}…`;
 }
 
+/** One plain line, as a hoisted title reads: every embed title is normalised this way, at any index. */
+export function plainTitle(text: string): string {
+  const line = plainLine(text);
+  return line ? clampTitle(line) : '';
+}
+
 type TitleSource = 'embed' | 'content' | 'other';
 
 /** The title and where it came from, so the details do not repeat it. */
@@ -42,8 +48,8 @@ function titleOf(payload: DiscordPayload, fallback: string): { title: string; so
   const candidates: [string | null | undefined, TitleSource][] = [[first?.title, 'embed'],
     [payload.content, 'content'], [first?.description, 'other'], [first?.author, 'other']];
   for (const [candidate, source] of candidates) {
-    const line = candidate ? plainLine(candidate) : '';
-    if (line) return { title: clampTitle(line), source };
+    const line = candidate ? plainTitle(candidate) : '';
+    if (line) return { title: line, source };
   }
   return { title: clampTitle(fallback), source: 'other' };
 }
@@ -90,10 +96,15 @@ function fence(value: object): string {
   return `\`\`\`hiboss-embed\n${json}\n\`\`\``;
 }
 
-function embedFence(embed: DiscordEmbed): string {
+/**
+ * `title_hoisted` is true when the title moved into the message title (the fence keeps null) and false
+ * otherwise, so a reader can tell a hoisted title from an embed that never had one.
+ */
+function embedFence(embed: DiscordEmbed, hoisted: boolean): string {
   const n = (text: string | null) => (text ? normalizeDiscordMarkup(text) : null);
   return fence({
-    color: embed.color, title: n(embed.title), url: embed.url, author: n(embed.author),
+    color: embed.color, title: (embed.title && plainTitle(embed.title)) || null, title_hoisted: hoisted,
+    url: embed.url, author: n(embed.author),
     description: n(embed.description), image: embed.image, thumbnail: embed.thumbnail,
     fields: embed.fields.map((field) => ({ name: n(field.name) ?? '', value: n(field.value) ?? '',
       inline: field.inline })),
@@ -118,7 +129,7 @@ export function renderDiscordMessage(original: DiscordPayload, integrationName: 
   const content = [...(lead ? [lead] : []), ...plain, ...tail].join('\n\n');
   const richContent = [
     ...(lead ? [fence({ text: lead })] : []),
-    ...payload.embeds.map(embedFence),
+    ...payload.embeds.map((embed, index) => embedFence(embed, source === 'embed' && index === 0)),
     ...(tail.length ? [fence({ text: tail.join('\n\n') })] : []),
   ].join('\n\n');
   return { title, content, richContent };

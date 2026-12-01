@@ -10,7 +10,7 @@ export interface ChannelClass {
   severity: ChannelSeverity | null;
   /** The sender set Discord's SUPPRESS_NOTIFICATIONS flag: the message never pushes. */
   suppressed: boolean;
-  /** Only on kind "record": one entry per embed an active template read. */
+  /** One entry per embed an active template read: on kind "record", or on "alert" when another embed alerts. */
   records?: ChannelRecordStamp[];
 }
 
@@ -30,11 +30,13 @@ const RANK: Record<ChannelSeverity, number> = { warning: 1, critical: 2 };
  */
 export function classifyChannel(embeds: { color: number | null }[], records: ChannelRecordStamp[],
   suppressed: boolean): ChannelClass | null {
-  if (records.length > 0) return { kind: 'record', severity: null, suppressed, records };
+  // An embed a template read is an event, whatever its colour; any other embed may still alert.
+  const read = new Set(records.map((record) => record.embed));
+  const severity = embeds.filter((_, index) => !read.has(index)).map((embed) => severityOfColor(embed.color))
+    .reduce<ChannelSeverity | null>((worst, next) => (next && (!worst || RANK[next] > RANK[worst]) ? next : worst), null);
+  if (records.length > 0) return { kind: severity ? 'alert' : 'record', severity, suppressed, records };
   // A suppressed plain-text message is quiet, so it is stamped as status rather than left to its priority tier.
   if (embeds.length === 0) return suppressed ? { kind: 'status', severity: null, suppressed } : null;
-  const severity = embeds.map((embed) => severityOfColor(embed.color))
-    .reduce<ChannelSeverity | null>((worst, next) => (next && (!worst || RANK[next] > RANK[worst]) ? next : worst), null);
   return { kind: severity ? 'alert' : 'status', severity, suppressed };
 }
 

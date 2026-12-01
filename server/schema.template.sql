@@ -283,8 +283,13 @@ CREATE TABLE channel_requests;
 CREATE TABLE channel_templates;
 CREATE INDEX idx_channel_templates_session;
 CREATE TABLE channel_records;
+CREATE INDEX idx_channel_records_template;
 CREATE TABLE channel_record_hours;
+CREATE INDEX idx_channel_record_hours_template;
+CREATE TABLE channel_record_series;
+CREATE INDEX idx_channel_record_series_template;
 CREATE TRIGGER channel_record_count BEGIN SELECT 1; END;
+CREATE TRIGGER channel_record_admit BEGIN SELECT 1; END;
 CREATE TABLE channel_template_usage;
 
 -- Message totals per agent and direction for page totals, kept by triggers on messages.

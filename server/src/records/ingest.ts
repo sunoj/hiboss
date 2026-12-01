@@ -1,13 +1,16 @@
 // Applies a channel's active templates to one message's displayed embeds and writes the records.
-// Exports ActiveTemplate, RecordMatch, activeTemplates, matchRecords, recordStamps, recordStatements.
-// Record inserts join the message's atomic batch; a repeated identity inserts nothing and counts once.
+// Exports ActiveTemplate, RecordMatch, PlannedRecord, activeTemplates, loadActiveTemplates, matchRecords,
+// recordStamps, planRecords, dropRepeats, arrivalRecords and recordStatements. Record inserts join the message's atomic batch and can
+// never fail it: each inserts only while its template is still active, and a repeated identity inserts nothing.
 import type { ChannelRecordStamp } from '../integrations/channel-class';
 import type { DisplayedEmbed } from './displayed';
-import { extractRecord, type ExtractedRecord } from './extract';
+import { cutChars, extractRecord, type ExtractedRecord } from './extract';
 import { parseSpec, type TemplateSpec } from './spec';
 
 export interface ActiveTemplate { id: string; spec: TemplateSpec }
 export interface RecordMatch { template: string; embed: number; record: ExtractedRecord }
+/** A match with its stored key; null until the message id is known (no identity: message id + embed). */
+export interface PlannedRecord extends RecordMatch { key: string | null }
 
 export const SERIES_PER_DAY = 24;
 export const OTHER_SERIES = 'Other';
@@ -24,8 +27,21 @@ export function storedSpec(json: string): TemplateSpec | null {
   }
 }
 
-/** One indexed read: the channel's active templates in creation order (at most 8 can be active). */
+/**
+ * One indexed read: the channel's active templates in creation order (at most 8 can be active). A failed
+ * read (such as a table or column missing while a deploy waits for its migration) reads as no templates.
+ */
 export async function activeTemplates(db: D1Database, session: string): Promise<ActiveTemplate[]> {
+  try {
+    return await loadActiveTemplates(db, session);
+  } catch (error) {
+    console.warn('channel templates unavailable', error instanceof Error ? error.message : error);
+    return [];
+  }
+}
+
+/** The same read, failing loudly: a rebuild must not mistake an error for "no templates" and unstamp history. */
+export async function loadActiveTemplates(db: D1Database, session: string): Promise<ActiveTemplate[]> {
   const { results } = await db.prepare(`SELECT id, spec FROM channel_templates
     WHERE session_id = ? AND status = 'active' ORDER BY created_at, id LIMIT 8`)
     .bind(session).all<{ id: string; spec: string }>();
@@ -52,7 +68,7 @@ export function recordStamps(matches: RecordMatch[]): ChannelRecordStamp[] {
   return matches.map(({ template, embed, record }) => ({
     template, embed, units: record.units,
     columns: Object.fromEntries(Object.entries(record.columns).slice(0, STAMP_COLUMNS_MAX)
-      .map(([name, value]) => [name, value.slice(0, STAMP_VALUE_MAX)])),
+      .map(([name, value]) => [name, cutChars(value, STAMP_VALUE_MAX)])),
   }));
 }
 
@@ -66,25 +82,74 @@ export function identityKey(match: RecordMatch, messageId: string): Promise<stri
   return sha256(match.record.identity ?? `${messageId}\u001f${match.embed}`);
 }
 
-// A new series name on a day that already has 24 counts under "Other"; known names keep their row.
-const INSERT_RECORD = `INSERT INTO channel_records
-  (session_id, template_id, identity, message_id, hour, series, value_units)
-  VALUES (?, ?, ?, ?, ?, CASE
-    WHEN EXISTS (SELECT 1 FROM channel_record_hours WHERE session_id = ? AND template_id = ?
-      AND hour BETWEEN ? AND ? AND series = ?)
-    OR (SELECT COUNT(DISTINCT series) FROM channel_record_hours WHERE session_id = ? AND template_id = ?
-      AND hour BETWEEN ? AND ? AND series <> '${OTHER_SERIES}') < ${SERIES_PER_DAY}
-    THEN ? ELSE '${OTHER_SERIES}' END, ?)
+/** Matches with their keys; one without identity is keyed at insert, from the new message id. */
+export async function planRecords(matches: RecordMatch[]): Promise<PlannedRecord[]> {
+  return Promise.all(matches.map(async (match) =>
+    ({ ...match, key: match.record.identity === null ? null : await identityKey(match, '') })));
+}
+
+const PAIRS_PER_READ = 45; // two bound values each, under D1's 100 per statement
+
+/**
+ * Drops records whose identity is already stored or already planned (`seen`, in order), so a repeated
+ * delivery is neither counted nor stamped again. One indexed read per 45 identities, in one batch.
+ */
+export async function dropRepeats(db: D1Database, session: string, planned: PlannedRecord[],
+  seen = new Set<string>()): Promise<PlannedRecord[]> {
+  const keyed = planned.filter((item) => item.key !== null);
+  const reads: D1PreparedStatement[] = [];
+  for (let index = 0; index < keyed.length; index += PAIRS_PER_READ) {
+    const chunk = keyed.slice(index, index + PAIRS_PER_READ);
+    reads.push(db.prepare(`SELECT template_id, identity FROM channel_records WHERE session_id = ? AND (${
+      chunk.map(() => '(template_id = ? AND identity = ?)').join(' OR ')})`)
+      .bind(session, ...chunk.flatMap((item) => [item.template, item.key])));
+  }
+  const stored = reads.length ? await db.batch<{ template_id: string; identity: string }>(reads) : [];
+  for (const row of stored.flatMap((result) => result.results)) seen.add(`${row.template_id}\u001f${row.identity}`);
+  return planned.filter((item) => {
+    if (item.key === null) return true;
+    const id = `${item.template}\u001f${item.key}`;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+/** Arrival: the new records one message adds. Never throws, so a template problem never costs the message. */
+export async function arrivalRecords(db: D1Database, session: string, embeds: DisplayedEmbed[],
+  receivedAt: string): Promise<PlannedRecord[]> {
+  if (!embeds.length) return [];
+  try {
+    const templates = await activeTemplates(db, session);
+    if (!templates.length) return [];
+    return await dropRepeats(db, session, await planRecords(matchRecords(templates, embeds, receivedAt)));
+  } catch (error) {
+    console.warn('channel records skipped', error instanceof Error ? error.message : error);
+    return [];
+  }
+}
+
+// The hour comes from the stored row (an embed timestamp counts only within 48 h of it). A new series name
+// on a day that already admitted 24 counts under "Other"; admitted names live in channel_record_series.
+// Nothing is inserted unless the template is still active, so a template deleted or disabled meanwhile
+// costs this record, never the message's batch.
+const INSERT_RECORD = `WITH placed AS (
+    SELECT CASE WHEN abs(julianday(?1) - julianday(m.created_at)) <= 2.0 THEN strftime('%Y-%m-%dT%H', ?1)
+      ELSE strftime('%Y-%m-%dT%H', m.created_at) END AS hour
+    FROM messages m WHERE m.id = ?2)
+  INSERT INTO channel_records (session_id, template_id, identity, message_id, hour, series, value_units)
+  SELECT ?3, ?4, ?5, ?2, placed.hour, CASE
+    WHEN EXISTS (SELECT 1 FROM channel_record_series s WHERE s.session_id = ?3 AND s.template_id = ?4
+      AND s.day = substr(placed.hour, 1, 10) AND s.series = ?6)
+    OR (SELECT COUNT(*) FROM channel_record_series s WHERE s.session_id = ?3 AND s.template_id = ?4
+      AND s.day = substr(placed.hour, 1, 10)) < ${SERIES_PER_DAY}
+    THEN ?6 ELSE '${OTHER_SERIES}' END, ?7
+  FROM placed
+  WHERE EXISTS (SELECT 1 FROM channel_templates t WHERE t.id = ?4 AND t.session_id = ?3 AND t.status = 'active')
   ON CONFLICT(session_id, template_id, identity) DO NOTHING`;
 
 export async function recordStatements(db: D1Database, session: string, messageId: string,
-  matches: RecordMatch[]): Promise<D1PreparedStatement[]> {
-  return Promise.all(matches.map(async (match) => {
-    const { hour, series, units } = match.record;
-    const day = hour.slice(0, 10);
-    const [first, last] = [`${day}T00`, `${day}T23`];
-    return db.prepare(INSERT_RECORD).bind(session, match.template, await identityKey(match, messageId),
-      messageId, hour, session, match.template, first, last, series,
-      session, match.template, first, last, series, units);
-  }));
+  planned: PlannedRecord[]): Promise<D1PreparedStatement[]> {
+  return Promise.all(planned.map(async (item) => db.prepare(INSERT_RECORD).bind(item.record.at, messageId, session,
+    item.template, item.key ?? await identityKey(item, messageId), item.record.series, item.record.units)));
 }

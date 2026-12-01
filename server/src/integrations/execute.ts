@@ -14,7 +14,8 @@ import { INVALID_BODY, SUPPRESS_NOTIFICATIONS, type DiscordError, type DiscordPa
 import { renderDiscordMessage } from './discord-render';
 import { listWebhookFiles, readWebhookBody, type WebhookBody } from './webhook-body';
 import { displayedEmbeds } from '../records/displayed';
-import { activeTemplates, matchRecords, recordStamps, recordStatements } from '../records/ingest';
+import { cutChars } from '../records/extract';
+import { arrivalRecords, recordStamps, recordStatements } from '../records/ingest';
 
 const router = new Hono<{ Bindings: Env }>({});
 // Responses can echo the URL's token (GET); nothing here may be cached by a proxy.
@@ -79,14 +80,13 @@ async function deliver(c: WebhookContext, credential: WebhookCredential, body: W
   const priority = priorityOf(credential, payload);
   // Templates read the embeds as displayed, exactly as the activation backfill reads them back.
   const embeds = displayedEmbeds(rendered.richContent, rendered.title);
-  const templates = embeds.length ? await activeTemplates(c.env.DB, credential.session_id) : [];
-  const matches = matchRecords(templates, embeds, new Date().toISOString());
+  const records = await arrivalRecords(c.env.DB, credential.session_id, embeds, new Date().toISOString());
   const metadata: Record<string, unknown> = { content: rendered.content,
     ...webhookProvenance(credential.agent_id, credential.id) };
   metadata.rich_content = rendered.richContent;
   if (payload.threadName) metadata.webhook = { thread_name: payload.threadName };
   const suppressed = (payload.flags & SUPPRESS_NOTIFICATIONS) !== 0;
-  const channel = classifyChannel(payload.embeds, recordStamps(matches), suppressed);
+  const channel = classifyChannel(payload.embeds, recordStamps(records), suppressed);
   if (channel) metadata.channel = channel;
   const input: SendInput = {
     agentId: credential.agent_id, payload: {}, body: rendered.title, idempotencyKey: null,
@@ -96,7 +96,7 @@ async function deliver(c: WebhookContext, credential: WebhookCredential, body: W
     integration: true,
   };
   const inserted = await persistSend(c, input, TARGET, (id) =>
-    recordStatements(c.env.DB, credential.session_id, id, matches));
+    recordStatements(c.env.DB, credential.session_id, id, records));
   if (inserted instanceof Response) return discordError(c, { ...INVALID_BODY, message: 'Message not stored' });
   const finished = await finishSend(c, input, TARGET, inserted);
   if (finished.status >= 400) return finished;
@@ -118,7 +118,7 @@ function isTruthy(value: string | undefined): boolean {
 /** Shows the latest alert on the integration's session; usage is stamped at most once a minute. */
 async function touch(env: Env, credential: WebhookCredential, title: string): Promise<void> {
   const statements = [env.DB.prepare(`UPDATE sessions SET status_text = ?, last_seen_at = datetime('now')
-    WHERE id = ? AND agent_id = ?`).bind(title.slice(0, 100), credential.session_id, credential.agent_id)];
+    WHERE id = ? AND agent_id = ?`).bind(cutChars(title, 100), credential.session_id, credential.agent_id)];
   const last = credential.last_used_at ? Date.parse(`${credential.last_used_at}Z`) : 0;
   if (Date.now() - last > 60_000) {
     statements.push(env.DB.prepare(`UPDATE agent_webhooks SET last_used_at = datetime('now') WHERE id = ?`)

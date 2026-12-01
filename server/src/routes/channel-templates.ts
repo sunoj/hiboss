@@ -12,8 +12,8 @@ import { rebuildWindow } from '../records/rebuild';
 import { groupShapes, seenCount } from '../records/shapes';
 import { parseSpec, type TemplateSpec } from '../records/spec';
 import {
-  createTemplate, deleteRecordStatements, deleteTemplate, getTemplate, listTemplates, TEMPLATE_STATUSES,
-  updateTemplate, type TemplateRow, type TemplateStatus,
+  createTemplate, deleteTemplate, getTemplate, listTemplates, TEMPLATE_STATUSES, updateTemplate,
+  type TemplateRow, type TemplateStatus,
 } from '../records/store';
 import { bossOnly, canWriteTemplates, channelOf, type ChannelContext } from './channel-access';
 import { proposeForChannel } from './channel-template-propose';
@@ -89,15 +89,25 @@ routes.post('/:id/templates/propose', async (c) => {
   return c.json(templateJson(result.row, result.seen), 201);
 });
 
-interface Change { spec: TemplateSpec | null; status: TemplateStatus | null }
+/** `ifUpdatedAt`: the updated_at of the row the boss saw; activating requires it to be current. */
+interface Change { spec: TemplateSpec | null; status: TemplateStatus | null; ifUpdatedAt: string | null }
 
 function parseChange(body: Record<string, unknown> | null): Change | string {
   if (!body || (body.spec === undefined && body.status === undefined)) return 'spec or status is required';
   const status = body.status === undefined ? null : TEMPLATE_STATUSES.find((value) => value === body.status);
   if (status === undefined) return `status must be one of ${TEMPLATE_STATUSES.join(', ')}`;
-  if (body.spec === undefined) return { spec: null, status };
+  const ifUpdatedAt = typeof body.if_updated_at === 'string' ? body.if_updated_at : null;
+  if (body.spec === undefined) return { spec: null, status, ifUpdatedAt };
   const parsed = parseSpec(body.spec);
-  return 'error' in parsed ? parsed.error : { spec: parsed.spec, status };
+  return 'error' in parsed ? parsed.error : { spec: parsed.spec, status, ifUpdatedAt };
+}
+
+/** Why an update wrote nothing: the row is gone, changed under the boss, or the active limit is full. */
+async function refusal(c: ChannelContext, row: TemplateRow): Promise<Response> {
+  const now = await getTemplate(c.env.DB, row.session_id, row.id);
+  if (!now) return c.text('template not found', 404);
+  if (now.updated_at !== row.updated_at) return c.json({ reason: 'changed' }, 409);
+  return c.text('a channel has at most 8 active templates', 409);
 }
 
 routes.put('/:id/templates/:tid', async (c) => {
@@ -108,17 +118,18 @@ routes.put('/:id/templates/:tid', async (c) => {
   const row = await getTemplate(c.env.DB, channel.session, c.req.param('tid'));
   const current = row && storedSpec(row.spec);
   if (!row || !current) return c.text('template not found', 404);
+  // Confirming is for the version the boss saw: an edit in between (by an agent or another boss) wins.
+  const confirming = change.status === 'active';
+  if (confirming && change.ifUpdatedAt !== row.updated_at) return c.json({ reason: 'changed' }, 409);
   const spec = change.spec ?? current;
   const status = change.status ?? row.status;
-  const updated = await updateTemplate(c.env.DB, row, spec, status);
-  if (!updated) return c.text('a channel has at most 8 active templates', 409);
   const specChanged = JSON.stringify(spec) !== JSON.stringify(current);
-  // A changed spec on an active template invalidates every record it made: rebuild from history.
-  if (specChanged && (row.status === 'active' || status === 'active')) {
-    await c.env.DB.batch(deleteRecordStatements(c.env.DB, channel.session, row.id));
-  }
-  if ((status === 'active') !== (row.status === 'active') || (specChanged && status === 'active')) {
-    await rebuildWindow(c.env.DB, channel);
+  // Any spec change drops the template's records (in the update's transaction), whatever its status.
+  const updated = await updateTemplate(c.env.DB, row, spec, status, confirming ? row.updated_at : null, specChanged);
+  if (!updated) return refusal(c, row);
+  // Activating always rebuilds, so repeating the PUT repairs a rebuild that failed part way.
+  if (confirming || (status === 'active') !== (row.status === 'active') || (specChanged && status === 'active')) {
+    await rebuildWindow(c.env.DB, channel, status === 'active' ? null : row.id);
   }
   audit(c, 'update', row.id, status);
   const messages = await recentMessages(c.env.DB, channel, SEEN_WINDOW);

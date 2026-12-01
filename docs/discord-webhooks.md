@@ -142,8 +142,10 @@ and the channel's template reads it:
   (labels compare trimmed and lowercased). Templates never contain regular expressions.
 - `title` (optional) splits the title on up to 3 literal `separators` and names its parts in order
   (`"_"` ignores one), so a value written only in the title can be used like a field.
-- Templates read the text **as displayed**. A single-embed message's title becomes the message title,
-  where `|` shows as two spaces, so separators are written against what the apps show.
+- Templates read the text **as displayed**. The first embed's title becomes the message title, and
+  every embed title, at any position, is one plain line where `|` shows as two spaces, so separators
+  are written against what the apps show. An embed without a title has none (the message title is
+  not lent to it).
 - `identity` makes a retried or repeated delivery count once; empty means message id plus embed
   index. The stored key is a SHA-256 digest of the values.
 - `series` splits the totals into rows; at most 24 names per template per UTC day, the rest count
@@ -152,14 +154,28 @@ and the channel's template reads it:
   scaled by `decimals`. Without it the template only counts events.
 - Each embed is one event: a message with four matching embeds yields four records, and for each
   embed the first active template (in creation order) that reads it wins.
+- A record's hour is the embed's `timestamp` when it lies within 48 hours of arrival, otherwise the
+  stored arrival time. A repeated identity is neither counted nor stamped as a record again.
 
 A matching message is stamped `metadata.channel.kind = "record"` (see below), and the session page
-shows 24 UTC hourly buckets per active template. Activating a template, or changing an active
-template's spec, rebuilds the last 24 hours (at most 500 messages) from stored messages, so the chart
-is not empty and equals what arrival would have recorded; older messages are not reprocessed.
+shows 24 UTC hourly buckets per active template. Any change to a template's spec deletes the records
+it made, whatever its status. Activating a template (every time, so repeating it repairs a rebuild
+that failed), changing an active template's spec, disabling or deleting one rebuilds the channel's
+last 24 hours (at most 500 messages): the window's records of every active template are cleared and
+each embed is read again by the first template that matches, so the chart equals what arrival would
+have recorded and overlapping templates never count an embed twice. Activating needs the
+`if_updated_at` of the version the boss saw (`409 {"reason":"changed"}` otherwise). Recording never
+costs a message: a template removed while a message is written, or template tables that are missing,
+mean the message is stored without records.
+
+Known limits: records and hourly totals are kept without a retention period; stamps of messages older
+than the 24-hour rebuild window are never rewritten, so they keep the template ids and columns they
+were stamped with.
 
 `POST /api/sessions/{id}/templates/propose` suggests a template for the channel's most frequent shape
 not yet covered (embeds of the last 200 messages grouped by their sorted field labels, at least 3).
+Shapes that cannot become a valid template (a label empty or longer than 40 characters, or neither
+fields nor a common title prefix) are skipped without a lookup, and the next shape is tried.
 With the Worker secret `TYPESAFE_API_KEY` set, only the field **labels** are sent to Typesafe, which
 picks the amount, identifying and category labels from that closed set (or none). Values and titles
 never leave the Worker; the title prefix is the group's longest common title prefix. At most 8
@@ -179,8 +195,8 @@ Every message gets one class when it arrives, stored as `metadata.channel`:
 
 | `kind` | When | `severity` |
 |---|---|---|
-| `record` | An active template read at least one embed; `records` lists them | `null` |
-| `alert` | An embed colour is red (`critical`) or amber to yellow (`warning`); the worst embed wins | `critical` or `warning` |
+| `record` | An active template read at least one embed, and no other embed alerts; `records` lists them | `null` |
+| `alert` | An embed no template read is red (`critical`) or amber to yellow (`warning`); the worst wins. Embeds a template read are still listed in `records` | `critical` or `warning` |
 | `status` | Embeds whose colours are calm (blue, green, grey) or absent | `null` |
 
 A record stamp also lists what each read embed shows, so a client draws a grouped row without the spec:

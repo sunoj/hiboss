@@ -4,7 +4,9 @@
 import type { Env } from '../types';
 import { recentMessages, type ChannelRef } from '../records/history';
 import { storedSpec } from '../records/ingest';
-import { askRoles, buildProposal, MIN_SHAPE_EMBEDS, releaseProposalSlot, takeProposalSlot, type Roles } from '../records/propose';
+import {
+  askRoles, buildProposal, canPropose, MIN_SHAPE_EMBEDS, readsShape, releaseProposalSlot, takeProposalSlot, type Roles,
+} from '../records/propose';
 import { groupShapes, seenCount } from '../records/shapes';
 import { createTemplate, listTemplates, type TemplateRow } from '../records/store';
 import type { TemplateSpec } from '../records/spec';
@@ -34,19 +36,25 @@ async function lookup(env: Env, session: string, labels: string[]): Promise<Role
   }
 }
 
-/** Templates that are active or awaiting confirmation already cover their shapes. */
+/**
+ * Templates that are active or awaiting confirmation already cover their shapes. Shapes that cannot
+ * become a valid spec are passed over before any lookup; a shape whose answer still yields no spec gives
+ * way to the next one. Only when none is left: nothing_repeats.
+ */
 export async function proposeForChannel(env: Env, channel: ChannelRef): Promise<ProposeResult> {
   const [rows, messages] = await Promise.all([listTemplates(env.DB, channel.session),
     recentMessages(env.DB, channel, SHAPE_WINDOW)]);
   const covered = rows.filter((row) => row.status !== 'disabled').map((row) => storedSpec(row.spec))
     .filter((spec): spec is TemplateSpec => spec !== null);
-  const shape = groupShapes(messages, covered).find((candidate) => candidate.count >= MIN_SHAPE_EMBEDS);
-  if (!shape) return { status: 404, reason: 'nothing_repeats' };
-  const roles = await lookup(env, channel.session, shape.labels);
-  if ('status' in roles) return roles;
-  const spec = buildProposal(shape, roles);
-  if (!spec) return { status: 404, reason: 'nothing_repeats' };
-  const row = await createTemplate(env.DB, channel.session, spec, 'ai');
-  if (!row) return { status: 409, reason: 'too_many_templates' };
-  return { row, seen: seenCount(spec, messages) };
+  const shapes = groupShapes(messages, covered).filter((shape) => shape.count >= MIN_SHAPE_EMBEDS && canPropose(shape));
+  for (const shape of shapes) {
+    const roles = await lookup(env, channel.session, shape.labels);
+    if ('status' in roles) return roles;
+    const spec = buildProposal(shape, roles);
+    if (!spec || !readsShape(spec, shape)) continue;
+    const row = await createTemplate(env.DB, channel.session, spec, 'ai');
+    if (!row) return { status: 409, reason: 'too_many_templates' };
+    return { row, seen: seenCount(spec, messages) };
+  }
+  return { status: 404, reason: 'nothing_repeats' };
 }

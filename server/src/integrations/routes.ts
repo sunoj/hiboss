@@ -81,8 +81,10 @@ router.put('/:agentId/templates', async (c) => {
   try { body = text.length <= 8192 ? JSON.parse(text) as Record<string, unknown> : null; } catch { body = null; }
   const parsed = parseSpec(body && typeof body === 'object' ? body.spec : undefined);
   if ('error' in parsed) return c.text(parsed.error, 400);
-  const session = await c.env.DB.prepare(`SELECT s.id FROM sessions s JOIN api_keys a ON a.id = s.agent_id
-    WHERE s.agent_id = ? AND a.kind = 'integration' ORDER BY s.started_at LIMIT 1`)
+  // The channel is the session the integration's webhook posts into (a live URL before a revoked one).
+  const session = await c.env.DB.prepare(`SELECT w.session_id AS id FROM agent_webhooks w
+    JOIN api_keys a ON a.id = w.agent_id
+    WHERE w.agent_id = ? AND a.kind = 'integration' ORDER BY w.revoked_at IS NOT NULL, w.created_at LIMIT 1`)
     .bind(c.req.param('agentId')).first<{ id: string }>();
   if (!session) return c.text('integration not found', 404);
   const row = await upsertAgentTemplate(c.env.DB, session.id, parsed.spec);

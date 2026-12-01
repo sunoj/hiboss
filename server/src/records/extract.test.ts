@@ -54,7 +54,7 @@ describe('extractRecord', () => {
     const record = extractRecord(deploys, { title: 'Deploy finished — api  42 s', timestamp: '2026-11-30T09:59:30Z',
       fields: [field('Build', '[#1287](https://ci.example/1287)'), field('region', 'eu-west')] }, at);
     expect(record).toEqual({ identity: 'api\u001f#1287', series: 'api', units: 420, hour: '2026-11-30T09',
-      columns: { service: 'api', build: '#1287', duration: '42 s' } });
+      at: '2026-11-30T09:59:30.000Z', columns: { service: 'api', build: '#1287', duration: '42 s' } });
   });
 
   it('lets a field win over a title part of the same name, and falls back to the receive time', () => {

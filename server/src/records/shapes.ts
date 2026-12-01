@@ -1,7 +1,7 @@
 // Groups a channel's recent embeds into message shapes (same sorted field labels) and counts how many
 // embeds each template reads. Exports Shape, groupShapes, seenCount and titlePrefixOf; pure.
 import type { DisplayedEmbed } from './displayed';
-import { extractRecord } from './extract';
+import { cutChars, cutUnits, extractRecord } from './extract';
 import type { StoredMessage } from './history';
 import { label, SPEC_LIMITS, type TemplateSpec } from './spec';
 
@@ -27,20 +27,22 @@ function labelsOf(embed: DisplayedEmbed): string[] | null {
 /** The longest common title prefix, cut back to a word boundary and to the spec's prefix limit. */
 export function titlePrefixOf(titles: string[]): string {
   if (!titles.length) return '';
-  let prefix = titles[0].trim();
-  for (const title of titles.slice(1)) {
-    let length = 0;
-    const other = title.trim();
-    while (length < prefix.length && length < other.length && prefix[length] === other[length]) length += 1;
-    prefix = prefix.slice(0, length);
+  // Compared on code points, so the common prefix never ends inside a surrogate pair.
+  const all = titles.map((title) => Array.from(title.trim()));
+  let length = all[0].length;
+  for (const other of all.slice(1)) {
+    let same = 0;
+    while (same < length && same < other.length && all[0][same] === other[same]) same += 1;
+    length = same;
   }
-  const whole = titles.every((title) => title.trim().length === prefix.length || /\s/.test(title.trim()[prefix.length]));
+  const prefix = all[0].slice(0, length).join('');
+  const whole = all.every((chars) => chars.length === length || /\s/.test(chars[length]));
   const cut = whole ? prefix : prefix.slice(0, Math.max(0, prefix.search(/\s\S*$/)));
-  return cut.slice(0, SPEC_LIMITS.prefix).trim();
+  return cutUnits(cut, SPEC_LIMITS.prefix).trim();
 }
 
 function example(embed: DisplayedEmbed): Shape['example'] {
-  const cut = (value: string) => value.slice(0, EXAMPLE_VALUE_MAX);
+  const cut = (value: string) => cutChars(value, EXAMPLE_VALUE_MAX);
   return { title: cut(embed.title ?? ''), fields: embed.fields.slice(0, EXAMPLE_FIELDS_MAX)
     .map((field) => ({ name: cut(field.name), value: cut(field.value) })) };
 }
@@ -62,7 +64,7 @@ export function groupShapes(messages: StoredMessage[], exclude: TemplateSpec[] =
   return [...groups.values()].sort((a, b) => b.embeds.length - a.embeds.length).slice(0, MAX_SHAPES)
     .map(({ labels, embeds }) => ({
       titlePrefix: titlePrefixOf(embeds.map((embed) => embed.title ?? '')),
-      labels: labels.slice(0, EXAMPLE_FIELDS_MAX).map((name) => name.slice(0, SPEC_LIMITS.label)),
+      labels: labels.slice(0, EXAMPLE_FIELDS_MAX).map((name) => cutUnits(name, SPEC_LIMITS.label)),
       count: embeds.length, example: example(embeds[0]), embeds,
     }));
 }

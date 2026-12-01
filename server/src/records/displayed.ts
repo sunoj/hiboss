@@ -1,6 +1,7 @@
 // The embeds of a stored integration message as the apps display them, read back from rich_content.
 // Exports DisplayedEmbed and displayedEmbeds; pure. Arrival and the activation backfill both read
 // through here, so a template sees the same text whether a message is new or rebuilt from history.
+import { plainTitle } from '../integrations/discord-render';
 import type { EmbedLike } from './extract';
 
 export interface DisplayedEmbed extends EmbedLike {
@@ -16,11 +17,22 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
-function embedOf(value: Record<string, unknown>): DisplayedEmbed {
+/**
+ * A fence with title_hoisted true reads the message title. A fence written before the flag existed gets
+ * its title normalised the way the renderer now does, so old and new messages read alike.
+ */
+function titleOf(value: Record<string, unknown>, messageTitle: string): string | null {
+  if (value.title_hoisted === true) return messageTitle;
+  const title = text(value.title);
+  if (title === null || 'title_hoisted' in value) return title;
+  return plainTitle(title) || null;
+}
+
+function embedOf(value: Record<string, unknown>, messageTitle: string): DisplayedEmbed {
   const fields = Array.isArray(value.fields) ? value.fields.filter(isRecord).slice(0, MAX_FIELDS) : [];
   const color = typeof value.color === 'number' && Number.isInteger(value.color) ? value.color : null;
   return {
-    title: text(value.title),
+    title: titleOf(value, messageTitle),
     fields: fields.map((field) => ({ name: text(field.name) ?? '', value: text(field.value) ?? '' })),
     timestamp: text(value.timestamp),
     color,
@@ -42,18 +54,21 @@ function fenceBodies(richContent: string): string[] {
 
 /**
  * The embeds in order (text fences skipped). The renderer moves the first embed's title into the
- * message title and leaves null in its fence, so a null first title reads the message title.
+ * message title, leaves null in its fence and marks it title_hoisted. A first fence stored before that
+ * flag existed, with a null title, still reads the message title.
  */
 export function displayedEmbeds(richContent: string | null | undefined, messageTitle: string): DisplayedEmbed[] {
   if (!richContent) return [];
   const embeds: DisplayedEmbed[] = [];
+  let legacyFirst = false;
   for (const body of fenceBodies(richContent)) {
     let value: unknown;
     try { value = JSON.parse(body); } catch { continue; }
     if (!isRecord(value) || !Array.isArray(value.fields)) continue;
-    embeds.push(embedOf(value));
+    if (!embeds.length) legacyFirst = !('title_hoisted' in value);
+    embeds.push(embedOf(value, messageTitle));
     if (embeds.length === MAX_EMBEDS) break;
   }
-  if (embeds[0] && embeds[0].title === null) embeds[0] = { ...embeds[0], title: messageTitle };
+  if (legacyFirst && embeds[0].title === null) embeds[0] = { ...embeds[0], title: messageTitle };
   return embeds;
 }

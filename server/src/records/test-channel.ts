@@ -56,8 +56,20 @@ export async function createTemplate(channel: TestChannel, spec: object = deploy
   return response.json<{ id: string; status: string; source: string; seen: number; spec: { match: { fields: string[] } } }>();
 }
 
+/** The row's current updated_at, which a PUT that activates must echo as if_updated_at. */
+export async function updatedAt(channel: TestChannel, id: string): Promise<string | null> {
+  return env.DB.prepare('SELECT updated_at FROM channel_templates WHERE id = ? AND session_id = ?')
+    .bind(id, channel.session_id).first<string>('updated_at');
+}
+
 export async function setStatus(channel: TestChannel, id: string, status: string, as: Role = 'manager') {
-  return call(`/api/sessions/${channel.session_id}/templates/${id}`, { method: 'PUT', body: { status }, as });
+  return putTemplate(channel, id, { status }, as);
+}
+
+/** A PUT as the apps send it: the body plus the if_updated_at of the row the boss saw. */
+export async function putTemplate(channel: TestChannel, id: string, body: object, as: Role = 'manager') {
+  return call(`/api/sessions/${channel.session_id}/templates/${id}`, { method: 'PUT',
+    body: { if_updated_at: await updatedAt(channel, id), ...body }, as });
 }
 
 export interface ChartJson {

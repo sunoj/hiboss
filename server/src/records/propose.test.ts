@@ -93,3 +93,41 @@ describe('proposeForChannel', () => {
     expect(await proposeForChannel(worker, ref)).toEqual({ status: 404, reason: 'nothing_repeats' });
   });
 });
+
+describe('proposeForChannel skips shapes that cannot become a valid spec (D)', () => {
+  const roles = () => Response.json({ answers: { amount: { choice: 'none', confidence: 1 },
+    identity: { choice: 'field_0', confidence: 1 }, category: { choice: 'none', confidence: 1 } } });
+
+  it('passes over a label longer than 40 characters and a shape with no fields and no prefix', async () => {
+    const channel = await createChannel('billing-bot stuck');
+    const long = 'l'.repeat(41);
+    for (const index of [1, 2, 3, 4, 5]) {
+      await post(channel, { embeds: [{ title: `Ping ${index}`, fields: [{ name: long, value: `${index}` }] },
+        { title: `${['Alpha', 'Beta', 'Gamma', 'Delta', 'Omega'][index - 1]} note`, fields: [] }] });
+    }
+    for (const index of [1, 2, 3]) {
+      await post(channel, { embeds: [{ title: `Invoice paid INV-${index}`, fields: [{ name: 'Invoice', value: `INV-${index}` }] }] });
+    }
+    const api = vi.fn(async () => roles());
+    vi.stubGlobal('fetch', api);
+    const result = await proposeForChannel({ ...env, TYPESAFE_API_KEY: 'fixture' },
+      { session: channel.session_id, agent: channel.agent_id });
+    if ('status' in result) throw new Error(result.reason);
+    expect(result.row.name).toBe('Invoice paid');
+    expect(result.seen).toBe(3);
+    // Only the shape that can validate spends a lookup.
+    expect(api).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers nothing_repeats without a lookup when no shape can validate', async () => {
+    const channel = await createChannel('billing-bot only invalid');
+    for (const index of [1, 2, 3]) {
+      await post(channel, { embeds: [{ title: `Ping ${index}`, fields: [{ name: 'l'.repeat(41), value: '1' }] }] });
+    }
+    const api = vi.fn(async () => roles());
+    vi.stubGlobal('fetch', api);
+    expect(await proposeForChannel({ ...env, TYPESAFE_API_KEY: 'fixture' },
+      { session: channel.session_id, agent: channel.agent_id })).toEqual({ status: 404, reason: 'nothing_repeats' });
+    expect(api).not.toHaveBeenCalled();
+  });
+});

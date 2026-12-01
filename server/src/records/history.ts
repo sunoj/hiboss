@@ -14,9 +14,11 @@ export interface StoredMessage {
   embeds: DisplayedEmbed[];
   /** The stamped metadata.channel as JSON text, or null. */
   channel: string | null;
+  /** Where the row sits in arrival order (created_at as stored, rowid), for a rebuild's window bound. */
+  position?: { createdAt: string; rowid: number };
 }
 
-interface Row { id: string; body: string; created_at: string; rich: string | null; channel: string | null }
+interface Row { id: string; body: string; created_at: string; rowid: number; rich: string | null; channel: string | null }
 
 /** D1 writes "YYYY-MM-DD HH:MM:SS" in UTC; an ISO value passes through. */
 export function storedInstant(value: string): string {
@@ -31,7 +33,7 @@ export function storedInstant(value: string): string {
  */
 export async function recentMessages(db: D1Database, channel: ChannelRef, limit: number,
   since: string | null = null): Promise<StoredMessage[]> {
-  const { results } = await db.prepare(`SELECT id, body, created_at,
+  const { results } = await db.prepare(`SELECT id, body, created_at, rowid,
       json_extract(metadata, '$.rich_content') AS rich, json_extract(metadata, '$.channel') AS channel
     FROM messages WHERE agent_id = ? AND session_id = ? AND (? IS NULL OR created_at >= ?)
       AND json_extract(metadata, '$.source') = 'webhook'
@@ -41,5 +43,6 @@ export async function recentMessages(db: D1Database, channel: ChannelRef, limit:
     id: row.id, title: row.body, receivedAt: storedInstant(row.created_at),
     embeds: displayedEmbeds(typeof row.rich === 'string' ? row.rich : null, row.body),
     channel: typeof row.channel === 'string' ? row.channel : null,
+    position: { createdAt: row.created_at, rowid: row.rowid },
   }));
 }
