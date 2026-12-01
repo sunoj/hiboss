@@ -132,10 +132,8 @@ struct RootTabView: View {
             }
             ProgressVideoPlayback.shared.sceneActive = phase == .active
         }
-        .onChange(of: tab) { _, new in
-            ProgressVideoPlayback.shared.feedVisible = new == Self.progressTab
-            if new == Self.progressTab { Task { await progress.refresh() } }
-        }
+        .modifier(ProgressUnreadSync(progress: progress, isProgressTab: tab == Self.progressTab,
+                                     latestInboxID: inbox.history.first?.id))
         .onAppear { applyDemoRoute() }
     }
 
@@ -188,7 +186,7 @@ struct RootTabView: View {
             tab = Self.activityTab
             activityPath = NavigationPath([route])
         }
-            .tabItem { Label("Progress", systemImage: "calendar.day.timeline.leading") }
+            .tabItem { ProgressTabLabel(hasUnread: progress.hasUnread) }
             .tag(Self.progressTab)
     }
 
@@ -223,6 +221,9 @@ struct RootTabView: View {
         guard let api = connection.makeAPI() else { return }
         inbox.start(api: api)
         progress.start(api: api)
+        Task {
+            if tab == Self.progressTab { await progress.refresh() } else { await progress.checkForUnread(force: true) }
+        }
         Task {
             await preferences.load(api: api)
             inbox.setDecisionAlertsEnabled(preferences.decisionAlerts)

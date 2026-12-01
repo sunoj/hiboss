@@ -3,6 +3,7 @@
 // Dependencies: XCTest, HiBoss app target, HibossKit ProgressServing.
 
 import HibossKit
+import SwiftUI
 import XCTest
 @testable import HiBoss
 
@@ -75,6 +76,127 @@ final class ProgressFeedStoreTests: XCTestCase {
         XCTAssertEqual(api.likeCalls, 1)
         XCTAssertFalse(store.likingIDs.contains("first"))
         XCTAssertNotNil(store.likeErrors["first"], "A failed optimistic action needs visible feedback")
+    }
+
+    func testUnreadDotStaysOffAtBaselineLightsOnNewerPostAndPersistsRead() async {
+        let suite = "ProgressUnreadTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let baseline = ISO8601DateFormatter().date(from: "2026-12-01T10:00:00Z")!
+        let account = SessionReadAccount(serverURL: URL(string: "https://a.example")!, identity: "boss-1")
+        let api = MutableHeadProgressAPI(head: Self.makePost(id: "old", createdAt: "2026-12-01T09:59:00Z"))
+        let store = ProgressFeedStore(defaults: defaults)
+        store.activateAccount(account, now: baseline)
+        store.start(api: api)
+
+        await store.checkForUnread(force: true, now: baseline)
+        XCTAssertFalse(store.hasUnread, "Posts predating the baseline must not light the unread dot")
+
+        api.head = Self.makePost(id: "new-1", createdAt: "2026-12-01T10:05:00Z")
+        await store.checkForUnread(force: true, now: baseline.addingTimeInterval(300))
+        XCTAssertTrue(store.hasUnread, "A post newer than the baseline must light the unread dot")
+
+        store.setViewingFeed(true, now: baseline.addingTimeInterval(310))
+        XCTAssertFalse(store.hasUnread, "Opening the Progress tab clears the dot immediately")
+
+        let restored = ProgressFeedStore(defaults: defaults)
+        restored.activateAccount(account, now: baseline.addingTimeInterval(320))
+        restored.start(api: api)
+        await restored.checkForUnread(force: true, now: baseline.addingTimeInterval(320))
+        XCTAssertFalse(restored.hasUnread, "Read state persists across relaunch for the same account")
+    }
+
+    func testUnreadDetectsSameSecondPostAndIgnoresOlderHeadAfterDeletion() async {
+        let suite = "ProgressUnreadSameSecond.\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let t0 = ISO8601DateFormatter().date(from: "2026-12-01T10:00:00Z")!
+        let t1 = ISO8601DateFormatter().date(from: "2026-12-01T10:05:00Z")!
+        let account = SessionReadAccount(serverURL: URL(string: "https://a.example")!, identity: "boss-1")
+        let api = MutableHeadProgressAPI(head: Self.makePost(id: "p1", createdAt: "2026-12-01T10:05:00Z"))
+        let store = ProgressFeedStore(defaults: defaults)
+        store.activateAccount(account, now: t0)
+        store.start(api: api)
+
+        await store.checkForUnread(force: true, now: t1)
+        XCTAssertTrue(store.hasUnread)
+
+        store.setViewingFeed(true, now: t1)
+        store.setViewingFeed(false, now: t1)
+        await store.checkForUnread(force: true, now: t1)
+        XCTAssertFalse(store.hasUnread)
+
+        api.head = Self.makePost(id: "p2", createdAt: "2026-12-01T10:05:00Z")
+        await store.checkForUnread(force: true, now: t1)
+        XCTAssertTrue(store.hasUnread, "A different post created in the same second must still trigger unread")
+
+        api.head = Self.makePost(id: "p0", createdAt: "2026-12-01T10:04:00Z")
+        await store.checkForUnread(force: true, now: t1)
+        XCTAssertFalse(store.hasUnread, "Falling back to an older post after deletion must not trigger unread")
+    }
+
+    func testUnreadCheckThrottlesAutomaticChecksAndIsolatesAccounts() async {
+        let suite = "ProgressUnreadThrottle.\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let t0 = ISO8601DateFormatter().date(from: "2026-12-01T10:00:00Z")!
+        let accountA = SessionReadAccount(serverURL: URL(string: "https://a.example")!, identity: "boss-a")
+        let accountB = SessionReadAccount(serverURL: URL(string: "https://b.example")!, identity: "boss-b")
+        let api = MutableHeadProgressAPI(head: Self.makePost(id: "p1", createdAt: "2026-12-01T10:01:00Z"))
+        let store = ProgressFeedStore(defaults: defaults)
+        store.activateAccount(accountA, now: t0)
+        store.start(api: api)
+
+        await store.checkForUnread(now: t0.addingTimeInterval(60))
+        await store.checkForUnread(now: t0.addingTimeInterval(70))
+        XCTAssertEqual(api.feedCalls, 1, "Unforced checks inside the throttle window must coalesce")
+
+        await store.checkForUnread(force: true, now: t0.addingTimeInterval(70))
+        XCTAssertEqual(api.feedCalls, 2)
+        XCTAssertTrue(store.hasUnread)
+
+        store.activateAccount(accountB, now: t0.addingTimeInterval(120))
+        XCTAssertFalse(store.hasUnread, "Switching to an account with a later baseline clears the dot")
+    }
+
+    func testProgressTabIconRendersOriginalImagesForLightAndDark() {
+        for scheme in [ColorScheme.light, .dark] {
+            let image = ProgressTabIcon.unreadImage(for: scheme)
+            XCTAssertEqual(image.renderingMode, .alwaysOriginal)
+            XCTAssertGreaterThan(image.size.width, 0)
+            XCTAssertGreaterThan(image.size.height, 0)
+        }
+    }
+
+    private static func makePost(id: String, createdAt: String) -> ProgressPost {
+        ProgressPost(id: id, project: "hiboss", agentId: "agent", agentName: "cli",
+                     body: "Shipped", createdAt: createdAt)
+    }
+}
+
+private final class MutableHeadProgressAPI: ProgressServing, @unchecked Sendable {
+    var head: ProgressPost?
+    var feedCalls = 0
+
+    init(head: ProgressPost?) { self.head = head }
+
+    func progressFeed(project _: String?, limit _: Int, before _: ProgressCursor?) async throws
+        -> ProgressFeedPage
+    {
+        feedCalls += 1
+        return ProgressFeedPage(posts: head.map { [$0] } ?? [])
+    }
+
+    func progressProjects() async throws -> [ProgressProject] { [] }
+    func deleteProgressPost(id _: String) async throws {}
+    func likeProgressPost(id _: String) async throws -> ProgressLikeState {
+        ProgressLikeState(likeCount: 1, liked: true)
+    }
+    func unlikeProgressPost(id _: String) async throws -> ProgressLikeState {
+        ProgressLikeState(likeCount: 0, liked: false)
     }
 }
 

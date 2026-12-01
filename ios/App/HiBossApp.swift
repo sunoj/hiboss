@@ -24,7 +24,10 @@ struct AppSessionView: View {
     @StateObject private var connection = DemoPairingRedemption.makeConnection() ?? ConnectionStore()
     @StateObject private var inbox = InboxStore()
     @StateObject private var preferences = PreferencesStore()
-    @StateObject private var progress = ProgressFeedStore()
+    @StateObject private var progress = ProgressFeedStore(
+        defaults: isLaunchDemoMode ? UserDefaults(suiteName: "hiboss.demo.progress.\(UUID())")!
+            : isDemoMode ? DemoSession.sessionReadDefaults() : .standard
+    )
 
     var body: some View {
         RootView(
@@ -170,6 +173,7 @@ struct RootView: View {
                 connectedPanels.start(api: DemoPanelServices.make())
             }
             progress.start(api: DemoProgressAPI())
+            Task { await progress.checkForUnread(force: true) }
         } else if connection.isConfigured, let api = connection.makeAPI() {
             startConnectedServices(api)
         }
@@ -181,7 +185,12 @@ struct RootView: View {
             : connection.config
         let baseline = isDemoMode && ProcessInfo.processInfo.environment["HIBOSS_DEMO_SESSION_READS"] == "1"
             ? DemoSessionReads.baseline : Date.now
-        reads.activate(config.map(SessionReadAccount.init(config:)), now: baseline)
+        let account = config.map(SessionReadAccount.init(config:))
+        reads.activate(account, now: baseline)
+        let progressBaseline = isDemoMode
+            && ProcessInfo.processInfo.environment["HIBOSS_DEMO_PROGRESS_UNREAD"] == "1"
+            ? Date.now.addingTimeInterval(-3600) : Date.now
+        progress.activateAccount(account, now: progressBaseline)
     }
 
     private var restoringView: some View {
@@ -198,6 +207,7 @@ struct RootView: View {
         inbox.start(api: api)
         connectedPanels.start(config: connection.config)
         progress.start(api: api)
+        Task { await progress.checkForUnread(force: true) }
         let shouldPrompt = !finishingPairing && !FirstRunNotificationPermission.wasDeferred
         Task {
             await preferences.load(api: api)

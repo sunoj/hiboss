@@ -22,21 +22,28 @@ final class ProgressFeedStore: ObservableObject {
 
     @Published private(set) var canDelete = false
     @Published private(set) var deletingIDs: Set<String> = []
+    @Published var hasUnread = false
     private var removedIDs: Set<String> = []
     private var roleTask: Task<Void, Never>?
-    private var accountGeneration = 0
+    var unreadCheckTask: Task<Void, Never>?
+    var accountGeneration = 0
+    var readState: ProgressReadState
+    var latestPost: (date: Date, id: String)?
+    var isViewingFeed = false
+    var lastUnreadCheckAt: Date?
 
     private var authorizationObservation: AnyCancellable?
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.readState = ProgressReadState(defaults: defaults)
         authorizationObservation = AccountAuthorization.shared.observe { [weak self] _ in
             self?.stop()
         }
     }
 
-    private var api: (any ProgressServing)?
+    var api: (any ProgressServing)?
     private var nextCursor: ProgressCursor?
-    private var loadedProject: String?
+    var loadedProject: String?
     private var operation: Task<Void, Never>?
     private var refreshGeneration = 0
     private static let pageSize = 20
@@ -60,7 +67,12 @@ final class ProgressFeedStore: ObservableObject {
     func stop() {
         api = nil
         roleTask?.cancel()
+        unreadCheckTask?.cancel()
+        unreadCheckTask = nil
         canDelete = false
+        hasUnread = false
+        latestPost = nil
+        lastUnreadCheckAt = nil
         accountGeneration += 1
         removedIDs = []
         deletingIDs = []
@@ -81,6 +93,8 @@ final class ProgressFeedStore: ObservableObject {
         likeErrors = [:]
         refreshGeneration += 1
     }
+
+    func isRemoved(_ id: String) -> Bool { removedIDs.contains(id) }
 
     static func groupProjects(_ rows: [ProgressProject]) -> [ProgressProject] {
         Dictionary(grouping: rows, by: \.slug).map { slug, projects in
@@ -132,6 +146,7 @@ final class ProgressFeedStore: ObservableObject {
             loadError = nil
             paginationError = nil
             didLoad = true
+            if project == nil { recordLatestHead(posts.first) }
         } catch is CancellationError {
             return
         } catch {
