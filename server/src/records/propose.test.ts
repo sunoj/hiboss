@@ -1,0 +1,95 @@
+// Verifies proposals: only labels reach Typesafe, low confidence means none, the spec is built from
+// the shape (title prefix at a word boundary, unit and decimals read locally), and the daily cap.
+import { env } from 'cloudflare:test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { getTestAgentId } from '../test-helpers';
+import { proposeForChannel } from '../routes/channel-template-propose';
+import { createChannel, post, seedTemplateFixtures } from './test-channel';
+import type { StoredMessage } from './history';
+import { askRoles, buildProposal, DAILY_PROPOSALS, releaseProposalSlot, takeProposalSlot } from './propose';
+import { groupShapes, titlePrefixOf } from './shapes';
+
+beforeAll(seedTemplateFixtures);
+afterEach(() => { vi.unstubAllGlobals(); });
+
+const message = (index: number): StoredMessage => ({
+  id: `m${index}`, title: `Invoice paid INV-${index}`, receivedAt: '2026-11-30T10:00:00.000Z', channel: null,
+  embeds: [{ title: `Invoice paid INV-${index}`, color: null, timestamp: null, fields: [
+    { name: 'Invoice', value: `INV-${index}` }, { name: 'Amount', value: `$${index}.25` },
+    { name: 'Plan', value: 'pro-test' }] }],
+});
+
+describe('titlePrefixOf', () => {
+  it('cuts the common prefix back to a word boundary', () => {
+    expect(titlePrefixOf(['Invoice paid INV-1', 'Invoice paid INV-2'])).toBe('Invoice paid');
+    expect(titlePrefixOf(['Deploy finished', 'Deploy finished'])).toBe('Deploy finished');
+    expect(titlePrefixOf(['Deployed api', 'Deploying web'])).toBe('');
+  });
+});
+
+describe('askRoles', () => {
+  it('sends labels only and keeps answers of high confidence', async () => {
+    const api = vi.fn(async (_url: string, init: RequestInit) => {
+      const body = String(init.body);
+      for (const value of ['INV-1', '1.25', 'pro-test', 'Invoice paid']) expect(body).not.toContain(value);
+      expect(JSON.parse(body).state).toEqual({ fields: ['amount', 'invoice', 'plan'] });
+      return Response.json({ answers: { amount: { choice: 'field_0', confidence: 0.99 },
+        identity: { choice: 'field_1', confidence: 0.97 }, category: { choice: 'field_2', confidence: 0.6 } } });
+    });
+    vi.stubGlobal('fetch', api);
+    const [shape] = groupShapes([1, 2, 3].map(message));
+    const roles = await askRoles('fixture', shape.labels);
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(roles).toEqual({ amount: 'amount', identity: 'invoice', category: null });
+    expect(buildProposal(shape, roles)).toEqual({ version: 1, name: 'Invoice paid',
+      match: { titlePrefix: 'Invoice paid', fields: ['invoice', 'amount', 'plan'] }, title: null,
+      identity: ['invoice'], series: null, value: { field: 'amount', unit: '$', decimals: 2 },
+      columns: ['invoice', 'amount'] });
+  });
+
+  it('treats a choice outside the labels and a failed response as no answer', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ answers: { amount: { choice: 'none', confidence: 1 } } }));
+    expect(await askRoles('fixture', ['amount'])).toEqual({ amount: null, identity: null, category: null });
+    vi.stubGlobal('fetch', async () => new Response('down', { status: 502 }));
+    await expect(askRoles('fixture', ['amount'])).rejects.toThrow();
+  });
+});
+
+describe('proposal slots', () => {
+  it('allows one call in flight and at most the daily cap per channel', async () => {
+    const session = 'propose-slot-session';
+    await env.DB.prepare('INSERT INTO sessions (id, agent_id) VALUES (?, ?)').bind(session, getTestAgentId()).run();
+    const now = Date.UTC(2026, 10, 30, 12);
+    const day = await takeProposalSlot(env.DB, session, now);
+    expect(typeof day).toBe('number');
+    expect(await takeProposalSlot(env.DB, session, now)).toBe('busy');
+    await releaseProposalSlot(env.DB, session, day as number, true);
+    for (let call = 0; call < DAILY_PROPOSALS; call += 1) {
+      const slot = await takeProposalSlot(env.DB, session, now);
+      expect(typeof slot).toBe('number');
+      await releaseProposalSlot(env.DB, session, slot as number, false);
+    }
+    expect(await takeProposalSlot(env.DB, session, now)).toBe('limit');
+    expect(typeof await takeProposalSlot(env.DB, session, now + 86_400_000)).toBe('number');
+  });
+});
+
+describe('proposeForChannel', () => {
+  it('proposes the largest untemplated shape as an ai template, then finds nothing left', async () => {
+    const channel = await createChannel('billing-bot propose');
+    for (const index of [1, 2, 3]) {
+      await post(channel, { embeds: [{ title: `Invoice paid INV-${index}`, fields: [
+        { name: 'Invoice', value: `INV-${index}` }, { name: 'Amount', value: `$${index}.25` }] }] });
+    }
+    vi.stubGlobal('fetch', async () => Response.json({ answers: { amount: { choice: 'field_0', confidence: 1 },
+      identity: { choice: 'field_1', confidence: 1 }, category: { choice: 'none', confidence: 1 } } }));
+    const worker = { ...env, TYPESAFE_API_KEY: 'fixture' };
+    const ref = { session: channel.session_id, agent: channel.agent_id };
+    const result = await proposeForChannel(worker, ref);
+    if ('status' in result) throw new Error(result.reason);
+    expect(result.row).toMatchObject({ status: 'proposed', source: 'ai', name: 'Invoice paid' });
+    expect(result.seen).toBe(3);
+    // The proposal covers its shape, so a second request finds no other repeating shape.
+    expect(await proposeForChannel(worker, ref)).toEqual({ status: 404, reason: 'nothing_repeats' });
+  });
+});

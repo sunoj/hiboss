@@ -8,6 +8,10 @@ import { apiAuth, getAgentId } from '../middleware/auth';
 import { agentAdmin } from '../middleware/agent-admin';
 import { webhookPath } from './credentials';
 import { setIntegrationAvatar } from './avatar';
+import { parseSpec } from '../records/spec';
+import { upsertAgentTemplate } from '../records/store';
+import { storedSpec } from '../records/ingest';
+import { logAudit } from '../audit';
 import {
   addWebhook, createIntegration, listIntegrations, revokeWebhook, rotateWebhook, type PriorityCap,
 } from './repository';
@@ -68,6 +72,25 @@ router.put('/:agentId/avatar', async (c) => {
   const result = await setIntegrationAvatar(c.env, c.req.param('agentId'), value, new URL(c.req.url), getAgentId(c));
   if (result === 'invalid') return c.text('avatar_url must be an image uploaded to this server\'s /api/attachments', 400);
   return result === 'ok' ? c.json({ avatar_url: value }) : c.text('integration not found', 404);
+});
+
+// A spec an agent writes is only ever proposed: the boss confirms it in the apps.
+router.put('/:agentId/templates', async (c) => {
+  const text = await c.req.text().catch(() => '');
+  let body: Record<string, unknown> | null = null;
+  try { body = text.length <= 8192 ? JSON.parse(text) as Record<string, unknown> : null; } catch { body = null; }
+  const parsed = parseSpec(body && typeof body === 'object' ? body.spec : undefined);
+  if ('error' in parsed) return c.text(parsed.error, 400);
+  const session = await c.env.DB.prepare(`SELECT s.id FROM sessions s JOIN api_keys a ON a.id = s.agent_id
+    WHERE s.agent_id = ? AND a.kind = 'integration' ORDER BY s.started_at LIMIT 1`)
+    .bind(c.req.param('agentId')).first<{ id: string }>();
+  if (!session) return c.text('integration not found', 404);
+  const row = await upsertAgentTemplate(c.env.DB, session.id, parsed.spec);
+  if (!row) return c.text('this channel holds the most templates it can', 409);
+  c.executionCtx.waitUntil(logAudit(c.env, 'agent', getAgentId(c), 'channel.template.propose',
+    'channel_template', row.id, 'proposed'));
+  return c.json({ id: row.id, session_id: row.session_id, name: row.name, status: row.status,
+    source: row.source, spec: storedSpec(row.spec), created_at: row.created_at, updated_at: row.updated_at });
 });
 
 router.post('/webhooks/:id/rotate', async (c) => {

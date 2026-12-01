@@ -26,7 +26,7 @@ function isUniqueConstraintError(error: unknown): boolean {
   return error instanceof Error && error.message.includes('UNIQUE constraint failed');
 }
 
-type MessageExtras = (id: string) => D1PreparedStatement[];
+type MessageExtras = (id: string) => D1PreparedStatement[] | Promise<D1PreparedStatement[]>;
 
 export async function insertMessageWithRecovery(
   env: Env,
@@ -43,7 +43,7 @@ export async function insertMessageWithRecovery(
       [messageId, agentId, direction, mode, channel, body, 'sent', priority, messageType, idempotencyKey, metadataJson, sessionId, targetAgentId, targetSessionId],
       // The event belongs to the sender's own session; a peer's session is not the sender's transcript.
       sessionId ?? (targetAgentId === agentId ? targetSessionId : null),
-      [...noteReplyStatements(env, metadataJson, messageId), ...(extras?.(messageId) ?? [])],
+      [...noteReplyStatements(env, metadataJson, messageId), ...(await extras?.(messageId) ?? [])],
     );
     return { inserted, existing: null };
   } catch (error) {

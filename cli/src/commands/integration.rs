@@ -45,6 +45,16 @@ pub enum IntegrationCommand {
     /// Set an integration's avatar from a local image (PNG, JPEG, GIF, WebP), or "none" to clear it.
     /// A fixed avatar wins over the avatar_url a sender posts.
     Avatar(AvatarArgs),
+    /// Propose a channel template from a JSON spec file; it stays proposed until a boss confirms it
+    Template(TemplateArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct TemplateArgs {
+    /// Integration agent ID (from `hiboss integration list`)
+    pub agent_id: String,
+    /// Path to the template spec (JSON, version 1, at most 2 KiB)
+    pub spec: String,
 }
 
 #[derive(Debug, Args)]
@@ -117,6 +127,11 @@ pub async fn run(
         }
         IntegrationCommand::Rotate(a) => print_url(&client.rotate_webhook(&a.id).await?),
         IntegrationCommand::Avatar(a) => set_avatar(client, a).await?,
+        IntegrationCommand::Template(a) => {
+            let created = client.propose_template(&a.agent_id, &read_spec(&a.spec)?).await?;
+            eprintln!("Template proposed; a boss confirms it in the channel's settings.");
+            println!("{}", created["id"].as_str().unwrap_or("-"));
+        }
         IntegrationCommand::Revoke(a) => {
             client.revoke_webhook(&a.id).await?;
             eprintln!("Webhook {} revoked", a.id);
@@ -148,6 +163,19 @@ async fn set_avatar(client: &HiBossClient, args: &AvatarArgs) -> Result<(), Box<
     Ok(())
 }
 
+/// Reads the spec file; the server validates its contents.
+pub fn read_spec(path: &str) -> Result<Value, Box<dyn Error>> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    if text.len() > 2048 {
+        return Err("a template spec is at most 2 KiB".into());
+    }
+    let spec: Value = serde_json::from_str(&text).map_err(|e| format!("{path} is not JSON: {e}"))?;
+    if !spec.is_object() {
+        return Err("a template spec is a JSON object".into());
+    }
+    Ok(spec)
+}
+
 /// The URL is the credential: it is shown once and only on stdout, so it can be piped.
 fn print_url(webhook: &Value) {
     eprintln!(
@@ -175,5 +203,27 @@ fn print_list(response: &Value) {
             text("priority_cap"),
             state.dimmed()
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read_spec;
+
+    #[test]
+    fn integration_template_reads_a_json_object_spec() {
+        let dir = std::env::temp_dir().join(format!("hiboss-template-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let good = dir.join("deploys.json");
+        std::fs::write(&good, r#"{"version":1,"name":"Deploys","match":{"titlePrefix":"Deploy finished"}}"#).unwrap();
+        assert_eq!(read_spec(good.to_str().unwrap()).unwrap()["name"], "Deploys");
+        let list = dir.join("list.json");
+        std::fs::write(&list, "[1]").unwrap();
+        assert!(read_spec(list.to_str().unwrap()).is_err());
+        let big = dir.join("big.json");
+        std::fs::write(&big, format!("{{\"name\":\"{}\"}}", "x".repeat(3000))).unwrap();
+        assert!(read_spec(big.to_str().unwrap()).is_err());
+        assert!(read_spec(dir.join("missing.json").to_str().unwrap()).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

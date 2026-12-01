@@ -1,11 +1,11 @@
-// Exercises one-shot approval, webhook delivery, retries, and chart reads through the Worker.
+// Exercises one-shot channel approval, the claimed webhook's delivery, and refusals through the Worker.
 // Uses real D1 and the same authenticated endpoints as the agent CLI and boss apps.
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
 import { authHeaders, createAgentAuth, seedBossToken, seedDatabase } from '../test-helpers';
 
-const admin = 'chart-test-admin';
-const viewer = 'chart-test-viewer';
+const admin = 'request-test-admin';
+const viewer = 'request-test-viewer';
 function call(path: string, body?: unknown, headers = authHeaders()) {
   return SELF.fetch(new URL(path, 'https://test.local'), {
     method: body === undefined ? 'GET' : 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
@@ -23,12 +23,12 @@ const reply = (id: string, body: string, token = admin) =>
 const claim = (id: string) => call('/api/channel-requests/' + id + '/claim', {});
 beforeAll(async () => {
   await seedDatabase();
-  await seedBossToken('Chart admin', 'admin', admin);
-  await seedBossToken('Chart viewer', 'viewer', viewer);
+  await seedBossToken('Request admin', 'admin', admin);
+  await seedBossToken('Request viewer', 'viewer', viewer);
 });
 
-it('creates exactly one approved channel and counts unique priced and unpriced fills', async () => {
-  const id = await request('PCSX sample');
+it('creates exactly one approved channel whose webhook delivers', async () => {
+  const id = await request('Billing sample');
   expect((await claim(id)).status).toBe(409);
   expect((await reply(id, 'Approve', viewer)).status).toBe(403);
   const outsider = await createAgentAuth('other-chart-agent', 'other-chart-credential');
@@ -40,24 +40,10 @@ it('creates exactly one approved channel and counts unique priced and unpriced f
   const responses = await Promise.all([claim(id), claim(id)]);
   expect(responses.map(r => r.status).sort()).toEqual([201, 409]);
   const created = await responses.find(r => r.ok)!.json<{ session_id: string; webhook: { url: string } }>();
-  const fill = (hash: string, profit: string, provider: string) => ({
-    title: 'Order Filled — BSC | USDT/ANTB | Profit ' + profit,
-    fields: [{ name: 'net', value: profit }, { name: 'provider', value: provider },
-      { name: 'order', value: '0x' + '0'.repeat(64) }, { name: 'tx', value: '0x' + hash.repeat(64) }],
-  });
-  const embeds = [fill('1', '$0.0619', 'SmartRouter'), fill('2', '$0.1119', 'KyberSwap'),
-    fill('3', '-$0.0100', 'SmartRouter'), fill('4', 'n/a', 'KyberSwap')];
-  for (const items of [embeds, embeds, [{ title: 'Fill reverted' }]]) {
+  const embeds = [{ title: 'Invoice paid', fields: [{ name: 'invoice', value: 'INV-0001' }] }];
+  for (const items of [embeds, embeds, [{ title: 'Invoice refunded' }]]) {
     expect((await call(created.webhook.url, { embeds: items })).status).toBe(204);
   }
-  const path = '/api/sessions/' + created.session_id + '/fill-chart';
-  expect((await call(path, undefined, boss(viewer))).status).toBe(404);
-  const chart = await (await call(path, undefined, boss(admin))).json<{ buckets: unknown[]; providers: unknown[] }>();
-  expect(chart.buckets).toHaveLength(24);
-  expect(chart.providers).toEqual([
-    { provider: 'KyberSwap', fills: 2, priced: 1, net_units: 1119 },
-    { provider: 'SmartRouter', fills: 2, priced: 2, net_units: 519 },
-  ]);
   expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE session_id = ?')
     .bind(created.session_id).first('n')).toBe(3);
 });
@@ -73,7 +59,7 @@ it('refuses denied, expired and fabricated approvals', async () => {
 });
 
 it('refuses a taken name and labels the request with the agent, not the system', async () => {
-  const taken = await call('/api/channel-requests', { name: 'PCSX sample', priority_cap: 'low' });
+  const taken = await call('/api/channel-requests', { name: 'Billing sample', priority_cap: 'low' });
   expect(taken.status).toBe(409);
   const id = await request('Provenance channel');
   const meta = JSON.parse((await env.DB.prepare('SELECT metadata FROM messages WHERE id = ?').bind(id)
