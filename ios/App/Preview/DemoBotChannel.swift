@@ -23,8 +23,17 @@ enum DemoBotChannel {
         }
     }
 
+    /// Each demo launch starts from the defaults (All, the first card open, the rest folded); once
+    /// per process, so a later demo API instance never resets the open screen.
+    private static let resetStoredState: Void = {
+        for key in ["bot-channel.filter.\(sessionID)", "bot-channel.chart-folds.\(sessionID)"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }()
+
     static func appending(to messages: [HistoryMessage]) -> [HistoryMessage] {
         guard let variant else { return messages }
+        _ = resetStoredState
         switch variant {
         case "alerts": return messages + DemoBotMessages.alerts
         case "billing": return messages + DemoBotMessages.billing

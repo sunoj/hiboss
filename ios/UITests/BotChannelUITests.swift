@@ -53,7 +53,7 @@ final class BotChannelUITests: XCTestCase {
         let height = folded.frame.height
         XCTAssertTrue(folded.label.hasPrefix("Failed deploys"), folded.label)
         folded.tap()
-        let opened = NSPredicate(format: "frame.size.height > %f", height * 2)
+        let opened = NSPredicate { _, _ in folded.frame.height > height * 2 }
         XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: opened, evaluatedWith: folded)], timeout: 5), .completed)
         captureDemoScreenshot(app, name: "bot-channel-deploy-both-open", test: self)
     }

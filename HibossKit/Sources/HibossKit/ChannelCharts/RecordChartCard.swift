@@ -42,6 +42,7 @@ struct RecordChartCard: View {
                 }
             }
         }
+        .accessibilityIdentifier("record-chart-card")
     }
 
     private var countPhrase: String { RecordFormat.count(chart.events, chart.name) }

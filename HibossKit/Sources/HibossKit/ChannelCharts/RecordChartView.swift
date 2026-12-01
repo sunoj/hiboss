@@ -52,6 +52,8 @@ public struct RecordChartView: View {
                     Spacer(minLength: 0)
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("record-chart-card")
         case .loaded:
             let charts = Array(state.visibleCharts.enumerated())
                 .filter { focus == nil || $0.element.templateID == focus }
@@ -83,6 +85,5 @@ struct RecordChartCardFrame<Content: View>: View {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .accessibilityIdentifier("record-chart-card")
     }
 }
