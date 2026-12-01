@@ -1,0 +1,237 @@
+// Purpose: Define API-aligned data shapes for hiboss CLI requests and responses.
+// Exports: Message, SendRequest, SendTarget, SendResponse, MessagesResponse, ReplyRequest, StatusUpdate, PollResponse.
+// Dependencies: serde, serde_json, std::collections::HashMap.
+
+use crate::team::ProgressTeam;
+use serde::{Deserialize, Serialize};
+use std::str::FromStr;
+use serde_json::Value;
+use std::collections::HashMap;
+mod session;
+pub use session::{SendTarget, SessionInfo, SessionsResponse};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Message {
+    pub id: String,
+    pub agent_id: Option<String>,
+    pub agent_name: Option<String>,
+    pub direction: Option<String>,
+    pub mode: Option<String>,
+    pub channel: Option<String>,
+    pub body: Option<String>,
+    pub status: Option<String>,
+    pub reply_to: Option<String>,
+    pub priority: Option<String>,
+    #[serde(rename = "type")]
+    pub message_type: Option<String>,
+    pub metadata: Option<HashMap<String, Value>>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    #[serde(default)]
+    pub session_id: Option<String>,
+    /// Recipient of an agent_to_agent row; signed agent messages bind it.
+    #[serde(default)]
+    pub target_agent_id: Option<String>,
+    #[serde(default)]
+    pub target_session_id: Option<String>,
+    #[serde(default)]
+    pub session_label: Option<String>,
+    #[serde(default)]
+    pub session_branch: Option<String>,
+    #[serde(default)]
+    pub session_status: Option<String>,
+    pub replies: Option<Vec<Message>>,
+    /// Per-device push outcomes; present only on a `?push=1` read.
+    #[serde(default)]
+    pub push: Option<Vec<PushOutcome>>,
+}
+
+/// One boss device's push result for a message: accepted by the provider, or its reason.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PushOutcome {
+    /// The device token's first 8 hex digits; absent for relay devices.
+    #[serde(default)]
+    pub device: Option<String>,
+    pub environment: String,
+    pub transport: String,
+    pub ok: bool,
+    pub reason: Option<String>,
+    pub pruned: bool,
+    pub at: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct SendRequest {
+    pub body: String,
+    pub mode: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timeout: Option<u32>,
+    pub priority: String,
+    pub metadata: Option<HashMap<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub options: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file_url: Option<String>,
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    pub message_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct SendResponse {
+    pub id: String,
+    pub status: String,
+    pub created_at: String,
+    pub warning: Option<String>,
+    #[serde(default)] pub target: Option<SendTarget>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+pub struct MessagesResponse {
+    pub messages: Vec<Message>,
+    pub total: u32,
+}
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CreateAgentResponse {
+    pub id: String,
+    pub name: String,
+    pub key: String,
+}
+#[derive(Debug, Serialize, Deserialize)]
+pub struct AgentInfo {
+    pub id: String,
+    pub name: String,
+    pub status: Option<String>,
+    pub role: Option<String>,
+    pub session_info: Option<HashMap<String, Value>>,
+    pub created_at: Option<String>,
+    pub last_used_at: Option<String>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+pub struct AgentsResponse {
+    pub agents: Vec<AgentInfo>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ReplyRequest {
+    pub body: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct StatusUpdate {
+    pub status: String,
+}
+
+pub type PollResponse = Message;
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Reaction {
+    pub emoji: String,
+    #[serde(default)]
+    pub actor: Option<String>,
+    #[serde(default)]
+    pub actor_id: Option<String>,
+    #[serde(default)]
+    pub user: Option<String>,
+    #[serde(default)]
+    pub count: Option<u32>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ReactionsResponse {
+    pub reactions: Vec<Reaction>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UploadResponse {
+    pub key: String,
+    pub url: String,
+    pub filename: String,
+    pub content_type: String,
+    pub size: u64,
+}
+
+/// A single media attachment on a progress post.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProgressMediaItem {
+    pub url: String,
+    /// "image" or "video"
+    pub kind: String,
+    pub content_type: String,
+    pub size: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub poster_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alt: Option<String>,
+}
+
+/// POST /api/progress: legacy text plus additive identity metadata.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ProgressPostRequest {
+    pub body: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub project_identity: Option<crate::session::ProjectIdentity>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub media: Option<Vec<ProgressMediaItem>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent_label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+}
+
+/// A single progress post as returned by the server.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ProgressPost {
+    pub id: String,
+    pub project: String,
+    pub agent_id: String,
+    pub agent_name: Option<String>,
+    pub session_id: Option<String>,
+    pub body: String,
+    #[serde(default)]
+    pub media: Vec<ProgressMediaItem>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    pub created_at: String,
+    /// Team identity for this post. None only for posts from pre-v2 server versions.
+    #[serde(default)]
+    pub team: Option<ProgressTeam>,
+    #[serde(default)]
+    pub agent_label: Option<String>,
+    #[serde(default)]
+    pub model: Option<String>,
+}
+/// Response from GET /api/progress.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ProgressFeedResponse {
+    pub posts: Vec<ProgressPost>,
+    pub next_cursor: Option<ProgressCursor>,
+}
+/// Composite keyset cursor for GET /api/progress.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProgressCursor {
+    pub created_at: String,
+    pub id: String,
+}
+
+impl FromStr for ProgressCursor {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        serde_json::from_str(value).map_err(|_| "before must be JSON with created_at and id".to_owned())
+    }
+}

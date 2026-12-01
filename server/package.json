@@ -1,0 +1,26 @@
+{
+  "name": "hiboss-server",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "setup": "node scripts/setup.mjs",
+    "deploy": "npm --prefix ../web ci && npm --prefix ../web run build && wrangler d1 migrations apply hiboss-db --remote && wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "db:init": "wrangler d1 migrations apply hiboss-db --local",
+    "test": "vitest run && vitest run --config scripts/schema.vitest.config.mts && node --test scripts/*.node-test.cjs",
+    "check:schema": "sh scripts/check-schema.sh",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@hiboss/panel-runtime": "*",
+    "hono": "^4.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.13.0",
+    "@cloudflare/workers-types": "^4.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.0",
+    "wrangler": "^4.0.0"
+  }
+}

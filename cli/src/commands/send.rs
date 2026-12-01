@@ -1,0 +1,245 @@
+// Purpose: Handle hiboss send requests (async agent -> boss messages).
+// Exports: SendArgs and run().
+// Dependencies: clap, crate::client, crate::config, crate::types.
+
+use super::ask_support::warn_unread_messages;
+use super::attachment_thumbnail::upload_with_thumbnail;
+use super::box_cmd::thumbnail::Tools;
+use super::send_metadata::build_metadata;
+use super::session_register::send_with_session_heal;
+use crate::{
+    client::HiBossClient,
+    config::Config,
+    helpers::{short_id, unescape_body},
+    session,
+    types::{SendRequest, SendTarget},
+};
+use clap::Args;
+use colored::Colorize;
+use serde_json::Value;
+use std::{collections::HashMap, error::Error, time::Duration};
+
+#[derive(Debug, Args)]
+pub struct SendArgs {
+    #[arg(long, short = 'p', default_value = "normal")]
+    pub priority: String,
+    #[arg(long, help = "URL of file/image to attach")]
+    pub file_url: Option<String>,
+    #[arg(long, help = "Local file to upload and attach (images also get a 1280 px display copy)")]
+    pub file: Option<String>,
+    #[arg(long, help = "Explain why an attached image went without a thumbnail")]
+    pub verbose: bool,
+    #[arg(
+        long = "type",
+        help = "Message type (e.g. task_update, approval_request)"
+    )]
+    pub message_type: Option<String>,
+    #[arg(long, help = "Target agent name or ID for agent-to-agent messaging")]
+    pub to: Option<String>,
+    #[arg(long, help = "Wait until peer delivery leaves sent")]
+    pub wait_ack: bool,
+    #[arg(long, help = "Broadcast to all active peer sessions on same project")]
+    pub broadcast: bool,
+    #[arg(long, help = "Task summary for structured context")]
+    pub task: Option<String>,
+    #[arg(
+        long,
+        help = "Short non-sensitive summary shown in private-mode push notifications"
+    )]
+    pub summary: Option<String>,
+    #[arg(
+        long,
+        conflicts_with = "content_file",
+        help = "Markdown message details beneath the short title; a ```copy fence gets a copy button"
+    )]
+    pub content: Option<String>,
+    #[arg(
+        long,
+        conflicts_with = "content",
+        help = "UTF-8 Markdown file containing the complete message details"
+    )]
+    pub content_file: Option<std::path::PathBuf>,
+    #[arg(long, help = "Relevant file paths (comma-separated)")]
+    pub files: Option<String>,
+    #[arg(long, help = "Git branch context")]
+    pub branch: Option<String>,
+    #[arg(
+        value_name = "title",
+        help = "Short title, at most 144 Unicode characters"
+    )]
+    pub body: String,
+}
+
+pub async fn run(
+    args: &SendArgs,
+    _config: &Config,
+    client: &HiBossClient,
+) -> Result<(), Box<dyn Error>> {
+    super::claude_profiles::warn_missing_session(session::read_session_id().as_deref());
+    super::message_text::title(&args.body, args.to.is_some() || args.broadcast)?;
+    build_metadata(args)?;
+    if args.broadcast && args.to.is_some() {
+        return Err("Cannot use --broadcast and --to together".into());
+    }
+
+    if args.wait_ack && args.to.is_none() {
+        return Err("--wait-ack requires --to".into());
+    }
+
+    // Read-before-write: check for unread messages before sending (skip for broadcasts/a2a)
+    if args.to.is_none() && !args.broadcast {
+        warn_unread_messages(client).await;
+    }
+
+    // Handle broadcast: send to all active peer sessions
+    if args.broadcast {
+        return run_broadcast(args, client).await;
+    }
+
+    let mut request = send_request(args, client, &Tools::system()).await?;
+    let mut response = send_with_session_heal(client, &mut request).await?;
+    if args.wait_ack {
+        response.status = client
+            .wait_for_delivery(&response.id, Duration::from_secs(30))
+            .await?;
+    }
+    eprintln!("Message sent");
+    if let Some(warning) = &response.warning {
+        eprintln!("{}", format!("Warning: {warning}").yellow());
+    }
+    session::mark_replied();
+    if args.to.is_some() {
+        println!(
+            "{} -> {} id={}",
+            response.status,
+            format_peer_target(response.target.as_ref(), args.to.as_deref().unwrap_or("")),
+            response.id
+        );
+    } else {
+        println!("{}", response.id);
+    }
+    Ok(())
+}
+
+pub(crate) async fn send_request(
+    args: &SendArgs,
+    client: &HiBossClient,
+    tools: &Tools,
+) -> Result<SendRequest, Box<dyn Error>> {
+    // Build task_context metadata from --task, --files, --branch flags
+    let mut metadata = build_metadata(args)?;
+    let file_url = if let Some(ref path) = args.file {
+        let upload = upload_with_thumbnail(client, path, tools, args.verbose).await?;
+        eprintln!("Uploaded: {} ({})", upload.filename, upload.url);
+        if let Some(thumbnail) = upload.thumbnail_url {
+            metadata.get_or_insert_with(HashMap::new).insert("file_thumbnail_url".to_owned(), Value::String(thumbnail));
+        }
+        Some(upload.url)
+    } else {
+        args.file_url.clone()
+    };
+    Ok(SendRequest {
+        body: super::message_text::title(&args.body, args.to.is_some())?,
+        mode: "async".to_owned(),
+        timeout: None,
+        priority: args.priority.clone(),
+        metadata,
+        options: None,
+        file_url,
+        message_type: args.message_type.clone(),
+        session_id: session::read_session_id(),
+        to: args.to.clone(),
+    })
+}
+
+async fn run_broadcast(args: &SendArgs, client: &HiBossClient) -> Result<(), Box<dyn Error>> {
+    let my_session_id = session::read_session_id().unwrap_or_default();
+    let sessions = client.list_sessions().await?;
+    let peers: Vec<_> = sessions
+        .sessions
+        .iter()
+        .filter(|s| s.id != my_session_id && s.status.as_deref() != Some("completed"))
+        .collect();
+
+    if peers.is_empty() {
+        println!("No active peer sessions to broadcast to");
+        return Ok(());
+    }
+
+    let body = unescape_body(&args.body);
+    let metadata = build_metadata(args)?;
+    let mut sent = 0u32;
+    let mut failures = 0u32;
+
+    for peer in &peers {
+        let mut request = broadcast_request(args, &body, metadata.as_ref(), &peer.id);
+        let label = peer.label.as_deref().filter(|label| !label.is_empty());
+        let outcome = match send_with_session_heal(client, &mut request).await {
+            Ok(_) => {
+                sent += 1;
+                "succeeded".to_owned()
+            }
+            Err(e) => {
+                failures += 1;
+                format!("failed: {e}")
+            }
+        };
+        println!("{}: {outcome}", broadcast_result_prefix(label, &peer.id));
+    }
+
+    println!("Broadcast sent to {} peer session(s)", sent);
+    if failures > 0 {
+        return Err(format!(
+            "Broadcast failed: {} of {} peer session(s) failed",
+            failures,
+            peers.len()
+        )
+        .into());
+    }
+    session::mark_broadcast();
+    session::mark_replied();
+    Ok(())
+}
+
+pub(crate) fn broadcast_request(
+    args: &SendArgs,
+    body: &str,
+    metadata: Option<&HashMap<String, Value>>,
+    peer_id: &str,
+) -> SendRequest {
+    // Target by exact session ID — labels (repo/branch) collide across sessions and the
+    // server resolves a colliding label to the newest same-label session (often self).
+    SendRequest {
+        body: body.to_owned(),
+        mode: "async".to_owned(),
+        timeout: None,
+        priority: args.priority.clone(),
+        metadata: metadata.cloned(),
+        options: None,
+        file_url: None,
+        message_type: args.message_type.clone(),
+        session_id: session::read_session_id(),
+        to: Some(peer_id.to_owned()),
+    }
+}
+
+pub(crate) fn broadcast_result_prefix(label: Option<&str>, id: &str) -> String {
+    let resolved_label = label.unwrap_or(id);
+    format!("Broadcast target {} ({})", resolved_label, short_id(id))
+}
+
+pub(crate) fn format_peer_target(target: Option<&SendTarget>, requested: &str) -> String {
+    target
+        .map(|target| {
+            format!(
+                "{} ({})",
+                target
+                    .nickname
+                    .as_deref()
+                    .or(target.label.as_deref())
+                    .unwrap_or(target.id.as_str()),
+                short_id(&target.id)
+            )
+        })
+        .unwrap_or_else(|| requested.to_owned())
+}

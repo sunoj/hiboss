@@ -1,0 +1,41 @@
+node_modules
+.build/
+dist/
+target
+.wrangler/
+wrangler.toml
+.dev.vars
+.env
+*.log
+.DS_Store
+ios/build/
+
+# Scratch artifacts from agent/audit runs — never commit
+.aic/
+.asc/
+.claude/
+.handoff/
+.hiboss/
+result-t-*.md
+*.db
+test_migration*.sql
+result*.md
+.aid/
+
+# Internal notes and one-off reports stay on disk, outside the tracked tree
+docs/internal/
+
+# Credentials and signing material
+.env.*
+*.p8
+*.pem
+*.key
+*.mobileprovision
+
+# Generated screenshot captures stay local; they are not tracked in git.
+ios/Screenshots/
+.polish-shots/
+docs/live-panels/screenshots/
+
+# Optional consolidated SQLite schema rendered from the migration history.
+/server/schema.sql

@@ -1,0 +1,212 @@
+// Testable models and transforms for the native Settings scene.
+// Exports: SettingsPane, SettingsConnectionStatus, SettingsPreferencesLogic, SettingsPreferencesService.
+// Dependencies: HibossKit preferences, AppSettings, and Foundation time zones.
+
+import Foundation
+import HibossKit
+import SwiftUI
+
+enum SettingsPane: String, CaseIterable, Identifiable {
+    case general
+    case connection
+    case devices
+    case notifications
+    case advanced
+    case about
+
+    static let preferenceKey = "settings.selectedPane"
+
+    static func restored(from defaults: UserDefaults) -> Self {
+        defaults.string(forKey: preferenceKey).flatMap(Self.init(rawValue:)) ?? .connection
+    }
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: L("General")
+        case .connection: L("Connection")
+        case .devices: L("Devices")
+        case .notifications: L("Notifications")
+        case .advanced: L("Advanced")
+        case .about: L("About")
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .general: L("Startup behaviour for this Mac.")
+        case .connection: L("Connect this Mac to the boss daemon.")
+        case .devices: L("Manage devices connected to your account.")
+        case .notifications: L("Choose how questions surface on this Mac.")
+        case .advanced: L("Inspect daemon, stream, and preference health.")
+        case .about: L("Version and project information.")
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .general: "gearshape"
+        case .connection: "link"
+        case .devices: "laptopcomputer.and.iphone"
+        case .notifications: "bell"
+        case .advanced: "stethoscope"
+        case .about: "info.circle"
+        }
+    }
+}
+
+/// Settings copy for the live connection, taken from the state itself rather than fixed words.
+struct SettingsConnectionStatus: Equatable {
+    let title: String
+    let detail: String?
+    let isLive: Bool
+
+    init(_ state: ConnectionState) {
+        title = state.label
+        detail = state.detail
+        isLive = state == .connected
+    }
+}
+
+enum SettingsValidationError: LocalizedError, Equatable {
+    case invalidTime(String)
+
+    var errorDescription: String? {
+        switch self {
+        case let .invalidTime(label): L("Enter a valid \(localizedTimeField(label)) time as HH:mm.")
+        }
+    }
+}
+
+private func localizedTimeField(_ label: String) -> String {
+    switch label {
+    case "start": L("start")
+    case "end": L("end")
+    default: label
+    }
+}
+
+enum SettingsPreferencesLogic {
+    static let weekDays: [QuietHoursDay] = [
+        QuietHoursDay(index: 1, label: "M"),
+        QuietHoursDay(index: 2, label: "T"),
+        QuietHoursDay(index: 3, label: "W"),
+        QuietHoursDay(index: 4, label: "T"),
+        QuietHoursDay(index: 5, label: "F"),
+        QuietHoursDay(index: 6, label: "S"),
+        QuietHoursDay(index: 7, label: "S"),
+    ]
+
+    static func selectedPane(
+        _ requested: SettingsPane?,
+        available: [SettingsPane] = SettingsPane.allCases
+    ) -> SettingsPane {
+        guard let requested, available.contains(requested) else { return .connection }
+        return requested
+    }
+
+    static func quietHours(from preferences: BossPreferences) -> QuietHours {
+        preferences.quietHours ?? defaultQuietHours()
+    }
+
+    static func toggledDay(_ day: Int, in quietHours: QuietHours) -> QuietHours {
+        var days = Set(quietHours.days)
+        if days.contains(day) {
+            days.remove(day)
+        } else {
+            days.insert(day)
+        }
+        return QuietHours(
+            enabled: quietHours.enabled,
+            start: quietHours.start,
+            end: quietHours.end,
+            timezone: quietHours.timezone,
+            days: days.sorted(),
+            criticalBypass: quietHours.criticalBypass
+        )
+    }
+
+    static func isValidClockTime(_ value: String) -> Bool {
+        let parts = value.split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count == 2,
+              let hour = Int(parts[0]),
+              let minute = Int(parts[1]) else {
+            return false
+        }
+        return (0...23).contains(hour) && (0...59).contains(minute)
+            && parts[0].count == 2 && parts[1].count == 2
+    }
+
+    static func validatedQuietHours(_ quietHours: QuietHours) -> Result<QuietHours, SettingsValidationError> {
+        guard isValidClockTime(quietHours.start) else {
+            return .failure(.invalidTime("start"))
+        }
+        guard isValidClockTime(quietHours.end) else {
+            return .failure(.invalidTime("end"))
+        }
+        return .success(quietHours)
+    }
+
+    static func preferences(
+        _ preferences: BossPreferences,
+        byUpdating quietHours: QuietHours
+    ) -> BossPreferences {
+        var updated = preferences
+        updated.quietHours = quietHours
+        return updated
+    }
+
+    static func validationMessage(for preferences: BossPreferences) -> String? {
+        switch validatedQuietHours(quietHours(from: preferences)) {
+        case .success: nil
+        case let .failure(error): error.localizedDescription
+        }
+    }
+
+    static func defaultQuietHours(
+        timezone: String = TimeZone.current.identifier
+    ) -> QuietHours {
+        QuietHours(
+            enabled: false,
+            start: "22:00",
+            end: "07:00",
+            timezone: timezone,
+            days: weekDays.map(\.index),
+            criticalBypass: true
+        )
+    }
+}
+
+struct QuietHoursDay: Equatable, Identifiable {
+    let index: Int
+    let label: String
+
+    var id: Int { index }
+}
+
+final class SettingsPreferencesService: BossPreferencesServing, @unchecked Sendable {
+    private let settings: AppSettings
+
+    init(settings: AppSettings) {
+        self.settings = settings
+    }
+
+    func fetchPreferences() async throws -> BossPreferences {
+        let api = try await makeAPI()
+        return try await api.fetchPreferences()
+    }
+
+    func updatePreferences(_ preferences: BossPreferences) async throws -> BossPreferences {
+        let api = try await makeAPI()
+        return try await api.updatePreferences(preferences)
+    }
+
+    private func makeAPI() async throws -> HibossAPI {
+        let config = try await MainActor.run {
+            guard !AccountAuthorization.shared.hasRejectedAccount else { throw CancellationError() }
+            return try settings.connectionConfig().get()
+        }
+        return MacMessageSigning.api(config)
+    }
+}

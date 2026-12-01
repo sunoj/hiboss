@@ -1,0 +1,8 @@
+{
+  "name": "hiboss-monorepo",
+  "private": true,
+  "workspaces": ["server", "panel-runtime", "relay"],
+  "scripts": {
+    "setup": "node server/scripts/setup.mjs"
+  }
+}

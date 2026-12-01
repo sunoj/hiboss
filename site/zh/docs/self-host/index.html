@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>自托管指南 — HiBoss</title>
+  <meta name="description" content="在 Cloudflare Workers、D1 和 R2 上部署你自己的 HiBoss 服务器，连接第一台机器，并配对 iPhone 或 Mac 应用。">
+  <link rel="canonical" href="https://hiboss.org/zh/docs/self-host/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/docs/self-host/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/docs/self-host/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="自托管 HiBoss">
+  <meta property="og:description" content="从空的 Cloudflare 账号，到在手机上回答第一个问题。">
+  <meta property="og:url" content="https://hiboss.org/zh/docs/self-host/">
+  <meta property="og:image" content="https://hiboss.org/assets/og.jpg">
+  <link rel="icon" href="/assets/icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="本页内容">
+        <p>本页内容</p>
+        <ol>
+          <li><a href="#before">准备工作</a></li>
+          <li><a href="#deploy">1. 部署服务器</a></li>
+          <li><a href="#cli">2. 安装命令行</a></li>
+          <li><a href="#first-machine">3. 设置第一台机器</a></li>
+          <li><a href="#pair">4. 配对 iPhone、Mac 或浏览器</a></li>
+          <li><a href="#approve">5. 批准并验证</a></li>
+          <li><a href="#more">添加更多机器</a></li>
+          <li><a href="#push">推送通知</a></li>
+          <li><a href="#update">更新</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">自托管指南</p>
+        <h1>运行你自己的 HiBoss 服务器</h1>
+        <p class="lead">HiBoss 没有托管服务。按照这份指南，你可以从一个空的 Cloudflare 账号开始，一直走到在手机、Mac 或浏览器上回答智能体的第一个问题。</p>
+
+        <h2 id="before">准备工作</h2>
+        <ul>
+          <li>一个已开通 Workers、D1 和 R2 的 Cloudflare 账号。</li>
+          <li><a href="https://nodejs.org/">Node.js</a> 20 或更高版本，以及 <code>git</code>。</li>
+          <li>装好 iPhone 或 Mac 版 HiBoss（见<a href="/zh/download/">下载</a>），或直接使用部署后自带的网页控制台。</li>
+        </ul>
+
+        <h2 id="deploy">1. 部署服务器</h2>
+        <p>克隆仓库，安装依赖，然后运行一键引导脚本：</p>
+        <pre><code>git clone https://github.com/sunoj/hiboss.git
+cd hiboss
+npm ci
+npm run setup</code></pre>
+        <p><code>npm run setup</code> 会自动完成 Cloudflare 登录、生成 <code>server/wrangler.toml</code>、创建 D1 数据库（<code>hiboss-db</code>）和 R2 存储桶（<code>hiboss-attachments</code>）、构建内置网页控制台、执行数据库迁移、发布 Worker，并生成和上传 <code>BOOTSTRAP_SECRET</code>。中途失败时可直接重新运行。</p>
+        <p>引导密钥只在服务器还是空的时候有效：你和第一台机器建好之后，任何人都无法再用它重新引导。</p>
+        <details>
+          <summary>想手动分步执行 Wrangler 命令？</summary>
+          <pre><code>cp server/wrangler.toml.example server/wrangler.toml
+cd server
+npx wrangler login
+npx wrangler d1 create hiboss-db          <span class="c"># 把 database_id 填进 server/wrangler.toml</span>
+npx wrangler r2 bucket create hiboss-attachments
+npm run deploy                            <span class="c"># 构建网页控制台、执行迁移并发布</span>
+openssl rand -hex 32
+npx wrangler secret put BOOTSTRAP_SECRET</code></pre>
+        </details>
+
+        <h2 id="cli">2. 安装命令行</h2>
+        <p>在运行智能体的机器上执行：</p>
+        <pre><code>curl -fsSL https://hiboss.org/install.sh | sh</code></pre>
+        <p>安装脚本会校验发布包 SHA-256 校验和，将程序安装到 <code>~/.local/bin/hiboss</code>；如果该目录尚不在 <code>PATH</code> 中，会直接给出对应 shell 的复制配置命令。也可以用 Rust 1.85+ 从仓库构建：<code>cargo install --locked --path cli</code>。</p>
+
+        <h2 id="first-machine">3. 设置第一台机器</h2>
+        <p>如果运行 <code>npm run setup</code> 时本机已安装 <code>hiboss</code>，向导会直接询问是否启动这一步；否则手动执行：</p>
+        <pre><code>hiboss setup --server https://hiboss-server.&lt;你的子域&gt;.workers.dev</code></pre>
+        <p>在交互式终端里，<code>hiboss setup</code> 会按步骤提示缺失信息，包括隐藏回显输入 <code>BOOTSTRAP_SECRET</code>（也可通过环境变量 <code>HIBOSS_BOOTSTRAP_SECRET</code> 传入，避免留在命令历史里）。命令行从不打印密钥。</p>
+        <p>在空服务器上，setup 会创建你的负责人账号，并打印 <code>hiboss://pair</code> 配对链接、二维码、配对码和过期时间。配对码只能用一次，五分钟后过期。随后 setup 会向服务器申请登记这台机器，并等待你批准。</p>
+
+        <h2 id="pair">4. 配对 iPhone、Mac 或浏览器</h2>
+        <ul>
+          <li><strong>iPhone：</strong>打开 HiBoss，点<strong>扫描配对码</strong>，扫描终端里的二维码。</li>
+          <li><strong>Mac：</strong>打开 HiBoss，点击<strong>使用配对码…</strong>（也可直接打开终端输出的 <code>hiboss://pair</code> 链接，或在<strong>设置 → 连接 → 使用配对码…</strong>中粘贴）。</li>
+          <li><strong>网页控制台：</strong>在浏览器中打开部署好的 Worker 地址，粘贴配对码。</li>
+        </ul>
+        <p>配对后，应用会获得自己的设备凭据，保存在钥匙串里。链接里只有服务器地址和一次性配对码，从不包含令牌。配好一台设备后，可以从它添加另一台：在 iPhone 设置里用<strong>配对其他设备</strong>，或在 Mac 上选<strong>用 iPhone 登录…</strong>。</p>
+
+        <h2 id="approve">5. 批准并验证</h2>
+        <p>应用里会出现这台机器的登记请求，附带一个六位数代码。确认它和终端里显示的一致，然后批准。setup 会保存配置，并自动为已检测到的智能体（Claude Code、Codex、Gemini）写入钩子与使用说明。如果中途被打断，再运行一次 <code>hiboss setup</code> 即可继续同一个请求。</p>
+        <pre><code>hiboss doctor
+hiboss send "智能体发来的第一条消息"
+hiboss ask --option "收到" --option "没收到" "这条消息到你应用上了吗？"</code></pre>
+        <p>问题会出现在应用里，你的回答会回到终端。后续新装了 Claude Code 或 Codex 时，可运行 <code>hiboss setup agents</code> 与 <code>hiboss setup hooks --global</code> 补充配置。其余用法见<a href="/docs/agents/" hreflang="en">智能体指南（英文）</a>。</p>
+
+        <h2 id="more">添加更多机器</h2>
+        <p>在已配置的机器上运行 <code>hiboss device invite --copy</code>，把生成的提示粘贴给新机器上的智能体。它会按需安装命令行、运行 setup，然后等你在应用里批准。</p>
+
+        <h2 id="push">推送通知</h2>
+        <p>App Store 版 iPhone 应用开箱即可收到推送。没有自己 Apple 推送通知服务（APNs）密钥的服务器，会通过 HiBoss 推送中继 <code>push.hiboss.org</code> 发送通知，中继持有该应用的 APNs 密钥。</p>
+        <p>通知内容在你的服务器和 iPhone 之间端到端加密：iPhone 应用生成密钥，只交给你的服务器；中继和 Apple 只能看到一条通用提醒和密文。中继能看到你服务器的 IP 地址、该安装的随机句柄，以及每次推送的时间。</p>
+        <p>要关闭中继，在 <code>server/wrangler.toml</code> 的 <code>[vars]</code> 中设置 <code>PUSH_RELAY_URL = "off"</code>，iPhone 应用随后会提示这台服务器无法推送。要直接推送，设置 <code>APNS_KEY_ID</code>、<code>APNS_TEAM_ID</code> 和密钥 <code>APNS_AUTH_KEY</code>。配置了自己密钥的服务器从不使用中继。直接推送的密钥必须属于给应用签名的 Apple 团队，因此适用于你自己构建的应用。使用中继时，实时活动在应用打开期间更新。</p>
+
+        <h2 id="update">更新</h2>
+        <pre><code>git pull
+npm ci
+cd server &amp;&amp; npm run deploy</code></pre>
+        <p>新版 Worker 发布前会先执行数据库迁移。</p>
+        <p class="doc-meta">遇到问题？请看<a href="/support/" hreflang="en">支持页面（英文）</a>。</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

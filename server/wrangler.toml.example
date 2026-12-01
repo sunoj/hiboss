@@ -1,0 +1,71 @@
+name = "hiboss-server"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# The web console (web/, built by `npm run deploy`) is served from the root of this domain.
+# /api/* and /s/* always reach the Worker; any other unknown path falls back to the console.
+[assets]
+directory = "../web/build"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/s/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hiboss-db"
+database_id = "<your-d1-database-id>"
+
+[[r2_buckets]]
+binding = "ATTACHMENTS"
+bucket_name = "hiboss-attachments"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+
+[durable_objects]
+bindings = [
+  { name = "PANEL_ROOM", class_name = "PanelRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_classes = ["DiscordGateway"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["PanelRoom"]
+
+[[migrations]]
+tag = "v3"
+deleted_classes = ["DiscordGateway"]
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+# Relay used only without APNs credentials; "off" disables relay push.
+PUSH_RELAY_URL = "https://push.hiboss.org"
+
+# Extra web console origin allowed by CORS (exact host + its preview subdomains).
+# Only needed if you host the web console on a separate domain; the bundled console
+# served by [assets] above already shares this Worker's origin.
+# CONSOLE_ORIGIN = "https://your-console.pages.dev"
+
+# App delivery mode. An absent or unknown value is "off".
+#   off    quiet-hours queue and direct APNs notifier
+#   shadow direct delivery with destination observations
+#   on     per-boss destinations with retries
+DESTINATIONS_MODE = "off"
+
+# iOS push through APNs. Optional; push is disabled unless all three APNs values are set.
+# The key must belong to the Apple team that signs the iOS app (docs/push-privacy-and-isolation.md).
+# APNS_KEY_ID = "<apns-key-id>"
+# APNS_TEAM_ID = "<apple-team-id>"
+
+# Secrets (set with `npx wrangler secret put <NAME>`, never in this file):
+#   BOOTSTRAP_SECRET        required for the first machine (/api/join) and the first boss (/api/bootstrap/boss)
+#   APNS_AUTH_KEY           contents of the APNs .p8 private key (PEM), with APNS_KEY_ID and APNS_TEAM_ID
+
+# Run the Worker next to D1: each request pays one hop instead of one per query.
+[placement]
+mode = "smart"

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Self-host guide — HiBoss</title>
+  <meta name="description" content="Deploy your own HiBoss server on Cloudflare Workers, D1 and R2, connect your first machine and pair the iPhone or Mac app.">
+  <link rel="canonical" href="https://hiboss.org/docs/self-host/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/docs/self-host/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/docs/self-host/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:title" content="Self-host HiBoss">
+  <meta property="og:description" content="From an empty Cloudflare account to your first answered question.">
+  <meta property="og:url" content="https://hiboss.org/docs/self-host/">
+  <meta property="og:image" content="https://hiboss.org/assets/og.jpg">
+  <link rel="icon" href="/assets/icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#before">Before you start</a></li>
+          <li><a href="#deploy">1. Deploy the server</a></li>
+          <li><a href="#cli">2. Install the CLI</a></li>
+          <li><a href="#first-machine">3. Set up the first machine</a></li>
+          <li><a href="#pair">4. Pair your iPhone, Mac or browser</a></li>
+          <li><a href="#approve">5. Approve and verify</a></li>
+          <li><a href="#more">More machines</a></li>
+          <li><a href="#push">Push notifications</a></li>
+          <li><a href="#update">Updating</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Self-host guide</p>
+        <h1>Run your own HiBoss server</h1>
+        <p class="lead">HiBoss has no hosted service. This guide takes you from an empty Cloudflare account to an agent question answered on your phone, Mac or browser.</p>
+
+        <h2 id="before">Before you start</h2>
+        <ul>
+          <li>A Cloudflare account with Workers, D1 and R2 enabled.</li>
+          <li><a href="https://nodejs.org/">Node.js</a> 20 or later, and <code>git</code>.</li>
+          <li>The HiBoss app on your iPhone or Mac (see <a href="/download/">Download</a>), or any browser for the bundled web console.</li>
+        </ul>
+
+        <h2 id="deploy">1. Deploy the server</h2>
+        <p>Clone the repository, install dependencies and run the guided setup script:</p>
+        <pre><code>git clone https://github.com/sunoj/hiboss.git
+cd hiboss
+npm ci
+npm run setup</code></pre>
+        <p><code>npm run setup</code> signs in to Cloudflare via Wrangler, creates <code>server/wrangler.toml</code>, provisions the D1 database (<code>hiboss-db</code>) and R2 bucket (<code>hiboss-attachments</code>), builds the bundled web console, applies database migrations, deploys the Worker, and generates and uploads <code>BOOTSTRAP_SECRET</code>. It is safe to rerun if anything is interrupted.</p>
+        <p>The bootstrap secret only works while the server is empty: once you and your first machine exist, nobody can use it to bootstrap again.</p>
+        <details>
+          <summary>Prefer running each Wrangler step manually?</summary>
+          <pre><code>cp server/wrangler.toml.example server/wrangler.toml
+cd server
+npx wrangler login
+npx wrangler d1 create hiboss-db          <span class="c"># copy database_id into server/wrangler.toml</span>
+npx wrangler r2 bucket create hiboss-attachments
+npm run deploy                            <span class="c"># build web console, run migrations, deploy</span>
+openssl rand -hex 32
+npx wrangler secret put BOOTSTRAP_SECRET</code></pre>
+        </details>
+
+        <h2 id="cli">2. Install the CLI</h2>
+        <p>On the machine where your agents run:</p>
+        <pre><code>curl -fsSL https://hiboss.org/install.sh | sh</code></pre>
+        <p>The installer checks the release checksum, installs to <code>~/.local/bin/hiboss</code>, and prints the exact <code>PATH</code> command for your shell if needed. Or build from source with Rust 1.85+: <code>cargo install --locked --path cli</code>.</p>
+
+        <h2 id="first-machine">3. Set up the first machine</h2>
+        <p>If <code>hiboss</code> was already installed when you ran <code>npm run setup</code>, the wizard can launch this step for you automatically. Otherwise run:</p>
+        <pre><code>hiboss setup --server https://hiboss-server.&lt;your-subdomain&gt;.workers.dev</code></pre>
+        <p>In an interactive terminal, <code>hiboss setup</code> prompts for anything missing — including a hidden prompt for <code>BOOTSTRAP_SECRET</code> (or pass it via the <code>HIBOSS_BOOTSTRAP_SECRET</code> environment variable so it stays out of shell history). The CLI never prints the secret.</p>
+        <p>On an empty server, setup creates your boss account and prints a <code>hiboss://pair</code> link, its QR code, the pairing code and when it expires. The code works once and expires after five minutes. Setup then sends this machine's join request and waits for your approval.</p>
+
+        <h2 id="pair">4. Pair your iPhone, Mac or browser</h2>
+        <ul>
+          <li><strong>iPhone:</strong> open HiBoss, tap <strong>Scan a pairing code</strong> and scan the QR code in your terminal.</li>
+          <li><strong>Mac:</strong> open HiBoss and choose <strong>Pair with Code…</strong> (or open the <code>hiboss://pair</code> link directly, or go to <strong>Settings → Connection → Pair with Code…</strong>).</li>
+          <li><strong>Web console:</strong> open your deployed Worker URL in a browser and paste the pairing code.</li>
+        </ul>
+        <p>Pairing gives the app its own device credential, stored in the Keychain. The link carries your server address and the one-time code, never a token. Once one device is paired, you can add another from it: <strong>Pair another device</strong> in iPhone Settings, or <strong>Sign in with iPhone…</strong> on the Mac.</p>
+
+        <h2 id="approve">5. Approve and verify</h2>
+        <p>The app shows the machine's request with a six-digit code. Check that it matches the code in your terminal, then approve. Setup saves your machine's profiles and automatically installs hooks and guidance for any detected agents (Claude Code, Codex, Gemini). If setup was interrupted, run <code>hiboss setup</code> again to resume the same request.</p>
+        <pre><code>hiboss doctor
+hiboss send "Hello from my agent"
+hiboss ask --option "Yes" --option "No" "Did this reach your app?"</code></pre>
+        <p>The question appears in the app; your answer returns to the terminal. If you install Claude Code or Codex later, run <code>hiboss setup agents</code> and <code>hiboss setup hooks --global</code> to wire them up. The <a href="/docs/agents/">agent guide</a> covers the rest.</p>
+
+        <h2 id="more">More machines</h2>
+        <p>On a configured machine, run <code>hiboss device invite --copy</code> and paste the prompt into an agent on the new machine. It installs the CLI if needed, runs setup and waits for your approval in the app.</p>
+
+        <h2 id="push">Push notifications</h2>
+        <p>Push to the App Store iPhone app works out of the box. A server without its own Apple Push Notification service (APNs) key sends notifications through the HiBoss push relay at <code>push.hiboss.org</code>, which holds the app's APNs key.</p>
+        <p>The content stays end-to-end encrypted between your server and your iPhone: the iPhone app creates a key and gives it only to your server, and the relay and Apple see a generic alert and ciphertext. The relay sees your server's IP address, the install's random handle and the timing of each push.</p>
+        <p>To turn the relay off, set <code>PUSH_RELAY_URL = "off"</code> in <code>[vars]</code> of <code>server/wrangler.toml</code>; the iPhone app then says push is unavailable for this server. To push directly instead, set <code>APNS_KEY_ID</code>, <code>APNS_TEAM_ID</code> and the <code>APNS_AUTH_KEY</code> secret. A server with its own key never uses the relay. A direct key must belong to the Apple team that signs the app, so it fits a build of your own. With the relay, Live Activities update while the app is open.</p>
+
+        <h2 id="update">Updating</h2>
+        <pre><code>git pull
+npm ci
+cd server &amp;&amp; npm run deploy</code></pre>
+        <p>Migrations are applied before the new Worker is published.</p>
+        <p class="doc-meta">Stuck? See <a href="/support/">Support</a>.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

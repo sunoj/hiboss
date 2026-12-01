@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Assemble the public HiBoss site from an explicit file list.
+# The output contains only static files served by the hosting provider.
+set -euo pipefail
+
+if [[ $# -ne 1 || $1 != /* || -e $1 ]]; then
+  echo "usage: $0 /absolute/new/output-directory" >&2
+  exit 2
+fi
+
+source_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+output_dir=$1
+
+files=(
+  index.html 404.html install.sh robots.txt sitemap.xml
+  download/index.html changelog/index.html privacy/index.html support/index.html
+  docs/self-host/index.html docs/agents/index.html
+  zh/index.html zh/download/index.html zh/docs/self-host/index.html
+  updates/macos/appcast.xml
+  assets/site.css assets/island-demo.css assets/island-demo.js
+  assets/icon.png assets/apple-touch-icon.png assets/og.jpg
+  assets/island-day.svg assets/island-night.svg
+)
+for screen in home decision session sessions box allclear panels progress mac-island \
+  home-zh decision-zh session-zh sessions-zh box-zh progress-zh allclear-zh; do
+  files+=("assets/shots/$screen-light.jpg" "assets/shots/$screen-dark.jpg")
+done
+
+for file in "${files[@]}"; do
+  mkdir -p -- "$output_dir/$(dirname -- "$file")"
+  if [[ $file == *.html ]]; then
+    python3 "$source_dir/render.py" "$file" > "$output_dir/$file"
+  else
+    cp -- "$source_dir/$file" "$output_dir/$file"
+  fi
+done
+echo "$output_dir"
