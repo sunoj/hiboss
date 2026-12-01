@@ -18,14 +18,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
 /**
- * A fence with title_hoisted true reads the message title. A fence written before the flag existed gets
- * its title normalised the way the renderer now does, so old and new messages read alike.
+ * A fence with title_hoisted true reads the message title. Every other stored title keeps the sender's
+ * markup; it is read here as the one plain line a hoisted title is, so a template reads the same text at
+ * any index, at arrival and at backfill.
  */
 function titleOf(value: Record<string, unknown>, messageTitle: string): string | null {
   if (value.title_hoisted === true) return messageTitle;
   const title = text(value.title);
-  if (title === null || 'title_hoisted' in value) return title;
-  return plainTitle(title) || null;
+  return title === null ? null : plainTitle(title) || null;
 }
 
 function embedOf(value: Record<string, unknown>, messageTitle: string): DisplayedEmbed {

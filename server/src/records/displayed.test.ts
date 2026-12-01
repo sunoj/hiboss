@@ -54,6 +54,22 @@ describe('displayedEmbeds', () => {
     expect(displayedEmbeds(untitled.richContent, untitled.title)[0].title).toBeNull();
   });
 
+  it('S1: stores a non-hoisted embed title with its markdown link, as the apps draw it', () => {
+    const message = rendered({ embeds: [{ title: 'Deploy finished', fields: [] },
+      { title: 'Release [v1.2](https://example.test/r/1) **ok**', fields: [] }] });
+    const second = JSON.parse(message.richContent.split('\n')[5]);
+    expect(second).toMatchObject({ title: 'Release [v1.2](https://example.test/r/1) **ok**', title_hoisted: false });
+  });
+
+  it('S1: reads a stored title with markup as the plain line', () => {
+    const fence = '```hiboss-embed\n{"color":null,"title":"Release [v1.2](https://example.test/r/1) **ok**\\nsecond line",'
+      + '"title_hoisted":false,"fields":[]}\n```';
+    expect(displayedEmbeds(fence, 'Deploy finished')[0].title).toBe('Release v1.2 ok');
+    const message = rendered({ embeds: [{ title: 'Deploy finished', fields: [] },
+      { title: 'Release [v1.2](https://example.test/r/1) **ok**', fields: [] }] });
+    expect(displayedEmbeds(message.richContent, message.title)[1].title).toBe('Release v1.2 ok');
+  });
+
   it('C: keeps the message-title fallback for a fence stored before title_hoisted existed', () => {
     const legacy = '```hiboss-embed\n{"color":null,"title":null,"fields":[{"name":"build","value":"1"}]}\n```';
     expect(displayedEmbeds(legacy, 'Deploy finished')[0].title).toBe('Deploy finished');

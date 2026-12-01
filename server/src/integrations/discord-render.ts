@@ -98,12 +98,13 @@ function fence(value: object): string {
 
 /**
  * `title_hoisted` is true when the title moved into the message title (the fence keeps null) and false
- * otherwise, so a reader can tell a hoisted title from an embed that never had one.
+ * otherwise, so a reader can tell a hoisted title from an embed that never had one. The stored title keeps
+ * its markup (links, lines, length) for the apps; templates read it as one plain line (records/displayed.ts).
  */
 function embedFence(embed: DiscordEmbed, hoisted: boolean): string {
   const n = (text: string | null) => (text ? normalizeDiscordMarkup(text) : null);
   return fence({
-    color: embed.color, title: (embed.title && plainTitle(embed.title)) || null, title_hoisted: hoisted,
+    color: embed.color, title: n(embed.title), title_hoisted: hoisted,
     url: embed.url, author: n(embed.author),
     description: n(embed.description), image: embed.image, thumbnail: embed.thumbnail,
     fields: embed.fields.map((field) => ({ name: n(field.name) ?? '', value: n(field.value) ?? '',
