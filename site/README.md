@@ -2,7 +2,7 @@
 
 This static site serves `hiboss.org`: the home page, download page, self-host and agent guides, changelog,
 privacy policy and support page, with Chinese versions of home, download and the self-host guide under `/zh/`.
-It uses plain HTML, local stylesheets and a small interactive Island demo, with no cookies or external
+It uses plain HTML, local stylesheets, one local display font and small local scripts, with no cookies or external
 resources. It is separate from the authenticated admin console in `web/`.
 
 ## Editing
@@ -15,8 +15,8 @@ resources. It is separate from the authenticated admin console in `web/`.
   Decision captures enable `HIBOSS_DEMO_OPTION_MEDIA=1` so image previews, option descriptions and
   the default choice are visible together. `panels-*` is an earlier capture of a screen that launch flags
   alone do not reach.
-- `assets/island-day.svg` and `island-night.svg` appear only in the closing section, beside the
-  all-clear screenshot, never beside a decision.
+- `assets/island-day.svg` and `island-night.svg` are sources for the promo composition only; they are not
+  part of the public output.
 - `mac-island-*.jpg` captures the native Mac Island using
   `IslandAppearanceSnapshotTests/testReferenceDecisionInBothAppearances` with
   `HIBOSS_V4_SNAPSHOTS` set to the capture directory. The Island stays dark in both appearances.
@@ -37,6 +37,15 @@ resources. It is separate from the authenticated admin console in `web/`.
   both languages with `NODE_PATH=<dir with playwright-core>/node_modules node site/promo/render.cjs en`
   (then `zh`); `--frames-at 2,8,15 --out-dir <dir>` writes review stills instead. Keep each video under
   4 MB. `promo/` is not part of the public output.
+- The home pages have their own stylesheet and script, `assets/home.css` and `assets/home.js`, loaded after
+  `site.css`. `home.js` advances the hero stage through its five steps, lets the stage buttons pick an answer,
+  switches the feature screenshots between light and dark, and turns the three platform panels into tabs.
+  Without it the stage shows its final step, the screenshots follow the system appearance and the panels stack.
+  The stage is illustrative: the lines after the command are not real CLI output.
+- Headings on the home pages use Schibsted Grotesk from `assets/fonts/`, a Latin subset under the SIL Open
+  Font License (`assets/fonts/OFL.txt`). Chinese headings fall back to the system font.
+- The Mac section places the shared Island partial inside a drawn screen. The native screenshot stays visible
+  there while the interactive card docks to the browser top.
 - A new file must also be added to the list in `build.sh`.
 - `404.html` at the root is what Cloudflare Pages serves, with status 404, for an unknown path.
 - `updates/macos/appcast.xml` is the Mac app's Sparkle feed; `macos/scripts/release.sh` rewrites it for each release (`macos/RELEASE.md`).

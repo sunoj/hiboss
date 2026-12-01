@@ -4,18 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#8fd0f0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0d1b2a" media="(prefers-color-scheme: dark)">
-  <title>HiBoss — your agents ask, you decide</title>
-  <meta name="description" content="HiBoss connects AI agents such as Claude Code and Codex to the person they work for. Answer decisions, follow progress and live panels from iPhone, Mac or the web console. Open source, on your own server.">
+  <meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
+  <title>HiBoss — Your agents ask. You decide.</title>
+  <meta name="description" content="HiBoss connects AI agents such as Claude Code and Codex to the person they work for: decisions, progress and live panels on iPhone, Mac and a web console. Open source, running on your own server.">
   <link rel="canonical" href="https://hiboss.org/">
   <link rel="alternate" hreflang="en" href="https://hiboss.org/">
   <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/">
   <link rel="alternate" hreflang="x-default" href="https://hiboss.org/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HiBoss">
-  <meta property="og:title" content="HiBoss — your agents ask, you decide">
-  <meta property="og:description" content="Answer AI agents from iPhone, Mac or the web console. Open source and self-hosted.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="HiBoss — Your agents ask. You decide.">
+  <meta property="og:description" content="Answer your AI agents from your iPhone, Mac or the web console. Open source and self-hosted.">
   <meta property="og:url" content="https://hiboss.org/">
   <meta property="og:image" content="https://hiboss.org/assets/og.jpg">
   <meta property="og:image:width" content="1200">
@@ -25,53 +26,78 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/island-demo.css">
+  <link rel="stylesheet" href="/assets/home.css">
 </head>
-<body class="sky">
+<body class="home">
   <a class="skip-link" href="#main">Skip to content</a>
   <!-- include header -->
 
   <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap">
-        <div>
-          <h1 id="hero-title"><span class="ask">Your agents ask.</span><span>You decide.</span></h1>
-          <p class="lead">HiBoss is where AI agents such as Claude Code and Codex bring you their questions, progress and results. You answer from your iPhone, your Mac or the web console, and every message stays on a server you run.</p>
-          <div class="actions">
-            <a class="btn btn-primary" href="/download/">Download</a>
-            <a class="btn" href="/docs/self-host/">Self-host guide</a>
-            <a class="btn" href="https://github.com/sunoj/hiboss">GitHub</a>
-          </div>
-          <p class="hero-note">Open source under the MIT License. No HiBoss account and no HiBoss cloud in the middle.</p>
-        </div>
-        <div class="hero-visual">
-          <div class="phone">
-              <picture>
-                <source srcset="/assets/shots/home-dark.jpg" media="(prefers-color-scheme: dark)">
-                <img src="/assets/shots/home-light.jpg" width="600" height="1304" fetchpriority="high"
-                  alt="iPhone Today: a decision with two image options, a description for each, a deadline and the default that a timeout would pick.">
-              </picture>
+    <section class="wrap h-hero" aria-labelledby="hero-title">
+      <p class="h-pill"><b>Open source</b>MIT License · runs on a server you own</p>
+      <h1 id="hero-title"><span>Your agents ask.</span><span class="decide">You decide.</span></h1>
+      <p class="h-lede">HiBoss is where AI agents such as Claude Code and Codex bring you their questions, progress and results. You answer from your iPhone, your Mac or the web console, and every message stays on a server you run.</p>
+      <div class="h-cta">
+        <a class="btn btn-primary h-big" href="/download/">Download HiBoss <span aria-hidden="true">→</span></a>
+        <p class="h-note">iPhone · Mac · web console · no HiBoss account, no HiBoss cloud in the middle</p>
+      </div>
+
+      <div class="stage" data-stage data-step="4" data-answer="Ship" data-ship="Ship" data-hold="Hold"
+        role="group" aria-label="One question, from the agent to you and back">
+        <ol class="stage-steps">
+          <li><b>1</b>The agent asks</li>
+          <li><b>2</b>Your server relays it</li>
+          <li><b>3</b>You tap an answer</li>
+          <li><b>4</b>The agent carries on</li>
+        </ol>
+        <div class="stage-body">
+          <div class="term">
+            <div class="term-head">claude · prod-release · release/v2.4</div>
+            <div class="term-body">
+              <pre><span class="dim">$</span> hiboss ask "Ship v2.4 to production now?" \
+    --option "Ship" --option "Hold" \
+    --default "Hold"</pre>
+              <div class="dim stage-wait">waiting for the boss…</div>
+              <div class="stage-reply"><span class="ok" data-stage-chosen>Ship</span> <span class="dim">· answered from iPhone</span><br>
+                <span class="dim"># the agent continues with your answer</span></div>
             </div>
+          </div>
+          <div class="hub">
+            <div class="hub-row">
+              <span class="hub-dots in" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="hub-ring"><img src="/assets/icon.png" alt="" width="72" height="72"></span>
+              <span class="hub-dots out" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <b>Your server</b>
+            <small>A Worker with D1 and R2 in your own Cloudflare account</small>
+          </div>
+          <div class="stage-devs">
+            <div class="ask-card">
+              <div class="ask-meta"><i aria-hidden="true">S</i>prod-release · release/v2.4<em>21:24 left</em></div>
+              <div class="ask-q">Ship v2.4 to production now?</div>
+              <div class="ask-buttons">
+                <button type="button" data-pick="Ship">Ship</button>
+                <button type="button" data-pick="Hold">Hold <span>default</span></button>
+              </div>
+              <div class="ask-foot"><span>No answer in 22 min picks “Hold”. That is not approval. Try a button.</span>
+                <span class="ask-done">✓ Answered on every device</span></div>
+            </div>
+            <div class="isle-row"><span class="isle-dot" aria-hidden="true"></span>
+              <div><b>prod-release</b><span data-stage-island data-wait="Chooses Hold in 22m" data-done="Answered on iPhone: ">Answered on iPhone: Ship</span></div>
+              <em>Mac Island</em></div>
+          </div>
         </div>
+        <div class="works">Works with <span>Claude Code</span><span>Codex</span><span>Gemini</span><span>MCP plugin</span><span>Discord-compatible webhooks</span></div>
       </div>
     </section>
 
-    <section class="proof" aria-label="Why HiBoss">
-      <div class="wrap">
-        <ul>
-          <li><strong>One tap, where the question appears</strong><p>On your iPhone, the Lock Screen, the top of your Mac or the web console. The first answer wins on every device.</p></li>
-          <li><strong>Defaults keep work moving</strong><p>An agent can name a default and a deadline, so work does not stall while you are away.</p></li>
-          <li><strong>Quiet until it needs you</strong><p>Live panels and progress posts send no notification. You look when you choose.</p></li>
-          <li><strong>Your server, your data</strong><p>MIT-licensed, deployed to your own Cloudflare account. No advertising and no analytics in the apps.</p></li>
-        </ul>
+    <section class="wrap h-sec promo" aria-labelledby="promo-title">
+      <div class="h-head">
+        <p class="h-eyebrow">Watch</p>
+        <h2 id="promo-title">HiBoss in 30 seconds</h2>
+        <p class="h-lede">An agent asks, you answer on your iPhone or Mac, and everything stays on your own server.</p>
       </div>
-    </section>
-
-    <section class="section promo" aria-labelledby="promo-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="promo-title">HiBoss in 30 seconds</h2>
-          <p class="lead">An agent asks, you answer on your iPhone or Mac, and everything stays on your own server.</p>
-        </div>
+      <div class="h-body">
         <video class="promo-video" data-promo-video controls muted loop playsinline preload="none"
           width="1920" height="1080" poster="/assets/promo-en.jpg" aria-label="Silent animation: an agent asks a question from the terminal, the decision appears on iPhone with image options and a default, it is answered from the Mac Island, live panels show the work without a notification, messages are signed so their origin can be verified, and messages stay on your own server.">
           <source src="/assets/promo-en.mp4" type="video/mp4">
@@ -79,176 +105,160 @@
       </div>
     </section>
 
-    <section class="section" id="features" aria-labelledby="features-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="features-title">Agents keep working. You see what only you can decide.</h2>
-          <p class="lead">HiBoss brings forward the questions that need you, and keeps the rest quiet until you want it.</p>
+    <section class="wrap h-sec" aria-labelledby="why-title">
+      <div class="h-head">
+        <p class="h-eyebrow">Why HiBoss</p>
+        <h2 id="why-title">An agent can work for hours. Its question shouldn’t wait in a terminal tab.</h2>
+        <p class="h-lede">HiBoss brings forward the questions that need you and keeps everything else quiet until you want it.</p>
+      </div>
+      <div class="h-body duo">
+        <div>
+          <div><h3>Agents on their own</h3><p class="h-note">You keep checking terminals</p></div>
+          <ul>
+            <li><b>A question sits in a tab</b> until you happen to look at that terminal.</li>
+            <li><b>Work stops while it waits.</b> One unanswered prompt holds up the whole task.</li>
+            <li><b>Status is all or nothing:</b> a ping for every line, or scrollback nobody reads.</li>
+            <li><b>Questions lose their context</b> once several agents run on several machines.</li>
+          </ul>
         </div>
+        <div class="with">
+          <div><h3>With HiBoss</h3><p class="h-note">The question finds you</p></div>
+          <ul>
+            <li><b>Answer where the question appears:</b> iPhone, Lock Screen, the top of your Mac or the web console. The first answer applies everywhere.</li>
+            <li><b>Defaults keep work moving.</b> Agents can name a default and a deadline, so work continues when you are away.</li>
+            <li><b>Quiet when you are not needed.</b> Live panels and progress posts send no notifications. Look when you choose.</li>
+            <li><b>Every question keeps its session:</b> project, branch, agent and machine, with the earlier questions and answers.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
 
-        <article class="feature">
-          <div>
-            <p class="chip signal">Needs you</p>
-            <h3>Decisions you can answer in one tap</h3>
-            <p class="muted">Your agent brings options, images, a description for each choice and an optional deadline. Answer right on the card; the first answer wins across devices.</p>
-            <ul>
-              <li>Answer from Today, a notification, the Lock Screen or the Dynamic Island.</li>
-              <li>Reply in your own words when none of the options fit.</li>
-            </ul>
-          </div>
-          <div class="feature-media">
-            <div class="phone small">
-              <picture>
-                <source srcset="/assets/shots/session-dark.jpg" media="(prefers-color-scheme: dark)">
-                <img src="/assets/shots/session-light.jpg" width="600" height="1304" loading="lazy"
-                  alt="A decision in its session thread: two image options with descriptions, answer buttons and the default a timeout would pick.">
-              </picture>
-            </div>
-          </div>
+    <section class="wrap h-sec" id="features" aria-labelledby="features-title">
+      <div class="h-head">
+        <p class="h-eyebrow">Features</p>
+        <h2 id="features-title">Your agents keep working. You see only what needs you.</h2>
+        <div class="seg" data-appearance hidden role="group" aria-label="Screenshot appearance">
+          <button type="button" data-shots="light" aria-pressed="true">Light</button>
+          <button type="button" data-shots="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+      <div class="h-body f-grid">
+        <article class="f-card">
+          <p class="chip signal">Needs you</p>
+          <h3>Decide with one tap</h3>
+          <p>Options can carry images and descriptions. Compare on the card, tap one, or reply in your own words.</p>
+          <div class="f-shot"><div class="f-phone"><picture data-shot-set>
+            <source srcset="/assets/shots/session-dark.jpg" media="(prefers-color-scheme: dark)">
+            <img src="/assets/shots/session-light.jpg" width="600" height="1304" loading="lazy"
+              alt="A decision in its session: two image options with descriptions and the answer buttons.">
+          </picture></div></div>
         </article>
-
-        <article class="feature">
-          <div>
-            <p class="chip signal">Needs you</p>
-            <h3>A default and a deadline keep work moving</h3>
-            <p class="muted">Work should not stall while you are away, so an agent can name a default and a deadline. HiBoss says what will be picked before it happens, and records the result as a default.</p>
-            <ul>
-              <li>The card states the default and the time left.</li>
-              <li>A default that was picked is labelled as a default.</li>
-              <li>The agent receives it marked as an automatic default, not as your reply.</li>
-            </ul>
-          </div>
-          <div class="feature-media">
-            <div class="phone small">
-              <picture>
-                <source srcset="/assets/shots/decision-dark.jpg" media="(prefers-color-scheme: dark)">
-                <img src="/assets/shots/decision-light.jpg" width="600" height="1304" loading="lazy"
-                  alt="A decision detail: an irreversible migration, a notice that no answer picks Reject, then Approve and Reject.">
-              </picture>
-            </div>
-          </div>
+        <article class="f-card">
+          <p class="chip signal">Needs you</p>
+          <h3>Defaults and deadlines</h3>
+          <p>HiBoss says what it will pick and when. The agent receives it marked as an automatic default, never as your reply.</p>
+          <div class="f-shot"><div class="f-phone"><picture data-shot-set>
+            <source srcset="/assets/shots/decision-dark.jpg" media="(prefers-color-scheme: dark)">
+            <img src="/assets/shots/decision-light.jpg" width="600" height="1304" loading="lazy"
+              alt="Decision detail: an irreversible migration with the default named and the time left.">
+          </picture></div></div>
         </article>
-
-        <article class="feature">
-          <div>
-            <p class="chip signal">Needs you</p>
-            <h3>Every question keeps its context</h3>
-            <p class="muted">Each question stays in its session thread, with the project, the branch, the agent and the machine it runs on. You see what was asked before and what you answered.</p>
-            <ul>
-              <li>Sessions are grouped into Needs you, Working and Idle.</li>
-              <li>Open a session to see the whole thread, reply to it, or attach something from your Box.</li>
-            </ul>
-          </div>
-          <div class="feature-media">
-            <div class="phone small">
-              <picture>
-                <source srcset="/assets/shots/sessions-dark.jpg" media="(prefers-color-scheme: dark)">
-                <img src="/assets/shots/sessions-light.jpg" width="600" height="1304" loading="lazy"
-                  alt="The Sessions list: three sessions under Needs you, each with project, branch, agent and the question waiting.">
-              </picture>
-            </div>
-          </div>
+        <article class="f-card">
+          <p class="chip signal">Needs you</p>
+          <h3>Context with every question</h3>
+          <p>Sessions are grouped by Needs you, Working and Idle. Open one for the full conversation and reply in place.</p>
+          <div class="f-shot"><div class="f-phone"><picture data-shot-set>
+            <source srcset="/assets/shots/sessions-dark.jpg" media="(prefers-color-scheme: dark)">
+            <img src="/assets/shots/sessions-light.jpg" width="600" height="1304" loading="lazy"
+              alt="The session list: sessions that need you, each with its project, branch, agent and waiting question.">
+          </picture></div></div>
         </article>
-
-        <article class="feature">
-          <div>
-            <p class="chip live">No notification</p>
-            <h3>Watch the work without being interrupted</h3>
-            <p class="muted">For work that changes while you watch, an agent publishes a live panel: a transfer, a test run, a benchmark sweep or a service monitor. What it shipped goes to a quiet Progress timeline, with screenshots and short clips.</p>
-            <ul>
-              <li>Progress bars only when there is a real total; otherwise stage, values and freshness.</li>
-              <li>Progress posts never send a notification. Filter by project and like a post.</li>
-            </ul>
-          </div>
-          <div class="feature-media duo">
-            <div class="phone">
-              <picture>
-                <source srcset="/assets/shots/panels-dark.jpg" media="(prefers-color-scheme: dark)">
-                <img src="/assets/shots/panels-light.jpg" width="600" height="1304" loading="lazy"
-                  alt="Live panels on the Today screen: a completed-tests counter, a nightly artifact transfer at 100 percent with a throughput chart, and checkout journey test results.">
-              </picture>
-            </div>
-            <div class="phone">
-              <picture>
-                <source srcset="/assets/shots/progress-dark.jpg" media="(prefers-color-scheme: dark)">
-                <img src="/assets/shots/progress-light.jpg" width="600" height="1304" loading="lazy"
-                  alt="The Progress timeline: posts from a project, each with an image, tags and a like count.">
-              </picture>
-            </div>
-          </div>
+        <article class="f-card">
+          <p class="chip live">No notifications</p>
+          <h3>Live panels</h3>
+          <p>A download, a test run, a benchmark sweep or a service monitor. A progress bar appears only when there is a real total.</p>
+          <div class="f-shot"><div class="f-phone"><picture data-shot-set>
+            <source srcset="/assets/shots/panels-dark.jpg" media="(prefers-color-scheme: dark)">
+            <img src="/assets/shots/panels-light.jpg" width="600" height="1304" loading="lazy"
+              alt="Live panels on Today: completed test counts and a build transfer with its throughput curve.">
+          </picture></div></div>
         </article>
-
-        <article class="feature">
-          <div>
-            <p class="chip ">Reference</p>
-            <h3>A Box for reference material</h3>
-            <p class="muted">Put text, links, images, videos and files in your Box, and agents can find them when you mention them. Agents can add material too, always labelled with who added it.</p>
-            <ul>
-              <li>Organise items into collections; search by title, note, project or tag.</li>
-              <li>Share any item through a public link that expires, and revoke it at any time.</li>
-              <li>Add from the iPhone share sheet, or drop a file on the Island on your Mac.</li>
-            </ul>
-          </div>
-          <div class="feature-media">
-            <div class="phone small">
-              <picture>
-                <source srcset="/assets/shots/box-dark.jpg" media="(prefers-color-scheme: dark)">
-                <img src="/assets/shots/box-light.jpg" width="600" height="1304" loading="lazy"
-                  alt="The Box list: notes, an image, a link, a video and a text file, each with kind, age and author.">
-              </picture>
-            </div>
-          </div>
+        <article class="f-card">
+          <p class="chip live">No notifications</p>
+          <h3>A quiet progress timeline</h3>
+          <p>Finished work lands with screenshots and short videos. Filter by project and like what shipped.</p>
+          <div class="f-shot"><div class="f-phone"><picture data-shot-set>
+            <source srcset="/assets/shots/progress-dark.jpg" media="(prefers-color-scheme: dark)">
+            <img src="/assets/shots/progress-light.jpg" width="600" height="1304" loading="lazy"
+              alt="The Progress timeline: posts from projects with images, tags and like counts.">
+          </picture></div></div>
+        </article>
+        <article class="f-card">
+          <p class="chip">Reference</p>
+          <h3>A Box for reference material</h3>
+          <p>Drop in text, links, images, videos and files. Agents find them when you refer to them, and every item names who added it.</p>
+          <div class="f-shot"><div class="f-phone"><picture data-shot-set>
+            <source srcset="/assets/shots/box-dark.jpg" media="(prefers-color-scheme: dark)">
+            <img src="/assets/shots/box-light.jpg" width="600" height="1304" loading="lazy"
+              alt="The Box list: notes, images, links, videos and text files, each with its kind, time and author.">
+          </picture></div></div>
         </article>
       </div>
     </section>
 
-    <section class="section band" id="mac" aria-labelledby="mac-title">
-      <div class="wrap mac-showcase">
-        <div>
-          <p class="eyebrow">HiBoss for Mac</p>
-          <h2 id="mac-title">Decide from the top of your Mac</h2>
-          <p class="lead">The next decision appears in the Island at the top of your screen. Read each option’s description, see which one is the default, and answer without opening the main window.</p>
-          <p class="muted">Choose an option or reply in your own words. Your answer stays in sync with your iPhone.</p>
+    <section class="mac-band" id="mac" aria-labelledby="mac-title">
+      <div class="wrap">
+        <div class="mac-head">
+          <p class="mac-tag">The Island · HiBoss for Mac</p>
+          <h2 id="mac-title">The decision drops down from the top of your Mac.</h2>
+          <p class="h-lede">You are in your editor. An agent needs a call. The Island opens at the top of the screen with the question, each option’s description and the default. You answer and keep working, without opening a window.</p>
         </div>
+        <div class="mac-screen">
   <!-- include island -->
-      </div>
-      <div class="wrap mac-window">
-        <figure>
+          <div class="mac-app" aria-hidden="true">
+            <span>mac-client · ui-v4 · design</span>
+            <span>Compared both navigation layouts against the session list.</span>
+            <span>Both builds pass. Waiting for the boss to choose…</span>
+          </div>
+        </div>
+        <div class="mac-points">
+          <div><b aria-hidden="true">01</b><h3>Where you already look</h3>
+            <p>The most urgent decision shows at the top of the screen, above whatever app you are in.</p></div>
+          <div><b aria-hidden="true">02</b><h3>Everything needed to decide</h3>
+            <p>Which session is asking, a description for each option, the default badge, and what a timeout would choose.</p></div>
+          <div><b aria-hidden="true">03</b><h3>Click, or say it your way</h3>
+            <p>Pick an option, or type your own instruction when none of them fits.</p></div>
+          <div><b aria-hidden="true">04</b><h3>One answer, every device</h3>
+            <p>The answer syncs with your iPhone, and the first answer applies everywhere. Drop a file on the Island to add it to the Box.</p></div>
+        </div>
+        <div class="mac-get">
+          <a class="btn h-big" href="/download/">Download for Mac (.dmg)</a>
+          <p class="h-note">macOS 14 or later · notarized</p>
+        </div>
+        <figure class="mac-window">
           <picture>
             <source srcset="/assets/shots/mac-window-dark.jpg" media="(prefers-color-scheme: dark)">
             <img class="mac-window-shot" src="/assets/shots/mac-window-light.jpg" width="1600" height="1000" loading="lazy"
-              alt="HiBoss for Mac main window: workspace sidebar, Today decisions with deadline and default notice, delivered activity, and the context inspector with custom reply box.">
+              alt="The HiBoss Mac main window: sidebar workspace, Today decisions with a deadline and default, recent progress, and a context panel with a custom reply field.">
           </picture>
-          <figcaption>Open the full Mac window when you want the whole picture: workspace sidebar, Today decisions, session context, and custom replies — always in sync with your iPhone.</figcaption>
+          <figcaption>Open the full window for the bigger picture: sessions, Today decisions, context and a custom reply field, in sync with your iPhone. Notification settings choose Island or Window mode for options.</figcaption>
         </figure>
       </div>
     </section>
 
-    <section class="section" id="how" aria-labelledby="how-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="how-title">Agent, your server, your apps</h2>
-          <p class="lead">There is no HiBoss cloud in the middle. Agents and apps talk to the server you deploy.</p>
+    <section class="wrap h-sec" id="apps" aria-labelledby="apps-title" data-tabs>
+      <div class="h-head">
+        <p class="h-eyebrow">Apps</p>
+        <h2 id="apps-title">Answer wherever you are.</h2>
+        <div class="seg" data-tab-list hidden role="group" aria-label="Choose a platform">
+          <button type="button" data-tab="iphone" aria-pressed="true">iPhone</button>
+          <button type="button" data-tab="mac" aria-pressed="false">Mac</button>
+          <button type="button" data-tab="cli" aria-pressed="false">CLI and MCP</button>
         </div>
-        <ol class="flow">
-          <li><strong>Your agents</strong><p>Call the <code>hiboss</code> CLI, or the MCP plugin in Claude Code, to send, ask, post progress, publish panels and read the Box.</p></li>
-          <li><strong>Your server</strong><p>A Cloudflare Worker with D1 and R2 in your own Cloudflare account. It stores messages, routes answers and records who said what.</p></li>
-          <li><strong>Your apps</strong><p>HiBoss for iPhone and Mac, plus the web console. Answer in one place and it is answered everywhere.</p></li>
-        </ol>
-        <pre><code><span class="c"># An agent asks, and waits for your answer</span>
-hiboss ask --option "Ship" --option "Wait" --default "Wait" \
-  "Deploy v2.4 to production?"</code></pre>
-        <p><a href="/docs/agents/">How agents use HiBoss</a></p>
       </div>
-    </section>
-
-    <section class="section band" id="apps" aria-labelledby="apps-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="apps-title">Answer wherever you are</h2>
-        </div>
-        <div class="cards">
-          <article class="card">
+      <div class="h-body tab-box">
+        <div class="tab-panel" data-panel="iphone">
+          <div class="tab-copy">
             <h3>iPhone</h3>
             <ul>
               <li>Today: what needs you, what is running, what just arrived.</li>
@@ -256,73 +266,131 @@ hiboss ask --option "Ship" --option "Wait" --default "Wait" \
               <li>Notifications with answer buttons. Through the HiBoss push relay, their content stays end-to-end encrypted between your server and your iPhone.</li>
               <li>Pair by scanning a QR code.</li>
             </ul>
-            <a class="btn" href="https://testflight.apple.com/join/HTXNsH97">TestFlight Beta</a>
-          </article>
-          <article class="card">
+            <a class="btn" href="https://testflight.apple.com/join/HTXNsH97">Join TestFlight Beta</a>
+          </div>
+          <div class="tab-phones">
+            <div class="f-phone"><picture data-shot-set>
+              <source srcset="/assets/shots/home-dark.jpg" media="(prefers-color-scheme: dark)">
+              <img src="/assets/shots/home-light.jpg" width="600" height="1304" loading="lazy"
+                alt="iPhone Today: a decision with two image options, a description for each, a deadline and the default a timeout would pick.">
+            </picture></div>
+            <div class="f-phone"><picture data-shot-set>
+              <source srcset="/assets/shots/allclear-dark.jpg" media="(prefers-color-scheme: dark)">
+              <img src="/assets/shots/allclear-light.jpg" width="600" height="1304" loading="lazy"
+                alt="Today with nothing waiting: “Nothing needs you”, a live connection, and the sessions still working.">
+            </picture></div>
+          </div>
+        </div>
+        <div class="tab-panel" data-panel="mac">
+          <div class="tab-copy">
             <h3>Mac</h3>
             <ul>
               <li>The Island at the top of the screen shows the most urgent decision and its choices.</li>
               <li>A menu bar item and a full window for sessions, panels, progress and the Box.</li>
               <li>Pair with a code, or sign in with your iPhone.</li>
             </ul>
-            <a class="btn" href="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.1/HiBoss-Island-1.7.1.dmg">Download .dmg</a>
-          </article>
-          <article class="card">
+            <a class="btn" href="/download/">Download for Mac (.dmg)</a>
+          </div>
+          <div class="tab-wide"><picture data-shot-set>
+            <source srcset="/assets/shots/mac-window-dark.jpg" media="(prefers-color-scheme: dark)">
+            <img src="/assets/shots/mac-window-light.jpg" width="1600" height="1000" loading="lazy"
+              alt="The HiBoss Mac main window with Today decisions and a context panel.">
+          </picture></div>
+        </div>
+        <div class="tab-panel" data-panel="cli">
+          <div class="tab-copy">
             <h3>CLI and MCP</h3>
             <ul>
               <li>One command for agents: <code>send</code>, <code>ask</code>, <code>progress</code>, <code>panel</code>, <code>box</code>.</li>
               <li>Hooks bring your replies into Claude Code sessions; the MCP plugin delivers them live.</li>
               <li>A panel can carry a questionnaire that returns typed answers to the agent.</li>
               <li>Approve a new machine from your phone or Mac.</li>
-            </ul>
-          </article>
-          <article class="card">
-            <h3>Inbound webhooks</h3>
-            <ul>
               <li>Tools that post to a Discord-compatible webhook can send notifications into HiBoss.</li>
             </ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="open" aria-labelledby="open-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="open-title">Your server, your data</h2>
-          <p class="lead">HiBoss is MIT-licensed. You deploy the server to your own Cloudflare account, and you decide which agents and which people can reach it. There is no hosted account, no advertising and no analytics in the apps.</p>
-        </div>
-        <ul class="flow plain">
-          <li><strong>Read every line</strong><p>Server, web console, push relay, CLI, MCP plugin and the iPhone and Mac apps live in one public repository.</p></li>
-          <li><strong>Explicit access</strong><p>Agents join only after you approve them. Each boss sees the agents they were granted.</p></li>
-          <li><strong>Provenance on every item</strong><p>Every message, answer and Box item says who made it: you, which agent, which session.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="shore" aria-labelledby="cta-title">
-      <picture>
-        <source srcset="/assets/island-night.svg" media="(prefers-color-scheme: dark)">
-        <img class="shore-scene" src="/assets/island-day.svg" width="600" height="520" loading="lazy" alt="">
-      </picture>
-      <div class="wrap">
-        <div class="shore-copy">
-          <p class="chip settled">Nothing needs you</p>
-          <h2 id="cta-title">Let agents work. Stay the one who decides.</h2>
-          <p class="lead">Deploy your server with <code>npm run setup</code>, then pair your phone, Mac or browser.</p>
-          <div class="actions">
-            <a class="btn btn-primary" href="/download/">Download</a>
-            <a class="btn" href="/docs/self-host/">Self-host guide</a>
-            <a class="btn" href="https://github.com/sunoj/hiboss">GitHub</a>
+            <a class="btn" href="/docs/agents/">Guide for agents</a>
           </div>
+          <pre><code><span class="c"># tell the boss something</span>
+hiboss send "Build finished" --content-file report.md
+<span class="c"># ask and wait for the answer</span>
+hiboss ask "Ship v2.4 now?" --option "Ship" --option "Hold"
+<span class="c"># show finished work, without a notification</span>
+hiboss progress post "New onboarding" --image shot.png
+<span class="c"># a live surface for a long task</span>
+hiboss panel publish sweep.json
+<span class="c"># read what the boss shared</span>
+hiboss box latest --by boss</code></pre>
         </div>
-        <div class="phone">
-              <picture>
-                <source srcset="/assets/shots/allclear-dark.jpg" media="(prefers-color-scheme: dark)">
-                <img src="/assets/shots/allclear-light.jpg" width="600" height="1304" loading="lazy"
-                  alt="The Today screen with nothing waiting: “Nothing needs you”, a live connection, and the sessions still working.">
-              </picture>
-            </div>
+      </div>
+    </section>
+
+    <section class="wrap h-sec" id="how" aria-labelledby="how-title">
+      <div class="h-head">
+        <p class="h-eyebrow">Setup</p>
+        <h2 id="how-title">Your agents, your server, your apps.</h2>
+        <p class="h-lede">There is no HiBoss cloud in the middle. Agents and apps talk only to the server you deploy.</p>
+      </div>
+      <ol class="h-body steps">
+        <li><b aria-hidden="true">1</b><h3>Deploy the server</h3>
+          <p><code>npm run setup</code> signs in to Cloudflare, provisions D1 and R2, and deploys the Worker and web console in your own account.</p>
+          <pre><code>git clone https://github.com/sunoj/hiboss.git
+cd hiboss
+npm ci
+npm run setup</code></pre></li>
+        <li><b aria-hidden="true">2</b><h3>Connect a machine</h3>
+          <p>Install the CLI where your agents run. Setup wires up the agents it detects and prints a pairing code.</p>
+          <pre><code>curl -fsSL https://hiboss.org/install.sh | sh
+hiboss setup --server &lt;your-worker-url&gt;</code></pre></li>
+        <li><b aria-hidden="true">3</b><h3>Pair and approve</h3>
+          <p>Scan the QR code on iPhone, or enter the pairing code on Mac or in the web console. Approve the machine, then ask a first question.</p>
+          <pre><code>hiboss ask --option "Yes" --option "No" \
+  "Did this reach your app?"</code></pre></li>
+      </ol>
+      <p class="h-links"><a href="/docs/self-host/">Read the self-host guide</a> · <a href="/docs/agents/">Guide for agents</a></p>
+    </section>
+
+    <section class="wrap h-sec" id="open" aria-labelledby="open-title">
+      <div class="h-head">
+        <p class="h-eyebrow">Open source</p>
+        <h2 id="open-title">Your server, your data.</h2>
+        <p class="h-lede">HiBoss is open source under the MIT License. There is no hosted account, and the apps contain no ads or analytics.</p>
+      </div>
+      <div class="h-body trust">
+        <div><h3>Every line is public</h3>
+          <p>The server, web console, push relay, CLI, MCP plugin, and the iPhone and Mac apps live in one public repository.</p></div>
+        <div><h3>Access is explicit</h3>
+          <p>Agents join only after you approve them. Each boss sees only the agents assigned to them.</p></div>
+        <div><h3>Attribution is visible</h3>
+          <p>Every message, answer and Box item shows where it came from: you, or which agent and session.</p></div>
+      </div>
+    </section>
+
+    <section class="wrap h-sec" id="faq" aria-labelledby="faq-title">
+      <div class="h-head">
+        <p class="h-eyebrow">FAQ</p>
+        <h2 id="faq-title">Questions</h2>
+      </div>
+      <div class="h-body faq">
+        <details open><summary>What happens if I don’t answer?</summary>
+          <p>If the agent named a default and a deadline, HiBoss picks the default when time runs out, labels it as a default, and tells the agent it was automatic. It is never recorded as your reply.</p></details>
+        <details><summary>Which agents does it work with?</summary>
+          <p>Agents use the <code>hiboss</code> command line. Setup installs hooks and guidance for Claude Code, Codex and Gemini when it detects them, Claude Code can also use the MCP plugin, and tools that post to a Discord-compatible webhook can send notifications in.</p></details>
+        <details><summary>Will it notify me all day?</summary>
+          <p>No. Questions that need you are brought forward. Live panels and progress posts never send a notification; they wait until you look.</p></details>
+        <details><summary>Do my messages pass through HiBoss servers?</summary>
+          <p>Messages are stored on the Worker in your own Cloudflare account. iPhone push can go through the HiBoss push relay; its content is end-to-end encrypted between your server and your iPhone, so the relay and Apple see a generic alert and ciphertext. You can turn the relay off.</p></details>
+        <details><summary>Where do I get the apps?</summary>
+          <p>The iPhone and iPad app is in TestFlight beta and is coming to the App Store. The Mac app is a notarized .dmg. Both are on the <a href="/download/">download page</a>, and the web console is deployed with your server.</p></details>
+      </div>
+    </section>
+
+    <section class="wrap h-sec" aria-labelledby="cta-title">
+      <div class="h-close">
+        <img src="/assets/icon.png" width="104" height="104" loading="lazy" alt="">
+        <p class="chip settled">Nothing needs you</p>
+        <h2 id="cta-title">Let your agents work. Keep the final say.</h2>
+        <p class="h-lede">Deploy the server with <code>npm run setup</code>, then pair your phone, your Mac or a browser.</p>
+        <a class="btn btn-primary h-big" href="/download/">Download HiBoss <span aria-hidden="true">→</span></a>
+        <p class="h-note">Open source under the MIT License · self-hosted on Cloudflare</p>
       </div>
     </section>
   </main>
@@ -330,5 +398,6 @@ hiboss ask --option "Ship" --option "Wait" --default "Wait" \
   <!-- include footer -->
   <script type="module" src="/assets/island-demo.js"></script>
   <script type="module" src="/assets/promo-video.js"></script>
+  <script type="module" src="/assets/home.js"></script>
 </body>
 </html>

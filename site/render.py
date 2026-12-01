@@ -39,7 +39,7 @@ def render_page(relative: str) -> str:
         source = source.replace(marker, fragment(kind, url))
     if url in ('/', '/zh/'):
         language = 'zh' if url == '/zh/' else 'en'
-        for name in ('island-demo.css', 'island-demo.js', 'promo-video.js',
+        for name in ('island-demo.css', 'island-demo.js', 'promo-video.js', 'home.css', 'home.js',
                      f'promo-{language}.mp4', f'promo-{language}.jpg'):
             digest = hashlib.sha256((SOURCE / 'assets' / name).read_bytes()).hexdigest()[:12]
             if f'/assets/{name}"' not in source:

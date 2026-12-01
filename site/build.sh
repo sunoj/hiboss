@@ -18,9 +18,9 @@ files=(
   zh/index.html zh/download/index.html zh/docs/self-host/index.html
   updates/macos/appcast.xml
   assets/site.css assets/island-demo.css assets/island-demo.js assets/promo-video.js
+  assets/home.css assets/home.js assets/fonts/schibsted-grotesk.woff2 assets/fonts/OFL.txt
   assets/promo-en.mp4 assets/promo-en.jpg assets/promo-zh.mp4 assets/promo-zh.jpg
   assets/icon.png assets/apple-touch-icon.png assets/og.jpg
-  assets/island-day.svg assets/island-night.svg
 )
 for screen in home decision session sessions box allclear panels progress mac-island mac-window \
   home-zh decision-zh session-zh sessions-zh box-zh progress-zh allclear-zh mac-window-zh; do

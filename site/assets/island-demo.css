@@ -1,8 +1,5 @@
 /* Native-style interactive Island docked to the viewport top.
    Depends on the shared site palette; motion is removed for reduced-motion preferences. */
-.mac-showcase { display: block; }
-.mac-showcase > div { max-width: 720px; margin: 0 auto 28px; text-align: center; }
-.mac-showcase .lead { margin-left: auto; margin-right: auto; }
 .island-stage { min-height: 160px; display: grid; align-content: center; justify-items: center; }
 .island-stage figcaption { max-width: 540px; }
 .island-enhanced .island-fallback { display: none; }

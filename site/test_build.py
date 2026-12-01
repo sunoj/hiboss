@@ -48,10 +48,11 @@ class SiteBuildTests(unittest.TestCase):
     def test_build_contains_exactly_the_public_pages_and_assets(self) -> None:
         assets = {'install.sh', 'robots.txt', 'sitemap.xml', 'updates/macos/appcast.xml',
                   'assets/site.css', 'assets/island-demo.css', 'assets/island-demo.js',
+                  'assets/home.css', 'assets/home.js', 'assets/fonts/schibsted-grotesk.woff2',
+                  'assets/fonts/OFL.txt',
                   'assets/promo-video.js', 'assets/promo-en.mp4', 'assets/promo-en.jpg',
                   'assets/promo-zh.mp4', 'assets/promo-zh.jpg',
-                  'assets/icon.png', 'assets/apple-touch-icon.png', 'assets/og.jpg',
-                  'assets/island-day.svg', 'assets/island-night.svg'}
+                  'assets/icon.png', 'assets/apple-touch-icon.png', 'assets/og.jpg'}
         assets.update(f'assets/shots/{screen}-{theme}.jpg'
                       for screen in ['home', 'decision', 'session', 'sessions', 'box', 'allclear', 'panels', 'progress',
                                      'mac-island', 'mac-window', 'home-zh', 'decision-zh', 'session-zh', 'sessions-zh',
@@ -122,7 +123,7 @@ class SiteBuildTests(unittest.TestCase):
                            if urlsplit(a.get('src') or '').path == '/assets/island-demo.js']
                 self.assertEqual(len(scripts), 1)
                 self.assertEqual(scripts[0].get('type'), 'module')
-                for name in ['island-demo.js', 'island-demo.css']:
+                for name in ['island-demo.js', 'island-demo.css', 'home.js', 'home.css']:
                     digest = hashlib.sha256((self.output / 'assets' / name).read_bytes()).hexdigest()[:12]
                     text = (self.output / page).read_text(encoding='utf-8')
                     self.assertIn(f'/assets/{name}?v={digest}', text)
