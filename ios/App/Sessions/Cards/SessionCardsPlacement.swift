@@ -1,14 +1,18 @@
 // Where a session's own cards sit on iOS: a fixed-height strip pinned under the navigation bar
 // above the transcript (iPhone, iPad narrow), or a 320 pt trailing column with the cards first
-// (detail pane >= 820 pt). A session with no cards renders nothing at all: no header, no band.
+// (detail pane >= 820 pt) with the session facts below them. A session with no cards renders
+// nothing at all: no header, no band, no column.
 // The thread keeps one structural identity across both placements, so drafts and scroll survive.
-// Exports: SessionCardsPlacement. Dependencies: SwiftUI, HibossKit session cards, SessionCardSheets.
+// Exports: SessionCardsPlacement. Dependencies: SwiftUI, HibossKit session cards, SessionCardSheets,
+// SessionFactsStore and SessionCardsColumnFacts.
 
 import HibossKit
 import SwiftUI
 
 struct SessionCardsPlacement<Thread: View>: View {
     @StateObject private var model: SessionCardsModel
+    @ObservedObject private var facts: SessionFactsStore
+    private let sessionID: String
     private let thread: Thread
     @State private var width: CGFloat = 0
     @State private var pushed: SessionCardDestination?
@@ -19,9 +23,11 @@ struct SessionCardsPlacement<Thread: View>: View {
     @Environment(\.verticalSizeClass) private var heightClass
 
     /// One visit per session view: finished cards keep their slot until the boss leaves.
-    init(panels: PanelsModel, sessionID: String, @ViewBuilder thread: () -> Thread) {
+    init(panels: PanelsModel, sessionID: String, facts: SessionFactsStore, @ViewBuilder thread: () -> Thread) {
         _model = StateObject(wrappedValue: SessionCardsModel(
             panels: panels, sessionID: sessionID, openedAt: panels.observedServerNow ?? Date()))
+        self.facts = facts
+        self.sessionID = sessionID
         self.thread = thread()
     }
 
@@ -74,9 +80,12 @@ struct SessionCardsPlacement<Thread: View>: View {
 
     private var column: some View {
         ScrollView {
-            SessionCardsColumnContainer(cards: model.cards, palette: .ios, onEarlier: { sheet = .earlier },
-                onMore: { sheet = .all }) { slot in
-                card(slot, density: .column)
+            VStack(alignment: .leading, spacing: Space.xl) {
+                SessionCardsColumnContainer(cards: model.cards, palette: .ios, onEarlier: { sheet = .earlier },
+                    onMore: { sheet = .all }) { slot in
+                    card(slot, density: .column)
+                }
+                SessionCardsColumnFacts(session: facts.session(for: sessionID))
             }
             .padding(Space.m)
         }

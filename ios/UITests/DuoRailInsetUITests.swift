@@ -28,6 +28,23 @@ final class DuoRailInsetUITests: XCTestCase {
         assertLeftOfRail(app, prefix: "box-item-", name: "duo-rail-box")
     }
 
+    /// The horizontal filter chips are clipped where the rows end, never drawn under the rail, before
+    /// and after scrolling. The scroll view's own frame spans the rail (it extends into the safe
+    /// area), so the check reads pixels: the band just left of the rail shows only the background.
+    func testBoxFilterChipsStopAtTheRail() throws {
+        let app = try launch(tab: "box", ["HIBOSS_DEMO_BOX_V2": "1"])
+        let filters = app.scrollViews["box-filters"]
+        XCTAssertTrue(filters.appears(timeout: 10))
+        let rail = railMinX(app)
+        captureDemoScreenshot(app, name: "duo-rail-box-filters", test: self)
+        assertBandIsBackground(app, row: filters.frame, from: rail - 12, to: rail - 1)
+        filters.swipeLeft()
+        let liked = app.buttons["box-filter-liked"]
+        XCTAssertTrue(liked.appears(timeout: 5))
+        XCTAssertLessThanOrEqual(liked.frame.maxX, rail, "the last chip scrolls to \(liked.frame.maxX)")
+        assertBandIsBackground(app, row: filters.frame, from: rail - 12, to: rail - 1)
+    }
+
     func testProgressPostsStayLeftOfTheRail() throws {
         let app = try launch(tab: "progress")
         assertLeftOfRail(app, prefix: "progress-open-pp-", name: "duo-rail-progress")
@@ -89,5 +106,23 @@ final class DuoRailInsetUITests: XCTestCase {
         let trailing = visible.map(\.maxX).max() ?? 0
         if let name { captureDemoScreenshot(app, name: name, test: self) }
         XCTAssertLessThanOrEqual(trailing, rail, "\(prefix) rows end at \(trailing), the rail starts at \(rail)")
+    }
+
+    /// Every pixel across the chip row's middle line between two x positions matches the pixel
+    /// just above the row, which is the screen background.
+    private func assertBandIsBackground(_ app: XCUIApplication, row: CGRect, from minX: CGFloat, to maxX: CGFloat) {
+        guard let image = app.screenshot().image.cgImage,
+              let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+            return XCTFail("no screenshot pixels")
+        }
+        let scale = CGFloat(image.width) / app.frame.width
+        func pixel(_ x: CGFloat, _ y: CGFloat) -> [UInt8] {
+            let offset = Int(y * scale) * image.bytesPerRow + Int(x * scale) * image.bitsPerPixel / 8
+            return (0..<3).map { bytes[offset + $0] }
+        }
+        let background = pixel(maxX, row.minY - 4)
+        let drawn = stride(from: minX, through: maxX, by: 1).map { pixel($0, row.midY) }
+            .filter { color in zip(color, background).contains { abs(Int($0) - Int($1)) > 6 } }
+        XCTAssertTrue(drawn.isEmpty, "chips drawn left of the rail: \(drawn), background \(background)")
     }
 }

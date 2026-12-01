@@ -1,7 +1,8 @@
 // The session's own cards in configured demo mode (HIBOSS_DEMO_SESSION_CARDS): a strip pinned
 // under the navigation bar above the transcript, nothing at all for a session without cards, a
 // band height that never changes while paging, Answer opening the form, Earlier listing the
-// finished cards, and the 320 pt trailing column on a wide iPad. Captures light and dark shots.
+// finished cards, and the 320 pt trailing column on a wide iPad with the session facts below the
+// cards (no column for a session without cards). Captures light and dark shots.
 // Exports SessionCardsUITests. Dependencies: XCTest and DemoLaunchSupport.
 
 import XCTest
@@ -134,12 +135,53 @@ final class SessionCardsUITests: XCTestCase {
             XCTAssertEqual(column.frame.width, 320, accuracy: 1)
             XCTAssertFalse(element(app, "session-cards-strip").exists)
             XCTAssertTrue(element(app, "session-card-demo-cards-checklist").isHittable)
-            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            attachment.name = "session-cards-ipad-\(appearance)"
-            attachment.lifetime = .keepAlways
-            add(attachment)
+            attachScreen("session-cards-ipad-\(appearance)")
+            assertFactsBelowTheCards(app, column: column)
+            attachScreen("session-cards-ipad-facts-\(appearance)")
             app.terminate()
         }
+    }
+
+    /// Wide iPad: a session without cards gets no column at all, so no facts column either.
+    func testWideIPadSessionWithoutCardsHasNoColumn() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the column needs a wide detail pane")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch(["HIBOSS_TAB": "sessions"])
+        let payments = app.buttons["activity-session-sess-pay"]
+        XCTAssertTrue(payments.appears(timeout: 15))
+        payments.tap()
+        XCTAssertTrue(element(app, "session-reply-composer").appears(timeout: 10))
+        attachScreen("session-cards-ipad-none")
+        XCTAssertTrue(element(app, "session-cards-column").disappears(timeout: 5), "no column")
+        XCTAssertFalse(element(app, "session-cards-column-facts").exists)
+        XCTAssertFalse(element(app, "session-cards-strip").exists)
+    }
+
+    /// The column's session facts (agent, machine, branch, started) sit below the last card.
+    private func assertFactsBelowTheCards(_ app: XCUIApplication, column: XCUIElement) {
+        let facts = element(app, "session-cards-column-facts")
+        XCTAssertTrue(facts.appears(timeout: 10), "the column holds the session facts")
+        for _ in 0..<4 where !facts.isHittable { column.swipeUp() }
+        XCTAssertTrue(facts.isHittable)
+        for label in ["Agent", "Machine", "Branch", "Started"] {
+            XCTAssertTrue(facts.staticTexts[label].exists, label)
+        }
+        XCTAssertTrue(facts.staticTexts["worker-deploy"].exists)
+        XCTAssertTrue(facts.staticTexts["Mac mini"].exists)
+        XCTAssertTrue(facts.staticTexts["release/v2.4"].exists)
+        let cards = column.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'session-card-demo-'")).allElementsBoundByIndex
+        let lastCard = cards.map(\.frame.maxY).max() ?? 0
+        XCTAssertGreaterThan(facts.frame.minY, lastCard, "below the cards")
+        XCTAssertGreaterThanOrEqual(facts.frame.minX, column.frame.minX)
+        XCTAssertLessThanOrEqual(facts.frame.maxX, column.frame.maxX)
+    }
+
+    private func attachScreen(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }
 

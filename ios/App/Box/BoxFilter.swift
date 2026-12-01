@@ -1,5 +1,6 @@
 // Independent search, author and kind filters for the Box browser and reference picker.
-// Exports BoxFilter and BoxFilterChips; filters preserve the server's item order.
+// Exports BoxFilter and BoxFilterChips; filters preserve the server's item order. The chip row
+// is clipped at the side safe areas, never drawn under a side rail.
 // Dependencies: SwiftUI, HibossKit BoxItem, and localized kind labels.
 
 import HibossKit
@@ -65,6 +66,9 @@ struct BoxFilterChips: View {
         }
         .defaultScrollAnchor(.leading)
         .scrollIndicators(.hidden)
+        // The scroll view draws into the side safe areas; clipped to its own frame, chips stop
+        // where the rows stop instead of scrolling under the Duo's rail or a landscape notch.
+        .clipped()
         .padding(.vertical, Space.xs)
         .accessibilityIdentifier("box-filters")
     }
