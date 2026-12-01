@@ -21,8 +21,10 @@ final class DemoLaunchRouteTests: XCTestCase {
     }
 
     func testBotDemoOpensTheIntegrationSessionBeforeTheAgentSession() {
-        XCTAssertEqual(DemoLaunchRoute.resolve(env: ["HIBOSS_DEMO_BOT": "trading", "HIBOSS_DEMO_SESSION": "1"]),
-                       .session(id: "sess-bot", label: "px-filler"))
+        XCTAssertEqual(DemoLaunchRoute.resolve(env: ["HIBOSS_DEMO_BOT": "deploy", "HIBOSS_DEMO_SESSION": "1"]),
+                       .session(id: "sess-bot", label: "deploy-bot"))
+        XCTAssertEqual(DemoLaunchRoute.resolve(env: ["HIBOSS_DEMO_BOT": "billing"]),
+                       .session(id: "sess-bot", label: "billing-bot"))
         XCTAssertEqual(DemoLaunchRoute.resolve(env: ["HIBOSS_DEMO_BOT": "alerts"]),
                        .session(id: "sess-bot", label: "uptime-watch"))
         XCTAssertEqual(DemoLaunchRoute.resolve(env: ["HIBOSS_DEMO_BOT": "", "HIBOSS_DEMO_SESSION": "1"]),

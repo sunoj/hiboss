@@ -1,7 +1,8 @@
-// State of one open bot channel: the event timeline, the fill chart load, the per-channel notify
-// level and the view filter. Exports BotChannelModel and BotNotifyState.
-// Fill UI appears only for a channel that has had fills; the Fills segment follows the same rule.
-// Dependencies: Foundation, HibossKit BotChannelTimeline, FillChart and ChannelNotifyServing.
+// State of one open bot channel: the event timeline, the record charts load (one per active
+// template; they also tell the timeline which records are active), the per-channel notify level
+// and the view filter. Exports BotChannelModel and BotNotifyState.
+// Chart UI appears only for templates that have had records; segments follow the same rule.
+// Dependencies: Foundation, HibossKit BotChannelTimeline, RecordChart and ChannelNotifyServing.
 
 import Foundation
 import HibossKit
@@ -16,32 +17,34 @@ struct BotNotifyState: Equatable {
 
 @MainActor
 final class BotChannelModel: ObservableObject {
-    typealias ChartLoader = @Sendable (String) async throws -> FillChart
+    typealias ChartLoader = @Sendable (String) async throws -> [RecordChart]
 
     let sessionID: String
     @Published private(set) var timeline: BotChannelTimeline
-    @Published private(set) var chart: FillChartLoadState
+    @Published private(set) var chart: RecordChartLoadState
     @Published private(set) var notify: BotNotifyState
     @Published private(set) var storedFilter: BotFilter
     @Published var expanded: Set<MessageID> = []
+    /// Record lines opened to their full message, by record id (`<message id>#<embed>`).
+    @Published var expandedRecords: Set<String> = []
     /// Set once the card has been shown, so a later load error stays in the card.
     private var hadChart = false
     private let notifyService: (any ChannelNotifyServing)?
     private let chartLoader: ChartLoader?
     private let defaults: UserDefaults
-    private let chartCache: FillChartCache
+    private let chartCache: RecordChartCache
 
     init(sessionID: String, notifyService: (any ChannelNotifyServing)?, chartLoader: ChartLoader?,
-         calendar: Calendar = .autoupdatingCurrent, chart: FillChartLoadState = .loading,
+         calendar: Calendar = .autoupdatingCurrent, chart: RecordChartLoadState = .loading,
          notify: BotNotifyState = BotNotifyState(), defaults: UserDefaults = .standard,
-         chartCache: FillChartCache = .shared) {
+         chartCache: RecordChartCache = .shared) {
         self.sessionID = sessionID
         self.notifyService = notifyService
         self.chartLoader = chartLoader
         self.defaults = defaults
         self.timeline = BotChannelTimeline(calendar: calendar)
-        // The chart this channel showed last time draws at once; loadChart refreshes it.
-        if chart == .loading, chartLoader != nil, let cached = chartCache.chart(sessionID: sessionID) {
+        // The charts this channel showed last time draw at once; loadChart refreshes them.
+        if chart == .loading, chartLoader != nil, let cached = chartCache.charts(sessionID: sessionID) {
             self.chart = .loaded(cached)
         } else {
             self.chart = chart
@@ -50,7 +53,8 @@ final class BotChannelModel: ObservableObject {
         self.notify = notify
         let raw = defaults.string(forKey: Self.filterKey(sessionID)) ?? ""
         self.storedFilter = BotFilter(rawValue: raw) ?? .all
-        if case let .loaded(value) = self.chart, value.showsCard { hadChart = true }
+        hadChart = !self.chart.visibleCharts.isEmpty
+        applyTemplates()
     }
 
     static func filterKey(_ sessionID: String) -> String { "botChannel.filter.\(sessionID)" }
@@ -61,43 +65,53 @@ final class BotChannelModel: ObservableObject {
         if next.events != timeline.events || next.items != timeline.items { timeline = next }
     }
 
-    // MARK: Fill chart
+    // MARK: Record charts
 
-    /// The card shows only for a channel that has had fills (or whose card was already shown).
+    /// Cards show only for templates that have had records (or after a card was shown); a load
+    /// error shows in a card only where records were stamped.
     var showsChart: Bool {
         switch chart {
         case .loading: false
-        case let .loaded(value): value.showsCard
-        case .failed: hadChart || timeline.counts.fills > 0
+        case .loaded: !chart.visibleCharts.isEmpty
+        case .failed: hadChart || timeline.hasStampedRecords
         }
     }
 
-    /// Keeps the previous state while reloading, so the card never blinks out.
+    /// The first answer is still pending: the rows wait for it, so record rows never reshuffle.
+    var isChartPending: Bool { chartLoader != nil && chart == .loading }
+
+    /// Keeps the previous state while reloading, so the cards never blink out.
     func loadChart() async {
         guard let chartLoader else { return }
         do {
             let value = try await chartLoader(sessionID)
             guard !Task.isCancelled else { return }
-            if value.showsCard { hadChart = true }
+            if value.contains(where: \.showsCard) { hadChart = true }
             chartCache.store(value, sessionID: sessionID)
             chart = .loaded(value)
         } catch {
             guard !Task.isCancelled else { return }
-            // A failed refresh keeps the last good chart on screen.
+            // A failed refresh keeps the last good charts on screen.
             if case .loaded = chart { return }
             chart = .failed
         }
+        applyTemplates()
+    }
+
+    /// Only templates in the loaded charts are active; without charts every record reads as status.
+    private func applyTemplates() {
+        guard chart != .loading else { return }
+        var next = timeline
+        next.update(templates: chart.templates ?? [])
+        if next.items != timeline.items || next.templates != timeline.templates { timeline = next }
     }
 
     // MARK: Filter
 
     var showsFilter: Bool { timeline.showsFilter }
 
-    /// All, Alerts and Status always; Fills only for a channel with fills.
-    var filters: [BotFilter] {
-        let hasFills = timeline.counts.fills > 0 || showsChart
-        return BotFilter.allCases.filter { $0 != .fills || hasFills }
-    }
+    /// All · one per template with a card or loaded records · Alerts · Status.
+    var filters: [BotFilter] { timeline.filters(charts: chart.visibleCharts) }
 
     var filter: BotFilter {
         showsFilter && filters.contains(storedFilter) ? storedFilter : .all
@@ -114,6 +128,12 @@ final class BotChannelModel: ObservableObject {
 
     func setExpanded(_ id: MessageID, _ value: Bool) {
         if value { expanded.insert(id) } else { expanded.remove(id) }
+    }
+
+    func isRecordExpanded(_ id: String) -> Bool { expandedRecords.contains(id) }
+
+    func setRecordExpanded(_ id: String, _ value: Bool) {
+        if value { expandedRecords.insert(id) } else { expandedRecords.remove(id) }
     }
 
     // MARK: Notify

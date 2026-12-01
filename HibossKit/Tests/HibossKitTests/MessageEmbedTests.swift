@@ -7,13 +7,13 @@ import XCTest
 @testable import HibossKit
 
 final class MessageEmbedTests: XCTestCase {
-    private let card = #"{"color":3447003,"title":"Order Filled","url":"https://bscscan.com/tx/0x1","fields":[{"name":"tx","value":"[0x75](https://bscscan.com/tx/0x75)","inline":true},{"name":"order","value":"0xaf","inline":true},{"name":"provider","value":"SmartRouter","inline":true},{"name":"gas","value":"0.000024 BNB","inline":true},{"name":"net","value":"$0.0270","inline":false}],"footer":"PCSX Filler","timestamp":"2026-11-24T08:32:00.000Z"}"#
+    private let card = #"{"color":3447003,"title":"Invoice paid","url":"https://billing.example.test/inv/1","fields":[{"name":"receipt","value":"[0x7e5700000000000000000000000000000000000000000000000000000000aa1](https://billing.example.test/inv/1)","inline":true},{"name":"customer","value":"Acme Studio","inline":true},{"name":"plan","value":"Pro","inline":true},{"name":"seats","value":"3","inline":true},{"name":"amount","value":"$49.00","inline":false}],"footer":"billing-bot","timestamp":"2026-11-24T08:32:00.000Z"}"#
 
     func testDecodesACardAndGroupsInlineFieldsThreePerRow() throws {
         let embed = try XCTUnwrap(MessageEmbed.decode(card))
         XCTAssertEqual(embed.color, 0x3498DB)
-        XCTAssertEqual(embed.url?.host, "bscscan.com")
-        XCTAssertEqual(embed.fieldRows.map { $0.map(\.name) }, [["tx", "order", "provider"], ["gas"], ["net"]])
+        XCTAssertEqual(embed.url?.host, "billing.example.test")
+        XCTAssertEqual(embed.fieldRows.map { $0.map(\.name) }, [["receipt", "customer", "plan"], ["seats"], ["amount"]])
         XCTAssertNotNil(embed.timestamp)
     }
 

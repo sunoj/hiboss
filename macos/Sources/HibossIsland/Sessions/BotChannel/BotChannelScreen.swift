@@ -14,7 +14,7 @@ struct BotChannelScreen: View {
         self.context = context
         self.flow = flow
         var loader: BotChannelModel.ChartLoader?
-        if let api { loader = { id in try await api.fillChart(sessionID: id) } }
+        if let api { loader = { id in try await api.recordCharts(sessionID: id) } }
         let chartLoader = loader
         _model = StateObject(wrappedValue: BotChannelModel(
             sessionID: context.id, notifyService: api, chartLoader: chartLoader))

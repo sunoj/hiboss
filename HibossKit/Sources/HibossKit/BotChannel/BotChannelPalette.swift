@@ -66,7 +66,7 @@ public struct BotChannelPalette {
         switch (event.kind, event.severity) {
         case (.alert, .critical): critical
         case (.alert, _): signal
-        case (.fill, _): settled
+        case (.record, _): settled
         case (.status, _): tertiary
         }
     }
@@ -89,17 +89,9 @@ enum BotFormat {
         switch (event.kind, event.severity) {
         case (.alert, .critical): "exclamationmark.octagon.fill"
         case (.alert, _): "exclamationmark.triangle.fill"
-        case (.fill, _): "checkmark.circle.fill"
+        case (.record, _): "checkmark.circle.fill"
         case (.status, _): "info.circle.fill"
         }
-    }
-
-    /// `+$0.0619` / `-$0.0100`, four decimals like the bot's own values.
-    /// Always "$", whatever the device region: the bot reports "$", and "US$" would misquote it.
-    static func money(units: Int64) -> String {
-        let sign = units > 0 ? "+" : units < 0 ? "-" : ""
-        let whole = abs(units) / 10_000, fraction = abs(units) % 10_000
-        return "\(sign)$\(whole).\(String(format: "%04lld", fraction))"
     }
 
     static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }

@@ -1,38 +1,39 @@
-// The last chart each bot channel showed, kept in memory and on disk so reopening a channel draws
-// at once and refreshes behind it. Exports FillChartCache. Dependencies: Foundation, CryptoKit.
+// The last charts each bot channel showed, kept in memory and on disk so reopening a channel draws
+// at once and refreshes behind it. Both apps clear it on sign-out or an account switch.
+// Exports RecordChartCache. Dependencies: Foundation, CryptoKit, RecordChart.
 import CryptoKit
 import Foundation
 
-public final class FillChartCache: @unchecked Sendable {
-    public static let shared = FillChartCache(directory: FileManager.default
+public final class RecordChartCache: @unchecked Sendable {
+    public static let shared = RecordChartCache(directory: FileManager.default
         .urls(for: .cachesDirectory, in: .userDomainMask).first?
-        .appendingPathComponent("hiboss/channel-charts", isDirectory: true))
+        .appendingPathComponent("hiboss/channel-records", isDirectory: true))
 
     private let directory: URL?
     private let lock = NSLock()
-    private var memory: [String: FillChart] = [:]
+    private var memory: [String: [RecordChart]] = [:]
 
     public init(directory: URL?) {
         self.directory = directory
     }
 
-    /// The chart this channel last loaded, if any; reading never touches the network.
-    public func chart(sessionID: String) -> FillChart? {
+    /// The charts this channel last loaded, if any; reading never touches the network.
+    public func charts(sessionID: String) -> [RecordChart]? {
         lock.lock()
         defer { lock.unlock() }
         if let cached = memory[sessionID] { return cached }
         guard let file = file(sessionID), let data = try? Data(contentsOf: file),
-              let chart = try? JSONDecoder().decode(FillChart.self, from: data) else { return nil }
-        memory[sessionID] = chart
-        return chart
+              let charts = try? JSONDecoder().decode([RecordChart].self, from: data) else { return nil }
+        memory[sessionID] = charts
+        return charts
     }
 
-    public func store(_ chart: FillChart, sessionID: String) {
+    public func store(_ charts: [RecordChart], sessionID: String) {
         lock.lock()
         defer { lock.unlock() }
-        guard memory[sessionID] != chart else { return }
-        memory[sessionID] = chart
-        guard let directory, let file = file(sessionID), let data = try? JSONEncoder().encode(chart) else { return }
+        guard memory[sessionID] != charts else { return }
+        memory[sessionID] = charts
+        guard let directory, let file = file(sessionID), let data = try? JSONEncoder().encode(charts) else { return }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: file, options: .atomic)
     }

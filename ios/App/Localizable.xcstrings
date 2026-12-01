@@ -42275,21 +42275,6 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Тревоги %lld" } }
       }
     },
-    "Fills %lld": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Fills %lld" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "成交 %lld" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "約定 %lld" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "체결 %lld" } },
-        "th": { "stringUnit": { "state": "translated", "value": "การจับคู่ %lld" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Ejecuciones %lld" } },
-        "hi": { "stringUnit": { "state": "translated", "value": "फ़िल %lld" } },
-        "ar": { "stringUnit": { "state": "translated", "value": "التنفيذات %lld" } },
-        "pt-BR": { "stringUnit": { "state": "translated", "value": "Execuções %lld" } },
-        "fr": { "stringUnit": { "state": "translated", "value": "Exécutions %lld" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Сделки %lld" } }
-      }
-    },
     "Status %lld": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Status %lld" } },

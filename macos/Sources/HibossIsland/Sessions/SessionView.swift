@@ -26,7 +26,7 @@ struct SessionView: View {
 
     var body: some View {
         if isBotChannel {
-            BotChannelScreen(context: context, flow: flow, api: isPreview ? nil : flow.fillChartAPI)
+            BotChannelScreen(context: context, flow: flow, api: isPreview ? nil : flow.recordChartAPI)
                 .id(context.id)
                 .task {
                     guard !isPreview else { return }

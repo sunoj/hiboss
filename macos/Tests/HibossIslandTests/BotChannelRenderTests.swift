@@ -1,7 +1,7 @@
 // Opt-in render evidence for the Mac bot-channel screen: set HIBOSS_RENDER_DIR to write PNGs of the
 // full BotChannelView at 900x700 and 1300x800 in light and dark (hidden window; nothing on screen).
-// Variants: the trading bot with chart data, the same bot quiet for 3 days, and a plain alerting
-// bot that has never had a fill. Synthetic data only.
+// Variants: deploy-bot with one chart (Deploys), both templates, a count-only template, filtered to
+// a template, quiet for 3 days; billing-bot; and a plain alerting bot without templates. Synthetic data only.
 // Dependencies: XCTest, AppKit, SwiftUI, HibossKit, BotChannelFixtures, SettingsWindowCapture.
 
 import AppKit
@@ -13,16 +13,20 @@ import XCTest
 @MainActor
 final class BotChannelRenderTests: XCTestCase {
     private typealias Fx = BotChannelFixtures
+    private typealias Charts = BotChannelChartFixtures
 
     func testRenderForReview() async throws {
         guard let directory = ProcessInfo.processInfo.environment["HIBOSS_RENDER_DIR"] else {
             throw XCTSkip("Set HIBOSS_RENDER_DIR to render the bot channel for review")
         }
-        let variants: [(String, String, [HistoryMessage], FillChartLoadState)] = [
-            ("chart", "px-filler", Fx.trading(), .loaded(Fx.chart(fills: true))),
-            ("fills-filter", "px-filler", Fx.trading(), .loaded(Fx.chart(fills: true))),
-            ("chart-empty", "px-filler", Fx.trading(fills: false), .loaded(Fx.chart(fills: false))),
-            ("alerts-only", "uptime-watch", Fx.alertsOnly(), .loaded(Fx.neverFilled)),
+        let variants: [(String, String, [HistoryMessage], RecordChartLoadState)] = [
+            ("deploy", "deploy-bot", Fx.deployBot(), .loaded([Charts.deploys])),
+            ("both", "deploy-bot", Fx.deployBot(), .loaded([Charts.deploys, Charts.failedDeploys])),
+            ("count-only", "deploy-bot", Fx.deployBot(), .loaded([Charts.failedDeploys])),
+            ("deploys-filter", "deploy-bot", Fx.deployBot(), .loaded([Charts.deploys, Charts.failedDeploys])),
+            ("quiet", "deploy-bot", Fx.deployBot(records: false), .loaded([Charts.quietDeploys])),
+            ("billing", "billing-bot", Fx.billingBot(), .loaded([Charts.invoices])),
+            ("alerts-only", "uptime-watch", Fx.alertsOnly(), .loaded([])),
         ]
         for (variant, title, messages, chart) in variants {
             for (width, height) in [(900, 700), (1300, 800)] {
@@ -35,16 +39,14 @@ final class BotChannelRenderTests: XCTestCase {
         }
     }
 
-    private func render(title: String, messages: [HistoryMessage], chart: FillChartLoadState, size: CGSize,
+    private func render(title: String, messages: [HistoryMessage], chart: RecordChartLoadState, size: CGSize,
                         appearance: NSAppearance.Name, directory: String, name: String) async throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "BotChannelRenderTests-\(UUID().uuidString)"))
         let model = BotChannelModel(sessionID: Fx.sessionID, notifyService: StubNotify(), chartLoader: nil, chart: chart,
                                     notify: BotNotifyState(level: .alerts, isLoaded: true), defaults: defaults)
         model.update(messages: messages)
-        // Like the mockup, the BSC "started" row is open to show every field.
-        model.setExpanded(MessageID(rawValue: "s-bsc"), true)
-        // The fills run sits below the fold; this variant shows it under the Fills segment.
-        if name.contains("fills-filter") { model.select(.fills) }
+        // This variant shows only the Deploys card and rows under its segment.
+        if name.contains("deploys-filter") { model.select(.records(templateID: Fx.deploys)) }
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled],
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
