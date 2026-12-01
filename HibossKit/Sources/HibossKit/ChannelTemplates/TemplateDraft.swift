@@ -83,7 +83,7 @@ public struct TemplateDraft: Equatable, Sendable {
         let key = TemplateLabel.normalized(label)
         guard labels.contains(key), key != total else { return }
         total = key
-        if unit.isEmpty, let sample = value(of: key, in: examples.first),
+        if unit.isEmpty, let sample = value(of: key, in: latestMatch),
            let guess = TemplateNumber.format(of: sample) {
             unit = guess.unit
             decimals = guess.decimals
@@ -172,7 +172,7 @@ public struct TemplateDraft: Equatable, Sendable {
             prune()
             return
         }
-        let count = TemplateTitle.parts(of: examples.first?.title ?? "", separators: separators).count
+        let count = TemplateTitle.parts(of: latestMatch?.title ?? "", separators: separators).count
         let wanted = max(count, partNames.lastIndex { $0 != TemplateSpec.Title.ignored }.map { $0 + 1 } ?? 0)
         if partNames.count > wanted { partNames.removeLast(partNames.count - wanted) }
         partNames += Array(repeating: TemplateSpec.Title.ignored, count: max(0, wanted - partNames.count))

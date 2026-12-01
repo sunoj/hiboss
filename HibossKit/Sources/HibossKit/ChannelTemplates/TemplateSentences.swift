@@ -46,9 +46,12 @@ extension TemplateDraft {
     /// The total's latest example in the chosen format ("42 s"), or zero when no example has it.
     public var formattedSample: String {
         guard let total else { return "" }
-        let units = value(of: total, in: examples.first).flatMap { TemplateNumber.units(of: $0, decimals: decimals) }
+        let units = value(of: total, in: latestMatch).flatMap { TemplateNumber.units(of: $0, decimals: decimals) }
         return RecordFormat.value(units: units ?? 0, unit: unit, decimals: decimals)
     }
+
+    /// The newest example this draft matches; the newest example when none does.
+    public var latestMatch: TemplateExample? { examples.first(where: matches) ?? examples.first }
 
     private var matchSentence: TemplateSentence {
         let longer = examples.contains { $0.title.count > titlePrefix.count && $0.title.hasPrefix(titlePrefix) }

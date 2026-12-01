@@ -42334,6 +42334,1056 @@
         "fr": { "stringUnit": { "state": "translated", "value": "Chargement du canal…" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Загрузка канала…" } }
       }
+    },
+    "%@ are also fields of this message. The field wins when both exist; name a part only when the value is missing from the fields.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "%@ are also fields of this message. The field wins when both exist; name a part only when the value is missing from the fields."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ 也是这条消息的字段。两者都有时以字段为准；仅当字段中没有该值时才为标题部分命名。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "%@ はこのメッセージのフィールドでもあります。両方ある場合はフィールドが優先されます。フィールドに値がないときだけ部分に名前を付けてください。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "%@은(는) 이 메시지의 필드이기도 합니다. 둘 다 있으면 필드가 우선합니다. 필드에 값이 없을 때만 부분에 이름을 지정하세요."}},
+        "th": {"stringUnit": {"state": "translated", "value": "%@ เป็นฟิลด์ของข้อความนี้ด้วย หากมีทั้งสองอย่าง ฟิลด์จะถูกใช้ ตั้งชื่อส่วนเฉพาะเมื่อฟิลด์ไม่มีค่านั้น"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%@ también son campos de este mensaje. Si existen ambos, gana el campo; nombra una parte solo si el valor no está en los campos."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "%@ इस संदेश के फ़ील्ड भी हैं। दोनों होने पर फ़ील्ड मान्य होता है; हिस्से को नाम तभी दें जब मान फ़ील्ड में न हो।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "%@ حقول في هذه الرسالة أيضًا. عند وجود الاثنين يُعتمد الحقل؛ سمِّ الجزء فقط إذا كانت القيمة غير موجودة في الحقول."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ também são campos desta mensagem. Quando ambos existem, vale o campo; nomeie uma parte só se o valor não estiver nos campos."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@ sont aussi des champs de ce message. Quand les deux existent, le champ l’emporte ; nommez une partie seulement si la valeur manque dans les champs."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "%@ — также поля этого сообщения. Если есть и то и другое, используется поле; называйте часть, только если значения нет в полях."}}
+      }
+    },
+    "%lld suggestions": {
+      "localizations": {
+        "en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld suggestion"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld suggestions"}}}}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%lld 条建议"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "%lld 件の提案"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제안 %lld개"}},
+        "th": {"stringUnit": {"state": "translated", "value": "%lld คำแนะนำ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%lld sugerencias"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "%lld सुझाव"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "%lld اقتراحات"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%lld sugestões"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%lld suggestions"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Предложений: %lld"}}
+      }
+    },
+    "1 suggestion: track “%@”": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "1 suggestion: track “%@”"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "1 条建议：跟踪“%@”"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "提案 1 件：「%@」を記録"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제안 1개: “%@” 추적"}},
+        "th": {"stringUnit": {"state": "translated", "value": "1 คำแนะนำ: ติดตาม “%@”"}},
+        "es": {"stringUnit": {"state": "translated", "value": "1 sugerencia: seguir «%@»"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "1 सुझाव: “%@” ट्रैक करें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اقتراح واحد: تتبّع “%@”"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "1 sugestão: acompanhar “%@”"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "1 suggestion : suivre « %@ »"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "1 предложение: отслеживать «%@»"}}
+      }
+    },
+    "A suggestion needs at least 3 messages with the same fields in the last 200 messages of this channel.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "A suggestion needs at least 3 messages with the same fields in the last 200 messages of this channel."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "建议需要此频道最近 200 条消息中至少有 3 条字段相同的消息。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "提案には、このチャンネルの直近 200 件のうち同じフィールドを持つメッセージが 3 件以上必要です。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제안하려면 이 채널의 최근 메시지 200개 중 같은 필드를 가진 메시지가 3개 이상 필요합니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "คำแนะนำต้องมีข้อความที่มีฟิลด์เหมือนกันอย่างน้อย 3 ข้อความใน 200 ข้อความล่าสุดของช่องนี้"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Una sugerencia necesita al menos 3 mensajes con los mismos campos entre los últimos 200 de este canal."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "सुझाव के लिए इस चैनल के पिछले 200 संदेशों में समान फ़ील्ड वाले कम से कम 3 संदेश चाहिए।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "يحتاج الاقتراح إلى 3 رسائل على الأقل بالحقول نفسها ضمن آخر 200 رسالة في هذه القناة."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Uma sugestão precisa de pelo menos 3 mensagens com os mesmos campos entre as últimas 200 deste canal."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Une suggestion demande au moins 3 messages avec les mêmes champs parmi les 200 derniers de ce canal."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Для предложения нужно не меньше 3 сообщений с одинаковыми полями среди последних 200 в этом канале."}}
+      }
+    },
+    "After you confirm, the chart fills from the last 24 hours.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "After you confirm, the chart fills from the last 24 hours."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "确认后，图表会用最近 24 小时的数据填充。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "確定すると、直近 24 時間分でチャートが作成されます。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "확인하면 최근 24시간 데이터로 차트가 채워집니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "เมื่อยืนยันแล้ว แผนภูมิจะเติมจาก 24 ชั่วโมงที่ผ่านมา"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Al confirmar, el gráfico se llena con las últimas 24 horas."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "पुष्टि के बाद चार्ट पिछले 24 घंटों से भर जाता है।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "بعد التأكيد، يُملأ المخطط من آخر 24 ساعة."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Depois de confirmar, o gráfico é preenchido com as últimas 24 horas."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Après confirmation, le graphique se remplit avec les dernières 24 heures."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "После подтверждения график заполнится данными за последние 24 часа."}}
+      }
+    },
+    "Channel info": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Channel info"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "频道信息"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "チャンネル情報"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "채널 정보"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ข้อมูลช่อง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Información del canal"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "चैनल जानकारी"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "معلومات القناة"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Informações do canal"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Infos du canal"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Сведения о канале"}}
+      }
+    },
+    "Confirm": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Confirm"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "确认"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "確定"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "확인"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ยืนยัน"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Confirmar"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "पुष्टि करें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "تأكيد"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Confirmar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Confirmer"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Подтвердить"}}
+      }
+    },
+    "Decimals": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Decimals"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "小数位"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "小数点以下"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "소수 자릿수"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ทศนิยม"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Decimales"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "दशमलव"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "المنازل العشرية"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Casas decimais"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Décimales"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Знаков после запятой"}}
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Delete “%@”?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "删除“%@”？"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "「%@」を削除しますか？"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "“%@”을(를) 삭제할까요?"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ลบ “%@” ไหม"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Eliminar «%@»?"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "“%@” हटाएँ?"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "حذف “%@”؟"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Excluir “%@”?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Supprimer « %@ » ?"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Удалить «%@»?"}}
+      }
+    },
+    "Drag to reorder. Up to %lld.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Drag to reorder. Up to %lld."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "拖动以调整顺序。最多 %lld 个。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "ドラッグで並べ替え。最大 %lld 個。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "드래그하여 순서 변경. 최대 %lld개."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ลากเพื่อจัดลำดับ สูงสุด %lld"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Arrastra para reordenar. Hasta %lld."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "क्रम बदलने के लिए खींचें। अधिकतम %lld।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اسحب لإعادة الترتيب. حتى %lld."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Arraste para reordenar. Até %lld."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Faites glisser pour réordonner. Jusqu’à %lld."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Перетащите, чтобы изменить порядок. До %lld."}}
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Edit"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "编辑"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "編集"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "편집"}},
+        "th": {"stringUnit": {"state": "translated", "value": "แก้ไข"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Editar"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "संपादित करें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "تعديل"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Editar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Modifier"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Изменить"}}
+      }
+    },
+    "Edit: %@": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Edit: %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "编辑：%@"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "編集：%@"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "편집: %@"}},
+        "th": {"stringUnit": {"state": "translated", "value": "แก้ไข: %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Editar: %@"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "संपादन: %@"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "تعديل: %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Editar: %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Modifier : %@"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Изменить: %@"}}
+      }
+    },
+    "Every message counts, even a repeat. Pick fields when a message can arrive twice.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Every message counts, even a repeat. Pick fields when a message can arrive twice."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "每条消息都计数，重复的也算。若消息可能重复到达，请选择字段。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "重複も含めすべてのメッセージを数えます。同じメッセージが二度届く可能性がある場合はフィールドを選んでください。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "반복된 메시지도 모두 셉니다. 메시지가 두 번 올 수 있다면 필드를 선택하세요."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ทุกข้อความจะถูกนับ แม้จะซ้ำ เลือกฟิลด์หากข้อความอาจมาซ้ำ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cuenta cada mensaje, aunque se repita. Elige campos si un mensaje puede llegar dos veces."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "हर संदेश गिना जाता है, दोहराव भी। यदि संदेश दो बार आ सकता है तो फ़ील्ड चुनें।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "تُحتسب كل رسالة حتى المكررة. اختر حقولًا إذا كان من الممكن وصول الرسالة مرتين."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Toda mensagem conta, mesmo repetida. Escolha campos se uma mensagem puder chegar duas vezes."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Chaque message compte, même répété. Choisissez des champs si un message peut arriver deux fois."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Считается каждое сообщение, даже повтор. Выберите поля, если сообщение может прийти дважды."}}
+      }
+    },
+    "Grouped by title and field names from the last 200 messages. The title prefix and field names are taken from the message you pick.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Grouped by title and field names from the last 200 messages. The title prefix and field names are taken from the message you pick."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按最近 200 条消息的标题和字段名分组。标题前缀和字段名取自你选中的消息。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "直近 200 件のメッセージをタイトルとフィールド名でまとめています。タイトルの先頭とフィールド名は選んだメッセージから取られます。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "최근 메시지 200개를 제목과 필드 이름으로 묶었습니다. 제목 접두어와 필드 이름은 선택한 메시지에서 가져옵니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "จัดกลุ่มตามชื่อเรื่องและชื่อฟิลด์จาก 200 ข้อความล่าสุด คำนำหน้าชื่อเรื่องและชื่อฟิลด์มาจากข้อความที่คุณเลือก"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Agrupados por título y nombres de campo de los últimos 200 mensajes. El prefijo del título y los campos se toman del mensaje que elijas."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "पिछले 200 संदेशों से शीर्षक और फ़ील्ड नामों के अनुसार समूहित। शीर्षक उपसर्ग और फ़ील्ड नाम आपके चुने संदेश से लिए जाते हैं।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "مجمّعة حسب العنوان وأسماء الحقول من آخر 200 رسالة. تُؤخذ بداية العنوان وأسماء الحقول من الرسالة التي تختارها."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Agrupadas por título e nomes de campo das últimas 200 mensagens. O prefixo do título e os campos vêm da mensagem escolhida."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Regroupés par titre et noms de champs parmi les 200 derniers messages. Le début du titre et les champs viennent du message choisi."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Сгруппировано по заголовку и именам полей из последних 200 сообщений. Начало заголовка и поля берутся из выбранного сообщения."}}
+      }
+    },
+    "If a message arrives twice with the same %@, it counts once. Pick none to count every message.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "If a message arrives twice with the same %@, it counts once. Pick none to count every message."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "如果两条消息的 %@ 相同，只计一次。不选则每条消息都计数。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "%@ が同じメッセージが二度届いても 1 回と数えます。何も選ばなければすべて数えます。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "%@이(가) 같은 메시지가 두 번 오면 한 번만 셉니다. 선택하지 않으면 모든 메시지를 셉니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "หากข้อความมาซ้ำโดยมี %@ เหมือนกัน จะนับครั้งเดียว ไม่เลือกเลยเพื่อนับทุกข้อความ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Si llega dos veces un mensaje con el mismo %@, cuenta una vez. No elijas ninguno para contar todos."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "यदि समान %@ वाला संदेश दो बार आए, तो एक बार गिना जाता है। हर संदेश गिनने के लिए कुछ न चुनें।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "إذا وصلت رسالة مرتين بنفس %@ فتُحتسب مرة واحدة. لا تختر شيئًا لاحتساب كل رسالة."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Se uma mensagem chegar duas vezes com o mesmo %@, conta uma vez. Não escolha nenhum para contar todas."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Si un message arrive deux fois avec le même %@, il compte une fois. N’en choisissez aucun pour tout compter."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Если сообщение с тем же %@ придёт дважды, оно считается один раз. Не выбирайте ничего, чтобы считать все."}}
+      }
+    },
+    "Its chart history is deleted too. The messages stay.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Its chart history is deleted too. The messages stay."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "它的图表历史也会删除。消息保留。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "チャートの履歴も削除されます。メッセージは残ります。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "차트 기록도 삭제됩니다. 메시지는 남습니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ประวัติแผนภูมิจะถูกลบด้วย ข้อความยังอยู่"}},
+        "es": {"stringUnit": {"state": "translated", "value": "También se elimina su historial del gráfico. Los mensajes se quedan."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "इसका चार्ट इतिहास भी हट जाता है। संदेश बने रहते हैं।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "يُحذف سجل المخطط أيضًا. تبقى الرسائل."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O histórico do gráfico também é excluído. As mensagens ficam."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Son historique de graphique est aussi supprimé. Les messages restent."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "История графика тоже удалится. Сообщения останутся."}}
+      }
+    },
+    "Latest example": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Latest example"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "最新示例"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "最新の例"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "최근 예시"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ตัวอย่างล่าสุด"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Último ejemplo"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "नवीनतम उदाहरण"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "أحدث مثال"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Exemplo mais recente"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Dernier exemple"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Последний пример"}}
+      }
+    },
+    "Looks at the last 200 messages for a shape that repeats.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Looks at the last 200 messages for a shape that repeats."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "在最近 200 条消息中查找重复出现的格式。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "直近 200 件から繰り返し現れる形を探します。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "최근 메시지 200개에서 반복되는 형태를 찾습니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ค้นหารูปแบบที่ซ้ำใน 200 ข้อความล่าสุด"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Busca en los últimos 200 mensajes una forma que se repita."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "दोहराए जाने वाले ढाँचे के लिए पिछले 200 संदेश देखता है।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "يبحث في آخر 200 رسالة عن شكل يتكرر."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Procura nas últimas 200 mensagens um formato que se repete."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Cherche dans les 200 derniers messages une forme qui se répète."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Ищет в последних 200 сообщениях повторяющуюся форму."}}
+      }
+    },
+    "Move down": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Move down"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "下移"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "下へ移動"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "아래로 이동"}},
+        "th": {"stringUnit": {"state": "translated", "value": "เลื่อนลง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Bajar"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "नीचे ले जाएँ"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "نقل لأسفل"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mover para baixo"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Descendre"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Переместить вниз"}}
+      }
+    },
+    "Move up": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Move up"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "上移"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "上へ移動"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "위로 이동"}},
+        "th": {"stringUnit": {"state": "translated", "value": "เลื่อนขึ้น"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Subir"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "ऊपर ले जाएँ"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "نقل لأعلى"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mover para cima"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Monter"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Переместить вверх"}}
+      }
+    },
+    "Name the parts of the title": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Name the parts of the title"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "为标题各部分命名"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "タイトルの部分に名前を付ける"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제목 부분에 이름 지정"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ตั้งชื่อส่วนของชื่อเรื่อง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nombrar las partes del título"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "शीर्षक के हिस्सों को नाम दें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "سمِّ أجزاء العنوان"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nomear as partes do título"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Nommer les parties du titre"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Назвать части заголовка"}}
+      }
+    },
+    "No tracked events yet.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "No tracked events yet."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "还没有跟踪的事件。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "記録中のイベントはまだありません。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "아직 추적 중인 이벤트가 없습니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ยังไม่มีเหตุการณ์ที่ติดตาม"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Aún no hay eventos seguidos."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "अभी कोई ट्रैक किया गया इवेंट नहीं।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "لا توجد أحداث متتبَّعة بعد."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ainda não há eventos acompanhados."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun événement suivi pour l’instant."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отслеживаемых событий пока нет."}}
+      }
+    },
+    "None": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "None"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "なし"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "없음"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ไม่มี"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Ninguno"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "कोई नहीं"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "لا شيء"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nenhum"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Нет"}}
+      }
+    },
+    "None (just count)": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "None (just count)"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无（只计数）"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "なし（数えるだけ）"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "없음(개수만)"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ไม่มี (นับอย่างเดียว)"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Ninguno (solo contar)"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "कोई नहीं (सिर्फ़ गिनें)"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "لا شيء (العدّ فقط)"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nenhum (só contar)"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun (compter seulement)"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Нет (только считать)"}}
+      }
+    },
+    "Nothing repeats enough yet": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Nothing repeats enough yet"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "还没有足够重复的消息"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "十分に繰り返されるものはまだありません"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "아직 충분히 반복되는 것이 없습니다"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ยังไม่มีอะไรซ้ำมากพอ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Aún no se repite nada lo suficiente"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "अभी कुछ भी पर्याप्त दोहराया नहीं गया"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "لا شيء يتكرر بما يكفي بعد"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nada se repete o bastante ainda"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Rien ne se répète encore assez"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Пока ничего не повторяется достаточно"}}
+      }
+    },
+    "One event is identified by": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "One event is identified by"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "一个事件由以下字段识别"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "1 つのイベントを識別する項目"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "하나의 이벤트를 식별하는 기준"}},
+        "th": {"stringUnit": {"state": "translated", "value": "เหตุการณ์หนึ่งระบุด้วย"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Un evento se identifica por"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "एक इवेंट की पहचान"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "يُعرَّف الحدث الواحد بـ"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Um evento é identificado por"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Un événement est identifié par"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Одно событие определяется по"}}
+      }
+    },
+    "One line per %@ in the chart’s table.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "One line per %@ in the chart’s table."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "图表的表格中每个 %@ 一行。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "チャートの表で %@ ごとに 1 行。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "차트 표에서 %@마다 한 줄."}},
+        "th": {"stringUnit": {"state": "translated", "value": "หนึ่งบรรทัดต่อ %@ ในตารางของแผนภูมิ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Una línea por %@ en la tabla del gráfico."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "चार्ट की तालिका में हर %@ की एक पंक्ति।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "سطر لكل %@ في جدول المخطط."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Uma linha por %@ na tabela do gráfico."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Une ligne par %@ dans le tableau du graphique."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Одна строка на каждый %@ в таблице графика."}}
+      }
+    },
+    "Only needed when a value appears in the title and nowhere else.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Only needed when a value appears in the title and nowhere else."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "仅当某个值只出现在标题中时才需要。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "値がタイトルにだけ現れる場合にのみ必要です。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "값이 제목에만 있을 때만 필요합니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "จำเป็นเฉพาะเมื่อค่าอยู่ในชื่อเรื่องเท่านั้น"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Solo hace falta si un valor aparece en el título y en ningún otro sitio."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "तभी चाहिए जब कोई मान सिर्फ़ शीर्षक में हो।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "مطلوب فقط عندما تظهر القيمة في العنوان وحده."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Só é necessário quando um valor aparece apenas no título."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Utile seulement quand une valeur n’apparaît que dans le titre."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Нужно, только если значение есть лишь в заголовке."}}
+      }
+    },
+    "Optional": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Optional"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "可选"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "任意"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "선택 사항"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ไม่บังคับ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Opcional"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "वैकल्पिक"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اختياري"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Opcional"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Facultatif"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Необязательно"}}
+      }
+    },
+    "Parts from the latest %lld titles": {
+      "localizations": {
+        "en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "Parts from the latest title"}}, "other": {"stringUnit": {"state": "translated", "value": "Parts from the latest %lld titles"}}}}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "最近 %lld 个标题的各部分"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "直近 %lld 件のタイトルの部分"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "최근 제목 %lld개의 부분"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ส่วนจาก %lld ชื่อเรื่องล่าสุด"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Partes de los últimos %lld títulos"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "पिछले %lld शीर्षकों के हिस्से"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "أجزاء من آخر %lld عناوين"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Partes dos últimos %lld títulos"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Parties des %lld derniers titres"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Части последних заголовков: %lld"}}
+      }
+    },
+    "Pick a message to start from; you then fill in the same form by hand.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Pick a message to start from; you then fill in the same form by hand."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "选择一条消息作为起点，然后手动填写同一个表单。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "起点にするメッセージを選び、同じフォームを手動で入力します。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "시작할 메시지를 고른 뒤 같은 양식을 직접 채웁니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "เลือกข้อความเพื่อเริ่มต้น แล้วกรอกแบบฟอร์มเดียวกันด้วยตนเอง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Elige un mensaje para empezar; luego rellenas el mismo formulario a mano."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "शुरू करने के लिए एक संदेश चुनें; फिर वही फ़ॉर्म हाथ से भरें।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اختر رسالة للبدء منها؛ ثم املأ النموذج نفسه يدويًا."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Escolha uma mensagem para começar; depois preencha o mesmo formulário à mão."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Choisissez un message de départ ; vous remplissez ensuite le même formulaire à la main."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Выберите сообщение для начала; затем заполните ту же форму вручную."}}
+      }
+    },
+    "Seen %lld times in the last 200 messages": {
+      "localizations": {
+        "en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "Seen %lld time in the last 200 messages"}}, "other": {"stringUnit": {"state": "translated", "value": "Seen %lld times in the last 200 messages"}}}}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "在最近 200 条消息中出现 %lld 次"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "直近 200 件中 %lld 回"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "최근 메시지 200개 중 %lld번"}},
+        "th": {"stringUnit": {"state": "translated", "value": "พบ %lld ครั้งใน 200 ข้อความล่าสุด"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Visto %lld veces en los últimos 200 mensajes"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "पिछले 200 संदेशों में %lld बार देखा गया"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "ظهر %lld مرة في آخر 200 رسالة"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Visto %lld vezes nas últimas 200 mensagens"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Vu %lld fois dans les 200 derniers messages"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Встречалось в последних 200 сообщениях: %lld"}}
+      }
+    },
+    "Show in each row": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Show in each row"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "每行显示"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "各行に表示"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "각 행에 표시"}},
+        "th": {"stringUnit": {"state": "translated", "value": "แสดงในแต่ละแถว"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Mostrar en cada fila"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "हर पंक्ति में दिखाएँ"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اعرض في كل صف"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mostrar em cada linha"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Afficher dans chaque ligne"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Показывать в каждой строке"}}
+      }
+    },
+    "Since": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Since"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "自"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "開始日"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "시작"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ตั้งแต่"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Desde"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "से"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "منذ"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Desde"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Depuis"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "С"}}
+      }
+    },
+    "Split by": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Split by"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "拆分依据"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "分ける項目"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "분할 기준"}},
+        "th": {"stringUnit": {"state": "translated", "value": "แยกตาม"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Dividir por"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "इसके अनुसार बाँटें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "التقسيم حسب"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Dividir por"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Répartir par"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Разбить по"}}
+      }
+    },
+    "Split the title at": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Split the title at"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "标题拆分位置"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "タイトルの区切り"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제목을 나눌 위치"}},
+        "th": {"stringUnit": {"state": "translated", "value": "แยกชื่อเรื่องที่"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Dividir el título en"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "शीर्षक को यहाँ बाँटें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "قسّم العنوان عند"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Dividir o título em"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Couper le titre à"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Разделить заголовок по"}}
+      }
+    },
+    "Start from a message": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Start from a message"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "从一条消息开始"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "メッセージから始める"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "메시지에서 시작"}},
+        "th": {"stringUnit": {"state": "translated", "value": "เริ่มจากข้อความ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Empezar desde un mensaje"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "एक संदेश से शुरू करें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "ابدأ من رسالة"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Começar de uma mensagem"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Partir d’un message"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Начать с сообщения"}}
+      }
+    },
+    "Suggest from recent messages": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Suggest from recent messages"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "从最近的消息中建议"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "最近のメッセージから提案"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "최근 메시지에서 제안"}},
+        "th": {"stringUnit": {"state": "translated", "value": "แนะนำจากข้อความล่าสุด"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sugerir a partir de mensajes recientes"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "हाल के संदेशों से सुझाएँ"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اقترح من الرسائل الأخيرة"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sugerir a partir de mensagens recentes"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Suggérer à partir des messages récents"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Предложить по недавним сообщениям"}}
+      }
+    },
+    "Suggested: %@": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Suggested: %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "建议：%@"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "提案：%@"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제안: %@"}},
+        "th": {"stringUnit": {"state": "translated", "value": "แนะนำ: %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sugerido: %@"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "सुझाया गया: %@"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "مقترح: %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sugerido: %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Suggéré : %@"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Предложено: %@"}}
+      }
+    },
+    "Suggestion waiting": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Suggestion waiting"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "有待处理的建议"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "提案があります"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "대기 중인 제안"}},
+        "th": {"stringUnit": {"state": "translated", "value": "มีคำแนะนำรออยู่"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sugerencia pendiente"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "सुझाव प्रतीक्षा में"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اقتراح بانتظارك"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sugestão aguardando"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Suggestion en attente"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Есть предложение"}}
+      }
+    },
+    "Suggestions": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Suggestions"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "建议"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "提案"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제안"}},
+        "th": {"stringUnit": {"state": "translated", "value": "คำแนะนำ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sugerencias"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "सुझाव"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "الاقتراحات"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sugestões"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Suggestions"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Предложения"}}
+      }
+    },
+    "Suggestions are off on this server (no Typesafe key). Pick a message to start from; you then fill in the same form by hand.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Suggestions are off on this server (no Typesafe key). Pick a message to start from; you then fill in the same form by hand."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此服务器未开启建议（没有 Typesafe 密钥）。选择一条消息作为起点，然后手动填写同一个表单。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "このサーバーでは提案がオフです（Typesafe キーなし）。起点にするメッセージを選び、同じフォームを手動で入力します。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "이 서버에서는 제안이 꺼져 있습니다(Typesafe 키 없음). 시작할 메시지를 고른 뒤 같은 양식을 직접 채웁니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "เซิร์ฟเวอร์นี้ปิดคำแนะนำ (ไม่มีคีย์ Typesafe) เลือกข้อความเพื่อเริ่มต้น แล้วกรอกแบบฟอร์มเดียวกันด้วยตนเอง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Las sugerencias están desactivadas en este servidor (sin clave de Typesafe). Elige un mensaje para empezar; luego rellenas el mismo formulario a mano."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "इस सर्वर पर सुझाव बंद हैं (Typesafe कुंजी नहीं)। शुरू करने के लिए एक संदेश चुनें; फिर वही फ़ॉर्म हाथ से भरें।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "الاقتراحات متوقفة على هذا الخادم (لا يوجد مفتاح Typesafe). اختر رسالة للبدء منها؛ ثم املأ النموذج نفسه يدويًا."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "As sugestões estão desativadas neste servidor (sem chave Typesafe). Escolha uma mensagem para começar; depois preencha o mesmo formulário à mão."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les suggestions sont désactivées sur ce serveur (pas de clé Typesafe). Choisissez un message de départ ; vous remplissez ensuite le même formulaire à la main."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Предложения на этом сервере выключены (нет ключа Typesafe). Выберите сообщение для начала; затем заполните ту же форму вручную."}}
+      }
+    },
+    "The chart and the “× %@” rows leave this channel. The messages stay. Turning it on again rebuilds the last 24 hours.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "The chart and the “× %@” rows leave this channel. The messages stay. Turning it on again rebuilds the last 24 hours."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "图表和“× %@”行会从此频道移除。消息保留。重新开启会重建最近 24 小时的数据。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "チャートと「× %@」の行はこのチャンネルから消えます。メッセージは残ります。再びオンにすると直近 24 時間分を作り直します。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "차트와 “× %@” 행이 이 채널에서 사라집니다. 메시지는 남습니다. 다시 켜면 최근 24시간을 다시 만듭니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "แผนภูมิและแถว “× %@” จะออกจากช่องนี้ ข้อความยังอยู่ การเปิดอีกครั้งจะสร้าง 24 ชั่วโมงล่าสุดใหม่"}},
+        "es": {"stringUnit": {"state": "translated", "value": "El gráfico y las filas «× %@» salen de este canal. Los mensajes se quedan. Al volver a activarlo se reconstruyen las últimas 24 horas."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "चार्ट और “× %@” पंक्तियाँ इस चैनल से हट जाती हैं। संदेश बने रहते हैं। फिर से चालू करने पर पिछले 24 घंटे दोबारा बनते हैं।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "يغادر المخطط وصفوف “× %@” هذه القناة. تبقى الرسائل. إعادة التشغيل تعيد بناء آخر 24 ساعة."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O gráfico e as linhas “× %@” saem deste canal. As mensagens ficam. Ligar de novo reconstrói as últimas 24 horas."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le graphique et les lignes « × %@ » quittent ce canal. Les messages restent. Le réactiver reconstruit les dernières 24 heures."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "График и строки «× %@» исчезнут из канала. Сообщения останутся. Повторное включение восстановит последние 24 часа."}}
+      }
+    },
+    "The most common shape appeared %lld times:": {
+      "localizations": {
+        "en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "The most common shape appeared %lld time:"}}, "other": {"stringUnit": {"state": "translated", "value": "The most common shape appeared %lld times:"}}}}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "最常见的格式出现了 %lld 次："}},
+        "ja": {"stringUnit": {"state": "translated", "value": "最も多い形は %lld 回でした："}},
+        "ko": {"stringUnit": {"state": "translated", "value": "가장 흔한 형태는 %lld번 나타났습니다:"}},
+        "th": {"stringUnit": {"state": "translated", "value": "รูปแบบที่พบบ่อยที่สุดปรากฏ %lld ครั้ง:"}},
+        "es": {"stringUnit": {"state": "translated", "value": "La forma más común apareció %lld veces:"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "सबसे आम ढाँचा %lld बार आया:"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "ظهر الشكل الأكثر شيوعًا %lld مرات:"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O formato mais comum apareceu %lld vezes:"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "La forme la plus fréquente est apparue %lld fois :"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Самая частая форма встретилась столько раз: %lld"}}
+      }
+    },
+    "These titles have no separator to split at.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "These titles have no separator to split at."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "这些标题没有可用于拆分的分隔符。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "これらのタイトルには区切り文字がありません。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "이 제목들에는 나눌 구분자가 없습니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ชื่อเรื่องเหล่านี้ไม่มีตัวคั่นให้แยก"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Estos títulos no tienen separador para dividir."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "इन शीर्षकों में बाँटने के लिए कोई विभाजक नहीं है।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "لا تحتوي هذه العناوين على فاصل للتقسيم."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Estes títulos não têm separador para dividir."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ces titres n’ont aucun séparateur où couper."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "В этих заголовках нет разделителя."}}
+      }
+    },
+    "This channel has no messages with fields yet.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "This channel has no messages with fields yet."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此频道还没有带字段的消息。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "このチャンネルにはまだフィールド付きのメッセージがありません。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "이 채널에는 아직 필드가 있는 메시지가 없습니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ช่องนี้ยังไม่มีข้อความที่มีฟิลด์"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Este canal aún no tiene mensajes con campos."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "इस चैनल में अभी फ़ील्ड वाले संदेश नहीं हैं।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "لا توجد في هذه القناة رسائل بحقول بعد."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Este canal ainda não tem mensagens com campos."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce canal n’a pas encore de messages avec des champs."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "В этом канале пока нет сообщений с полями."}}
+      }
+    },
+    "This channel used its suggestions for today. Pick a message to start from; you then fill in the same form by hand.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "This channel used its suggestions for today. Pick a message to start from; you then fill in the same form by hand."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此频道今天的建议次数已用完。选择一条消息作为起点，然后手动填写同一个表单。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "このチャンネルは今日の提案を使い切りました。起点にするメッセージを選び、同じフォームを手動で入力します。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "이 채널은 오늘 제안을 모두 사용했습니다. 시작할 메시지를 고른 뒤 같은 양식을 직접 채웁니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ช่องนี้ใช้คำแนะนำของวันนี้หมดแล้ว เลือกข้อความเพื่อเริ่มต้น แล้วกรอกแบบฟอร์มเดียวกันด้วยตนเอง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Este canal ya usó sus sugerencias de hoy. Elige un mensaje para empezar; luego rellenas el mismo formulario a mano."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "इस चैनल ने आज के सुझाव इस्तेमाल कर लिए। शुरू करने के लिए एक संदेश चुनें; फिर वही फ़ॉर्म हाथ से भरें।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "استخدمت هذه القناة اقتراحات اليوم. اختر رسالة للبدء منها؛ ثم املأ النموذج نفسه يدويًا."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Este canal já usou as sugestões de hoje. Escolha uma mensagem para começar; depois preencha o mesmo formulário à mão."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce canal a utilisé ses suggestions du jour. Choisissez un message de départ ; vous remplissez ensuite le même formulaire à la main."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Этот канал исчерпал предложения на сегодня. Выберите сообщение для начала; затем заполните ту же форму вручную."}}
+      }
+    },
+    "This tracked event no longer exists.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "This tracked event no longer exists."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此跟踪事件已不存在。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "この記録イベントはもう存在しません。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "이 추적 이벤트는 더 이상 없습니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "เหตุการณ์ที่ติดตามนี้ไม่มีอยู่แล้ว"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Este evento seguido ya no existe."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "यह ट्रैक किया गया इवेंट अब मौजूद नहीं है।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "لم يعد هذا الحدث المتتبَّع موجودًا."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Este evento acompanhado não existe mais."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Cet événement suivi n’existe plus."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Этого отслеживаемого события больше нет."}}
+      }
+    },
+    "Title parts": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Title parts"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "标题部分"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "タイトルの部分"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제목 부분"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ส่วนของชื่อเรื่อง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Partes del título"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "शीर्षक के हिस्से"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "أجزاء العنوان"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Partes do título"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Parties du titre"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Части заголовка"}}
+      }
+    },
+    "Total this number": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Total this number"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "对此数字求和"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "この数値を合計"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "이 숫자 합산"}},
+        "th": {"stringUnit": {"state": "translated", "value": "รวมตัวเลขนี้"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sumar este número"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "इस संख्या का योग"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اجمع هذا الرقم"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Somar este número"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Additionner ce nombre"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Суммировать это число"}}
+      }
+    },
+    "Tracked events": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Tracked events"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "跟踪的事件"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "記録するイベント"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "추적 이벤트"}},
+        "th": {"stringUnit": {"state": "translated", "value": "เหตุการณ์ที่ติดตาม"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Eventos seguidos"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "ट्रैक किए गए इवेंट"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "الأحداث المتتبَّعة"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Eventos acompanhados"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Événements suivis"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отслеживаемые события"}}
+      }
+    },
+    "Tracked events turn messages that repeat into a chart and grouped rows in this channel.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Tracked events turn messages that repeat into a chart and grouped rows in this channel."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "跟踪的事件会把重复的消息变成此频道中的图表和分组行。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "記録するイベントは、繰り返されるメッセージをこのチャンネルのチャートとまとめた行にします。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "추적 이벤트는 반복되는 메시지를 이 채널의 차트와 묶인 행으로 바꿉니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "เหตุการณ์ที่ติดตามจะเปลี่ยนข้อความที่ซ้ำเป็นแผนภูมิและแถวที่จัดกลุ่มในช่องนี้"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Los eventos seguidos convierten los mensajes que se repiten en un gráfico y filas agrupadas en este canal."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "ट्रैक किए गए इवेंट दोहराए गए संदेशों को इस चैनल में चार्ट और समूहित पंक्तियों में बदलते हैं।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "تحوّل الأحداث المتتبَّعة الرسائل المتكررة إلى مخطط وصفوف مجمّعة في هذه القناة."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Eventos acompanhados transformam mensagens repetidas em um gráfico e linhas agrupadas neste canal."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les événements suivis transforment les messages répétés en graphique et en lignes groupées dans ce canal."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отслеживаемые события превращают повторяющиеся сообщения в график и сгруппированные строки в этом канале."}}
+      }
+    },
+    "Tracked events turn messages that repeat into a chart and grouped rows in this channel. A suggestion does nothing until you confirm it. Up to %lld can be on at once.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Tracked events turn messages that repeat into a chart and grouped rows in this channel. A suggestion does nothing until you confirm it. Up to %lld can be on at once."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "跟踪的事件会把重复的消息变成此频道中的图表和分组行。建议在你确认前不会生效。最多可同时开启 %lld 个。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "記録するイベントは、繰り返されるメッセージをこのチャンネルのチャートとまとめた行にします。提案は確定するまで何もしません。同時にオンにできるのは最大 %lld 個です。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "추적 이벤트는 반복되는 메시지를 이 채널의 차트와 묶인 행으로 바꿉니다. 제안은 확인하기 전까지 아무것도 하지 않습니다. 동시에 최대 %lld개까지 켤 수 있습니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "เหตุการณ์ที่ติดตามจะเปลี่ยนข้อความที่ซ้ำเป็นแผนภูมิและแถวที่จัดกลุ่มในช่องนี้ คำแนะนำจะไม่ทำอะไรจนกว่าคุณจะยืนยัน เปิดพร้อมกันได้สูงสุด %lld รายการ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Los eventos seguidos convierten los mensajes que se repiten en un gráfico y filas agrupadas en este canal. Una sugerencia no hace nada hasta que la confirmes. Pueden estar activos hasta %lld a la vez."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "ट्रैक किए गए इवेंट दोहराए गए संदेशों को इस चैनल में चार्ट और समूहित पंक्तियों में बदलते हैं। पुष्टि होने तक सुझाव कुछ नहीं करता। एक साथ अधिकतम %lld चालू रह सकते हैं।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "تحوّل الأحداث المتتبَّعة الرسائل المتكررة إلى مخطط وصفوف مجمّعة في هذه القناة. لا يفعل الاقتراح شيئًا حتى تؤكده. يمكن تشغيل %lld كحد أقصى في وقت واحد."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Eventos acompanhados transformam mensagens repetidas em um gráfico e linhas agrupadas neste canal. Uma sugestão não faz nada até você confirmar. Até %lld podem ficar ligados ao mesmo tempo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les événements suivis transforment les messages répétés en graphique et en lignes groupées dans ce canal. Une suggestion ne fait rien tant que vous ne la confirmez pas. Jusqu’à %lld peuvent être actifs à la fois."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Отслеживаемые события превращают повторяющиеся сообщения в график и сгруппированные строки в этом канале. Предложение ничего не делает, пока вы его не подтвердите. Одновременно можно включить до %lld."}}
+      }
+    },
+    "Try again after more messages arrive, or write one by hand from any message.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Try again after more messages arrive, or write one by hand from any message."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "等更多消息到达后再试，或从任意消息手动编写一个。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "メッセージが増えてから再試行するか、任意のメッセージから手動で作成してください。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "메시지가 더 온 뒤 다시 시도하거나 아무 메시지에서 직접 작성하세요."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ลองอีกครั้งเมื่อมีข้อความมากขึ้น หรือเขียนเองจากข้อความใดก็ได้"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Vuelve a intentarlo cuando lleguen más mensajes, o escribe uno a mano desde cualquier mensaje."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "और संदेश आने के बाद फिर कोशिश करें, या किसी भी संदेश से हाथ से लिखें।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "حاول مجددًا بعد وصول مزيد من الرسائل، أو اكتب واحدًا يدويًا من أي رسالة."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Tente de novo quando chegarem mais mensagens ou escreva um à mão a partir de qualquer mensagem."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Réessayez quand d’autres messages seront arrivés, ou écrivez-en un à la main à partir de n’importe quel message."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Попробуйте снова, когда придёт больше сообщений, или создайте вручную по любому сообщению."}}
+      }
+    },
+    "Turn off": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Turn off"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "关闭"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "オフにする"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "끄기"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ปิด"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Desactivar"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "बंद करें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "إيقاف"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Desligar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Désactiver"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Выключить"}}
+      }
+    },
+    "Turn off “%@”?": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Turn off “%@”?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "关闭“%@”？"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "「%@」をオフにしますか？"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "“%@”을(를) 끌까요?"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ปิด “%@” ไหม"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Desactivar «%@»?"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "“%@” बंद करें?"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "إيقاف “%@”؟"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Desligar “%@”?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Désactiver « %@ » ?"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Выключить «%@»?"}}
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Turn on"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "开启"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "オンにする"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "켜기"}},
+        "th": {"stringUnit": {"state": "translated", "value": "เปิด"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Activar"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "चालू करें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "تشغيل"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ligar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Activer"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Включить"}}
+      }
+    },
+    "Turning it on rebuilds the last 24 hours from the channel’s messages.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Turning it on rebuilds the last 24 hours from the channel’s messages."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "开启后会用此频道的消息重建最近 24 小时的数据。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "オンにすると、チャンネルのメッセージから直近 24 時間分を作り直します。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "켜면 채널 메시지로 최근 24시간을 다시 만듭니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "การเปิดจะสร้าง 24 ชั่วโมงล่าสุดใหม่จากข้อความของช่อง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Al activarlo se reconstruyen las últimas 24 horas con los mensajes del canal."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "चालू करने पर चैनल के संदेशों से पिछले 24 घंटे दोबारा बनते हैं।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "التشغيل يعيد بناء آخر 24 ساعة من رسائل القناة."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ligar reconstrói as últimas 24 horas a partir das mensagens do canal."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’activer reconstruit les dernières 24 heures à partir des messages du canal."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Включение восстановит последние 24 часа по сообщениям канала."}}
+      }
+    },
+    "Unit": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Unit"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "单位"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "単位"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "단위"}},
+        "th": {"stringUnit": {"state": "translated", "value": "หน่วย"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Unidad"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "इकाई"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "الوحدة"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Unidade"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Unité"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Единица"}}
+      }
+    },
+    "Up to %lld separators. Example title: %@": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Up to %lld separators. Example title: %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "最多 %1$lld 个分隔符。示例标题：%2$@"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "区切りは最大 %1$lld 個。例のタイトル：%2$@"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "구분자는 최대 %1$lld개. 예시 제목: %2$@"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ตัวคั่นสูงสุด %1$lld ตัว ตัวอย่างชื่อเรื่อง: %2$@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Hasta %1$lld separadores. Título de ejemplo: %2$@"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "अधिकतम %1$lld विभाजक। उदाहरण शीर्षक: %2$@"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "حتى %1$lld فواصل. عنوان مثال: %2$@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Até %1$lld separadores. Título de exemplo: %2$@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Jusqu’à %1$lld séparateurs. Titre d’exemple : %2$@"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "До %1$lld разделителей. Пример заголовка: %2$@"}}
+      }
+    },
+    "Used for the chart, the filter and “%@”.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Used for the chart, the filter and “%@”."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "用于图表、筛选和“%@”。"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "チャート、フィルタ、「%@」に使われます。"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "차트, 필터, “%@”에 사용됩니다."}},
+        "th": {"stringUnit": {"state": "translated", "value": "ใช้สำหรับแผนภูมิ ตัวกรอง และ “%@”"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se usa en el gráfico, el filtro y «%@»."}},
+        "hi": {"stringUnit": {"state": "translated", "value": "चार्ट, फ़िल्टर और “%@” में उपयोग होता है।"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "يُستخدم للمخطط والمرشّح و“%@”."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Usado no gráfico, no filtro e em “%@”."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Utilisé pour le graphique, le filtre et « %@ »."}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Используется в графике, фильтре и «%@»."}}
+      }
+    },
+    "Volume": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Volume"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "数量"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "件数"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "양"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ปริมาณ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Volumen"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "मात्रा"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "الحجم"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Volume"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Volume"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Объём"}}
+      }
+    },
+    "What it will do": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "What it will do"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "它会做什么"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "何をするか"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "하는 일"}},
+        "th": {"stringUnit": {"state": "translated", "value": "สิ่งที่จะทำ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Qué hará"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "यह क्या करेगा"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "ما الذي سيفعله"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O que vai fazer"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce qu’il fera"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Что будет делать"}}
+      }
+    },
+    "What we found": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "What we found"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "我们找到的"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "見つかったもの"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "찾은 내용"}},
+        "th": {"stringUnit": {"state": "translated", "value": "สิ่งที่เราพบ"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Qué encontramos"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "हमें क्या मिला"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "ما وجدناه"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O que encontramos"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce que nous avons trouvé"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Что мы нашли"}}
+      }
+    },
+    "Write by hand": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Write by hand"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "手动编写"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "手動で作成"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "직접 작성"}},
+        "th": {"stringUnit": {"state": "translated", "value": "เขียนเอง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Escribir a mano"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "हाथ से लिखें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اكتب يدويًا"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Escrever à mão"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Écrire à la main"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Создать вручную"}}
+      }
+    },
+    "Write one by hand": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Write one by hand"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "手动编写一个"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "手動で作成する"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "직접 작성하기"}},
+        "th": {"stringUnit": {"state": "translated", "value": "เขียนเอง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Escribir uno a mano"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "एक हाथ से लिखें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "اكتب واحدًا يدويًا"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Escrever um à mão"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "En écrire un à la main"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "Создать вручную"}}
+      }
+    },
+    "ignore": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "ignore"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "忽略"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "無視"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "무시"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ละเว้น"}},
+        "es": {"stringUnit": {"state": "translated", "value": "ignorar"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "अनदेखा करें"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "تجاهل"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "ignorar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "ignorer"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "пропустить"}}
+      }
+    },
+    "none": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "none"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "なし"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "없음"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ไม่มี"}},
+        "es": {"stringUnit": {"state": "translated", "value": "ninguna"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "कोई नहीं"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "لا شيء"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "nenhuma"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "aucune"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "нет"}}
+      }
+    },
+    "title": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "title"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "标题"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "タイトル"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "제목"}},
+        "th": {"stringUnit": {"state": "translated", "value": "ชื่อเรื่อง"}},
+        "es": {"stringUnit": {"state": "translated", "value": "título"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "शीर्षक"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "العنوان"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "título"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "titre"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "заголовок"}}
+      }
+    },
+    "“%@” in a message shows as %@ · total %@": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "“%@” in a message shows as %@ · total %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "消息中的“%1$@”显示为 %2$@ · 合计 %3$@"}},
+        "ja": {"stringUnit": {"state": "translated", "value": "メッセージの「%1$@」は %2$@ と表示 · 合計 %3$@"}},
+        "ko": {"stringUnit": {"state": "translated", "value": "메시지의 “%1$@”은(는) %2$@(으)로 표시 · 합계 %3$@"}},
+        "th": {"stringUnit": {"state": "translated", "value": "“%1$@” ในข้อความแสดงเป็น %2$@ · รวม %3$@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "«%1$@» en un mensaje se muestra como %2$@ · total %3$@"}},
+        "hi": {"stringUnit": {"state": "translated", "value": "संदेश में “%1$@” %2$@ के रूप में दिखता है · कुल %3$@"}},
+        "ar": {"stringUnit": {"state": "translated", "value": "“%1$@” في الرسالة يظهر كـ %2$@ · الإجمالي %3$@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "“%1$@” numa mensagem aparece como %2$@ · total %3$@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "« %1$@ » dans un message s’affiche %2$@ · total %3$@"}},
+        "ru": {"stringUnit": {"state": "translated", "value": "«%1$@» в сообщении показывается как %2$@ · итого %3$@"}}
+      }
     }
   },
   "version": "1.0"

@@ -26,7 +26,8 @@ enum DemoBotChannel {
     /// Each demo launch starts from the defaults (All, the first card open, the rest folded); once
     /// per process, so a later demo API instance never resets the open screen.
     private static let resetStoredState: Void = {
-        for key in ["bot-channel.filter.\(sessionID)", "bot-channel.chart-folds.\(sessionID)"] {
+        for key in ["bot-channel.filter.\(sessionID)", "bot-channel.chart-folds.\(sessionID)",
+                    "tracked-events.dismissed.\(sessionID)"] {
             UserDefaults.standard.removeObject(forKey: key)
         }
     }()
@@ -131,7 +132,10 @@ private final class DemoNotifyLevel: @unchecked Sendable {
 }
 
 extension DemoBossAPI: RecordChartServing, ChannelNotifyServing {
-    func recordCharts(sessionID: String) async throws -> [RecordChart] { DemoBotChannel.charts }
+    /// The variant's charts for the templates that are on right now (turning one off drops its card).
+    func recordCharts(sessionID: String) async throws -> [RecordChart] {
+        DemoBotChannel.charts.filter { DemoTemplates.shared.isActive($0.templateID) }
+    }
 
     func channelNotifyLevel(sessionID: String) async throws -> ChannelNotifyLevel { DemoNotifyLevel.shared.value }
 

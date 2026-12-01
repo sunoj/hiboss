@@ -1,5 +1,5 @@
-// Demo bot-channel messages from three made-up bots: deploy-bot (Deploy started, a slow rollout
-// warning ×3, Deploy finished records for Deploys, a Deploy failed record), billing-bot (Invoice
+// Demo bot-channel messages from three made-up bots: deploy-bot (Rollback started ×3, Deploy started,
+// a slow rollout warning ×3, Deploy finished records for Deploys, a Deploy failed record), billing-bot (Invoice
 // paid records, a declined card, a refund, a payout-wallet warning with an address) and
 // uptime-watch (alerts and status, no templates). Synthetic values only (0x5EED…).
 // Exports DemoBotMessages. Dependencies: Foundation, HibossKit, DemoBotChannel.
@@ -44,6 +44,9 @@ enum DemoBotMessages {
                         rollout("bot-slow-2", ago: 4 * hour - 900, progress: "55%"),
                         rollout("bot-slow-3", ago: 4 * hour - 1800, progress: "60%")]
         guard withRecords else { return messages }
+        messages = [rollback("bot-rollback-1", ago: 7 * hour, service: "web", from: "#1279", to: "#1278"),
+                    rollback("bot-rollback-2", ago: 6.5 * hour, service: "api", from: "#1277", to: "#1276"),
+                    rollback("bot-rollback-3", ago: 6 * hour, service: "worker", from: "#1275", to: "#1274")] + messages
         messages += [failedDeploy("bot-failed-1", ago: 3 * hour, service: "web", build: "#1281"),
                      finished("bot-deploy-1", ago: 50 * 60, service: "worker", build: "#1285", seconds: 51),
                      finished("bot-deploy-2", ago: 43 * 60, service: "web", build: "#1286", seconds: 38),
@@ -57,6 +60,15 @@ enum DemoBotMessages {
             "title": "Deploy started", "color": 0x2ECC71, "footer": "deploy-bot",
             "fields": [field("service", service), field("build", build), field("mode", "blue-green"),
                        field("signer", wallet), field("replicas", "3"), field("version", "2.4.0")],
+        ]], channel: BotChannelClass(kind: .status))
+    }
+
+    /// Status messages the demo's suggested "Rollbacks" tracked event would count.
+    private static func rollback(_ id: String, ago seconds: TimeInterval, service: String, from: String,
+                                 to: String) -> HistoryMessage {
+        message(id, ago: seconds, cards: [[
+            "title": "Rollback started", "color": 0x95A5A6,
+            "fields": [field("service", service), field("from", from), field("to", to)],
         ]], channel: BotChannelClass(kind: .status))
     }
 

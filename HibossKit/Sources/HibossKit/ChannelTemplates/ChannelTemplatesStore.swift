@@ -118,13 +118,21 @@ public final class ChannelTemplatesStore: ObservableObject {
         await save(template.id, change: .disable)
     }
 
-    /// "Write one by hand": stores the spec as a suggestion, then confirms it.
+    /// "Write one by hand": stores the spec as a suggestion, then confirms it. When confirming
+    /// fails the suggestion stays listed; `createSuggestion` plus `activate` lets a form keep it.
     public func create(_ spec: TemplateSpec) async -> SaveOutcome {
+        let created = await createSuggestion(spec)
+        guard case let .saved(template) = created else { return created }
+        return await activate(template)
+    }
+
+    /// Stores `spec` as a suggestion (status "proposed", source "boss").
+    public func createSuggestion(_ spec: TemplateSpec) async -> SaveOutcome {
         guard let api else { return .failed(Self.message(ChannelTemplateError.unavailable)) }
         do {
             let created = try await api.createChannelTemplate(spec, sessionID: sessionID)
             replace(created)
-            return await activate(created)
+            return .saved(created)
         } catch {
             return .failed(Self.message(error))
         }

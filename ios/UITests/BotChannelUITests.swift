@@ -61,7 +61,12 @@ final class BotChannelUITests: XCTestCase {
     func testARecordLineOpensToItsFullMessageAndClosesAgain() {
         let app = launch("deploy")
         let line = app.descendants(matching: .any).matching(identifier: "bot-record-line").firstMatch
-        for _ in 0..<6 where !line.isHittable { app.swipeUp() }
+        // Scroll until the line clears the notify bar: XCUI calls a line under the bar hittable.
+        let bar = element(app, "bot-channel-bar")
+        for _ in 0..<8 where !line.isHittable || line.frame.maxY > bar.frame.minY {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        }
         XCTAssertTrue(line.isHittable)
         let others = app.descendants(matching: .any).matching(identifier: "bot-record-line")
         let secondLabel = others.element(boundBy: 1).label

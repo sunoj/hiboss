@@ -43,3 +43,8 @@ App/LiveActivity/LiveActivityTokenRegistrar.swift | hand-format | String(format:
 App/Shared/PendingStateView.swift | unlocalized-var | Text(title).padding(.horizontal, 20) | LocalizedStringKey passed to SwiftUI
 App/Sessions/SessionReplyComposer.swift | unlocalized-var | .accessibilityLabel(targetLabelText) | helper returns localized Text
 App/Box/BoxRow.swift | unlocalized-var | Text(value) | AttributedString highlights literal content from the saved item.
+
+# AttributedString built from localized HibossKit sentences or message content (no catalog key to look up).
+App/Inbox/TrackedEvents/TemplateDetailView.swift | unlocalized-var | Text(sentence.attributed) | TemplateSentence text comes from kitL
+App/Inbox/TrackedEvents/TemplateProposalView.swift | unlocalized-var | Text(sentence.attributed) | TemplateSentence text comes from kitL
+App/Inbox/TrackedEvents/TemplateProposalView.swift | unlocalized-var | Text(prefix + tail) | the sender's own title, styled

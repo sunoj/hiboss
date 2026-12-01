@@ -58,6 +58,14 @@ final class TemplateSentencesTests: XCTestCase {
         XCTAssertEqual(preview.rows.first?.columns.map(\.name), ["service", "build", "duration"])
     }
 
+    func testTheSampleComesFromTheNewestMatchingMessage() throws {
+        let other = TemplateExample(title: "Deploy started", fields: [.init(name: "duration", value: "9 s")])
+        let draft = TemplateDraft(spec: try ChannelTemplateFixtures.deploysSpec,
+                                  examples: [other] + ChannelTemplateFixtures.deploys)
+        XCTAssertEqual(draft.formattedSample, "42\u{2009}s")
+        XCTAssertEqual(draft.partCount, 3, "title parts come from the newest matching title, not \"Deploy started\"")
+    }
+
     func testCountOnlyPreviewAndNonMatchingExamples() throws {
         var spec = try ChannelTemplateFixtures.deploysSpec
         spec.value = nil
