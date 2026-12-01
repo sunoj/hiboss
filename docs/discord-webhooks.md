@@ -100,7 +100,7 @@ Only the requesting agent can claim the send-only URL. Receiving approval change
 A lost URL can be replaced by an administrator using integration rotation.
 
 ```sh
-hiboss integration request "PCSX Filler" --priority low
+hiboss integration request "deploy-bot" --priority low
 hiboss integration claim <request-id>
 ```
 
@@ -108,25 +108,70 @@ The underlying endpoints are `POST /api/channel-requests` with `name`, optional 
 optional `session_id`, and `POST /api/channel-requests/{id}/claim`. Claim returns the same creation
 response as admin provisioning. The resulting integration has its own feed and access grants.
 
-## Fill charts
+## Tracked events
 
-The session page shows 24 UTC hourly buckets above the messages for incoming order fills.
-The cumulative line sums the reported net of priced fills. Counts include unpriced fills.
-Provider totals use USD to four decimal places. Each chain, transaction and order tuple contributes
-once per session, including when a sender retries or posts several embeds in a single message.
-The timestamp comes from the embed or, if absent, from receipt. Aggregation begins with ingestion on
-a chart-enabled server. Old messages remain available in their sessions.
+A channel can count one kind of event and total a number it carries, without HiBoss knowing the
+sender. What to read is per-channel data, a **template**: a literal title prefix and the field labels
+that identify the event, which fields make one event unique, an optional category field and an
+optional amount. A boss confirms a template in the apps (admin or manager); an integration or agent
+can only propose one. Up to 8 templates are active per channel.
 
-The built-in reader recognizes the PCSX successful-fill heading, tx, order, provider and net fields.
-It requires a USD net matching the signed value repeated in the heading. Missing prices remain gaps
-in price coverage. A Worker secret named `TYPESAFE_API_KEY` enables mapping alternative field labels
-on this layout. Only the field names are submitted. A Choice result must identify a numeric source
-field whose USD value independently matches the heading. New fills with the same mapping reuse it.
-Unexpected titles, ambiguous identities and truncated inputs remain accessible as messages.
+A made-up deploy bot posts:
 
-`GET /api/sessions/{id}/fill-chart` also returns `last_fill_at`: the UTC hour of the channel's latest
-fill ever (`YYYY-MM-DDTHH:00:00Z`), or `null` for a channel that has never had one. The apps use it to
-say how long a quiet channel has been quiet, and to leave the chart out for senders that never fill.
+```json
+{ "embeds": [{ "title": "Deploy finished", "color": 3066993, "fields": [
+  { "name": "Service", "value": "api" }, { "name": "Build", "value": "1042" },
+  { "name": "Duration", "value": "42.5 s" } ] }] }
+```
+
+and the channel's template reads it:
+
+```json
+{
+  "version": 1,
+  "name": "Deploys",
+  "match": { "titlePrefix": "Deploy finished", "fields": ["service", "build"] },
+  "identity": ["service", "build"],
+  "series": "service",
+  "value": { "field": "duration", "unit": "s", "decimals": 1 },
+  "columns": ["service", "build", "duration"]
+}
+```
+
+- `match` is literal: the displayed title starts with `titlePrefix` and every listed field is present
+  (labels compare trimmed and lowercased). Templates never contain regular expressions.
+- `title` (optional) splits the title on up to 3 literal `separators` and names its parts in order
+  (`"_"` ignores one), so a value written only in the title can be used like a field.
+- Templates read the text **as displayed**. A single-embed message's title becomes the message title,
+  where `|` shows as two spaces, so separators are written against what the apps show.
+- `identity` makes a retried or repeated delivery count once; empty means message id plus embed
+  index. The stored key is a SHA-256 digest of the values.
+- `series` splits the totals into rows; at most 24 names per template per UTC day, the rest count
+  under `Other`. Values are cut to 40 characters.
+- `value` is parsed as a signed decimal with an optional currency symbol or unit suffix and stored
+  scaled by `decimals`. Without it the template only counts events.
+- Each embed is one event: a message with four matching embeds yields four records, and for each
+  embed the first active template (in creation order) that reads it wins.
+
+A matching message is stamped `metadata.channel.kind = "record"` (see below), and the session page
+shows 24 UTC hourly buckets per active template. Activating a template, or changing an active
+template's spec, rebuilds the last 24 hours (at most 500 messages) from stored messages, so the chart
+is not empty and equals what arrival would have recorded; older messages are not reprocessed.
+
+`POST /api/sessions/{id}/templates/propose` suggests a template for the channel's most frequent shape
+not yet covered (embeds of the last 200 messages grouped by their sorted field labels, at least 3).
+With the Worker secret `TYPESAFE_API_KEY` set, only the field **labels** are sent to Typesafe, which
+picks the amount, identifying and category labels from that closed set (or none). Values and titles
+never leave the Worker; the title prefix is the group's longest common title prefix. At most 8
+proposals per channel per day.
+
+An admin agent proposes a template from a file:
+
+```sh
+hiboss integration template <agent-id> deploys.json
+```
+
+The endpoints are listed in the API reference (`/api/sessions/:id/templates`, `/records`).
 
 ## Event classes and notifications
 
@@ -134,12 +179,22 @@ Every message gets one class when it arrives, stored as `metadata.channel`:
 
 | `kind` | When | `severity` |
 |---|---|---|
-| `fill` | The fill reader took at least one fill from the message | `null` |
+| `record` | An active template read at least one embed; `records` lists them | `null` |
 | `alert` | An embed colour is red (`critical`) or amber to yellow (`warning`); the worst embed wins | `critical` or `warning` |
 | `status` | Embeds whose colours are calm (blue, green, grey) or absent | `null` |
 
+A record stamp also lists what each read embed shows, so a client draws a grouped row without the spec:
+
+```json
+{ "kind": "record", "severity": null, "suppressed": false, "records": [
+  { "template": "<template id>", "embed": 0, "units": 425,
+    "columns": { "service": "api", "build": "1042", "duration": "42.5 s" } } ] }
+```
+
+Each column value is cut to 120 characters. Records never push at the default level `alerts`.
+
 `suppressed` is `true` when the sender set Discord's `SUPPRESS_NOTIFICATIONS` flag. A message with
-no embed and no fill (a plain-text sender such as Cloudflare Notifications) has no class.
+no embed and no record (a plain-text sender such as Cloudflare Notifications) has no class.
 
 Each boss chooses a notify level per integration channel:
 

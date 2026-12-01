@@ -278,14 +278,13 @@ CREATE TABLE session_note_images;
 CREATE TABLE session_note_replies;
 CREATE INDEX idx_session_note_replies_message;
 
--- Session-scoped fill observations, template mappings and hourly totals.
-CREATE TABLE channel_fills;
-CREATE INDEX idx_channel_fill_template;
-CREATE TABLE channel_fill_hours;
-CREATE TABLE channel_templates;
-CREATE TRIGGER channel_fill_count BEGIN SELECT 1; END;
-CREATE TRIGGER channel_fill_price BEGIN SELECT 1; END;
+-- Channel templates (per-channel data that reads one kind of event), their records and hourly totals.
 CREATE TABLE channel_requests;
+CREATE TABLE channel_templates;
+CREATE INDEX idx_channel_templates_session;
+CREATE TABLE channel_records;
+CREATE TABLE channel_record_hours;
+CREATE TRIGGER channel_record_count BEGIN SELECT 1; END;
 CREATE TABLE channel_template_usage;
 
 -- Message totals per agent and direction for page totals, kept by triggers on messages.
