@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>用手机回复 Claude Code：Remote Control 和 HiBoss — HiBoss</title>
+  <title>用手机回复 Claude Code：Remote Control 与自托管方案 — HiBoss</title>
   <meta name="description" content="Remote Control 把 Claude Code 会话搬到 Claude 应用里；HiBoss 只把智能体的问题和结果发到你的 iPhone 和 Mac。两者有什么不同。">
   <link rel="canonical" href="https://hiboss.org/zh/guides/claude-code-from-phone/">
   <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-from-phone/">
@@ -59,7 +59,7 @@ claude --remote-control      # 新会话并开启 Remote Control
           <li>推送通知是 <code>/config</code> 里的两个开关，不能按事件单独配置。</li>
         </ul>
         <h2 id="hiboss">HiBoss：只送需要你的内容</h2>
-        <p>HiBoss 不镜像会话。智能体需要决定时运行 <code>hiboss ask</code>，有结果时运行 <code>hiboss send</code>。它们会出现在你的 iPhone、Mac 屏幕顶部和网页控制台。</p>
+        <p>HiBoss 不把终端搬到手机上，只把需要你的内容送到面前。智能体需要决定时运行 <code>hiboss ask</code>，有结果时运行 <code>hiboss send</code>。它们会出现在你的 iPhone、Mac 屏幕顶部和网页控制台。</p>
         <pre><code>hiboss ask &quot;Which layout?&quot; \
   --option &quot;A&quot; --option-image &quot;A=./a.png&quot; \
   --option &quot;B&quot; --option-image &quot;B=./b.png&quot;</code></pre>
@@ -74,7 +74,7 @@ claude --remote-control      # 新会话并开启 Remote Control
           <table>
             <thead><tr><th scope="col"></th><th scope="col">Remote Control</th><th scope="col">HiBoss</th></tr></thead>
             <tbody>
-              <tr><td>你看到什么</td><td>完整会话</td><td>问题、结果、进展和实时面板</td></tr>
+              <tr><td>你看到什么</td><td>和终端里一样的实时会话</td><td>问题、结果、进展、实时面板和各会话的对话</td></tr>
               <tr><td>你能做什么</td><td>输入指令、批准、阅读</td><td>选择、回复、留言</td></tr>
               <tr><td>智能体</td><td>Claude Code</td><td>Claude Code、Codex 等</td></tr>
               <tr><td>账号</td><td>Claude 订阅</td><td>不需要。服务器部署在你自己的 Cloudflare 账号</td></tr>
@@ -89,14 +89,14 @@ claude --remote-control      # 新会话并开启 Remote Control
           <li>用 <code>npm run setup</code> 把服务器部署到你自己的 Cloudflare 账号。<a href="/zh/docs/self-host/">自托管指南</a>有完整步骤。</li>
           <li>在运行智能体的机器上安装命令行：<code>curl -fsSL https://hiboss.org/install.sh | sh</code></li>
           <li>运行 <code>hiboss setup --server &lt;你的服务器地址&gt;</code>，用它打印的二维码配对 <a href="/zh/download/">iPhone 或 Mac 应用</a>。</li>
-          <li>运行 <code>hiboss setup agents</code> 和 <code>hiboss setup hooks --global</code>。之后 Claude Code 和 Codex 就知道什么时候用 <code>hiboss ask</code> 和 <code>hiboss send</code>。</li>
+          <li>setup 会为检测到的智能体安装使用说明和钩子，Claude Code 和 Codex 因此知道什么时候用 <code>hiboss ask</code> 和 <code>hiboss send</code>。之后再添加智能体时，运行 <code>hiboss setup agents</code> 和 <code>hiboss setup hooks --global</code>。</li>
         </ol>
         <p><a href="/docs/agents/" hreflang="en">智能体指南（英文）</a>列出了各个命令，以及智能体该在什么时候用哪一个。</p>
         <h2 id="limits">HiBoss 不做的事</h2>
         <ul>
           <li>服务器要自己部署。HiBoss 没有托管账号，第一次设置比装一个应用花的时间长。</li>
           <li>HiBoss 不转发智能体自带的权限确认。它传递的是智能体用 <code>hiboss ask</code> 和 <code>hiboss send</code> 发出的内容。</li>
-          <li>它不是远程终端。你回答问题、查看结果，看不到完整的会话记录。</li>
+          <li>它不是远程终端。你可以查看会话并回复，但不能在智能体的终端里输入，也不能批准它的工具调用。</li>
           <li>iPhone 应用目前是 TestFlight 测试版。Mac 应用是经过公证的安装包。</li>
         </ul>
         <h2 id="choose">怎么选</h2>
@@ -107,7 +107,7 @@ claude --remote-control      # 新会话并开启 Remote Control
         <h2 id="more">更多指南</h2>
         <ul>
           <li><a href="/zh/guides/claude-code-notifications/">在 iPhone 和 Mac 上接收 Claude Code 通知</a></li>
-          <li><a href="/zh/guides/codex-from-phone/">用手机回复 Codex</a></li>
+          <li><a href="/zh/guides/codex-from-phone/">用手机远程控制和回复 Codex</a></li>
           <li><a href="/zh/guides/">全部指南</a></li>
         </ul>
         <p class="doc-meta">更新于 2026 年 12 月 2 日。</p>

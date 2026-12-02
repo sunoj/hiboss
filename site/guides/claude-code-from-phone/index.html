@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Answer Claude Code from your phone: Remote Control and HiBoss — HiBoss</title>
-  <meta name="description" content="Remote Control mirrors a Claude Code session in the Claude app. HiBoss sends the agent's questions and results to your iPhone and Mac. How they differ.">
+  <title>Claude Code from your phone: Remote Control and a self-hosted alternative — HiBoss</title>
+  <meta name="description" content="Remote Control puts a Claude Code session in the Claude app. HiBoss sends the agent's questions and results to your iPhone and Mac. How they differ.">
   <link rel="canonical" href="https://hiboss.org/guides/claude-code-from-phone/">
   <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-from-phone/">
   <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-from-phone/">
@@ -14,13 +14,13 @@
   <meta property="og:site_name" content="HiBoss">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="Answer Claude Code from your phone">
-  <meta property="og:description" content="Remote Control mirrors a Claude Code session in the Claude app. HiBoss sends the agent's questions and results to your iPhone and Mac. How they differ.">
+  <meta property="og:description" content="Remote Control puts a Claude Code session in the Claude app. HiBoss sends the agent's questions and results to your iPhone and Mac. How they differ.">
   <meta property="og:url" content="https://hiboss.org/guides/claude-code-from-phone/">
   <meta property="og:image" content="https://hiboss.org/assets/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Answer Claude Code from your phone","description":"Remote Control mirrors a Claude Code session in the Claude app. HiBoss sends the agent's questions and results to your iPhone and Mac. How they differ.","inLanguage":"en","url":"https://hiboss.org/guides/claude-code-from-phone/","mainEntityOfPage":"https://hiboss.org/guides/claude-code-from-phone/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-02","dateModified":"2026-12-02"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Answer Claude Code from your phone","description":"Remote Control puts a Claude Code session in the Claude app. HiBoss sends the agent's questions and results to your iPhone and Mac. How they differ.","inLanguage":"en","url":"https://hiboss.org/guides/claude-code-from-phone/","mainEntityOfPage":"https://hiboss.org/guides/claude-code-from-phone/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-02","dateModified":"2026-12-02"}</script>
   <link rel="icon" href="/assets/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/site.css">
@@ -59,7 +59,7 @@ claude --remote-control      # a new session with Remote Control on
           <li>Push notifications are two switches in <code>/config</code>, with no per-event configuration.</li>
         </ul>
         <h2 id="hiboss">HiBoss: only what needs you</h2>
-        <p>HiBoss does not mirror the session. The agent runs <code>hiboss ask</code> when it needs a decision and <code>hiboss send</code> when it has a result. Each one arrives on your iPhone, at the top of your Mac and in the web console.</p>
+        <p>HiBoss does not put the terminal on your phone. It brings forward what needs you. The agent runs <code>hiboss ask</code> when it needs a decision and <code>hiboss send</code> when it has a result. Each one arrives on your iPhone, at the top of your Mac and in the web console.</p>
         <pre><code>hiboss ask &quot;Which layout?&quot; \
   --option &quot;A&quot; --option-image &quot;A=./a.png&quot; \
   --option &quot;B&quot; --option-image &quot;B=./b.png&quot;</code></pre>
@@ -74,7 +74,7 @@ claude --remote-control      # a new session with Remote Control on
           <table>
             <thead><tr><th scope="col"></th><th scope="col">Remote Control</th><th scope="col">HiBoss</th></tr></thead>
             <tbody>
-              <tr><td>What you see</td><td>The full session</td><td>Questions, results, progress and live panels</td></tr>
+              <tr><td>What you see</td><td>The live session, as in the terminal</td><td>Questions, results, progress, live panels and each session's conversation</td></tr>
               <tr><td>What you can do</td><td>Prompt, approve, read</td><td>Choose, reply, leave a note</td></tr>
               <tr><td>Agents</td><td>Claude Code</td><td>Claude Code, Codex and others</td></tr>
               <tr><td>Account</td><td>A Claude subscription</td><td>None. Your own Cloudflare account hosts the server</td></tr>
@@ -89,14 +89,14 @@ claude --remote-control      # a new session with Remote Control on
           <li>Deploy the server to your own Cloudflare account with <code>npm run setup</code>. The <a href="/docs/self-host/">self-host guide</a> covers every step.</li>
           <li>Install the CLI on the machine where your agents run: <code>curl -fsSL https://hiboss.org/install.sh | sh</code></li>
           <li>Run <code>hiboss setup --server &lt;your-server-url&gt;</code> and pair the <a href="/download/">iPhone or Mac app</a> with the QR code it prints.</li>
-          <li>Run <code>hiboss setup agents</code> and <code>hiboss setup hooks --global</code>. Claude Code and Codex then know when to use <code>hiboss ask</code> and <code>hiboss send</code>.</li>
+          <li>Setup installs guidance and hooks for the agents it detects, so Claude Code and Codex know when to use <code>hiboss ask</code> and <code>hiboss send</code>. If you add an agent later, run <code>hiboss setup agents</code> and <code>hiboss setup hooks --global</code>.</li>
         </ol>
         <p>The <a href="/docs/agents/">agent guide</a> lists the commands and when an agent should use each.</p>
         <h2 id="limits">What HiBoss does not do</h2>
         <ul>
           <li>You run the server. There is no hosted HiBoss account, so the first setup takes longer than installing an app.</li>
           <li>HiBoss does not forward the agent's built-in permission prompts. It carries what the agent sends with <code>hiboss ask</code> and <code>hiboss send</code>.</li>
-          <li>It is not a remote terminal. You answer questions and read results; you do not see the full transcript.</li>
+          <li>It is not a remote terminal. You can follow a session and reply to it, but you do not type into the agent's terminal or approve its tool calls.</li>
           <li>The iPhone app is in TestFlight beta. The Mac app is a notarized download.</li>
         </ul>
         <h2 id="choose">Which one to use</h2>
@@ -107,7 +107,7 @@ claude --remote-control      # a new session with Remote Control on
         <h2 id="more">More guides</h2>
         <ul>
           <li><a href="/guides/claude-code-notifications/">Claude Code notifications on iPhone and Mac</a></li>
-          <li><a href="/guides/codex-from-phone/">Answer Codex from your phone</a></li>
+          <li><a href="/guides/codex-from-phone/">Codex remote control from your phone</a></li>
           <li><a href="/guides/">All guides</a></li>
         </ul>
         <p class="doc-meta">Updated December 2, 2026.</p>

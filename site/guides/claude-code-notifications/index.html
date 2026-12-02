@@ -105,13 +105,13 @@
           <li>Deploy the server to your own Cloudflare account with <code>npm run setup</code>. The <a href="/docs/self-host/">self-host guide</a> covers every step.</li>
           <li>Install the CLI on the machine where your agents run: <code>curl -fsSL https://hiboss.org/install.sh | sh</code></li>
           <li>Run <code>hiboss setup --server &lt;your-server-url&gt;</code> and pair the <a href="/download/">iPhone or Mac app</a> with the QR code it prints.</li>
-          <li>Run <code>hiboss setup agents</code> and <code>hiboss setup hooks --global</code>. Claude Code and Codex then know when to use <code>hiboss ask</code> and <code>hiboss send</code>.</li>
+          <li>Setup installs guidance and hooks for the agents it detects, so Claude Code and Codex know when to use <code>hiboss ask</code> and <code>hiboss send</code>. If you add an agent later, run <code>hiboss setup agents</code> and <code>hiboss setup hooks --global</code>.</li>
         </ol>
         <h2 id="limits">What HiBoss does not do</h2>
         <ul>
           <li>You run the server. There is no hosted HiBoss account, so the first setup takes longer than installing an app.</li>
           <li>HiBoss does not forward the agent's built-in permission prompts. It carries what the agent sends with <code>hiboss ask</code> and <code>hiboss send</code>.</li>
-          <li>It is not a remote terminal. You answer questions and read results; you do not see the full transcript.</li>
+          <li>It is not a remote terminal. You can follow a session and reply to it, but you do not type into the agent's terminal or approve its tool calls.</li>
           <li>The iPhone app is in TestFlight beta. The Mac app is a notarized download.</li>
         </ul>
         <h2 id="choose">Which one to use</h2>
@@ -125,7 +125,7 @@
         <h2 id="more">More guides</h2>
         <ul>
           <li><a href="/guides/claude-code-from-phone/">Answer Claude Code from your phone</a></li>
-          <li><a href="/guides/codex-from-phone/">Answer Codex from your phone</a></li>
+          <li><a href="/guides/codex-from-phone/">Codex remote control from your phone</a></li>
           <li><a href="/guides/">All guides</a></li>
         </ul>
         <p class="doc-meta">Updated December 2, 2026.</p>
