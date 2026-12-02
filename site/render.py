@@ -5,7 +5,10 @@ from pathlib import Path, PurePosixPath
 import sys
 
 SOURCE = Path(__file__).resolve().parent
-PAIRED = {'/': '/zh/', '/download/': '/zh/download/', '/docs/self-host/': '/zh/docs/self-host/'}
+GUIDES = ('/guides/', '/guides/claude-code-notifications/', '/guides/claude-code-from-phone/',
+          '/guides/codex-from-phone/')
+PAIRED = {'/': '/zh/', '/download/': '/zh/download/', '/docs/self-host/': '/zh/docs/self-host/',
+          **{url: '/zh' + url for url in GUIDES}}
 HEADER_ACTIVE = {'/download/', '/docs/self-host/', '/docs/agents/', '/changelog/',
                  '/zh/download/', '/zh/docs/self-host/'}
 
@@ -18,7 +21,7 @@ def fragment(kind: str, url: str) -> str:
     if kind == 'header':
         counterpart = url.removeprefix('/zh') if chinese else PAIRED.get(url, '/zh/')
         source = source.replace('{{language}}', counterpart)
-    active = HEADER_ACTIVE if kind == 'header' else {'/privacy/', '/support/'}
+    active = HEADER_ACTIVE if kind == 'header' else {'/privacy/', '/support/', '/guides/', '/zh/guides/'}
     if url in active:
         source = source.replace(f'href="{url}"', f'href="{url}" aria-current="page"')
     return source

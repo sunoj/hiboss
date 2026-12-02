@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Claude Code notifications on iPhone and Mac — HiBoss</title>
+  <meta name="description" content="Three ways to get notified when Claude Code needs you or finishes: a Notification hook, Remote Control push, and HiBoss. What each one sends and when.">
+  <link rel="canonical" href="https://hiboss.org/guides/claude-code-notifications/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-notifications/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-notifications/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/claude-code-notifications/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Claude Code notifications on iPhone and Mac">
+  <meta property="og:description" content="Three ways to get notified when Claude Code needs you or finishes: a Notification hook, Remote Control push, and HiBoss. What each one sends and when.">
+  <meta property="og:url" content="https://hiboss.org/guides/claude-code-notifications/">
+  <meta property="og:image" content="https://hiboss.org/assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Claude Code notifications on iPhone and Mac","description":"Three ways to get notified when Claude Code needs you or finishes: a Notification hook, Remote Control push, and HiBoss. What each one sends and when.","inLanguage":"en","url":"https://hiboss.org/guides/claude-code-notifications/","mainEntityOfPage":"https://hiboss.org/guides/claude-code-notifications/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-02","dateModified":"2026-12-02"}</script>
+  <link rel="icon" href="/assets/icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#compare">The three options</a></li>
+          <li><a href="#hook">1. A Notification hook</a></li>
+          <li><a href="#remote-control">2. Push from Remote Control</a></li>
+          <li><a href="#hiboss">3. HiBoss: the question arrives with its choices</a></li>
+          <li><a href="#limits">What HiBoss does not do</a></li>
+          <li><a href="#choose">Which one to use</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Guide</p>
+        <h1>Claude Code notifications on iPhone and Mac</h1>
+        <p class="lead">Claude Code can wait a long time for an answer you did not know it needed. There are three ways to hear about it: a hook on your computer, push from the Claude app, and HiBoss. They send different things, so the right one depends on what you want to do when the notification arrives.</p>
+
+        <h2 id="compare">The three options</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col"></th><th scope="col">Notification hook</th><th scope="col">Remote Control push</th><th scope="col">HiBoss</th></tr></thead>
+            <tbody>
+              <tr><td>Where it arrives</td><td>The computer running Claude Code, or a push service you call</td><td>Claude app on iOS and Android</td><td>iPhone, Lock Screen, Mac, web console</td></tr>
+              <tr><td>What it tells you</td><td>That Claude is waiting</td><td>A task finished or Claude needs a decision</td><td>The question itself, with choices</td></tr>
+              <tr><td>Answer from the notification</td><td>No</td><td>Open the session in the Claude app</td><td>Yes, tap a choice</td></tr>
+              <tr><td>Works with</td><td>Claude Code</td><td>Claude Code on a Claude subscription</td><td>Claude Code, Codex and other agents that can run a command</td></tr>
+              <tr><td>Setup</td><td>A few lines of JSON</td><td>Two settings</td><td>Your own server</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="hook">1. A Notification hook</h2>
+        <p>Claude Code runs your command when it sends a notification. The <code>Notification</code> event fires when Claude is waiting for input or permission. This example from the Claude Code documentation shows a macOS banner. Put it in <code>~/.claude/settings.json</code>:</p>
+        <pre><code>{
+  &quot;hooks&quot;: {
+    &quot;Notification&quot;: [
+      {
+        &quot;matcher&quot;: &quot;&quot;,
+        &quot;hooks&quot;: [
+          {
+            &quot;type&quot;: &quot;command&quot;,
+            &quot;command&quot;: &quot;osascript -e 'display notification \&quot;Claude Code needs your attention\&quot; with title \&quot;Claude Code\&quot;'&quot;
+          }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+        <p>Two details decide how useful this is:</p>
+        <ul>
+          <li>The <code>permission_prompt</code> notification fires after the prompt has waited about six seconds. <code>idle_prompt</code> fires about 60 seconds after Claude finished and you have not typed.</li>
+          <li>A <code>Stop</code> hook fires whenever Claude finishes responding, not only when the task is complete. A sound on every <code>Stop</code> is noisy during a long session.</li>
+        </ul>
+        <p>To reach your phone, have the hook call a push service instead of <code>osascript</code>. With ntfy, for example:</p>
+        <pre><code>curl -d &quot;Claude Code needs you&quot; ntfy.sh/&lt;a-long-random-topic&gt;</code></pre>
+        <p>The limit is that the notification says Claude is waiting, not what it is waiting for. You still walk back to the terminal to answer.</p>
+        <h2 id="remote-control">2. Push from Remote Control</h2>
+        <p>Remote Control connects the Claude app for iOS and Android, or claude.ai/code, to a Claude Code session running on your machine. Start it with <code>/remote-control</code> in a session or <code>claude --remote-control</code>. With the Claude mobile app signed in to the same account, open <code>/config</code> and turn on <strong>Push when Claude decides</strong> or <strong>Push when actions required</strong>. The second covers permission prompts and questions.</p>
+        <p>This is the shortest path if you use Claude Code with a Claude subscription. It needs a Claude subscription such as Pro, Max, Team or Enterprise; API keys, Amazon Bedrock and Google Cloud are not supported. The computer has to stay on with the <code>claude</code> process running. There is no per-event configuration.</p>
+        <p>For a closer look, read <a href="/guides/claude-code-from-phone/">Answer Claude Code from your phone</a>.</p>
+        <h2 id="hiboss">3. HiBoss: the question arrives with its choices</h2>
+        <p>HiBoss works at a different level. It does not watch Claude Code for prompts. The agent itself decides it needs you and runs a command:</p>
+        <pre><code>hiboss ask &quot;Ship v2.4 to production now?&quot; \
+  --option &quot;Ship&quot; --option &quot;Hold&quot; --default &quot;Hold&quot;</code></pre>
+        <p>The question appears on your iPhone, on the Lock Screen as a Live Activity, and at the top of your Mac. You tap a choice and the agent continues with it. If you do not answer in time, the agent receives the default marked as automatic, never as your reply.</p>
+        <ul>
+          <li>Results and blockers arrive with <code>hiboss send</code>, by priority.</li>
+          <li>Progress posts and live panels send no notification. You look when you choose.</li>
+          <li>Several agents on several machines land in one place, each question with its project, branch and session.</li>
+          <li>Everything stays on a server in your own Cloudflare account. HiBoss is open source under the MIT License.</li>
+        </ul>
+        <p>To set it up:</p>
+        <ol>
+          <li>Deploy the server to your own Cloudflare account with <code>npm run setup</code>. The <a href="/docs/self-host/">self-host guide</a> covers every step.</li>
+          <li>Install the CLI on the machine where your agents run: <code>curl -fsSL https://hiboss.org/install.sh | sh</code></li>
+          <li>Run <code>hiboss setup --server &lt;your-server-url&gt;</code> and pair the <a href="/download/">iPhone or Mac app</a> with the QR code it prints.</li>
+          <li>Run <code>hiboss setup agents</code> and <code>hiboss setup hooks --global</code>. Claude Code and Codex then know when to use <code>hiboss ask</code> and <code>hiboss send</code>.</li>
+        </ol>
+        <h2 id="limits">What HiBoss does not do</h2>
+        <ul>
+          <li>You run the server. There is no hosted HiBoss account, so the first setup takes longer than installing an app.</li>
+          <li>HiBoss does not forward the agent's built-in permission prompts. It carries what the agent sends with <code>hiboss ask</code> and <code>hiboss send</code>.</li>
+          <li>It is not a remote terminal. You answer questions and read results; you do not see the full transcript.</li>
+          <li>The iPhone app is in TestFlight beta. The Mac app is a notarized download.</li>
+        </ul>
+        <h2 id="choose">Which one to use</h2>
+        <ul>
+          <li>You sit near the computer and only want a nudge: the Notification hook.</li>
+          <li>You use Claude Code on a subscription and want the whole session on your phone: Remote Control.</li>
+          <li>You run long tasks, more than one agent, or agents other than Claude Code, and want to answer in one tap: HiBoss.</li>
+        </ul>
+        <p>They combine well. Remote Control handles permission prompts; HiBoss carries the decisions and results the agent chooses to bring you.</p>
+
+        <h2 id="more">More guides</h2>
+        <ul>
+          <li><a href="/guides/claude-code-from-phone/">Answer Claude Code from your phone</a></li>
+          <li><a href="/guides/codex-from-phone/">Answer Codex from your phone</a></li>
+          <li><a href="/guides/">All guides</a></li>
+        </ul>
+        <p class="doc-meta">Updated December 2, 2026.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

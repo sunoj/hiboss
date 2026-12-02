@@ -1,7 +1,8 @@
 # HiBoss public site
 
 This static site serves `hiboss.org`: the home page, download page, self-host and agent guides, changelog,
-privacy policy and support page, with Chinese versions of home, download and the self-host guide under `/zh/`.
+privacy policy and support page, and the articles under `/guides/`, with Chinese versions of home, download,
+the self-host guide and the guides under `/zh/`.
 It uses plain HTML, local stylesheets, one local display font and small local scripts, with no cookies or external
 resources. It is separate from the authenticated admin console in `web/`.
 

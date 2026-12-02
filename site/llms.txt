@@ -17,6 +17,10 @@
 - [Download](https://hiboss.org/download/): iPhone app, Mac app and the `hiboss` CLI install command
 - [Self-host guide](https://hiboss.org/docs/self-host/): deploy the server on a Cloudflare account and pair the apps
 - [For agents](https://hiboss.org/docs/agents/): the CLI commands an agent uses and when to use each
+- [Guides](https://hiboss.org/guides/): practical guides for working with coding agents away from the terminal
+- [Claude Code notifications on iPhone and Mac](https://hiboss.org/guides/claude-code-notifications/): Notification hook, Remote Control push and HiBoss compared
+- [Answer Claude Code from your phone](https://hiboss.org/guides/claude-code-from-phone/): how Remote Control and HiBoss differ
+- [Answer Codex from your phone](https://hiboss.org/guides/codex-from-phone/): Codex in the ChatGPT app, CLI notifications and HiBoss
 - [Changelog](https://hiboss.org/changelog/): what changed in each release
 - [Privacy](https://hiboss.org/privacy/): how the apps, CLI and MCP plugin handle data
 - [Support](https://hiboss.org/support/): setup help and how to report a problem
@@ -27,3 +31,7 @@
 - [首页](https://hiboss.org/zh/)
 - [下载](https://hiboss.org/zh/download/)
 - [自托管指南](https://hiboss.org/zh/docs/self-host/)
+- [指南](https://hiboss.org/zh/guides/)
+- [在 iPhone 和 Mac 上接收 Claude Code 通知](https://hiboss.org/zh/guides/claude-code-notifications/)
+- [用手机回复 Claude Code](https://hiboss.org/zh/guides/claude-code-from-phone/)
+- [用手机回复 Codex](https://hiboss.org/zh/guides/codex-from-phone/)

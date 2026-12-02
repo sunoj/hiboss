@@ -23,6 +23,14 @@ NAVIGATION = (
     ('zh/index.html', '/', 'en', None),
     ('zh/download/index.html', '/download/', 'en', '/zh/download/'),
     ('zh/docs/self-host/index.html', '/docs/self-host/', 'en', '/zh/docs/self-host/'),
+    ('guides/index.html', '/zh/guides/', 'zh-Hans', '/guides/'),
+    ('guides/claude-code-notifications/index.html', '/zh/guides/claude-code-notifications/', 'zh-Hans', None),
+    ('guides/claude-code-from-phone/index.html', '/zh/guides/claude-code-from-phone/', 'zh-Hans', None),
+    ('guides/codex-from-phone/index.html', '/zh/guides/codex-from-phone/', 'zh-Hans', None),
+    ('zh/guides/index.html', '/guides/', 'en', '/zh/guides/'),
+    ('zh/guides/claude-code-notifications/index.html', '/guides/claude-code-notifications/', 'en', None),
+    ('zh/guides/claude-code-from-phone/index.html', '/guides/claude-code-from-phone/', 'en', None),
+    ('zh/guides/codex-from-phone/index.html', '/guides/codex-from-phone/', 'en', None),
 )
 PAGES = [page for page, _, _, _ in NAVIGATION]
 
