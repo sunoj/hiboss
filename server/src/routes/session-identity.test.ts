@@ -2,7 +2,7 @@
 // same-device rule for parent_session_id.
 // Depends on cloudflare:test, test-helpers, and the Hono app.
 
-import { testRequest } from '../test-request';
+import { testRequest, testJson } from '../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { seedDatabase } from '../test-helpers';
@@ -40,9 +40,8 @@ async function storedParent(id: string): Promise<string | null> {
 
 describe('session identity fields', () => {
   it('stores host, runtime and dispatch_ref and returns them', async () => {
-    const res = await register('ident-main', { id: 'ident-root', host: 'mini', runtime: 'claude' });
-    expect(res.status).toBe(201);
-    const data = await res.json() as Record<string, unknown>;
+    const data = await testJson(201,
+      register('ident-main', { id: 'ident-root', host: 'mini', runtime: 'claude' })) as Record<string, unknown>;
     expect(data).toMatchObject({ host: 'mini', runtime: 'claude', dispatch_ref: null, parent_session_id: null });
     expect(data).not.toHaveProperty('parent_rejected');
     const row = await env.DB.prepare('SELECT host, runtime, dispatch_ref FROM sessions WHERE id = ?').bind('ident-root').first();
@@ -64,9 +63,8 @@ describe('session identity fields', () => {
 
 describe('parent_session_id', () => {
   it('accepts a parent whose agent is on the same device', async () => {
-    const res = await register('ident-sibling', { id: 'ident-child', runtime: 'aid', dispatch_ref: 't-1', parent_session_id: 'ident-root' });
-    expect(res.status).toBe(201);
-    const data = await res.json() as Record<string, unknown>;
+    const data = await testJson(201,
+      register('ident-sibling', { id: 'ident-child', runtime: 'aid', dispatch_ref: 't-1', parent_session_id: 'ident-root' })) as Record<string, unknown>;
     expect(data).toMatchObject({ parent_session_id: 'ident-root', dispatch_ref: 't-1' });
     expect(data).not.toHaveProperty('parent_rejected');
     expect(await storedParent('ident-child')).toBe('ident-root');

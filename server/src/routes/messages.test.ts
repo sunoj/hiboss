@@ -12,9 +12,7 @@ import { env } from 'cloudflare:test';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seedDatabase, authHeaders, createAgentAuth } from '../test-helpers';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 
 afterEach(() => {
   vi.restoreAllMocks();

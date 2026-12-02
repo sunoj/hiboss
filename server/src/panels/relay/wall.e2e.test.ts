@@ -12,9 +12,8 @@ import type { PanelRoom } from './room';
 beforeAll(seed);
 
 async function wall(headers: Record<string, string>) {
-  const issued = await SELF.fetch('https://test.local/api/panel-wall-connections', {
-    method: 'POST', headers, body: JSON.stringify({ targetBossId: bossId }),
-  });
+  const issued = await testRequest('POST', 'https://test.local/api/panel-wall-connections', headers,
+    { targetBossId: bossId });
   expect(issued.status).toBe(201);
   const { ticket } = await issued.json<{ ticket: string }>();
   const response = await testRequest('GET', 'https://test.local/api/panel-relay',
@@ -54,9 +53,7 @@ it('rejects unauthenticated and cross-boss wall tickets', async () => {
   const endpoint = 'https://test.local/api/panel-wall-connections';
   expect((await SELF.fetch(endpoint, { method: 'POST' })).status).toBe(401);
   for (const headers of [authHeaders(), bossHeaders]) {
-    const response = await SELF.fetch(endpoint, {
-      method: 'POST', headers, body: JSON.stringify({ targetBossId: 'unrelated-boss' }),
-    });
+    const response = await testRequest('POST', endpoint, headers, { targetBossId: 'unrelated-boss' });
     expect(response.status).toBe(403);
   }
 });

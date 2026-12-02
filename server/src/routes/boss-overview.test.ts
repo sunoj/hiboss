@@ -3,6 +3,7 @@
 // scoped to the boss's accessible agents.
 // Depends on cloudflare:test, test-helpers, and the Hono app.
 
+import { testJson } from '../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { seedDatabase, seedBossToken } from '../test-helpers';
@@ -52,9 +53,8 @@ function bossHeaders(): Record<string, string> {
 
 describe('GET /api/boss/overview', () => {
   it('returns KPIs scoped to accessible agents', async () => {
-    const res = await SELF.fetch('http://localhost/api/boss/overview', { headers: bossHeaders() });
-    expect(res.status).toBe(200);
-    const body = await res.json() as {
+    const body = await testJson(200,
+      SELF.fetch('http://localhost/api/boss/overview', { headers: bossHeaders() })) as {
       kpis: Record<string, number>;
       priorityDistribution: Record<string, number>;
       sessionStatus: Record<string, number>;

@@ -39,15 +39,13 @@ describe('POST /api/progress', () => {
       body: new Uint8Array([1, 2, 3]),
     });
     const attachment = await upload.json() as { url: string };
-    const res = await testRequest('POST', 'https://test.local/api/progress', authHeaders(), {
+    const post = await testJson(201, testRequest('POST', 'https://test.local/api/progress', authHeaders(), {
         body: 'Shipped the feed',
         agent_label: 'claude-code',
         model: 'claude-opus-5',
         media: [{ url: attachment.url, kind: 'image', content_type: 'image/png', size: 3 }],
         tags: ['release'],
-      });
-    expect(res.status).toBe(201);
-    const post = await res.json() as { id: string; project: string; agent_name: string; agent_label: string | null; model: string | null; media: unknown[]; tags: string[]; created_at: string; team: { handle: string; display_name: string; avatar_url: string; registered: boolean }; like_count: number; liked: boolean };
+      })) as { id: string; project: string; agent_name: string; agent_label: string | null; model: string | null; media: unknown[]; tags: string[]; created_at: string; team: { handle: string; display_name: string; avatar_url: string; registered: boolean }; like_count: number; liked: boolean };
     expect(post.project).toBe('test-agent');
     expect(post.agent_name).toBe('test-agent');
     expect(post.agent_label).toBe('claude-code');
@@ -144,17 +142,15 @@ describe('progress visibility and lifecycle', () => {
   );
 
   it('limits agent feeds to the caller own posts', async () => {
-    const res = await SELF.fetch('https://test.local/api/progress?limit=10', { headers: authHeaders() });
-    expect(res.status).toBe(200);
-    const data = await res.json() as { posts: { id: string }[] };
+    const data = await testJson(200,
+      SELF.fetch('https://test.local/api/progress?limit=10', { headers: authHeaders() })) as { posts: { id: string }[] };
     expect(data.posts.map((post) => post.id)).toContain('progress-own');
     expect(data.posts.map((post) => post.id)).not.toContain('progress-other');
   });
 
   it('limits boss feeds to accessible agents and supports project summaries', async () => {
-    const feed = await SELF.fetch('https://test.local/api/progress?agent_id=progress-other', { headers: bossHeaders() });
-    expect(feed.status).toBe(200);
-    const data = await feed.json() as { posts: { id: string }[] };
+    const data = await testJson(200,
+      SELF.fetch('https://test.local/api/progress?agent_id=progress-other', { headers: bossHeaders() })) as { posts: { id: string }[] };
     expect(data.posts.map((post) => post.id)).toEqual([]);
     const projects = await SELF.fetch('https://test.local/api/progress/projects', { headers: bossHeaders() });
     const projectData = await projects.json() as { projects: { project: string; count: number; agent_id: string; last_post_at: string }[] };

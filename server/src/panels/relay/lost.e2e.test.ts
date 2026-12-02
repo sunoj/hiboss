@@ -1,6 +1,7 @@
 // Exercises server-authored endings, request withdrawal, and owner recovery.
 // Runs through authenticated session routes, the hourly cron, and real panel sockets.
 
+import { testRequest } from '../../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
 import { authHeaders } from '../../test-helpers';
@@ -81,9 +82,8 @@ it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
   await ended();
   const loss = await lifecycle(id);
   const sessionId = crypto.randomUUID();
-  const register = (id: string) => SELF.fetch('https://test.local/api/sessions', {
-    method: 'POST', headers: authHeaders(), body: JSON.stringify({ id, project: 'relay' }),
-  });
+  const register = (id: string) => testRequest('POST', 'https://test.local/api/sessions', authHeaders(),
+    { id, project: 'relay' });
   expect((await register(sessionId)).status).toBe(201);
   const producer = await connect(id);
   try {
@@ -116,9 +116,7 @@ it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
     await ended();
     expect((await lifecycle(id)).taskState).toBe('running');
     if (action === 'update') expect((await control(id, 'pause', 3, await state(id))).status).toBe(200);
-    const end = await SELF.fetch(`https://test.local/api/sessions/${sessionId}`, {
-      method: 'DELETE', headers: authHeaders(),
-    });
+    const end = await testRequest('DELETE', `https://test.local/api/sessions/${sessionId}`, authHeaders());
     expect(end.status).toBe(200);
     expect(await lifecycle(id)).toMatchObject({ taskState: 'lost', lostReason: 'session_ended' });
   } finally { producer.socket.close(); }

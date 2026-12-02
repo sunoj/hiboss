@@ -2,14 +2,12 @@
 // Covers posting reactions and fetching reactions from metadata.
 // Depends on cloudflare:test, vitest, and reactions.ts.
 
-import { testRequest } from '../test-request';
+import { testRequest, testJson } from '../test-request';
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { env } from 'cloudflare:test';
 import { seedDatabase, authHeaders, getTestAgentId } from '../test-helpers';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 afterEach(() => vi.unstubAllGlobals());
 
 describe('POST /api/messages/:id/react', () => {
@@ -62,9 +60,8 @@ describe('GET /api/messages/:id/reactions', () => {
       "INSERT INTO messages (id, agent_id, direction, mode, body, status, channel) VALUES (?, ?, 'boss_to_agent', 'async', 'No reactions', 'sent', 'api')"
     ).bind(msgId, agentId).run();
 
-    const res = await testRequest('GET', `https://test.local/api/messages/${msgId}/reactions`, authHeaders());
-    expect(res.status).toBe(200);
-    const data = await res.json() as { reactions: unknown[] };
+    const data = await testJson(200,
+      testRequest('GET', `https://test.local/api/messages/${msgId}/reactions`, authHeaders())) as { reactions: unknown[] };
     expect(data.reactions).toEqual([]);
   });
 
@@ -75,9 +72,8 @@ describe('GET /api/messages/:id/reactions', () => {
       "INSERT INTO messages (id, agent_id, direction, mode, body, status, channel, metadata) VALUES (?, ?, 'boss_to_agent', 'async', 'With meta reactions', 'sent', 'api', ?)"
     ).bind(msgId, agentId, JSON.stringify({ reactions })).run();
 
-    const res = await testRequest('GET', `https://test.local/api/messages/${msgId}/reactions`, authHeaders());
-    expect(res.status).toBe(200);
-    const data = await res.json() as { reactions: unknown[] };
+    const data = await testJson(200,
+      testRequest('GET', `https://test.local/api/messages/${msgId}/reactions`, authHeaders())) as { reactions: unknown[] };
     expect(data.reactions).toEqual(reactions);
   });
 });

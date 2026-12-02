@@ -2,6 +2,7 @@
 // Covers hidden panels, expiry, resolution, pagination, and current access boundaries.
 // Dependencies: the real Worker/D1 and authenticated questionnaire fixtures.
 
+import { testJson } from '../../../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { authHeaders, getTestAgentId, seedBossToken } from '../../../test-helpers';
@@ -59,9 +60,8 @@ describe('pending questionnaire discovery', () => {
     const ids: string[] = [];
     let cursor: string | null = null;
     do {
-      const response = await discover(`?limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
-      expect(response.status).toBe(200);
-      const page: Page = await response.json();
+      const page: Page = await testJson(200,
+        discover(`?limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`));
       expect(page.requests.length).toBeLessThanOrEqual(2);
       ids.push(...page.requests.map(row => row.requestId));
       cursor = page.nextCursor;

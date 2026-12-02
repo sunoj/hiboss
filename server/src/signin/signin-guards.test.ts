@@ -2,7 +2,8 @@
 // approving token, signing registrations and the open-request cap.
 // Depends on cloudflare:test, test-helpers and ./test-support.
 
-import { env, SELF } from 'cloudflare:test';
+import { testRequest, testJson } from '../test-request';
+import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { seedBossToken, seedDatabase } from '../test-helpers';
 import { approvedCode, complete, open, registration, status, act } from './test-support';
@@ -71,9 +72,8 @@ describe('sign-in signing registration', () => {
     const opened = await open('Signed Mac');
     const code = await approvedCode(opened.request_id, ADMIN);
     const signing = await registration('hiboss-signin-v1', opened.request_id);
-    const res = await complete(opened.poll_token, { code, signing });
-    expect(res.status).toBe(200);
-    const grant = await res.json() as { signing_key_id?: string };
+    const grant = await testJson(200,
+      complete(opened.poll_token, { code, signing })) as { signing_key_id?: string };
     expect(grant.signing_key_id).toBeTruthy();
     const client = await env.DB.prepare("SELECT kind FROM boss_clients WHERE label = 'Signed Mac'").first<{ kind: string }>();
     expect(client?.kind).toBe('macos');
@@ -90,9 +90,7 @@ describe('sign-in signing registration', () => {
 
 describe('sign-in request admission', () => {
   async function post(headers: Record<string, string>, label = 'Mac'): Promise<Response> {
-    return SELF.fetch('http://localhost/api/signin/requests', {
-      method: 'POST', headers, body: JSON.stringify({ device_label: label }),
-    });
+    return testRequest('POST', 'http://localhost/api/signin/requests', headers, { device_label: label });
   }
 
   it('requires a JSON content type', async () => {
@@ -135,9 +133,8 @@ describe('sign-in housekeeping', () => {
       "INSERT INTO signin_requests (id, poll_token_hash, device_label, created_at, expires_at) VALUES (?, ?, 'filler', '2000-01-01', '2999-01-01')",
     ).bind(`filler-${i}`, `filler-hash-${i}`));
     await env.DB.batch(statements);
-    const res = await SELF.fetch('http://localhost/api/signin/requests', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_label: 'Mac' }),
-    });
+    const res = await testRequest('POST', 'http://localhost/api/signin/requests', { 'Content-Type': 'application/json' },
+      { device_label: 'Mac' });
     expect(res.status).toBe(429);
     await env.DB.prepare("UPDATE signin_requests SET expires_at = '2000-01-01T00:00:00.000Z' WHERE id LIKE 'filler-%'").run();
     expect((await open()).request_id).toMatch(/^[0-9a-f]{32}$/);

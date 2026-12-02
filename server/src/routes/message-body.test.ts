@@ -1,6 +1,6 @@
 // Verifies long agent bodies survive send, blocking ask, and edits without client metadata changes.
 // Exercises Worker routes and D1 storage, including the existing surrounding-whitespace trim.
-import { testRequest } from '../test-request';
+import { testRequest, testJson } from '../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Mode } from '../types';
@@ -52,9 +52,8 @@ async function expectStoredMessage(
     .bind(id).first<{ body: string; mode: Mode; metadata: string | null }>();
   expect(stored).toMatchObject({ body, mode });
   expect(clientMetadata(JSON.parse(stored?.metadata ?? 'null'))).toEqual(metadata ?? null);
-  const detail = await SELF.fetch(`https://test.local/api/messages/${id}`, { headers: authHeaders() });
-  expect(detail.status).toBe(200);
-  const message = await detail.json() as { body: string; mode: Mode; metadata: unknown };
+  const message = await testJson(200,
+    SELF.fetch(`https://test.local/api/messages/${id}`, { headers: authHeaders() })) as { body: string; mode: Mode; metadata: unknown };
   expect(message.body).toBe(body);
   expect(message.mode).toBe(mode);
   expect(clientMetadata(message.metadata)).toEqual(metadata ?? null);

@@ -91,9 +91,8 @@ describe('POST /api/pairing/redeem', () => {
     ) as { token: string; boss: { id: string; name: string; role: string } };
     expect(data.token).toMatch(/^hb_boss_[0-9a-f]{64}$/);
     expect(data.boss).toEqual({ id: bossId, name: 'Pairing Boss', role: 'admin' });
-    const newMe = await SELF.fetch('http://localhost/api/boss/me', { headers: bossHeaders(data.token) });
-    expect(newMe.status).toBe(200);
-    const newMeData = await newMe.json() as { token_id: string };
+    const newMeData = await testJson(200,
+      SELF.fetch('http://localhost/api/boss/me', { headers: bossHeaders(data.token) })) as { token_id: string };
     expect(newMeData.token_id).toBeTruthy();
     expect((await SELF.fetch('http://localhost/api/boss/me', { headers: bossHeaders() })).status).toBe(200);
     const token = await env.DB.prepare('SELECT id, label, revoked_at FROM boss_tokens WHERE token_hash = ?')
@@ -133,9 +132,8 @@ describe('POST /api/pairing/redeem', () => {
 
 describe('boss token management', () => {
   it('lists metadata without hashes or bearer values', async () => {
-    const response = await SELF.fetch('http://localhost/api/boss/tokens', { headers: bossHeaders(TOKEN_MANAGEMENT_TOKEN) });
-    expect(response.status).toBe(200);
-    const data = await response.json() as { tokens: Array<Record<string, unknown>> };
+    const data = await testJson(200,
+      SELF.fetch('http://localhost/api/boss/tokens', { headers: bossHeaders(TOKEN_MANAGEMENT_TOKEN) })) as { tokens: Array<Record<string, unknown>> };
     expect(data.tokens.length).toBeGreaterThan(0);
     expect(data.tokens[0]).not.toHaveProperty('token_hash');
     expect(data.tokens[0]).not.toHaveProperty('token');

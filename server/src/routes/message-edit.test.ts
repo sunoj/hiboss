@@ -9,9 +9,7 @@ import { authHeaders, getTestAgentId, seedDatabase, createAgentAuth } from '../t
 
 const API_BASE = 'https://test.local/api/messages';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 
 afterEach(() => {
   vi.restoreAllMocks();

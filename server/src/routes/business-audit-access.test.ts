@@ -8,9 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createAgent } from '../agent-keys';
 import { seedBossToken, seedDatabase } from '../test-helpers';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 const base = 'https://test.local';
 
 async function agent(name: string): Promise<{ id: string; key: string }> {

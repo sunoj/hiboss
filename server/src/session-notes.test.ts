@@ -1,5 +1,6 @@
 // Session notes integration coverage for authorization, retries and read state.
 // Uses the real Worker and D1 with shared seeded credentials.
+import { testRequest } from './test-request';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { env, SELF } from 'cloudflare:test';
 import { seedDatabase, seedBossToken, authHeaders, createAgentAuth } from './test-helpers';
@@ -143,9 +144,7 @@ describe('session note contract', () => {
 
   it('deregistering a note-bearing session retains its completed history', async () => {
     await post(path(), { body: 'retain' });
-    const result = await SELF.fetch('https://test/api/sessions/note-session', {
-      method: 'DELETE', headers: authHeaders(),
-    });
+    const result = await testRequest('DELETE', 'https://test/api/sessions/note-session', authHeaders());
     expect(result.status).toBe(200);
     expect((await get(path(), bossHeaders('notes-manager'))).status).toBe(200);
     expect(await env.DB.prepare('SELECT status FROM sessions WHERE id = ?')

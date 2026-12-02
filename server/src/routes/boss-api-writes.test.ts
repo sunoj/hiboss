@@ -44,10 +44,9 @@ describe('POST /api/boss/messages/:id/reply', () => {
       "INSERT INTO messages (id, agent_id, direction, mode, channel, body, status, priority, session_id) VALUES (?, ?, 'agent_to_boss', 'async', 'api', ?, 'sent', 'normal', ?)"
     ).bind('affinity-parent', getTestAgentId(), 'Question from session A', 'affinity-sess-a').run();
 
-    const res = await testRequest('POST', 'http://localhost/api/boss/messages/affinity-parent/reply',
-      bossHeaders(), { body: 'Do the two immediate fixes' });
-    expect(res.status).toBe(201);
-    const reply = await res.json() as { id: string; target_session_id: string | null };
+    const reply = await testJson(201,
+      testRequest('POST', 'http://localhost/api/boss/messages/affinity-parent/reply',
+        bossHeaders(), { body: 'Do the two immediate fixes' })) as { id: string; target_session_id: string | null };
     expect(reply.target_session_id).toBe('affinity-sess-a');
     const event = await env.DB.prepare('SELECT session_id, message_id FROM session_events WHERE message_id = ?').bind(reply.id).first<{ session_id: string; message_id: string }>();
     expect(event).toEqual({ session_id: 'affinity-sess-a', message_id: reply.id });
@@ -84,9 +83,8 @@ describe('GET /api/boss/sessions', () => {
       "INSERT OR REPLACE INTO sessions (id, agent_id, label, status, last_seen_at) VALUES (?, ?, ?, ?, datetime('now'))"
     ).bind('boss-sess-1', getTestAgentId(), 'test-session', 'working').run();
 
-    const res = await SELF.fetch('http://localhost/api/boss/sessions', { headers: bossHeaders() });
-    expect(res.status).toBe(200);
-    const data = await res.json() as { sessions: unknown[] };
+    const data = await testJson(200,
+      SELF.fetch('http://localhost/api/boss/sessions', { headers: bossHeaders() })) as { sessions: unknown[] };
     expect(data.sessions).toBeInstanceOf(Array);
   });
 });
@@ -96,10 +94,9 @@ describe('POST /api/boss/sessions/:id/message', () => {
     await env.DB.prepare(
       "INSERT INTO sessions (id, agent_id, label, status) VALUES (?, ?, ?, 'working')"
     ).bind('boss-sess-cmd', getTestAgentId(), 'cmd-session').run();
-    const res = await testRequest('POST', 'http://localhost/api/boss/sessions/boss-sess-cmd/message',
-      bossHeaders(), { body: 'Run the deploy', priority: 'high' });
-    expect(res.status).toBe(201);
-    const data = await res.json() as { id: string; direction: string; target_session_id: string; priority: string; body: string };
+    const data = await testJson(201,
+      testRequest('POST', 'http://localhost/api/boss/sessions/boss-sess-cmd/message',
+        bossHeaders(), { body: 'Run the deploy', priority: 'high' })) as { id: string; direction: string; target_session_id: string; priority: string; body: string };
     expect(data.direction).toBe('boss_to_agent');
     expect(data.target_session_id).toBe('boss-sess-cmd');
     expect(data.priority).toBe('high');

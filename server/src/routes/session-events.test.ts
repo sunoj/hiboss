@@ -25,9 +25,7 @@ interface HistoryResponse {
 
 const prefix = `session-events-${Date.now()}`;
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 
 async function createSession(id: string): Promise<void> {
   await env.DB.prepare(

@@ -8,9 +8,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { seedDatabase, authHeaders, getTestAgentId } from '../test-helpers';
 import { logAudit } from '../audit';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 
 describe('logAudit', () => {
   it('writes an audit entry to D1', async () => {
@@ -64,18 +62,16 @@ describe('GET /api/audit', () => {
   });
 
   it('filters by action', async () => {
-    const res = await testRequest('GET', 'https://test.local/api/audit?action=message.send', authHeaders());
-    expect(res.status).toBe(200);
-    const data = await res.json() as { entries: { action: string }[] };
+    const data = await testJson(200,
+      testRequest('GET', 'https://test.local/api/audit?action=message.send', authHeaders())) as { entries: { action: string }[] };
     for (const entry of data.entries) {
       expect(entry.action).toBe('message.send');
     }
   });
 
   it('supports limit and offset', async () => {
-    const res = await testRequest('GET', 'https://test.local/api/audit?limit=1&offset=0', authHeaders());
-    expect(res.status).toBe(200);
-    const data = await res.json() as { entries: unknown[] };
+    const data = await testJson(200,
+      testRequest('GET', 'https://test.local/api/audit?limit=1&offset=0', authHeaders())) as { entries: unknown[] };
     expect(data.entries.length).toBeLessThanOrEqual(1);
   });
 });

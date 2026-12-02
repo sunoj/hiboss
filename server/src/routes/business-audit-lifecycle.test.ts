@@ -9,9 +9,7 @@ const api = 'https://test.local/api';
 const unique = (name: string): string => `lifecycle-${name}-${crypto.randomUUID()}`;
 const headers = (token: string): Record<string, string> => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 afterEach(() => { vi.unstubAllGlobals(); });
 
 async function agent(name: string) {

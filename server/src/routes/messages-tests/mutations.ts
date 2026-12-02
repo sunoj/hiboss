@@ -1,5 +1,6 @@
 // Message API regression suites extracted to keep each file bounded.
 // Registers cases in messages.test.ts; depends on its shared database setup.
+import { testRequest, testJson } from '../../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { authHeaders, getTestAgentId } from '../../test-helpers';
@@ -7,43 +8,27 @@ import { hashApiKey } from '../../middleware/auth';
 
 describe('PATCH /api/messages/:id', () => {
   it('updates message status', async () => {
-    const createRes = await SELF.fetch('https://test.local/api/messages', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'Patch test' }),
-    });
+    const createRes = await testRequest('POST', 'https://test.local/api/messages', authHeaders(),
+      { body: 'Patch test' });
     const { id } = await createRes.json() as { id: string };
 
-    const res = await SELF.fetch(`https://test.local/api/messages/${id}`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ status: 'read' }),
-    });
-    expect(res.status).toBe(200);
-    const data = await res.json() as { status: string };
+    const data = await testJson(200,
+      testRequest('PATCH', `https://test.local/api/messages/${id}`, authHeaders(),
+        { status: 'read' })) as { status: string };
     expect(data.status).toBe('read');
   });
 
   it('rejects backward status transitions', async () => {
-    const createRes = await SELF.fetch('https://test.local/api/messages', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'Backward transition test' }),
-    });
+    const createRes = await testRequest('POST', 'https://test.local/api/messages', authHeaders(),
+      { body: 'Backward transition test' });
     const { id } = await createRes.json() as { id: string };
 
-    const firstPatch = await SELF.fetch(`https://test.local/api/messages/${id}`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ status: 'read' }),
-    });
+    const firstPatch = await testRequest('PATCH', `https://test.local/api/messages/${id}`, authHeaders(),
+      { status: 'read' });
     expect(firstPatch.status).toBe(200);
 
-    const secondPatch = await SELF.fetch(`https://test.local/api/messages/${id}`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ status: 'delivered' }),
-    });
+    const secondPatch = await testRequest('PATCH', `https://test.local/api/messages/${id}`, authHeaders(),
+      { status: 'delivered' });
     expect(secondPatch.status).toBe(400);
     expect(await secondPatch.text()).toContain('invalid status transition');
   });
@@ -71,38 +56,24 @@ describe('PATCH /api/messages/:id', () => {
   });
 
   it('updates message body', async () => {
-    const createRes = await SELF.fetch('https://test.local/api/messages', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'Original body' }),
-    });
+    const createRes = await testRequest('POST', 'https://test.local/api/messages', authHeaders(),
+      { body: 'Original body' });
     const { id } = await createRes.json() as { id: string };
 
-    const res = await SELF.fetch(`https://test.local/api/messages/${id}`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'Updated body' }),
-    });
-    expect(res.status).toBe(200);
-    const data = await res.json() as { body: string };
+    const data = await testJson(200,
+      testRequest('PATCH', `https://test.local/api/messages/${id}`, authHeaders(),
+        { body: 'Updated body' })) as { body: string };
     expect(data.body).toBe('Updated body');
   });
 
   it('updates both status and body', async () => {
-    const createRes = await SELF.fetch('https://test.local/api/messages', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'Original body' }),
-    });
+    const createRes = await testRequest('POST', 'https://test.local/api/messages', authHeaders(),
+      { body: 'Original body' });
     const { id } = await createRes.json() as { id: string };
 
-    const res = await SELF.fetch(`https://test.local/api/messages/${id}`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ status: 'read', body: 'Updated body' }),
-    });
-    expect(res.status).toBe(200);
-    const data = await res.json() as { status: string, body: string };
+    const data = await testJson(200,
+      testRequest('PATCH', `https://test.local/api/messages/${id}`, authHeaders(),
+        { status: 'read', body: 'Updated body' })) as { status: string, body: string };
     expect(data.status).toBe('read');
     expect(data.body).toBe('Updated body');
   });
@@ -112,11 +83,8 @@ describe('PATCH /api/messages/:id', () => {
       "INSERT INTO messages (id, agent_id, direction, mode, body, status, priority) VALUES (?, ?, 'boss_to_agent', 'async', 'Boss sent this', 'sent', 'normal')"
     ).bind('patch-body-forbidden', getTestAgentId()).run();
 
-    const res = await SELF.fetch('https://test.local/api/messages/patch-body-forbidden', {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'Should not apply' }),
-    });
+    const res = await testRequest('PATCH', 'https://test.local/api/messages/patch-body-forbidden', authHeaders(),
+      { body: 'Should not apply' });
     expect(res.status).toBe(403);
     expect(await res.text()).toContain('only agent_to_boss messages can be edited');
   });
@@ -126,89 +94,57 @@ describe('PATCH /api/messages/:id', () => {
       "INSERT INTO messages (id, agent_id, direction, mode, channel, body, status, priority) VALUES (?, ?, 'agent_to_boss', 'async', 'api', ?, 'delivered', 'normal')"
     ).bind('patch-edit-audit', getTestAgentId(), 'Original').run();
 
-    const res = await SELF.fetch('https://test.local/api/messages/patch-edit-audit', {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'Edited remotely' }),
-    });
-    expect(res.status).toBe(200);
-    const data = await res.json() as { body: string };
+    const data = await testJson(200,
+      testRequest('PATCH', 'https://test.local/api/messages/patch-edit-audit', authHeaders(),
+        { body: 'Edited remotely' })) as { body: string };
     expect(data.body).toBe('Edited remotely');
   });
 
   it('returns 400 when neither status nor body is provided', async () => {
-    const createRes = await SELF.fetch('https://test.local/api/messages', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'No update test' }),
-    });
+    const createRes = await testRequest('POST', 'https://test.local/api/messages', authHeaders(),
+      { body: 'No update test' });
     const { id } = await createRes.json() as { id: string };
 
-    const res = await SELF.fetch(`https://test.local/api/messages/${id}`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({}),
-    });
+    const res = await testRequest('PATCH', `https://test.local/api/messages/${id}`, authHeaders(), {});
     expect(res.status).toBe(400);
     expect(await res.text()).toContain('status or body is required');
   });
 
   it('rejects invalid status', async () => {
-    const createRes = await SELF.fetch('https://test.local/api/messages', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'Invalid status test' }),
-    });
+    const createRes = await testRequest('POST', 'https://test.local/api/messages', authHeaders(),
+      { body: 'Invalid status test' });
     const { id } = await createRes.json() as { id: string };
 
-    const res = await SELF.fetch(`https://test.local/api/messages/${id}`, {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ status: 'invalid' }),
-    });
+    const res = await testRequest('PATCH', `https://test.local/api/messages/${id}`, authHeaders(),
+      { status: 'invalid' });
     expect(res.status).toBe(400);
   });
 });
 
 describe('POST /api/messages/:id/react', () => {
   it('rejects empty emoji', async () => {
-    const createRes = await SELF.fetch('https://test.local/api/messages', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'React test' }),
-    });
+    const createRes = await testRequest('POST', 'https://test.local/api/messages', authHeaders(),
+      { body: 'React test' });
     const { id } = await createRes.json() as { id: string };
 
-    const res = await SELF.fetch(`https://test.local/api/messages/${id}/react`, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ emoji: '' }),
-    });
+    const res = await testRequest('POST', `https://test.local/api/messages/${id}/react`, authHeaders(),
+      { emoji: '' });
     expect(res.status).toBe(400);
   });
 
   it('returns 404 for unknown message', async () => {
-    const res = await SELF.fetch('https://test.local/api/messages/nonexistent/react', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ emoji: '👀' }),
-    });
+    const res = await testRequest('POST', 'https://test.local/api/messages/nonexistent/react', authHeaders(),
+      { emoji: '👀' });
     expect(res.status).toBe(404);
   });
 
   it('persists reactions independently of the delivery channel', async () => {
-    const createRes = await SELF.fetch('https://test.local/api/messages', {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ body: 'No channel msg' }),
-    });
+    const createRes = await testRequest('POST', 'https://test.local/api/messages', authHeaders(),
+      { body: 'No channel msg' });
     const { id } = await createRes.json() as { id: string };
 
-    const res = await SELF.fetch(`https://test.local/api/messages/${id}/react`, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ emoji: '👀' }),
-    });
+    const res = await testRequest('POST', `https://test.local/api/messages/${id}/react`, authHeaders(),
+      { emoji: '👀' });
     expect(res.status).toBe(200);
     const stored = await SELF.fetch(`https://test.local/api/messages/${id}`, { headers: authHeaders() });
     const message = await stored.json() as { metadata: { reactions: unknown[] } };
