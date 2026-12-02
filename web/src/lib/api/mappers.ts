@@ -2,7 +2,6 @@
 
 import { coercePriority, isDirection, isMessageStatus } from '$lib/design/semantics';
 export { formatRelativeTime } from '$lib/i18n';
-import type { Direction, MessageStatus, Priority } from '$lib/design/semantics';
 import type { MessageMetadata, MessageResponse, OptionMedia } from './types';
 
 /** Extract structured options array — never split on commas. */
@@ -41,34 +40,6 @@ export function truncateBody(body: string, max = 120): string {
 	return `${text.slice(0, max - 1)}…`;
 }
 
-export function priorityBarWidths(
-	dist: Record<Priority, number>
-): Array<{ priority: Priority; count: number; pct: number }> {
-	const order: Priority[] = ['critical', 'high', 'normal', 'low'];
-	const total = order.reduce((sum, p) => sum + (dist[p] ?? 0), 0);
-	return order.map((priority) => {
-		const count = dist[priority] ?? 0;
-		const pct = total === 0 ? 0 : Math.round((count / total) * 100);
-		return { priority, count, pct };
-	});
-}
-
-export function sessionStatusEntries(
-	counts: Record<string, number>
-): Array<{ status: string; count: number }> {
-	const order = ['working', 'waiting', 'blocked', 'completed', 'idle'];
-	const seen = new Set<string>();
-	const rows: Array<{ status: string; count: number }> = [];
-	for (const status of order) {
-		seen.add(status);
-		rows.push({ status, count: counts[status] ?? 0 });
-	}
-	for (const [status, count] of Object.entries(counts)) {
-		if (!seen.has(status)) rows.push({ status, count });
-	}
-	return rows;
-}
-
 export function normalizeMessage(raw: Record<string, unknown>): MessageResponse {
 	const direction = typeof raw.direction === 'string' && isDirection(raw.direction)
 		? raw.direction
@@ -82,11 +53,11 @@ export function normalizeMessage(raw: Record<string, unknown>): MessageResponse 
 	return {
 		id: String(raw.id ?? ''),
 		agent_id: String(raw.agent_id ?? ''),
-		direction: direction as Direction,
+		direction,
 		mode: raw.mode === 'blocking' ? 'blocking' : 'async',
 		channel: (raw.channel as MessageResponse['channel']) ?? null,
 		body: String(raw.body ?? ''),
-		status: status as MessageStatus,
+		status,
 		reply_to: raw.reply_to == null ? null : String(raw.reply_to),
 		priority,
 		type: raw.type == null ? null : String(raw.type),

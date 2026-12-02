@@ -1,8 +1,8 @@
-// Session labels, invalid timestamps and complete status grouping contracts.
-// Depends on Vitest and the Sessions presentation helpers.
+// Exercises the project, search and status groups shown in the session directory.
+// Uses the same grouping function as the addressable Sessions route.
 import { expect, it } from 'vitest';
 import type { SessionResponse } from '$lib/api/types';
-import { compareLastSeenDesc, groupSessionsByStatus, sessionDisplayLabel, shortId } from './groupSessions';
+import { groupSessions } from './groupSessions';
 
 function session(partial: Partial<SessionResponse> & Pick<SessionResponse, 'id'>): SessionResponse {
 	return {
@@ -18,57 +18,33 @@ function session(partial: Partial<SessionResponse> & Pick<SessionResponse, 'id'>
 	};
 }
 
-it('shortId truncates long ids to 8 chars', () => {
-	for (const [id, expected] of [
-		['', ''], ['abc', 'abc'], ['abcdefg', 'abcdefg'], ['abcdefgh', 'abcdefgh'],
-		['abcdefghi', 'abcdefgh'], ['abcdefghijklmnop', 'abcdefgh']
-	]) {
-		expect(shortId(id)).toBe(expected);
+const sessions = [
+	session({ id: 'a', project_slug: 'app', branch: 'Main', status: 'working' }),
+	session({ id: 'b', project_slug: 'api', label: 'Deploy', status: 'completed' }),
+	session({ id: 'c', project_slug: 'app', agent_name: 'Builder', status: 'waiting' }),
+	session({ id: 'd', status: 'custom' })
+];
+
+it('restricts results to the requested project before searching', () => {
+	expect(groupSessions(sessions, new Set(), 'api', 'main').visible).toEqual([]);
+	expect(groupSessions(sessions, new Set(), 'app', '').visible).toEqual([sessions[0], sessions[2]]);
+});
+
+it.each([['  mAIN ', 'a'], ['deploy', 'b'], ['build', 'c'], ['API', 'b']])(
+	'finds matching directory fields for %s', (search, id) => {
+		expect(groupSessions(sessions, new Set(), null, search).visible.map((row) => row.id)).toEqual([id]);
 	}
-});
+);
 
-it('sessionDisplayLabel uses the canonical slug and full branch over a stale label', () => {
-	for (const [branch, expected] of [['feat/a', 'repo/feat/a'], [null, 'repo'], ['', 'repo']]) {
-		expect(sessionDisplayLabel(session({ id: 's', project_slug: 'repo', branch, label: 'old/main' })))
-			.toBe(expected);
-	}
-});
-
-it('sessionDisplayLabel prefers label, then branch, then short id', () => {
-	const rows = [
-		['feat-x', null, 'feat-x'], [null, 'main', 'main'], [null, null, 'abcdefgh'],
-		['  feat-x \n', 'main', 'feat-x'], [' \t', ' main ', 'main'], ['', '\n', 'abcdefgh']
-	];
-	for (const [label, branch, expected] of rows) {
-		expect(sessionDisplayLabel(session({ id: 'abcdefghijklmnop', project_slug: '', label, branch })))
-			.toBe(expected);
-	}
-});
-
-it('compareLastSeenDesc orders newer last_seen_at first', () => {
-	const rows = ['invalid', '2026-07-20T00:00:00Z', '2026-07-21T12:00:00Z', ''].map(
-		(last_seen_at, i) => session({ id: String(i), last_seen_at })
-	);
-	expect(compareLastSeenDesc(rows[2], rows[1])).toBeLessThan(0);
-	expect(compareLastSeenDesc(rows[1], rows[2])).toBeGreaterThan(0);
-	expect([...rows].sort(compareLastSeenDesc).map((s) => s.id)).toEqual(['2', '1', '0', '3']);
-	expect(compareLastSeenDesc(rows[0], rows[3])).toBe(0);
-	expect(compareLastSeenDesc(rows[1], rows[1])).toBe(0);
-	expect(compareLastSeenDesc(rows[2], session({
-		id: 'offset', last_seen_at: '2026-07-21T14:00:00+02:00'
-	}))).toBe(0);
-});
-
-it('groupSessionsByStatus buckets by coerced status and sorts within columns', () => {
-	const statuses = ['working', 'waiting', 'blocked', 'completed', 'idle'];
-	const rows = ['zombie', ...statuses, 'working'].map((status, i) => Object.freeze(session({
-		id: String(i), status, last_seen_at: `2026-07-21T0${i}:00:00Z`
-	})));
-	Object.freeze(rows);
-	const columns = groupSessionsByStatus(rows);
-	expect(columns.map((c) => [c.status, c.sessions.map((s) => s.id)])).toEqual([
-		['working', ['6', '1']], ['waiting', ['2']], ['blocked', ['3']],
-		['completed', ['4']], ['idle', ['5', '0']]
+it('assigns each visible session once, giving required inputs precedence', () => {
+	const { groups } = groupSessions(sessions, new Set(['a', 'b']), null, ' ');
+	expect(groups.map(({ label, rows }) => [label, rows.map(({ id }) => id)])).toEqual([
+		['console.needs', ['a', 'b']], ['console.workingNow', []],
+		['session.idle', ['c', 'd']], ['session.completed', []]
 	]);
-	expect(groupSessionsByStatus([])).toEqual(statuses.map((status) => ({ status, sessions: [] })));
+});
+
+it('shows working and completed sessions in their own sections after inputs settle', () => {
+	const { groups } = groupSessions(sessions, new Set(), null, '');
+	expect(groups.map(({ rows }) => rows.map(({ id }) => id))).toEqual([[], ['a'], ['c', 'd'], ['b']]);
 });

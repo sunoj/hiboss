@@ -7,11 +7,7 @@
 	import ConsolePreferences from '$lib/components/ConsolePreferences.svelte';
 	import IslandScene from '$lib/components/IslandScene.svelte';
 	import CopyBlock from '$lib/message/CopyBlock.svelte';
-	import { getLocale, t } from '$lib/i18n';
-
-	const guideUrl = $derived(
-		getLocale() === 'zh' ? 'https://hiboss.org/zh/docs/self-host/' : 'https://hiboss.org/docs/self-host/'
-	);
+	import { selfHostGuideUrl, t } from '$lib/i18n';
 
 	let baseUrl = $state(location.origin);
 	let code = $state('');
@@ -116,7 +112,7 @@
 				<p>{t('console.firstBoss')}</p>
 				<CopyBlock text={`curl -fsSL https://hiboss.org/install.sh | sh\nhiboss setup --server ${baseUrl.trim()}`} />
 				<p class="hint">
-					<a href={guideUrl} target="_blank" rel="noopener noreferrer">{t('console.selfHostGuide')}</a>
+					<a href={selfHostGuideUrl()} target="_blank" rel="noopener noreferrer">{t('console.selfHostGuide')}</a>
 				</p>
 			</details>
 		{:else}

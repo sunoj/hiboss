@@ -1,6 +1,7 @@
 <!-- Searchable session directory with an addressable transcript pane.
      Required inputs take precedence over live activity. -->
 <script lang="ts">
+	import { groupSessions } from './groupSessions';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import '$lib/design/console-split.css';
@@ -20,19 +21,7 @@
 	const loadState = new LoadState();
 	const needs = $derived(new Set(inputs.messages.filter((message) => !inputs.settled.has(message.id)
 		&& !(Date.parse(deadlineOf(message) ?? '') <= inputs.now)).map(({ session_id }) => session_id)));
-	const visible = $derived(sessions.filter((session) => {
-		const project = page.url.searchParams.get('project');
-		if (project && project !== session.project_slug) return false;
-		return [session.label, session.project_slug, session.branch, session.agent_name]
-			.some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())) || !search.trim();
-	}));
-	const groups = $derived([
-		{ label: 'console.needs', rows: visible.filter(({ id }) => needs.has(id)) },
-		{ label: 'console.workingNow', rows: visible.filter(({ id, status }) => !needs.has(id) && status === 'working') },
-		{ label: 'session.idle', rows: visible.filter(({ id, status }) => !needs.has(id)
-			&& !['working', 'completed'].includes(status)) },
-		{ label: 'session.completed', rows: visible.filter(({ id, status }) => !needs.has(id) && status === 'completed') }
-	] as const);
+	const directory = $derived(groupSessions(sessions, needs, page.url.searchParams.get('project'), search));
 
 	async function load() {
 		await loadState.run(async (client) => { sessions = (await client.sessions()).sessions; });
@@ -76,10 +65,10 @@
 			<ErrorState message={loadState.error} onRetry={load} />
 		{:else if loadState.loading}
 			<Skeleton rows={4} />
-		{:else if !visible.length}
+		{:else if !directory.visible.length}
 			<EmptyState title={t('page.noSessions')} detail={t('page.noSessionsDetail')} />
 		{:else}
-			{#each groups as group (group.label)}
+			{#each directory.groups as group (group.label)}
 				{#if group.label === 'session.completed'}
 					<details><summary>{t(group.label)} · {group.rows.length}</summary>{@render rows(group.rows)}</details>
 				{:else}
