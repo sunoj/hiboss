@@ -231,11 +231,6 @@ export interface ReactRequest {
 	emoji: string;
 }
 
-export type StreamEvent =
-	| { type: 'message'; data: MessageResponse }
-	| { type: 'resolved'; data: { id: string; status: 'replied' | 'expired' } }
-	| { type: 'keepalive' };
-
 export interface ConnectionConfig {
 	baseUrl: string;
 	token: string;
