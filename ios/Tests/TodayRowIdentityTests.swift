@@ -36,4 +36,28 @@ final class TodayRowIdentityTests: XCTestCase {
         XCTAssertEqual(TodayRowIdentity.device(from: "Mac mini"), "Mac mini")
         XCTAssertEqual(TodayRowIdentity.device(from: "Alices-iPhone"), "iPhone")
     }
+
+    func testBlankSessionLabelUsesTheTrimmedProject() {
+        let row = TodayRowIdentity.make(label: " ", fallback: " atlas ", nickname: nil,
+                                        branch: nil, host: nil, agent: nil)
+        XCTAssertEqual(row.text, "atlas")
+    }
+
+    func testProjectIsNotRepeatedAsNicknameOrDevice() {
+        let row = TodayRowIdentity.make(label: "atlas", fallback: "", nickname: "atlas",
+                                        branch: nil, host: "atlas", agent: nil)
+        XCTAssertEqual(row.detail, [])
+    }
+
+    func testNestedFeatureBranchIsKeptAsOneDetail() {
+        let row = TodayRowIdentity.make(label: "atlas/feat/login", fallback: "", nickname: "work",
+                                        branch: "feat/login", host: nil, agent: nil)
+        XCTAssertEqual(row.text, "atlas · work · feat/login")
+    }
+
+    func testDefaultBranchIsHiddenRegardlessOfCase() {
+        let row = TodayRowIdentity.make(label: "atlas", fallback: "", nickname: nil,
+                                        branch: "MASTER", host: nil, agent: nil)
+        XCTAssertEqual(row.text, "atlas")
+    }
 }

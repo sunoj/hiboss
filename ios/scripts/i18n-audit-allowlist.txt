@@ -31,7 +31,6 @@ App/Settings/SettingsWaitView.swift | unlocalized-var | Button(actionTitle, | Lo
 App/Settings/Devices/DeviceRequestsView.swift | unlocalized-var | .accessibilityHint(request.canApprove | Both branches are localized Text values.
 
 # Content rendered as parsed inline Markdown, not a catalog key.
-App/Home/Today/FocusMessagePreview.swift | unlocalized-var | Text(preview) | preview is an AttributedString parsed from message content
 App/Inbox/SessionTranscriptViews.swift | unlocalized-var | Text(MessageMarkdown.plainLinks(text.title)) | parsed agent-authored AttributedString
 App/Inbox/SessionTranscriptViews.swift | unlocalized-var | Text(MessageMarkdown.plainLinks(event.displayBody)) | parsed agent-authored AttributedString
 App/Messages/SessionMessagePreview.swift | unlocalized-var | Text(MessageMarkdown.inline(preview)).font(.subheadline).foregroundStyle(Theme.ink2) | parsed agent-authored AttributedString

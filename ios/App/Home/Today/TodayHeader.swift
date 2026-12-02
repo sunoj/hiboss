@@ -35,20 +35,3 @@ struct TodayHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
-
-/// Today's header on a short container: below the threshold the date leaves the content for the
-/// navigation subtitle, so the first decision starts higher. Keyed on size, never on device.
-enum TodayHeaderLayout {
-    /// Full container height, safe areas included, at or below which the header compacts.
-    static let compactHeight: CGFloat = 700
-
-    static func isCompact(containerHeight: CGFloat) -> Bool {
-        containerHeight > 0 && containerHeight <= compactHeight
-    }
-
-    /// Whether the date moves: it needs both a short container and a navigation subtitle.
-    static func movesDate(containerHeight: CGFloat) -> Bool {
-        guard #available(iOS 26, *) else { return false }
-        return isCompact(containerHeight: containerHeight)
-    }
-}
