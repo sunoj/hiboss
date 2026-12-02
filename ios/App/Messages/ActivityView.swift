@@ -25,15 +25,15 @@ struct ActivityView: View {
         _pinData = AppStorage(wrappedValue: Data(), "hiboss.sessionPins." + scope)
     }
 
-    private var pinnedIDs: [String] {
-        (try? JSONDecoder().decode([String].self, from: pinData)) ?? []
+    private var pins: [SessionPin] {
+        (try? JSONDecoder().decode([SessionPin].self, from: pinData)) ?? []
     }
 
-    private func togglePin(_ id: String) {
-        var ids = pinnedIDs
-        if ids.contains(id) { ids.removeAll { $0 == id } }
-        else { ids.insert(id, at: 0) }
-        if let data = try? JSONEncoder().encode(ids) { pinData = data }
+    private func togglePin(_ pin: SessionPin) {
+        var updated = pins
+        if updated.contains(where: { $0.id == pin.id }) { updated.removeAll { $0.id == pin.id } }
+        else { updated.insert(pin, at: 0) }
+        if let data = try? JSONEncoder().encode(updated) { pinData = data }
     }
 
     @Environment(\.routeSelection) private var routeSelection
@@ -55,7 +55,7 @@ struct ActivityView: View {
 
     private func isEmpty(_ directory: SessionDirectory) -> Bool {
         ProcessInfo.processInfo.environment["HIBOSS_DEMO_SESSIONS_EMPTY"] == "1"
-            || (directory.needsYou + directory.working + directory.idle).isEmpty
+            || (pins.isEmpty && (directory.needsYou + directory.working + directory.idle).isEmpty)
     }
 
     var body: some View {
@@ -99,7 +99,7 @@ struct ActivityView: View {
     /// An empty bucket shows nothing: a lone "Needs you" header with no rows reads as a fault.
     @ViewBuilder
     private func sessionSection(
-        _ title: Text, sessions: [TodaySession], decisions: [AttentionItem] = [], limit: Int? = nil,
+        _ title: Text, sessions: [SessionListEntry], decisions: [AttentionItem] = [], limit: Int? = nil,
         pinned: Bool = false
     ) -> some View {
         let matches = sessions.filter(matchesSearch)
@@ -107,18 +107,23 @@ struct ActivityView: View {
             let shown = limit.map { Array(matches.prefix($0)) } ?? matches
             Section {
                 ForEach(shown) { session in
-                    RouteLink(value: SessionRoute(id: session.id, label: session.localizedLabel)) {
-                        let priority = decisions.first {
-                            SessionGrouping.sessionKey(for: $0.message) == session.id
-                        }?.message.priorityValue
-                        SessionRow(session: session, priority: priority)
+                    RouteLink(value: session.route) {
+                        if let summary = session.summary {
+                            let priority = decisions.first {
+                                SessionGrouping.sessionKey(for: $0.message) == session.id
+                            }?.message.priorityValue
+                            SessionRow(session: summary, priority: priority)
+                        } else {
+                            Label { Text(verbatim: session.pin.label) } icon: { Image(systemName: "pin.fill") }
+                                .frame(minHeight: ControlMetric.minTap)
+                        }
                     }
                     .accessibilityIdentifier("activity-session-\(session.id)")
                     .accessibilityHint("Opens the session")
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                        pinButton(session.id, pinned: pinned).tint(.accentColor)
+                        pinButton(session.pin, pinned: pinned).tint(.accentColor)
                     }
-                    .contextMenu { pinButton(session.id, pinned: pinned) }
+                    .contextMenu { pinButton(session.pin, pinned: pinned) }
                 }
                 if shown.count < matches.count {
                     Button("Show \(String(matches.count - shown.count)) more") { showsAllIdle = true }
@@ -135,26 +140,26 @@ struct ActivityView: View {
         }
     }
 
-    private func pinButton(_ id: String, pinned: Bool) -> some View {
-        Button { togglePin(id) } label: {
+    private func pinButton(_ pin: SessionPin, pinned: Bool) -> some View {
+        Button { togglePin(pin) } label: {
             if pinned { Label("Unpin session", systemImage: "pin.slash") }
             else { Label("Pin session", systemImage: "pin") }
         }
     }
 
-    private func matchesSearch(_ session: TodaySession) -> Bool {
-        search.isEmpty || [session.localizedLabel, session.branch, session.agentName, session.statusText,
+    private func matchesSearch(_ session: SessionListEntry) -> Bool {
+        search.isEmpty || [session.pin.label, session.pin.branch, session.summary?.agentName, session.summary?.statusText,
                            inventory.first { $0.id == session.id }?.nickname]
             .compactMap { $0 }.joined(separator: " ").localizedCaseInsensitiveContains(search)
     }
 
     private func sessions(_ snapshot: TodaySnapshot) -> some View {
         let directory = snapshot.sessionDirectory
-        let groups = SessionListGroups(directory, pins: pinnedIDs)
+        let groups = SessionListGroups(directory, pins: pins)
         let selected = routeSelection?.selected?.base as? SessionRoute
-        let first = selected.flatMap { groups.byID[$0.id] } ?? groups.first
+        let first = selected.flatMap { route in groups.all.first { $0.id == route.id } } ?? groups.all.first
         let initialRoute = routeSelection != nil && !isEmpty(directory)
-            ? first.map { SessionRoute(id: $0.id, label: $0.localizedLabel) } : nil
+            ? first?.route : nil
         return ListStateView(
             isLoading: !store.didLoad || store.isRefreshing,
             error: store.loadError,
@@ -164,7 +169,7 @@ struct ActivityView: View {
             emptyDetail: String(localized: "Agent sessions appear here as they report in.")
                 + "\n\nhiboss setup hooks --global",
             loadingTitle: String(localized: "Loading sessions…"),
-            hasLoaded: store.didLoad,
+            hasLoaded: store.didLoad || !pins.isEmpty,
             onRetry: { await store.refresh() }
         ) {
             List {
@@ -190,7 +195,7 @@ struct ActivityView: View {
             .listStyle(.insetGrouped)
             .overlay {
                 if !search.isEmpty, matchingMessages.isEmpty,
-                   !(directory.needsYou + directory.working + directory.idle).contains(where: matchesSearch) {
+                   !groups.all.contains(where: matchesSearch) {
                     ContentUnavailableView.search(text: search)
                         .accessibilityIdentifier("sessions-search-empty")
                 }
@@ -216,24 +221,44 @@ struct ActivityView: View {
     }
 }
 
-/// A pin changes the section only. Each session keeps its original status and identity.
-private struct SessionListGroups {
-    let byID: [String: TodaySession]
-    let pinned: [TodaySession]
-    let needsYou: [TodaySession]
-    let working: [TodaySession]
-    let idle: [TodaySession]
+/// Only identity and display fields survive eviction from recent history.
+struct SessionPin: Codable, Identifiable {
+    let id: String
+    let label: String
+    let branch: String?
+}
 
-    var first: TodaySession? { pinned.first ?? needsYou.first ?? working.first ?? idle.first }
+struct SessionListEntry: Identifiable {
+    let pin: SessionPin
+    let summary: TodaySession?
+    var id: String { pin.id }
+    var route: SessionRoute { SessionRoute(id: id, label: pin.label) }
 
-    init(_ directory: SessionDirectory, pins: [String]) {
+    init(_ summary: TodaySession) {
+        self.summary = summary
+        pin = SessionPin(id: summary.id, label: summary.localizedLabel, branch: summary.branch)
+    }
+
+    init(saved pin: SessionPin) {
+        self.pin = pin
+        summary = nil
+    }
+}
+
+struct SessionListGroups {
+    let pinned: [SessionListEntry]
+    let needsYou: [SessionListEntry]
+    let working: [SessionListEntry]
+    let idle: [SessionListEntry]
+    var all: [SessionListEntry] { pinned + needsYou + working + idle }
+
+    init(_ directory: SessionDirectory, pins: [SessionPin]) {
         let sessions = directory.needsYou + directory.working + directory.idle
         let lookup = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let ids = Set(pins)
-        byID = lookup
-        pinned = pins.compactMap { lookup[$0] }
-        needsYou = directory.needsYou.filter { !ids.contains($0.id) }
-        working = directory.working.filter { !ids.contains($0.id) }
-        idle = directory.idle.filter { !ids.contains($0.id) }
+        let ids = Set(pins.map(\.id))
+        pinned = pins.map { pin in lookup[pin.id].map(SessionListEntry.init) ?? SessionListEntry(saved: pin) }
+        needsYou = directory.needsYou.filter { !ids.contains($0.id) }.map(SessionListEntry.init)
+        working = directory.working.filter { !ids.contains($0.id) }.map(SessionListEntry.init)
+        idle = directory.idle.filter { !ids.contains($0.id) }.map(SessionListEntry.init)
     }
 }
