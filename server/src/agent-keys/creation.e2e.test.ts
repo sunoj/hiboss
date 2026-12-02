@@ -1,6 +1,5 @@
 // Exercises all identity creation surfaces against the real Worker and D1.
 // Verifies credentials authenticate while the retained identity hash stays NULL.
-import { testJson } from '../test-request';
 import { approveJoin } from '../devices/approve';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
@@ -46,8 +45,9 @@ it('first join and admin creation write only independent credentials', async () 
 it('boss and provider approvals create keys for new identities', async () => {
   await seedBossToken('Creation admin', 'admin', 'creation-boss');
   for (const provider of ['boss', 'callback']) {
-    const { request_id, poll_token } = await testJson(201,
-      post('/join', { ...joinBody(`approved-${provider}`), invite: await mintTestInvite(inviterKey) })) as { request_id: string; poll_token: string };
+    const pending = await post('/join', { ...joinBody(`approved-${provider}`), invite: await mintTestInvite(inviterKey) });
+    expect(pending.status).toBe(201);
+    const { request_id, poll_token } = await pending.json() as { request_id: string; poll_token: string };
     if (provider === 'boss') expect((await post(`/boss/join-requests/${request_id}/approve`, {}, 'creation-boss')).status).toBe(200);
     else expect((await approveJoin(env.DB, request_id, { type: 'system', id: 'join' })).ok).toBe(true);
     const poll = await SELF.fetch(`${base}/join/status?token=${poll_token}`);

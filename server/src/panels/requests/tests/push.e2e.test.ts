@@ -2,7 +2,6 @@
 // Covers payloads, preferences, retry races, device pruning, and delivery failures.
 // Dependencies: real Worker/D1 fixtures and mocked APNs delivery.
 
-import { testJson } from '../../../test-request';
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import app from '../../../index';
@@ -32,8 +31,9 @@ async function request(path: string, body: unknown, method = 'POST', key = crypt
 }
 async function publish(form = questionnaire, bindings = pushEnv): Promise<{ panelId: string; requestId: string }> {
   const panelId = await publishPanel();
-  const receipt = await testJson(201,
-    request(`panels/${panelId}/requests`, form, 'POST', crypto.randomUUID(), bindings)) as { requestId: string; requestRevision: number };
+  const response = await request(`panels/${panelId}/requests`, form, 'POST', crypto.randomUUID(), bindings);
+  expect(response.status).toBe(201);
+  const receipt = await response.json() as { requestId: string; requestRevision: number };
   expect(receipt).toEqual({ requestId: expect.any(String), requestRevision: 1 });
   return { panelId, requestId: receipt.requestId };
 }

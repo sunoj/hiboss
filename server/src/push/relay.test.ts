@@ -1,6 +1,5 @@
 // Regression coverage for transport selection, encrypted payloads and relay cleanup.
 // Uses real WebCrypto and D1 with mocked outbound HTTP and captured logs.
-import { testRequest } from '../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { seedDatabase, seedBossToken } from '../test-helpers';
@@ -67,9 +66,10 @@ it.each([false, true])('encrypts bounded userInfo with authenticated kind (large
 });
 
 async function register(extra: Record<string, unknown> = {}): Promise<Response> {
-  return testRequest('POST', 'https://test/api/boss/devices', { Authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
-    { relayHandle: handle, pushKey, environment: 'production', platform: 'ios',
-      bundleId: device.bundle_id, ...extra });
+  return SELF.fetch('https://test/api/boss/devices', { method: 'POST',
+    headers: { Authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ relayHandle: handle, pushKey, environment: 'production', platform: 'ios',
+      bundleId: device.bundle_id, ...extra }) });
 }
 
 it('registers relay credentials as given and reports push mode on the connect response', async () => {

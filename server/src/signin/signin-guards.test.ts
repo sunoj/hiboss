@@ -3,7 +3,7 @@
 // Depends on cloudflare:test, test-helpers and ./test-support.
 
 import { testRequest, testJson } from '../test-request';
-import { env } from 'cloudflare:test';
+import { env, SELF } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { seedBossToken, seedDatabase } from '../test-helpers';
 import { approvedCode, complete, open, registration, status, act } from './test-support';
@@ -133,8 +133,9 @@ describe('sign-in housekeeping', () => {
       "INSERT INTO signin_requests (id, poll_token_hash, device_label, created_at, expires_at) VALUES (?, ?, 'filler', '2000-01-01', '2999-01-01')",
     ).bind(`filler-${i}`, `filler-hash-${i}`));
     await env.DB.batch(statements);
-    const res = await testRequest('POST', 'http://localhost/api/signin/requests', { 'Content-Type': 'application/json' },
-      { device_label: 'Mac' });
+    const res = await SELF.fetch('http://localhost/api/signin/requests', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_label: 'Mac' }),
+    });
     expect(res.status).toBe(429);
     await env.DB.prepare("UPDATE signin_requests SET expires_at = '2000-01-01T00:00:00.000Z' WHERE id LIKE 'filler-%'").run();
     expect((await open()).request_id).toMatch(/^[0-9a-f]{32}$/);

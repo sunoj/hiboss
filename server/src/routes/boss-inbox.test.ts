@@ -60,16 +60,18 @@ describe('GET /api/boss/inbox', () => {
   });
 
   it('filters by unread', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/inbox?unread=true', { headers: bossHeaders() })) as { messages: unknown[] };
+    const res = await SELF.fetch('http://localhost/api/boss/inbox?unread=true', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { messages: unknown[] };
     for (const m of data.messages) {
       expect(['sent', 'delivered']).toContain((m as any).status);
     }
   });
 
   it('returns count only', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/inbox?count=true', { headers: bossHeaders() })) as { total: number };
+    const res = await SELF.fetch('http://localhost/api/boss/inbox?count=true', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { total: number };
     expect(typeof data.total).toBe('number');
   });
 });

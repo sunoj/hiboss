@@ -55,10 +55,14 @@ describe('POST /api/messages with metadata', () => {
 
   it('stores a file thumbnail and option thumbnails on this worker and returns them to the boss', async () => {
     const thumb = 'https://test.local/api/attachments/thumb.jpg';
-    const { id } = await testJson(201, testRequest('POST', 'https://test.local/api/messages', authHeaders(),
-      { body: 'Pick', file_url: 'https://test.local/api/attachments/full.png', options: ['A'],
+    const res = await SELF.fetch('https://test.local/api/messages', {
+      method: 'POST', headers: authHeaders(),
+      body: JSON.stringify({ body: 'Pick', file_url: 'https://test.local/api/attachments/full.png', options: ['A'],
         metadata: { file_thumbnail_url: thumb,
-          option_media: [{ label: 'A', url: 'https://test.local/api/attachments/a.png', thumbnail_url: thumb }] } })) as { id: string };
+          option_media: [{ label: 'A', url: 'https://test.local/api/attachments/a.png', thumbnail_url: thumb }] } }),
+    });
+    expect(res.status).toBe(201);
+    const { id } = await res.json() as { id: string };
     await seedBossToken('Thumbs', 'admin', 'thumb-boss-token', 'thumb-boss');
     const response = await SELF.fetch(`https://test.local/api/boss/messages/${id}`, {
       headers: { Authorization: 'Bearer thumb-boss-token' },

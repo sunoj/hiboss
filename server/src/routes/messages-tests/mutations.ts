@@ -83,8 +83,11 @@ describe('PATCH /api/messages/:id', () => {
       "INSERT INTO messages (id, agent_id, direction, mode, body, status, priority) VALUES (?, ?, 'boss_to_agent', 'async', 'Boss sent this', 'sent', 'normal')"
     ).bind('patch-body-forbidden', getTestAgentId()).run();
 
-    const res = await testRequest('PATCH', 'https://test.local/api/messages/patch-body-forbidden', authHeaders(),
-      { body: 'Should not apply' });
+    const res = await SELF.fetch('https://test.local/api/messages/patch-body-forbidden', {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ body: 'Should not apply' }),
+    });
     expect(res.status).toBe(403);
     expect(await res.text()).toContain('only agent_to_boss messages can be edited');
   });

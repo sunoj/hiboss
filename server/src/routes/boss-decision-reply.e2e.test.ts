@@ -80,8 +80,9 @@ describe('boss replies to answerable messages', () => {
       const id = await insertParent({ ...decision(shape),
         created_at: new Date(Date.now() - 48 * 3_600_000).toISOString(),
       });
-      const page = await testJson(200,
-        SELF.fetch('http://localhost/api/boss/pending-inputs', { headers: HEADERS })) as { messages: { id: string }[] };
+      const pending = await SELF.fetch('http://localhost/api/boss/pending-inputs', { headers: HEADERS });
+      expect(pending.status).toBe(200);
+      const page = await pending.json() as { messages: { id: string }[] };
       expect(page.messages.map((message) => message.id)).not.toContain(id);
       const accepted = await reply(id, 'Still waiting');
       expect(accepted.status).toBe(201);

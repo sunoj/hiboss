@@ -1,6 +1,6 @@
 // Worker API tests for client minting, legacy compatibility, and cascade revocation.
 // Covers real D1 persistence and bearer authentication; depends on cloudflare:test.
-import { testRequest, testJson } from '../test-request';
+import { testJson } from '../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
 import { seedBossToken, seedDatabase } from '../test-helpers';
@@ -117,10 +117,11 @@ it('rejects anonymous minting', async () => {
 it('re-parents a device token to the registering boss, stamping its client and auditing the move', async () => {
   const owner = await mint(ROOT, 'ios');
   const other = await mint(MANAGER, 'ios');
-  const register = (token: string) => testRequest('POST', 'https://test.local/api/boss/devices', headers(token),
-    {
+  const register = (token: string) => SELF.fetch('https://test.local/api/boss/devices', {
+    method: 'POST', headers: headers(token), body: JSON.stringify({
       token: '11223344', bundleId: 'ai.hiboss.app', environment: 'sandbox', platform: 'ios',
-    });
+    }),
+  });
   expect((await register(owner.token)).status).toBe(200);
   const moved = await register(other.token);
   expect(moved.status).toBe(200);

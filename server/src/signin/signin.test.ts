@@ -2,7 +2,7 @@
 // signed-in boss approves it and receives the code, and the Mac completes with that code.
 // Depends on cloudflare:test, test-helpers and ./test-support.
 
-import { testRequest, testJson } from '../test-request';
+import { testJson } from '../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { seedBossToken, seedDatabase } from '../test-helpers';
@@ -81,8 +81,9 @@ describe('sign in with iPhone', () => {
   });
 
   it('validates input', async () => {
-    const bad = await testRequest('POST', 'http://localhost/api/signin/requests', { 'Content-Type': 'application/json' },
-      { device_label: '<script>' });
+    const bad = await SELF.fetch('http://localhost/api/signin/requests', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_label: '<script>' }),
+    });
     expect(bad.status).toBe(400);
     expect((await status('st_nope')).status).toBe(404);
     expect((await view('not-an-id', ADMIN)).status).toBe(404);

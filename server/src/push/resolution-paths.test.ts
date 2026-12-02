@@ -2,7 +2,6 @@
 // boss-agent inbox replies, timeout defaults, deadline expiry, session end and the stale sweep.
 // Runs in relay mode (the test Worker has no APNs key) and reads the encrypted relay requests.
 // Request routes defer the fan-out, so their tests wait on the execution context.
-import { testRequest } from '../test-request';
 import { createExecutionContext, env, SELF, waitOnExecutionContext } from 'cloudflare:test';
 import worker from '../index';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -118,7 +117,8 @@ describe('resolution fan-out per closing path', () => {
 
   it('does not fan out when the ask was already closed', async () => {
     await insertAsk('paths-closed', agentId, { status: 'replied' });
-    expect(await watch('paths-closed', () => testRequest('POST', 'https://test/api/boss/messages/paths-closed/reply', { Authorization: `Bearer ${BOSS_TOKEN}`, 'Content-Type': 'application/json' },
-      { body: 'Late' }))).toEqual([]);
+    expect(await watch('paths-closed', () => SELF.fetch('https://test/api/boss/messages/paths-closed/reply', {
+      method: 'POST', headers: { Authorization: `Bearer ${BOSS_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: 'Late' }) }))).toEqual([]);
   });
 });

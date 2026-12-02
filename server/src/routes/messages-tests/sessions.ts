@@ -161,8 +161,10 @@ describe('Session-scoped messages', () => {
       "INSERT OR REPLACE INTO sessions (id, agent_id, label, last_seen_at) VALUES (?, ?, ?, datetime('now'))"
     ).bind('exact-label-new', 'exact-label-peer', 'exact-project/main').run();
 
-    const data = await testJson(201, testRequest('POST', 'https://test.local/api/messages', authHeaders(),
-      { body: 'Exact duplicate label', to: 'exact-project/main' })) as { target: { label: string; id: string } };
+    const res = await testRequest('POST', 'https://test.local/api/messages', authHeaders(),
+      { body: 'Exact duplicate label', to: 'exact-project/main' });
+    expect(res.status).toBe(201);
+    const data = await res.json() as { target: { label: string; id: string } };
     expect(data.target).toEqual({ label: 'exact-project/main', id: 'exact-label-new', nickname: null });
   });
 });

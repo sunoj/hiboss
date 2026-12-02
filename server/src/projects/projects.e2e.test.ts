@@ -76,8 +76,9 @@ it('handles concurrent first sight without leaving orphan projects', async () =>
 it('keeps session-only projects out of the progress listing and filters posts using aliases', async () => {
   // Installed native decoders require a non-null last_post_at: a project is listed once it has a post.
   await post('sessions', { id: 'only-session', project: { slug: 'only-session-repo', aliases: ['only-session-cwd'] } });
-  const data = await testJson(200,
-    SELF.fetch('https://test.local/api/progress/projects', { headers: authHeaders() })) as { projects: { project: string; count: number; last_post_at: string | null }[] };
+  const response = await SELF.fetch('https://test.local/api/progress/projects', { headers: authHeaders() });
+  expect(response.status).toBe(200);
+  const data = await response.json() as { projects: { project: string; count: number; last_post_at: string | null }[] };
   expect(data.projects.map((row) => row.project)).not.toContain('only-session-repo');
   expect(data.projects.every((row) => typeof row.last_post_at === 'string' && row.count > 0)).toBe(true);
   await post('progress', { body: 'filter me', project: { slug: 'filter-repo', aliases: ['filter-cwd'] } });
@@ -104,8 +105,9 @@ it('uses project FKs for Home even when stored labels and post text differ', asy
   await post('progress', { body: 'Home entity post', session_id: 'home-project-session', project: 'home-checkout' });
   await env.DB.prepare("UPDATE sessions SET label = 'old-home-name/feature/a' WHERE id = 'home-project-session'").run();
   await env.DB.prepare("UPDATE progress_posts SET project = 'old-home-post-name' WHERE session_id = 'home-project-session'").run();
-  const home = await testJson(200,
-    SELF.fetch('https://test.local/api/boss/home', { headers: { Authorization: `Bearer ${token}` } })) as { projects: { name: string; postCount7d: number; sessions: { blocked: number } }[]; attention: { sessionId?: string; project: string }[] };
+  const response = await SELF.fetch('https://test.local/api/boss/home', { headers: { Authorization: `Bearer ${token}` } });
+  expect(response.status).toBe(200);
+  const home = await response.json() as { projects: { name: string; postCount7d: number; sessions: { blocked: number } }[]; attention: { sessionId?: string; project: string }[] };
   expect(home.projects).toContainEqual(expect.objectContaining({ name: 'home-canonical', postCount7d: 1, sessions: expect.objectContaining({ blocked: 1 }) }));
   expect(home.projects.some(project => project.name.startsWith('old-home'))).toBe(false);
   expect(home.attention.find(item => item.sessionId === 'home-project-session')?.project).toBe('home-canonical');

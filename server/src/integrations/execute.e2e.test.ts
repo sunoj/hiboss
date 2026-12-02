@@ -1,7 +1,6 @@
 // Posts real Discord webhook payload shapes to the compatible endpoint through the Worker and D1.
 // Covers curl, Grafana (JSON and multipart), Uptime Kuma, auth that leaks nothing, limits and routing.
 // Dependencies: cloudflare:test, vitest and the shared seed helpers.
-import { testRequest } from '../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { authHeaders, getTestAgentId, seedBossToken, seedDatabase } from '../test-helpers';
@@ -232,8 +231,9 @@ describe('Discord-compatible execute webhook', () => {
       headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ agent_id: hook.agentId }) });
     expect(member.status).toBe(400);
     await seedBossToken('notes-admin', 'admin', 'notes-admin-token');
-    const note = await testRequest('POST', `https://test.local/api/boss/sessions/${hook.sessionId}/notes`, { Authorization: 'Bearer notes-admin-token', 'Content-Type': 'application/json' },
-      { body: 'hello' });
+    const note = await SELF.fetch(`https://test.local/api/boss/sessions/${hook.sessionId}/notes`, { method: 'POST',
+      headers: { Authorization: 'Bearer notes-admin-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: 'hello' }) });
     expect(note.status).toBe(409);
   });
 
@@ -242,8 +242,9 @@ describe('Discord-compatible execute webhook', () => {
     expect(await telegram.text()).not.toContain('Unknown Webhook');
     expect(redactWebhookPath('/api/webhooks/1234567890123456789/secret-token')).toBe('/api/webhooks/1234567890123456789/***');
     const hook = await createHook('Hidden target');
-    const send = await testRequest('POST', 'https://test.local/api/messages', { ...authHeaders(), 'Content-Type': 'application/json' },
-      { body: 'hello', to: 'Hidden target' });
+    const send = await SELF.fetch('https://test.local/api/messages', { method: 'POST',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: 'hello', to: 'Hidden target' }) });
     expect(send.status).toBe(404);
     const toAgent = await env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE target_agent_id = ?')
       .bind(hook.agentId).first<{ n: number }>();
@@ -256,8 +257,9 @@ describe('Discord-compatible execute webhook', () => {
     const message = await env.DB.prepare('SELECT id FROM messages WHERE agent_id = ?').bind(hook.agentId)
       .first<{ id: string }>();
     await seedBossToken('webhook-admin', 'admin', 'webhook-admin-token');
-    const reply = await testRequest('POST', `https://test.local/api/boss/messages/${message!.id}/reply`, { Authorization: 'Bearer webhook-admin-token', 'Content-Type': 'application/json' },
-      { body: 'on it' });
+    const reply = await SELF.fetch(`https://test.local/api/boss/messages/${message!.id}/reply`, { method: 'POST',
+      headers: { Authorization: 'Bearer webhook-admin-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: 'on it' }) });
     expect(reply.status).toBe(409);
   });
 });

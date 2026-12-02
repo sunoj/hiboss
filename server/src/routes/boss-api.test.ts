@@ -66,8 +66,9 @@ describe('GET /api/boss/me', () => {
 
 describe('Boss preferences', () => {
   it('GET /api/boss/me/preferences returns empty by default', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/me/preferences', { headers: bossHeaders() })) as Record<string, unknown>;
+    const res = await SELF.fetch('http://localhost/api/boss/me/preferences', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as Record<string, unknown>;
     expect(data).toEqual({});
   });
 
@@ -78,9 +79,10 @@ describe('Boss preferences', () => {
         { timezone: 'UTC' })) as { timezone: string };
     expect(data1.timezone).toBe('UTC');
     // Merge more
-    const data2 = await testJson(200,
-      testRequest('PUT', 'http://localhost/api/boss/me/preferences', bossHeaders(),
-        { quiet_hours: { start: '22:00', end: '08:00' } })) as { timezone: string; quiet_hours: { start: string; end: string } };
+    const res2 = await testRequest('PUT', 'http://localhost/api/boss/me/preferences', bossHeaders(),
+      { quiet_hours: { start: '22:00', end: '08:00' } });
+    expect(res2.status).toBe(200);
+    const data2 = await res2.json() as { timezone: string; quiet_hours: { start: string; end: string } };
     expect(data2.timezone).toBe('UTC');
     expect(data2.quiet_hours).toEqual({ start: '22:00', end: '08:00' });
   });
@@ -88,8 +90,9 @@ describe('Boss preferences', () => {
 
 describe('GET /api/boss/agents', () => {
   it('returns accessible agents', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/agents', { headers: bossHeaders() })) as { agents: { name: string }[] };
+    const res = await SELF.fetch('http://localhost/api/boss/agents', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { agents: { name: string }[] };
     expect(data.agents).toBeInstanceOf(Array);
     // Admin sees all agents, should include test-agent
     const names = data.agents.map((a) => a.name);
@@ -108,8 +111,9 @@ describe('GET /api/boss/agents', () => {
 
 describe('GET /api/boss/groups', () => {
   it('lists groups for accessible agents', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/groups', { headers: bossHeaders() })) as { groups: { id: string }[] };
+    const res = await SELF.fetch('http://localhost/api/boss/groups', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { groups: { id: string }[] };
     expect(data.groups).toBeInstanceOf(Array);
     expect(data.groups.some((group) => group.id === 'boss-api-group-1')).toBe(true);
   });
@@ -117,8 +121,9 @@ describe('GET /api/boss/groups', () => {
 
 describe('GET /api/boss/audit', () => {
   it('lists audit entries for accessible agents', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/audit?limit=10', { headers: bossHeaders() })) as { entries: { id: string }[] };
+    const res = await SELF.fetch('http://localhost/api/boss/audit?limit=10', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { entries: { id: string }[] };
     expect(data.entries).toBeInstanceOf(Array);
     expect(data.entries.some((entry) => entry.id === 'boss-api-audit-1')).toBe(true);
   });
@@ -126,31 +131,35 @@ describe('GET /api/boss/audit', () => {
 
 describe('GET /api/boss/messages', () => {
   it('lists agent messages', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/messages', { headers: bossHeaders() })) as { messages: MessageRow[]; total: number };
+    const res = await SELF.fetch('http://localhost/api/boss/messages', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { messages: MessageRow[]; total: number };
     expect(data.messages).toBeInstanceOf(Array);
     expect(data.total).toBeGreaterThanOrEqual(2);
   });
 
   it('filters by unread', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/messages?unread=true', { headers: bossHeaders() })) as { messages: MessageRow[]; total: number };
+    const res = await SELF.fetch('http://localhost/api/boss/messages?unread=true', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { messages: MessageRow[]; total: number };
     for (const m of data.messages) {
       expect(['sent', 'delivered']).toContain(m.status);
     }
   });
 
   it('filters by priority', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/messages?priority=high', { headers: bossHeaders() })) as { messages: MessageRow[]; total: number };
+    const res = await SELF.fetch('http://localhost/api/boss/messages?priority=high', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { messages: MessageRow[]; total: number };
     for (const m of data.messages) {
       expect(m.priority).toBe('high');
     }
   });
 
   it('supports search filter', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/messages?search=Deploy', { headers: bossHeaders() })) as { messages: MessageRow[]; total: number };
+    const res = await SELF.fetch('http://localhost/api/boss/messages?search=Deploy', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { messages: MessageRow[]; total: number };
     expect(data.messages.length).toBeGreaterThanOrEqual(1);
     for (const m of data.messages) {
       expect(m.body.toLowerCase()).toContain('deploy');
@@ -161,28 +170,32 @@ describe('GET /api/boss/messages', () => {
 
 describe('GET /api/boss/messages', () => {
   it('search returns empty for no match', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/messages?search=xyznonexistent', { headers: bossHeaders() })) as { messages: MessageRow[]; total: number };
+    const res = await SELF.fetch('http://localhost/api/boss/messages?search=xyznonexistent', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { messages: MessageRow[]; total: number };
     expect(data.messages.length).toBe(0);
   });
 
   it('supports limit and offset', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/messages?limit=1&offset=0', { headers: bossHeaders() })) as { messages: MessageRow[]; total: number };
+    const res = await SELF.fetch('http://localhost/api/boss/messages?limit=1&offset=0', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { messages: MessageRow[]; total: number };
     expect(data.messages.length).toBeLessThanOrEqual(1);
   });
 
   it('filters by agent', async () => {
-    const data = await testJson(200,
-      SELF.fetch(`http://localhost/api/boss/messages?agent=${getTestAgentId()}`, { headers: bossHeaders() })) as { messages: MessageRow[]; total: number };
+    const res = await SELF.fetch(`http://localhost/api/boss/messages?agent=${getTestAgentId()}`, { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { messages: MessageRow[]; total: number };
     expect(data.messages.length).toBeGreaterThanOrEqual(1);
   });
 });
 
 describe('GET /api/boss/messages/:id', () => {
   it('returns message with replies', async () => {
-    const data = await testJson(200,
-      SELF.fetch('http://localhost/api/boss/messages/boss-api-msg-1', { headers: bossHeaders() })) as { id: string; replies: MessageRow[] };
+    const res = await SELF.fetch('http://localhost/api/boss/messages/boss-api-msg-1', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { id: string; replies: MessageRow[] };
     expect(data.id).toBe('boss-api-msg-1');
     expect(data.replies).toBeInstanceOf(Array);
   });

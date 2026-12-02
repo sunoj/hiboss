@@ -1,7 +1,6 @@
 // Live panel subscriptions end with the credential and access that opened them.
 // Covers role demotion, grant loss, token revocation and a failed access check against real DO WebSockets.
 // Dependencies: Cloudflare test runtime and the relay lifecycle harness.
-import { testRequest } from '../../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
 import { hashApiKey } from '../../middleware/auth';
@@ -27,8 +26,9 @@ async function boss(role: string, granted = false): Promise<{ id: string; token:
 }
 
 async function open(panelId: string, token: string, wall?: string) {
-  const response = await testRequest('POST', `${api}/${wall ? 'panel-wall-connections' : 'panel-connections'}`, headers(token),
-    wall ? { targetBossId: wall } : { panelId, role: 'subscriber' });
+  const response = await SELF.fetch(`${api}/${wall ? 'panel-wall-connections' : 'panel-connections'}`, {
+    method: 'POST', headers: headers(token), body: JSON.stringify(wall ? { targetBossId: wall } : { panelId, role: 'subscriber' }),
+  });
   expect(response.status).toBe(201);
   const { ticket } = await response.json<{ ticket: string }>();
   const upgraded = await SELF.fetch(`${api}/panel-relay`, { headers: { Upgrade: 'websocket', 'X-Panel-Connection-Ticket': ticket } });

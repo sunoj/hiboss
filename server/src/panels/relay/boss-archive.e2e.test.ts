@@ -1,7 +1,6 @@
 // Sequential archive regressions through real Worker routes and DO WebSockets.
 // Covers cross-boss admin subscriptions, wall sockets, and manager/viewer eviction.
 // Dependencies: Cloudflare test runtime and authenticated relay fixtures.
-import { testRequest } from '../../test-request';
 import { env, SELF, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { Hono } from 'hono';
 import { archiveBoss } from '../../routes/boss-archive';
@@ -22,8 +21,9 @@ beforeAll(async () => {
 });
 
 async function subscribe(panelId: string, headers: Record<string, string>, wallBoss?: string) {
-  const response = await testRequest('POST', `https://test.local/api/${wallBoss ? 'panel-wall-connections' : 'panel-connections'}`, headers,
-    wallBoss ? { targetBossId: wallBoss } : { panelId, role: 'subscriber' });
+  const response = await SELF.fetch(`https://test.local/api/${wallBoss ? 'panel-wall-connections' : 'panel-connections'}`, {
+    method: 'POST', headers, body: JSON.stringify(wallBoss ? { targetBossId: wallBoss } : { panelId, role: 'subscriber' }),
+  });
   expect(response.status).toBe(201);
   const { ticket } = await response.json<{ ticket: string }>();
   const upgraded = await SELF.fetch('https://test.local/api/panel-relay', { headers: { Upgrade: 'websocket', 'X-Panel-Connection-Ticket': ticket } });

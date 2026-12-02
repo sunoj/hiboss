@@ -1,6 +1,5 @@
 // Protects the pre-extraction boss HTTP contract and shared preference validation.
 // Uses authenticated Worker requests and D1, including persisted error-path assertions.
-import { testJson } from '../test-request';
 import { env, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
 import app from '../index';
@@ -43,8 +42,9 @@ it.each([123, null, false, {}, []])('ignores non-string role %j while updating o
   expect(await response.json()).toMatchObject({ name: 'Two', role: 'manager' });
 });
 it('preserves schema-default IDs and raw preference responses', async () => {
-  const created = await testJson(201,
-    request('bosses', { name: ' Created ', role: 123 }, 'POST')) as { id: string; name: string; role: string };
+  const response = await request('bosses', { name: ' Created ', role: 123 }, 'POST');
+  expect(response.status).toBe(201);
+  const created = await response.json() as { id: string; name: string; role: string };
   expect(created).toMatchObject({ name: 'Created', role: 'admin' });
   expect(created.id).toMatch(/^[a-f0-9]{32}$/);
   const update = await request(`bosses/${created.id}`, { preferences: {} });

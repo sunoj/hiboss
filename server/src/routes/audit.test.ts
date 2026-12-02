@@ -62,16 +62,18 @@ describe('GET /api/audit', () => {
   });
 
   it('filters by action', async () => {
-    const data = await testJson(200,
-      testRequest('GET', 'https://test.local/api/audit?action=message.send', authHeaders())) as { entries: { action: string }[] };
+    const res = await testRequest('GET', 'https://test.local/api/audit?action=message.send', authHeaders());
+    expect(res.status).toBe(200);
+    const data = await res.json() as { entries: { action: string }[] };
     for (const entry of data.entries) {
       expect(entry.action).toBe('message.send');
     }
   });
 
   it('supports limit and offset', async () => {
-    const data = await testJson(200,
-      testRequest('GET', 'https://test.local/api/audit?limit=1&offset=0', authHeaders())) as { entries: unknown[] };
+    const res = await testRequest('GET', 'https://test.local/api/audit?limit=1&offset=0', authHeaders());
+    expect(res.status).toBe(200);
+    const data = await res.json() as { entries: unknown[] };
     expect(data.entries.length).toBeLessThanOrEqual(1);
   });
 });

@@ -45,25 +45,28 @@ describe('boss write contract', () => {
       bossHeaders(), { agent_id: getTestAgentId() });
     expect(add.status).toBe(201);
 
-    const data = await testJson(201,
-      testRequest('POST', `https://test.local/api/boss/groups/${groupId}/broadcast`,
-        bossHeaders(), { body: 'Boss write broadcast', priority: 'high' })) as { count: number; messages: { agent_id: string }[] };
+    const broadcast = await testRequest('POST', `https://test.local/api/boss/groups/${groupId}/broadcast`,
+      bossHeaders(), { body: 'Boss write broadcast', priority: 'high' });
+    expect(broadcast.status).toBe(201);
+    const data = await broadcast.json() as { count: number; messages: { agent_id: string }[] };
     expect(data.count).toBe(1);
     expect(data.messages[0]?.agent_id).toBe(getTestAgentId());
   });
 
   it('updates agent config through boss scope', async () => {
-    const data = await testJson(200,
-      testRequest('PATCH', `https://test.local/api/boss/agents/${getTestAgentId()}/config`,
-        bossHeaders(),
-        { default_priority: 'critical', rate_limit: 11 })) as { default_priority: string; rate_limit: number };
+    const res = await testRequest('PATCH', `https://test.local/api/boss/agents/${getTestAgentId()}/config`,
+      bossHeaders(),
+      { default_priority: 'critical', rate_limit: 11 });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { default_priority: string; rate_limit: number };
     expect(data.default_priority).toBe('critical');
     expect(data.rate_limit).toBe(11);
   });
 
   it('returns a cheap system doctor snapshot', async () => {
-    const data = await testJson(200,
-      SELF.fetch('https://test.local/api/boss/system', { headers: bossHeaders() })) as { db_ok: boolean; server_time: string };
+    const res = await SELF.fetch('https://test.local/api/boss/system', { headers: bossHeaders() });
+    expect(res.status).toBe(200);
+    const data = await res.json() as { db_ok: boolean; server_time: string };
     expect(data.db_ok).toBe(true);
     expect(typeof data.server_time).toBe('string');
   });
