@@ -1,6 +1,8 @@
 # Exercise the static build's public file set, navigation and local resource references.
 # Uses only unittest, a temporary output directory and the repository's actual build command.
 import hashlib
+import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
@@ -46,7 +48,7 @@ class SiteBuildTests(unittest.TestCase):
         cls.temporary.cleanup()
 
     def test_build_contains_exactly_the_public_pages_and_assets(self) -> None:
-        assets = {'install.sh', 'robots.txt', 'sitemap.xml', 'updates/macos/appcast.xml',
+        assets = {'install.sh', 'robots.txt', 'sitemap.xml', 'llms.txt', 'updates/macos/appcast.xml',
                   'assets/site.css', 'assets/island-demo.css', 'assets/island-demo.js',
                   'assets/home.css', 'assets/home.js', 'assets/fonts/schibsted-grotesk.woff2',
                   'assets/fonts/OFL.txt',
@@ -95,6 +97,31 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn('© 2026 HiBoss', text)
         privacy = (self.output / 'privacy/index.html').read_text(encoding='utf-8')
         self.assertNotIn('Published by', privacy)
+
+    def test_search_metadata_is_complete_and_structured_data_parses(self) -> None:
+        indexed = [page for page in PAGES if page != '404.html']
+        for page in indexed:
+            with self.subTest(page=page):
+                head = (self.output / page).read_text(encoding='utf-8').split('</head>')[0]
+                for needle in ['rel="canonical"', 'og:locale', 'og:image:width', 'twitter:card']:
+                    self.assertIn(needle, head)
+                self.assertEqual('hreflang="zh-Hans"' in head, 'hreflang="x-default"' in head)
+                description = re.search(r'<meta name="description" content="([^"]*)">', head)
+                self.assertIsNotNone(description)
+                self.assertLessEqual(len(description.group(1)), 160)
+        for page, url in [('index.html', 'https://hiboss.org/'), ('zh/index.html', 'https://hiboss.org/zh/')]:
+            text = (self.output / page).read_text(encoding='utf-8')
+            blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)
+            self.assertEqual(len(blocks), 1)
+            graph = {node['@type']: node for node in json.loads(blocks[0])['@graph']}
+            self.assertEqual(graph['SoftwareApplication']['url'], url)
+            self.assertEqual(graph['WebSite']['url'], 'https://hiboss.org/')
+        sitemap = (self.output / 'sitemap.xml').read_text(encoding='utf-8')
+        llms = (self.output / 'llms.txt').read_text(encoding='utf-8')
+        for page in indexed:
+            location = 'https://hiboss.org/' + page.removesuffix('index.html')
+            self.assertIn(f'<loc>{location}</loc>', sitemap)
+            self.assertIn(f'({location})', llms)
 
     def test_home_pages_show_mac_decisions_in_both_appearances(self) -> None:
         for page, window_screen in [('index.html', 'mac-window'), ('zh/index.html', 'mac-window-zh')]:

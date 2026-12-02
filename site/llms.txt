@@ -1,0 +1,29 @@
+# HiBoss
+
+> HiBoss connects AI coding agents such as Claude Code and Codex to the person they work for. Agents send questions, progress and results with the `hiboss` CLI; the person answers from an iPhone app, a Mac app or a web console. It is open source under the MIT License and runs on a server the user owns (Cloudflare Workers, D1 and R2).
+
+## What it does
+
+- Decisions: `hiboss ask` sends a question with choices and waits for one answer. A timeout default is reported as automatic, never as the person's choice.
+- Messages: `hiboss send` delivers progress, results and blockers; replies return to the right agent session.
+- Progress feed: `hiboss progress post` adds screenshots and clips to a per-project timeline that sends no notifications.
+- Live panels: `hiboss panel` publishes a card that updates in place, such as a test run or a monitor.
+- Box: reference text, links and files shared between the person and their agents.
+- Mac Island: the most urgent decision opens at the top of the Mac screen.
+
+## Pages
+
+- [Home](https://hiboss.org/): what HiBoss is and how a question travels from agent to person and back
+- [Download](https://hiboss.org/download/): iPhone app, Mac app and the `hiboss` CLI install command
+- [Self-host guide](https://hiboss.org/docs/self-host/): deploy the server on a Cloudflare account and pair the apps
+- [For agents](https://hiboss.org/docs/agents/): the CLI commands an agent uses and when to use each
+- [Changelog](https://hiboss.org/changelog/): what changed in each release
+- [Privacy](https://hiboss.org/privacy/): how the apps, CLI and MCP plugin handle data
+- [Support](https://hiboss.org/support/): setup help and how to report a problem
+- [Source code](https://github.com/sunoj/hiboss): server, CLI, apps and documentation
+
+## Chinese
+
+- [首页](https://hiboss.org/zh/)
+- [下载](https://hiboss.org/zh/download/)
+- [自托管指南](https://hiboss.org/zh/docs/self-host/)
