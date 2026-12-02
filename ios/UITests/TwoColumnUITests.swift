@@ -271,6 +271,10 @@ final class TwoColumnUITests: XCTestCase {
             app.buttons["activity-session-sess-deploy"].tap()
             XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
             shot("two-column-\(appearance)-sessions")
+            let row = app.buttons["activity-session-sess-deploy"]
+            row.swipeUp()
+            XCTAssertTrue(app.buttons["sessions-history"].isHittable)
+            shot("two-column-\(appearance)-sessions-scrolled")
             app.terminate()
         }
     }

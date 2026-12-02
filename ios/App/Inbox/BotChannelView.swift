@@ -78,7 +78,7 @@ struct BotChannelView: View {
             emptyDetail: String(localized: "This channel has not posted yet."),
             loadingTitle: String(localized: "Loading channel…"),
             hasLoaded: hasLoaded,
-            reconnecting: stream.connectionState != .connected,
+            reconnecting: !stream.usesHistory && stream.connectionState != .connected,
             onRetry: { await stream.refresh() }
         ) { list }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

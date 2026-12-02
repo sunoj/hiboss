@@ -102,6 +102,22 @@ describe('session event history', () => {
     expect(data).toEqual({ events: [], resync: true });
   });
 
+  it('writes a heartbeat immediately for a caught-up cursor', async () => {
+    const sessionId = `${prefix}-quiet`;
+    await createSession(sessionId);
+    const response = await SELF.fetch(`https://test.local/api/sessions/${sessionId}/stream?after=0`, {
+      headers: authHeaders(),
+    });
+    expect(response.status).toBe(200);
+    const reader = response.body!.getReader();
+    try {
+      const first = await reader.read();
+      expect(new TextDecoder().decode(first.value)).toBe(': keepalive\n\n');
+    } finally {
+      await reader.cancel();
+    }
+  }, 5000);
+
   it('streams replayed events with sequence IDs', async () => {
     const sessionId = `${prefix}-stream`;
     await createSession(sessionId);

@@ -16,6 +16,8 @@ struct ActivityView: View {
     @Environment(\.routeSelection) private var routeSelection
     @Environment(\.projectSessions) private var inventory
 
+    @Environment(\.listColumnBesideDetail) private var besideDetail
+
     @Binding var search: String
     @Binding var showsAllIdle: Bool
     /// Idle sessions shown before "Show more"; idle is the longest and least urgent group.
@@ -34,9 +36,19 @@ struct ActivityView: View {
     }
 
     var body: some View {
+        if besideDetail {
+            directoryView
+                .toolbarBackground(.regularMaterial, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        } else {
+            directoryView
+        }
+    }
+
+    private var directoryView: some View {
         let snapshot = store.todaySnapshot(now: .now)
         let directory = snapshot.sessionDirectory
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             if isEmpty(directory) && store.history.isEmpty && search.isEmpty {
                 sessions(snapshot)
             } else {
