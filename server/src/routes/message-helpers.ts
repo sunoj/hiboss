@@ -12,12 +12,10 @@ import type {
   MessageRow,
   Metadata,
   Priority,
-  ResolutionSource,
   Status,
 } from '../types';
 
 export const priorityOptions: Priority[] = ['critical', 'high', 'normal', 'low'];
-export const resolutionSourceOptions: ResolutionSource[] = ['ios', 'macos', 'api'];
 const LIKE_ESCAPE_PATTERN = /[%_\\]/g;
 
 export function mapMessageRow(row: MessageRow): MessageResponse {
@@ -61,11 +59,6 @@ export function validateOption<T extends string>(value: unknown, options: readon
     return fallback;
   }
   return null;
-}
-
-export function validateResolutionSource(value: unknown, fallback: ResolutionSource): ResolutionSource | null {
-  if (value === undefined) return fallback;
-  return validateOption(value, resolutionSourceOptions);
 }
 
 export function buildFilters(
