@@ -11,6 +11,8 @@ struct RootTabView: View {
     @ObservedObject var preferences: PreferencesStore
     @ObservedObject var progress: ProgressFeedStore
     @ObservedObject var panels: PanelsModel
+    @ObservedObject var proLicense: ProLicenseStore
+    @ObservedObject var proPurchase: ProPurchaseManager
     @StateObject private var joinRequests: JoinRequestsModel
     @State private var boxGridLayout = BoxGridLayout.phone
     @State private var joinRequestTarget: JoinRequestTarget?
@@ -31,12 +33,15 @@ struct RootTabView: View {
     @State private var showsSettings = false
 
     init(inbox: InboxStore, connection: ConnectionStore,
-         preferences: PreferencesStore, progress: ProgressFeedStore, panels: PanelsModel) {
+         preferences: PreferencesStore, progress: ProgressFeedStore, panels: PanelsModel,
+         proLicense: ProLicenseStore, proPurchase: ProPurchaseManager) {
         self.inbox = inbox
         self.connection = connection
         self.preferences = preferences
         self.progress = progress
         self.panels = panels
+        self.proLicense = proLicense
+        self.proPurchase = proPurchase
         _joinRequests = StateObject(wrappedValue: JoinRequestsModel { () -> (any JoinRequestServing)? in
             isDemoMode ? DemoJoinRequestsAPI.shared : connection.makeAPI()
         })
@@ -196,6 +201,8 @@ struct RootTabView: View {
             connectionState: inbox.connectionState,
             prefs: preferences,
             joinRequests: joinRequests,
+            proLicense: proLicense,
+            proPurchase: proPurchase,
             onReconnect: reconnect,
             onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) },
             listWidth: listWidth.map { min($0, 295) }
@@ -227,6 +234,7 @@ struct RootTabView: View {
         Task {
             await preferences.load(api: api)
             inbox.setDecisionAlertsEnabled(preferences.decisionAlerts)
+            await proLicense.sync(api: api)
         }
     }
 

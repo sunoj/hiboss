@@ -43,6 +43,10 @@ public enum ISODate {
         return parsed
     }
 
+    public static func format(_ date: Date) -> String {
+        whole.string(from: date)
+    }
+
     /// One attempt per string: a failed ICU parse costs as much as a successful one, and
     /// heartbeats bring many new strings at once.
     private static func parseOnce(_ value: String) -> Date? {

@@ -1,0 +1,41 @@
+{
+  "identifier" : "A4F19C82-7E51-4C2B-9A01-2B4E9D6F0101",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "6700000001",
+      "localizations" : [
+        {
+          "description" : "Lifetime license (launch offer $1.99, regular $3.99). Lights up the Pro badge in About on iPhone and Mac.",
+          "displayName" : "HiBoss Pro",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "终身授权（限时特惠 $1.99，原价 $3.99），点亮 iPhone 与 Mac 关于页的 Pro 徽章。",
+          "displayName" : "HiBoss Pro",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "ai.hiboss.app.pro.lifetime",
+      "referenceName" : "HiBoss Pro Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
