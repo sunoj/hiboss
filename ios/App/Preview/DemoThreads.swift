@@ -30,7 +30,11 @@ enum DemoThreads {
             message("thread-followup", "The smaller batch is ready. All checks passed.", at: date(-30),
                     parent: "thread-reply", metadata: MessageMetadata(options: [], reactions: reactions)),
             message("update-first", "Release notes are ready.", at: date(-600)),
-            message("update-second", "The staging checks are green too.", at: date(-500))
+            message("update-second", "The staging checks are green too.", at: date(-500),
+                    metadata: MessageMetadata(options: [], content:
+                        "The release checks passed across all devices and environments. "
+                        + "The detailed report is ready for review.",
+                        fileURL: DemoMessageAttachments.imageURL))
         ]
     }
 

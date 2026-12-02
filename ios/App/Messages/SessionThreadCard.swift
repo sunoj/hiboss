@@ -153,7 +153,7 @@ struct SessionThreadCard: View {
                     MessageAttachmentView(attachment: attachment)
                 }
                 MessageReactions(message: entry)
-                ThreadMessageBody(message: entry)
+                ThreadMessageBody(message: entry, store: store)
             }.accessibilityElement(children: .contain)
                 // A timeout default is the server's row, never the boss's outgoing bubble.
                 .accessibilityIdentifier(settlement.isAutoDefault
@@ -176,8 +176,16 @@ struct SessionThreadCard: View {
                 Text("Reply to note: \(quote)").font(.caption).foregroundStyle(Theme.ink2)
                     .lineLimit(1).accessibilityIdentifier("session-note-quote")
             }
-            Text(MessageMarkdown.plainLinks(message.body)).font(.subheadline.weight(.semibold))
-                .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            SessionMessageDetailLink(message: message, store: store) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                    Text(MessageMarkdown.plainLinks(message.body)).font(.subheadline.weight(.semibold))
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward").font(.caption).foregroundStyle(Theme.ink2)
+                        .accessibilityHidden(true)
+                }
+            }
             if let attachment = message.metadata?.attachment {
                 MessageAttachmentView(attachment: attachment)
             }
@@ -185,7 +193,7 @@ struct SessionThreadCard: View {
             if showsTime, let date = message.createdDate {
                 RecordedTimeText(date: date).font(.caption).foregroundStyle(Theme.ink2)
             }
-            ThreadMessageBody(message: message)
+            ThreadMessageBody(message: message, store: store)
         }.accessibilityElement(children: .contain)
             .accessibilityIdentifier("session-bubble-incoming")
     }
