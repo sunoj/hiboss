@@ -11,10 +11,10 @@ final class TodayDeckPanTests: XCTestCase {
     private let delegate = TodayDeckPan.Coordinator()
 
     func testOnlyHorizontalIntentStartsTheDeckPan() {
-        let pan = UIPanGestureRecognizer()
+        let pan = TranslatedPan()
         for (translation, expected) in [(CGPoint(x: -10, y: 1), true), (CGPoint(x: 1, y: -10), false),
                                         (CGPoint(x: 10, y: 10), false), (.zero, false)] {
-            pan.setTranslation(translation, in: nil)
+            pan.offset = translation
             XCTAssertEqual(delegate.gestureRecognizerShouldBegin(pan), expected)
         }
     }
@@ -39,4 +39,9 @@ final class TodayDeckPanTests: XCTestCase {
         let tap = UITapGestureRecognizer()
         XCTAssertFalse(delegate.gestureRecognizer(pan, shouldRecognizeSimultaneouslyWith: tap))
     }
+}
+
+private final class TranslatedPan: UIPanGestureRecognizer {
+    var offset = CGPoint.zero
+    override func translation(in view: UIView?) -> CGPoint { offset }
 }
