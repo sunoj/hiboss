@@ -178,10 +178,7 @@ final class SessionCardsUITests: XCTestCase {
     }
 
     private func attachScreen(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(XCUIScreen.main.screenshot(), named: name)
     }
 }
 

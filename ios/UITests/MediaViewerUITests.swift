@@ -4,13 +4,7 @@
 
 import XCTest
 
-final class MediaViewerUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-    }
+final class MediaViewerUITests: AppUITestCase {
 
     private func launch(_ route: [String: String], language: String = "en", appearance: String = "Light") {
         app.configureDemoLaunch(route)
@@ -269,10 +263,7 @@ final class MediaViewerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["media-viewer-close"].disappears(timeout: 3))
         scroll.tap()
         XCTAssertTrue(app.buttons["media-viewer-close"].appears(timeout: 3))
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(XCUIScreen.main.screenshot(), named: name)
     }
 
     func testBoxDownloadCompletionKeepsSelectionAndZoomedPansDoNotPage() {

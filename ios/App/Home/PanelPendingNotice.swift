@@ -30,7 +30,6 @@ func displayedPanelFreshness(_ tile: PanelTile, model: PanelsModel) -> PanelFres
 struct PanelPendingNotice: View {
     let freshness: PanelFreshnessPhrase
     let retry: () async -> Void
-    @Environment(\.openConnectionSettings) private var openSettings
 
     var body: some View {
         CompactRefreshNotice(isRefreshing: freshness.isPending,

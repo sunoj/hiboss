@@ -84,9 +84,6 @@ class IntermediateCaptureCase: XCTestCase {
     }
 
     func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "\(variant)-\(name)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: "\(variant)-\(name)")
     }
 }

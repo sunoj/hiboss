@@ -137,9 +137,6 @@ final class SessionThreadsUITests: XCTestCase {
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "threads-\(name)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: "threads-\(name)")
     }
 }

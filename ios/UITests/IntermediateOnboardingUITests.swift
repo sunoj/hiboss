@@ -133,10 +133,7 @@ final class IntermediateOnboardingUITests: IntermediateCaptureCase {
         launch(["HIBOSS_DEMO_PUSH_DELAY_MS": "60000"])
         let permission = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         if permission.appears(timeout: 2) {
-            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            shot.name = "\(variant)-owned-notification-permission"
-            shot.lifetime = .keepAlways
-            add(shot)
+            retainScreenshot(XCUIScreen.main.screenshot(), named: "\(variant)-owned-notification-permission")
             let allow = permission.buttons["Allow"].exists
                 ? permission.buttons["Allow"] : permission.buttons["允许"]
             allow.tap()

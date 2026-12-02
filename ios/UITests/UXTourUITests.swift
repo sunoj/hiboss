@@ -7,13 +7,7 @@ import XCTest
 /// Not an assertion suite: it walks the app the way a boss would and keeps a
 /// screenshot of each stop, so a UI change is judged by looking, not by reading
 /// the diff. Export with `xcrun xcresulttool export attachments`.
-final class UXTourUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-    }
+final class UXTourUITests: AppUITestCase {
 
     /// Appearance is the simulator's (`xcrun simctl ui booted appearance dark`), so the
     /// prefix comes from `UX_TOUR_PREFIX` when a run sets it; launch arguments cannot
@@ -256,9 +250,6 @@ final class UXTourUITests: XCTestCase {
     private func settle() { _ = app.wait(for: .runningForeground, timeout: 3); Thread.sleep(forTimeInterval: 1.2) }
 
     private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: name)
     }
 }

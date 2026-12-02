@@ -16,10 +16,7 @@ final class MessageMarkdownUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Verified details"].exists)
             XCTAssertTrue(app.staticTexts["let ready = true"].exists)
             XCTAssertFalse(app.staticTexts["## Result"].exists)
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "message-markdown-\(appearance)"
-            shot.lifetime = .keepAlways
-            add(shot)
+            retainScreenshot(app.screenshot(), named: "message-markdown-\(appearance)")
             app.terminate()
         }
     }
@@ -35,10 +32,7 @@ final class MessageMarkdownUITests: XCTestCase {
         XCTAssertEqual(copy.label, "Copy Staging server")
         copy.tap()
         XCTAssertEqual(copy.value as? String, "Copied")
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "message-copy-block-copied"
-        shot.lifetime = .keepAlways
-        add(shot)
+        retainScreenshot(app.screenshot(), named: "message-copy-block-copied")
     }
 
     func testHistoricalLongTitleKeepsItsFullTextInTheBodyAtLargeText() {
@@ -49,10 +43,7 @@ final class MessageMarkdownUITests: XCTestCase {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", fullText)).firstMatch.exists)
         XCTAssertLessThanOrEqual(app.staticTexts["message-question"].frame.width, app.frame.width)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "message-markdown-historical-large"
-        shot.lifetime = .keepAlways
-        add(shot)
+        retainScreenshot(app.screenshot(), named: "message-markdown-historical-large")
     }
 
     func testShortNotificationShowsItsTitleOnceAndKeepsMetadataOnDemand() {
@@ -65,10 +56,7 @@ final class MessageMarkdownUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["decision-facts"].exists)
         XCTAssertTrue(app.staticTexts["release/v2.4"].exists)
         XCTAssertFalse(app.staticTexts["Priority"].exists)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "notification-title-only"
-        shot.lifetime = .keepAlways
-        add(shot)
+        retainScreenshot(app.screenshot(), named: "notification-title-only")
         let details = app.descendants(matching: .button)["message-more-information"].firstMatch
         for _ in 0..<6 where !details.isHittable { app.swipeUp() }
         details.tap()
@@ -81,10 +69,7 @@ final class MessageMarkdownUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["house/fix/report"].exists)
         XCTAssertFalse(app.staticTexts["fix/report"].exists)
         XCTAssertTrue(app.staticTexts["Result"].exists)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "notification-compound-session"
-        shot.lifetime = .keepAlways
-        add(shot)
+        retainScreenshot(app.screenshot(), named: "notification-compound-session")
     }
 
     private func launch(appearance: String, longTitle: Bool = false) -> XCUIApplication {

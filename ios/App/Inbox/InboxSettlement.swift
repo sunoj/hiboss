@@ -83,16 +83,6 @@ extension InboxStore {
             .sorted { ($0.createdDate ?? .distantPast) > ($1.createdDate ?? .distantPast) }
     }
 
-    /// Newest settled message per session, excluding live/settled cards.
-    var settledHistory: [HistoryMessage] {
-        let hidden = Set(pending.map(\.id)).union(settledCards.map(\.id))
-        var seen = Set<String>()
-        return history
-            .filter { !hidden.contains($0.id) }
-            .sorted { ($0.createdDate ?? .distantPast) > ($1.createdDate ?? .distantPast) }
-            .filter { seen.insert(SessionGrouping.sessionKey(for: $0)).inserted }
-    }
-
     /// Chosen answer for a decision: local/stream first, then the persisted reply.
     func settlement(for id: MessageID) -> DecisionSettlement? {
         if let local = localResolutions[id] { return local }

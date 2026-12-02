@@ -254,10 +254,7 @@ final class BoxV2UITests: XCTestCase {
             format: "label == %@ OR value == %@", expected, expected)).firstMatch
         for _ in 0..<5 where !value.exists { app.scrollViews["box-detail"].swipeUp() }
         if !value.exists {
-            let screenshot = XCTAttachment(screenshot: app.screenshot())
-            screenshot.name = "box-detail-missing-value"
-            screenshot.lifetime = .keepAlways
-            add(screenshot)
+            retainScreenshot(app.screenshot(), named: "box-detail-missing-value")
         }
         XCTAssertTrue(value.exists, app.debugDescription)
     }

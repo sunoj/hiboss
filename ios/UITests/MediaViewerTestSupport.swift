@@ -57,10 +57,7 @@ final class MediaViewerActionBarUITests: XCTestCase {
                 }
                 let shot = XCUIScreen.main.screenshot()
                 let name = "viewer-bar-\(language)-\(category)"
-                let attachment = XCTAttachment(screenshot: shot)
-                attachment.name = name
-                attachment.lifetime = .keepAlways
-                add(attachment)
+                retainScreenshot(shot, named: name)
                 app.terminate()
             }
         }

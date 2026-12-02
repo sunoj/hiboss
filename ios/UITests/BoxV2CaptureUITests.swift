@@ -96,10 +96,7 @@ final class BoxV2CaptureUITests: XCTestCase {
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = name
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        retainScreenshot(app.screenshot(), named: name)
     }
 }
 
@@ -232,10 +229,7 @@ final class BoxCardSwipeUITests: XCTestCase {
             let revealedActions = ["Delete", "Share", "Like"].flatMap { title in
                 app.buttons.matching(NSPredicate(format: "label == %@", title)).allElementsBoundByIndex
             }.filter { $0.isHittable && list.frame.contains($0.frame) && !detailOpened }
-            let screenshot = XCTAttachment(screenshot: app.screenshot())
-            screenshot.name = "grid-after-\(left ? "left" : "right")-swipe"
-            screenshot.lifetime = .keepAlways
-            add(screenshot)
+            retainScreenshot(app.screenshot(), named: "grid-after-\(left ? "left" : "right")-swipe")
             XCTAssertTrue(revealedActions.isEmpty, "Swipe actions revealed inside the list")
             XCTAssertEqual(card.frame.minX, original.minX, accuracy: 1)
             XCTAssertEqual(card.frame.minY, original.minY, accuracy: 1)
@@ -257,9 +251,6 @@ final class BoxCardSwipeUITests: XCTestCase {
         XCTAssertEqual(link.frame.minY, text.frame.minY, accuracy: 1)
         XCTAssertEqual(text.frame.height, link.frame.height, accuracy: 1)
         XCTAssertTrue(link.label.contains("docs.example.com"))
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "box-mixed-cards-\(appearance.lowercased())"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: "box-mixed-cards-\(appearance.lowercased())")
     }
 }
