@@ -11,12 +11,6 @@ struct TemplateTitlePartsPanel: View {
     @Binding var draft: TemplateDraft
     let onDone: () -> Void
 
-    private var titles: [String] { draft.previewExamples(limit: 3).map(\.title) }
-    private var candidates: [String] {
-        let found = TemplateTitle.candidates(in: titles.isEmpty ? draft.examples.prefix(3).map(\.title) : titles)
-        return found + draft.separators.filter { !found.contains($0) }
-    }
-
     var body: some View {
         Form {
             Section {
@@ -31,7 +25,7 @@ struct TemplateTitlePartsPanel: View {
             separatorsSection
             if draft.partCount > 0 {
                 partsSection
-                if !titles.isEmpty { splitsSection }
+                if !draft.previewTitles.isEmpty { splitsSection }
             }
         }
         .formStyle(.grouped)
@@ -41,11 +35,11 @@ struct TemplateTitlePartsPanel: View {
 
     private var separatorsSection: some View {
         Section {
-            if candidates.isEmpty {
+            if draft.separatorChoices.isEmpty {
                 Text(L("These titles have no separator to split at.")).foregroundStyle(TodayStyle.secondary)
             } else {
                 BotFlowLayout(spacing: 6, lineSpacing: 6) {
-                    ForEach(candidates, id: \.self) { separator in
+                    ForEach(draft.separatorChoices, id: \.self) { separator in
                         let selected = draft.separators.contains(separator)
                         Button { draft.toggleSeparator(separator) } label: {
                             TrackedEventChip(text: TemplateTitle.display(separator), selected: selected)
@@ -72,7 +66,9 @@ struct TemplateTitlePartsPanel: View {
             ForEach(0..<draft.partCount, id: \.self) { index in
                 Picker(selection: name(index)) {
                     Text(L("ignore")).tag(String?.none)
-                    ForEach(options(index), id: \.self) { Text(verbatim: $0).tag(String?.some($0)) }
+                    ForEach(draft.availablePartNames(at: index), id: \.self) {
+                        Text(verbatim: $0).tag(String?.some($0))
+                    }
                 } label: {
                     HStack(spacing: 8) {
                         Text(verbatim: (index + 1).formatted()).font(.caption.weight(.semibold))
@@ -94,7 +90,7 @@ struct TemplateTitlePartsPanel: View {
     private var splitsSection: some View {
         Section {
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
-                ForEach(Array(titles.enumerated()), id: \.offset) { _, title in
+                ForEach(Array(draft.previewTitles.enumerated()), id: \.offset) { _, title in
                     GridRow {
                         ForEach(Array(TemplateTitle.parts(of: title, separators: draft.separators).enumerated()),
                                 id: \.offset) { _, part in
@@ -104,22 +100,11 @@ struct TemplateTitlePartsPanel: View {
                 }
             }
         } header: {
-            Text(L("Parts from the latest \(titles.count) titles"))
+            Text(L("Parts from the latest \(draft.previewTitles.count) titles"))
         }
     }
 
-    /// A part's name choices: the shape's fields and a name of its own; a name another part
-    /// already uses stays on that part.
-    private func options(_ index: Int) -> [String] {
-        let current = draft.partNames.indices.contains(index) ? draft.partNames[index] : TemplateSpec.Title.ignored
-        let taken = Set(draft.partNames).subtracting([current])
-        return draft.nameOptions(forPart: index).filter { !taken.contains($0) }
-    }
-
     private func name(_ index: Int) -> Binding<String?> {
-        Binding(get: {
-            let name = draft.partNames.indices.contains(index) ? draft.partNames[index] : TemplateSpec.Title.ignored
-            return name == TemplateSpec.Title.ignored ? nil : name
-        }, set: { draft.setPartName(index, to: $0) })
+        Binding(get: { draft.partName(at: index) }, set: { draft.setPartName(index, to: $0) })
     }
 }
