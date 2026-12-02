@@ -3,11 +3,21 @@
 // Depends on Foundation URLProtocol; no production networking code is changed.
 
 import Foundation
+import HibossKit
 
 class HTTPTestProtocol: URLProtocol, @unchecked Sendable {
+    typealias Handler = (URLRequest) throws -> (HTTPURLResponse, Data)
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
+
+    func complete(using handler: Handler?) {
+        complete {
+            guard let handler else { throw HibossAPIError.invalidResponse }
+            return try handler(request)
+        }
+    }
 
     func complete(_ load: () throws -> (HTTPURLResponse, Data)) {
         do {

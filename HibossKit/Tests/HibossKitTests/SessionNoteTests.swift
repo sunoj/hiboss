@@ -149,13 +149,9 @@ final class SessionNoteTests: XCTestCase {
 }
 
 private final class NoteURLProtocol: HTTPTestProtocol, @unchecked Sendable {
-    nonisolated(unsafe) static var handler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+    nonisolated(unsafe) static var handler: Handler?
 
     override func startLoading() {
-        guard let handler = Self.handler else {
-            client?.urlProtocol(self, didFailWithError: HibossAPIError.invalidResponse)
-            return
-        }
-        complete { try handler(request) }
+        complete(using: Self.handler)
     }
 }
