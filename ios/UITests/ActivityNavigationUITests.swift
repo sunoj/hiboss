@@ -30,6 +30,28 @@ final class ActivityNavigationUITests: XCTestCase {
         }
     }
 
+    func testPinnedSessionSurvivesRelaunchAndReturnsToItsGroup() {
+        launch()
+        app.tabBars.buttons["Sessions"].tap()
+        let row = app.buttons["activity-session-sess-deploy"]
+        XCTAssertTrue(row.appears(timeout: 8))
+        row.press(forDuration: 1)
+        app.buttons["Pin session"].tap()
+        let pinned = app.staticTexts["Pinned"]
+        XCTAssertTrue(pinned.appears(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: row.identifier).count, 1)
+        screenshot("pinned-session")
+        app.terminate()
+        app.launchConfiguredDemo()
+        app.tabBars.buttons["Sessions"].tap()
+        XCTAssertTrue(pinned.appears(timeout: 5))
+        XCTAssertLessThan(row.frame.minY, app.staticTexts["Needs you"].frame.minY)
+        row.press(forDuration: 1)
+        app.buttons["Unpin session"].tap()
+        XCTAssertTrue(pinned.disappears(timeout: 5))
+        XCTAssertTrue(row.isHittable)
+    }
+
     func testActivityCombinesSessionsAndMessagesAndRemembersSelection() {
         launch()
         XCTAssertTrue(app.tabBars.buttons["Sessions"].appears(timeout: 10))

@@ -20,6 +20,7 @@ final class BoxStore: ObservableObject {
     @Published private(set) var isSavingNote = false
     @Published private(set) var noteError: String?
 
+    var collectionReadGeneration = 0
     @Published var collections: [BoxCollection] = []
     @Published var organizationError: String?
     @Published var organizing: Set<String> = []
