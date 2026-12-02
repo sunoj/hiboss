@@ -34,6 +34,24 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["0 / 4000"].exists, "the counter shows only near the limit")
     }
 
+    func testNoteComposerUsesTheBottomEdgeBesideTheRail() throws {
+        let app = try launch(["HIBOSS_DEMO_SESSION": "1"])
+        chooseNoteMode(app)
+        let field = app.textFields["session-note-body"]
+        let send = app.buttons["send-session-note"]
+        let gap = app.frame.maxY - send.frame.maxY
+        captureDemoScreenshot(app, name: "duo-note-composer-bottom", test: self)
+        XCTAssertGreaterThanOrEqual(gap, 8)
+        XCTAssertLessThanOrEqual(gap, 16, "Space below the composer row: \(gap) pt")
+        XCTAssertTrue(field.isHittable)
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.appears(timeout: 5))
+        XCTAssertLessThanOrEqual(send.frame.maxY, keyboard.frame.minY + 1)
+        field.typeText("Draft")
+        XCTAssertTrue(send.isEnabled)
+    }
+
     /// The rail button restores live following and brings the pinned question back into view.
     func testJumpToLiveOnTheRailScrollsToTheNewestItem() throws {
         let app = try launch(["HIBOSS_DEMO_SESSION": "1"])

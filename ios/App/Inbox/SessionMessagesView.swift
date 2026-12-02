@@ -187,7 +187,8 @@ struct SessionMessagesView: View {
     }
 
     var body: some View {
-        observedTranscript
+        observedTranscript.modifier(SessionComposerInsets(enabled: canCreateNotes && !isBotChannel
+                                                          && store.replyConfirmation == nil))
         .modifier(SessionReadTracking(inbox: store, sessionID: route.id, events: transcriptEvents))
         .modifier(SessionTranscriptAlerts(stream: stream, actionNote: $actionNote))
     }
@@ -284,7 +285,6 @@ struct SessionMessagesView: View {
         return facts.session(for: route.id)?.agentName ?? inventory.first { $0.id == route.id }?.agentName
             ?? SessionGrouping.groupBySession(store.history).first { $0.id == route.id }?.agentName
     }
-
     private var jumpToLiveButton: some View {
         JumpToLiveButton(pending: stream.pendingWhileLocked) {
             stream.jumpToLive()
