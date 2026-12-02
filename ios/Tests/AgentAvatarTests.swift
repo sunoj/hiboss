@@ -27,7 +27,7 @@ final class AgentAvatarTests: XCTestCase {
             let snapshot = TodaySnapshot(history: [message], health: .live(checkedAt: now),
                 coverageComplete: true, now: now)
             XCTAssertEqual(snapshot.delivered.map(\.id), [message.id])
-            let today = TodayResults(snapshot: snapshot, limit: 4).frame(width: 390)
+            let today = TodayResults(snapshot: snapshot, limit: 4, open: { _ in }).frame(width: 390)
             XCTAssertEqual(try rendered(today.environment(\.agentAvatars, avatars)), try rendered(today))
         }
     }

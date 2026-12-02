@@ -20,13 +20,10 @@ struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var tab = Self.launchTab
+    @State private var todayResult: TodayResultRoute?
     @State private var homePath = NavigationPath()
-    @State private var watchingVisible = false
     @State private var activityPath = NavigationPath()
-    @State private var decisionID: MessageID?
-    @State private var showingDecision = false
     @State private var todayBadgeDate = Date.distantPast
-    @State private var columnDecision: MessageID?
     /// The list column's width when the window shows two columns; nil for one.
     @State private var listWidth: CGFloat?
     @State private var panelRouteNote: String?
@@ -144,39 +141,13 @@ struct RootTabView: View {
 
     private func homeTabView(now: Date) -> some View {
         let attention = panels.todayAttention(inbox.todaySnapshot(now: now), now: now)
-        let selected = columnDecision ?? attention.deckItems.first?.id
-        return TwoColumnSplit(listWidth: listWidth) {
-            NavigationStack(path: $homePath) {
-                HomeView(
-                    inbox: inbox,
-                    sessionAPI: sessionStreamAPI,
-                    panels: panels,
-                    decisionID: $decisionID,
-                    showingDecision: $showingDecision,
-                    showsDecisionInline: listWidth != nil, watchingVisible: $watchingVisible
-                )
-                .hbReadableWidth()
-                .listColumnIgnoresRail()
-                .safeAreaInset(edge: .bottom) {
-                    if router.pendingPanel != nil {
-                        PendingStateView(title: String(localized: "Opening panel…"),
-                                         onRetry: { await openPendingPanel() })
-                            .padding(12).background(.bar)
-                    }
-                }
-            }
-            .environment(\.selectedDecision, listWidth != nil ? selected : nil)
-        } detail: {
-            TodayDecisionColumn(inbox: inbox, decisionID: selected, sessionAPI: sessionStreamAPI,
-                                panels: panels, watchingVisible: watchingVisible)
-        }
-        .modifier(HomePanelNavigation(model: panels, path: $homePath, wide: listWidth != nil,
-                                      active: tab == Self.homeTab))
-        .handsOffDecision(isSplit: listWidth != nil, decisionID: $decisionID,
-                          showingDecision: $showingDecision, columnDecision: $columnDecision)
-        .tabItem { Label("Today", systemImage: "house") }
-        .badge(attention.count)
-        .tag(Self.homeTab)
+        return TodayColumns(inbox: inbox, panels: panels, sessionStreamAPI: sessionStreamAPI,
+                            listWidth: listWidth, defaultDecision: attention.deckItems.first?.id,
+                            active: tab == Self.homeTab, openingPanel: router.pendingPanel != nil,
+                            openPendingPanel: openPendingPanel, homePath: $homePath, todayResult: $todayResult)
+            .tabItem { Label("Today", systemImage: "house") }
+            .badge(attention.count)
+            .tag(Self.homeTab)
     }
 
     private var activityTabView: some View {
@@ -260,6 +231,7 @@ struct RootTabView: View {
         showsSettings = false
         joinRequestTarget = nil
         tab = Self.homeTab
+        todayResult = nil
         homePath = NavigationPath()
         panels.closeDetail()
         panelRouteNote = nil

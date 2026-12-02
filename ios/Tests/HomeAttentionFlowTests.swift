@@ -19,7 +19,7 @@ final class HomeAttentionFlowTests: XCTestCase {
         panels.clockTask?.cancel()
         let home = HomeContent(inbox: inbox, panels: panels, actionNote: .constant(nil),
                                decisionID: .constant(nil), showingDecision: .constant(false),
-                               sessionRoute: .constant(nil), isSplit: false)
+                               resultRoute: .constant(nil), isSplit: false)
         await panels.load()
         XCTAssertTrue(inbox.hasCompleteRequiredInputs)
         XCTAssertNil(home.attentionStatus)

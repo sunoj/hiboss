@@ -24,6 +24,17 @@ final class ShareSheetUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Saved to Box"].appears(timeout: 10))
     }
 
+    func testProjectIsAvailableBeforeThePreviewAndNote() {
+        let app = launch("failure")
+        let preview = app.staticTexts["https://example.com/design-reference"]
+        XCTAssertTrue(preview.appears(timeout: 10))
+        let project = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Project")).firstMatch
+        XCTAssertTrue(project.isHittable)
+        XCTAssertLessThan(project.frame.maxY, preview.frame.minY)
+        project.tap()
+        XCTAssertTrue(app.buttons["No project"].appears(timeout: 5))
+    }
+
     func testEmptyHostTextAcceptsAPastedLinkAndSaves() {
         let app = launch("empty")
         let field = app.textFields["share-typed-text"]
