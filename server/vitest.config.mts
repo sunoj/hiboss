@@ -13,10 +13,21 @@ mkdirSync(fileURLToPath(new URL('../web/build', import.meta.url)), { recursive: 
 
 const migrations = await readD1Migrations(fileURLToPath(new URL('./migrations', import.meta.url)));
 
+// D1 rejects a prepared statement containing only SQL line comments.
+const executableMigrations = migrations.map(({ name, queries }) => ({
+  name,
+  queries: queries.filter(query => query.split('\n').some(line => {
+    const sql = line.trim();
+    return sql.length > 0 && !sql.startsWith('--');
+  })),
+}));
+
 const workerOptions = {
   main: './src/middleware/deployment-test-worker.ts',
   wrangler: { configPath: './wrangler.toml' },
-  miniflare: { bindings: { STREAM_POLL_INTERVAL_MS: '25', DESTINATIONS_MODE: 'off', TEST_MIGRATIONS: migrations } },
+  miniflare: {
+    bindings: { STREAM_POLL_INTERVAL_MS: '25', DESTINATIONS_MODE: 'off', TEST_MIGRATIONS: executableMigrations },
+  },
 };
 
 export default defineConfig({
