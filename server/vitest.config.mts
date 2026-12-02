@@ -5,16 +5,18 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import { cloudflarePool, cloudflareTest } from '@cloudflare/vitest-pool-workers';
+import { cloudflarePool, cloudflareTest, readD1Migrations } from '@cloudflare/vitest-pool-workers';
 
 // wrangler.toml serves the built console from ../web/build; tests never read it, but the
 // runtime refuses to start when the directory is missing.
 mkdirSync(fileURLToPath(new URL('../web/build', import.meta.url)), { recursive: true });
 
+const migrations = await readD1Migrations(fileURLToPath(new URL('./migrations', import.meta.url)));
+
 const workerOptions = {
   main: './src/middleware/deployment-test-worker.ts',
   wrangler: { configPath: './wrangler.toml' },
-  miniflare: { bindings: { STREAM_POLL_INTERVAL_MS: '25', DESTINATIONS_MODE: 'off' } },
+  miniflare: { bindings: { STREAM_POLL_INTERVAL_MS: '25', DESTINATIONS_MODE: 'off', TEST_MIGRATIONS: migrations } },
 };
 
 export default defineConfig({
