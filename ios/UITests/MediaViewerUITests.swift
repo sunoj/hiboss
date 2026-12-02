@@ -151,16 +151,23 @@ final class MediaViewerUITests: XCTestCase {
         assertMediaPinchZoom(app)
     }
 
-    func testTodayDecisionMarkdownImageOpensWithoutOpeningDetail() {
+    func testDecisionMediaReturnsToTheTicketOrDetailThatOpenedIt() {
         launch(["HIBOSS_DEMO_OPTION_MEDIA": "pending", "HIBOSS_DEMO_MARKDOWN_IMAGES": "1"])
-        let image = app.buttons["markdown-media-open"]
+        let ticket = app.buttons["home-message-media-decision"]
+        openOption("Coastal view")
+        assertMediaPinchZoom(app)
+        app.buttons["media-viewer-close"].tap()
+        XCTAssertTrue(ticket.isHittable)
+        XCTAssertFalse(app.staticTexts["message-question"].exists)
+
+        ticket.tap()
+        let image = app.buttons["markdown-media-open"].firstMatch
         XCTAssertTrue(image.appears(timeout: 10))
         image.tap()
         XCTAssertTrue(app.buttons["media-viewer-close"].appears(timeout: 5))
         assertMediaPinchZoom(app)
         app.buttons["media-viewer-close"].tap()
-        XCTAssertTrue(app.buttons["home-message-media-decision"].isHittable)
-        XCTAssertFalse(app.staticTexts["message-question"].exists)
+        XCTAssertTrue(app.staticTexts["message-question"].exists)
     }
 
     func testProgressPagingKeepsPostSetAndStartsAtTappedItem() {
