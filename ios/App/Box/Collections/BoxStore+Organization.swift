@@ -15,7 +15,7 @@ extension BoxStore {
             organizationError = nil
         } catch {
             guard generation == collectionReadGeneration, !Task.isCancelled,
-                  !(error is CancellationError), (error as? URLError)?.code != .cancelled else { return }
+                  !Self.isReadCancellation(error) else { return }
             organizationError = error.localizedDescription
         }
     }

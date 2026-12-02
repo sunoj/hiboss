@@ -93,8 +93,7 @@ final class BoxStore: ObservableObject {
             return
         }
         do {
-            let page = try await api.boxItems(
-                filters: BoxFilters(collection: collectionID), limit: 20, cursor: cursor)
+            let page = try await readPage(api, cursor: cursor, generation: current)
             guard current == generation, !Task.isCancelled else { return }
             let existing = cursor == nil ? Set<String>() : Set(items.map(\.id))
             let rows = page.items.filter { !deleted.contains($0.id) && !existing.contains($0.id) }
@@ -105,10 +104,29 @@ final class BoxStore: ObservableObject {
             didLoad = true
         } catch {
             guard current == generation, !Task.isCancelled else { return }
-            if cursor == nil { self.error = error.localizedDescription }
-            else { pageError = error.localizedDescription }
+            let detail = Self.isReadCancellation(error)
+                ? String(localized: "Check your connection, then tap Retry.") : error.localizedDescription
+            if cursor == nil { self.error = detail }
+            else { pageError = detail }
             didLoad = true
         }
+    }
+
+    /// URLSession can interrupt a read while the current task still owns its page.
+    private func readPage(
+        _ api: any BoxServing, cursor: String?, generation current: Int
+    ) async throws -> BoxPage {
+        let filters = BoxFilters(collection: collectionID)
+        do {
+            return try await api.boxItems(filters: filters, limit: 20, cursor: cursor)
+        } catch where Self.isReadCancellation(error) {
+            guard generation == current, !Task.isCancelled else { throw CancellationError() }
+            return try await api.boxItems(filters: filters, limit: 20, cursor: cursor)
+        }
+    }
+
+    static func isReadCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
     }
 
     func delete(_ item: BoxItem) async {

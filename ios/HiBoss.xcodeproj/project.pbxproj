@@ -450,6 +450,7 @@
 		DDC345411AD51AF290865A6F /* ProgressMediaTapUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BA088E4BE58E8E661D87FAA /* ProgressMediaTapUITests.swift */; };
 		DE402514590A2A23719EE2D3 /* InboxStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C3F4F2F453328EDEFEA8B9F /* InboxStoreTests.swift */; };
 		DE54FA72BA5D9F13FE81ECB4 /* OptionMediaUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E97684EBA46782E9B6622F93 /* OptionMediaUITests.swift */; };
+		DE95A3C1A97D3BAE529688CF /* BoxStateAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FF5B564E6B9F853287F45A3 /* BoxStateAPI.swift */; };
 		E0A52EBD53A92D8DF5E0E8AE /* SessionReplyTargetResolveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EDE477877E078B6FCA4E175 /* SessionReplyTargetResolveTests.swift */; };
 		E11BD25034817FB1495F645A /* RecentProjectPeersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3672A0E57BCB53BC323C86DA /* RecentProjectPeersTests.swift */; };
 		E1B9DEA5657A5F8AD739F39A /* HeldReplyAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82AB6F9B39DA219B7F58CDF3 /* HeldReplyAPI.swift */; };
@@ -683,6 +684,7 @@
 		3E5E6262400A49E86F63A257 /* ShareViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewModelTests.swift; sourceTree = "<group>"; };
 		3E7782E6F85B6837B7AA3E88 /* MessagesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesView.swift; sourceTree = "<group>"; };
 		3F6347FE1FDCF5AF2D1023BD /* TodayPanelCoverage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayPanelCoverage.swift; sourceTree = "<group>"; };
+		3FF5B564E6B9F853287F45A3 /* BoxStateAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoxStateAPI.swift; sourceTree = "<group>"; };
 		40A7EF851164E1ECA6431C3F /* ProgressPostActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressPostActions.swift; sourceTree = "<group>"; };
 		40ABDCC31A8580493B828F04 /* TodayColumns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayColumns.swift; sourceTree = "<group>"; };
 		41BC66C60F00EC2365AD94E6 /* PushStatusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushStatusStore.swift; sourceTree = "<group>"; };
@@ -1801,6 +1803,7 @@
 				B0DD34EE7E837D0DCA85E1B4 /* BoxModelTests.swift */,
 				56A2B7EAFC19941777041EB1 /* BoxOrganizationTests.swift */,
 				4F571A87B5B4F8C288A20636 /* BoxShareContentTests.swift */,
+				3FF5B564E6B9F853287F45A3 /* BoxStateAPI.swift */,
 				B56C9B1D98B2975EE5AD41FA /* BoxStoreTests.swift */,
 				590011FBD4718EA9D12EB21E /* ColumnInsetCorrectorTests.swift */,
 				E5A69590FB6DC11C2F7CFE42 /* ColumnLayoutTests.swift */,
@@ -2243,6 +2246,7 @@
 				C8E26439880113B1E3F5E8ED /* BoxModelTests.swift in Sources */,
 				F1AF2F3E6AC737F441DE43DA /* BoxOrganizationTests.swift in Sources */,
 				0054F827436CE9DD811E689E /* BoxShareContentTests.swift in Sources */,
+				DE95A3C1A97D3BAE529688CF /* BoxStateAPI.swift in Sources */,
 				EDF6BEBD56D59679EF40BA2C /* BoxStoreTests.swift in Sources */,
 				9654C0D7225226890EDB08C4 /* ColumnInsetCorrectorTests.swift in Sources */,
 				D6D33BBB40A536E9CC1069DE /* ColumnLayoutTests.swift in Sources */,
@@ -2914,7 +2918,7 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 50;
+				CURRENT_PROJECT_VERSION = 51;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -2984,7 +2988,7 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 50;
+				CURRENT_PROJECT_VERSION = 51;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -3120,7 +3124,7 @@
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 50;
+				CURRENT_PROJECT_VERSION = 51;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
