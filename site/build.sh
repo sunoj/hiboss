@@ -12,7 +12,7 @@ source_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 output_dir=$1
 
 files=(
-  index.html 404.html install.sh robots.txt sitemap.xml llms.txt
+  index.html 404.html robots.txt sitemap.xml llms.txt
   download/index.html changelog/index.html privacy/index.html support/index.html
   docs/self-host/index.html docs/agents/index.html
   zh/index.html zh/download/index.html zh/docs/self-host/index.html
@@ -37,4 +37,5 @@ for file in "${files[@]}"; do
     cp -- "$source_dir/$file" "$output_dir/$file"
   fi
 done
+cp -- "$source_dir/../scripts/install.sh" "$output_dir/install.sh"
 echo "$output_dir"
