@@ -1,6 +1,5 @@
-// Localized Box metadata and recency grouping used by rows, detail and viewer captions.
-// Exports BoxItem presentation helpers and BoxDayGroup.
-// Dependencies: SwiftUI, HibossKit and the shared ISO timestamp parser.
+// Localized Box metadata used by iOS rows, details and viewer captions.
+// Formats titles, attachments, sizes and relative timestamps.
 
 import HibossKit
 import Foundation
@@ -75,27 +74,5 @@ extension BoxItem {
 
     var fileExtension: String {
         ((text ?? "") as NSString).pathExtension.uppercased()
-    }
-}
-
-enum BoxDayGroup: CaseIterable {
-    case today, yesterday, week, earlier
-
-    var title: String {
-        switch self {
-        case .today: String(localized: "Today")
-        case .yesterday: String(localized: "Yesterday")
-        case .week: String(localized: "This week")
-        case .earlier: String(localized: "Earlier")
-        }
-    }
-
-    static func group(_ item: BoxItem, now: Date = .now, calendar: Calendar = .current) -> Self {
-        guard let date = ISOTimestamp.date(from: item.createdAt) else { return .earlier }
-        if calendar.isDate(date, inSameDayAs: now) { return .today }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
-           calendar.isDate(date, inSameDayAs: yesterday) { return .yesterday }
-        if calendar.isDate(date, equalTo: now, toGranularity: .weekOfYear) { return .week }
-        return .earlier
     }
 }

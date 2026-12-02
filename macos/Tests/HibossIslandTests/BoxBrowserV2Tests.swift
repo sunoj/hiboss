@@ -149,15 +149,12 @@ final class BoxBrowserV2Tests: XCTestCase {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Bangkok"))
         calendar.firstWeekday = 2
-        let now = try XCTUnwrap(ISODate.parse("2026-10-14T18:00:00Z"))
-        XCTAssertEqual(BoxDateSection.section(for: "2026-10-14T17:30:00Z", now: now,
-            calendar: calendar), .today)
-        XCTAssertEqual(BoxDateSection.section(for: "2026-10-14T16:30:00Z", now: now,
-            calendar: calendar), .yesterday)
-        XCTAssertEqual(BoxDateSection.section(for: "2026-10-12T10:30:00Z", now: now,
-            calendar: calendar), .thisWeek)
-        XCTAssertEqual(BoxDateSection.section(for: "2026-10-01T10:30:00Z", now: now,
-            calendar: calendar), .earlier)
+        try assertBoxDateSections([
+            ("2026-10-14T17:30:00Z", .today),
+            ("2026-10-14T16:30:00Z", .yesterday),
+            ("2026-10-12T10:30:00Z", .thisWeek),
+            ("2026-10-01T10:30:00Z", .earlier)
+        ], at: "2026-10-14T18:00:00Z", calendar: calendar)
     }
 
     func testRowsUseRelativeHoursAndAbsoluteOlderDatesInEnglishAndChinese() throws {
