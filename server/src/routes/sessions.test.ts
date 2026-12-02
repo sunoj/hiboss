@@ -15,15 +15,13 @@ beforeAll(async () => {
   await seedDatabase();
   otherAgent = await createAgentAuth('test-agent-id-2', 'hb_test_key_1111111111111111');
   await seedBossToken('Sessions Boss', 'admin', adminToken);
-  for (const [id, agent] of [
-    ['owned', getTestAgentId()], ['other', 'test-agent-id-2'], ['deletable', getTestAgentId()],
-  ]) {
-    await env.DB.prepare('INSERT INTO sessions (id, agent_id) VALUES (?, ?)').bind(id, agent).run();
-  }
+  await register({ id: 'owned', project: 'primary' });
+  await register({ id: 'other', project: 'secondary' }, otherAgent);
+  await register({ id: 'deletable', project: 'primary' });
 });
 
-function register(fields: Record<string, string>) {
-  return testJson(201, testRequest('POST', url, authHeaders(), fields));
+function register(fields: Record<string, string>, headers = authHeaders()) {
+  return testJson(201, testRequest('POST', url, headers, fields));
 }
 
 async function list(headers: Record<string, string>, query = '') {
@@ -53,7 +51,7 @@ describe('POST /api/sessions', () => {
   it('rejects missing id', returnsStatus(400, () => testRequest('POST', url, authHeaders(), {})));
 
   it('upserts on conflict (re-register same ID)', async () => {
-    await register({ id: 'upsert', status: 'idle' });
+    await register({ id: 'upsert', project: 'primary', status: 'idle' });
     expect(await register({ id: 'upsert', status: 'blocked', status_text: 'Need help' }))
       .toMatchObject({ id: 'upsert', status: 'blocked', status_text: 'Need help' });
   });
