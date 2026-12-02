@@ -6,7 +6,7 @@ import XCTest
 
 /// Gives each UI test a new application handle and stops the case at its first failed step.
 class AppUITestCase: XCTestCase {
-    private(set) var app: XCUIApplication!
+    var app: XCUIApplication!
 
     override func setUpWithError() throws {
         continueAfterFailure = false
