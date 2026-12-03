@@ -62,7 +62,7 @@ public struct PanelMiniChartView: View {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(tint.opacity(0.18))
-                    Capsule().fill(tint).frame(width: max(6, proxy.size.width * fraction))
+                    Capsule().fill(tint).frame(width: proxy.size.width * fraction)
                 }
             }
             .frame(height: 6)

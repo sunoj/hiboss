@@ -18,14 +18,19 @@ public enum PanelCardShape: String, CaseIterable, Sendable {
     /// Anything else, including forms: the glance headline and caption.
     case other
 
-    public init(spec: PanelSpec) {
+    public init(spec: PanelSpec) { self.init(spec: spec, declaredChecklist: false) }
+
+    init(spec: PanelSpec, declaredChecklist: Bool) {
         let elements = PanelDashboardContent.orderedElements(in: spec)
         let types = Set(elements.map(\.type))
         guard types.isDisjoint(with: Self.inputTypes) else { self = .other; return }
         let hasMetric = types.contains("Metric")
         let hasStatusTable = elements.contains { $0.type == "Table" && Self.hasStatusColumn($0) }
         let hasChart = !types.isDisjoint(with: ["LineChart", "BarChart"])
-        if hasStatusTable { self = hasMetric ? .testSuite : .checklist; return }
+        if hasStatusTable {
+            self = hasMetric && !declaredChecklist && ChecklistCompletion(spec: spec) == nil ? .testSuite : .checklist
+            return
+        }
         if elements.contains(where: Self.isRangedProgress) { self = .progress; return }
         if hasChart, elements.contains(where: Self.isCountMetric) { self = .series; return }
         if hasChart || types.contains("Status") { self = types.contains("Progress") ? .other : .monitor; return }
@@ -62,5 +67,7 @@ public enum PanelCardShape: String, CaseIterable, Sendable {
 
 extension PanelFixture {
     /// The session-card shape for this panel's spec.
-    public var cardShape: PanelCardShape { PanelCardShape(spec: spec) }
+    public var cardShape: PanelCardShape {
+        PanelCardShape(spec: spec, declaredChecklist: summary?.checklistCompletion == true)
+    }
 }

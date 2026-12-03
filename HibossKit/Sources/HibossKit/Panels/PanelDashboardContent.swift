@@ -14,6 +14,22 @@ public struct PanelDashboardSeries {
 public struct PanelDashboardProgress {
     public let label: String
     public let fraction: Double
+
+    init?(element: PanelElement, state: PanelValue) {
+        let props = resolvedWebLeafDefinition(element.props, state: state)
+        guard let value = props["value"]?.number, value.isFinite else { return nil }
+        let minimum = props["min"]?.number ?? 0
+        let maximum = props["max"]?.number ?? 1
+        guard minimum.isFinite, maximum.isFinite, maximum > minimum else { return nil }
+        label = props["label"]?.string ?? kitL("Progress")
+        let bounded = min(maximum, max(minimum, value))
+        let span = maximum - minimum
+        if span.isFinite {
+            fraction = (bounded - minimum) / span
+        } else {
+            fraction = (bounded / 2 - minimum / 2) / (maximum / 2 - minimum / 2)
+        }
+    }
 }
 
 public struct PanelDashboardContent {
@@ -65,15 +81,7 @@ public struct PanelDashboardContent {
 
     private static func progress(in elements: [PanelElement], state: PanelValue) -> PanelDashboardProgress? {
         guard let element = elements.first(where: { $0.type == "Progress" }) else { return nil }
-        let props = resolvedWebLeafDefinition(element.props, state: state)
-        guard let value = props["value"]?.number, value.isFinite else { return nil }
-        let minimum = props["min"]?.number ?? 0
-        let maximum = props["max"]?.number ?? 1
-        guard minimum.isFinite, maximum.isFinite, maximum > minimum else { return nil }
-        return PanelDashboardProgress(
-            label: props["label"]?.string ?? kitL("Progress"),
-            fraction: min(1, max(0, (value - minimum) / (maximum - minimum)))
-        )
+        return PanelDashboardProgress(element: element, state: state)
     }
 
     private static func series(

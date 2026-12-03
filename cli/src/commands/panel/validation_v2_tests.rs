@@ -34,3 +34,17 @@ fn ranking_and_review_components_require_catalog_v2() {
         assert_eq!(validate_publication(&value), Ok(()));
     }
 }
+
+#[test]
+fn declared_checklist_validates_counts_at_publication() {
+    use serde_json::json;
+    let doc = crate::commands::panel::examples::render(Some("todo")).expect("todo example");
+    let mut value: Value = serde_json::from_str(&doc).expect("example JSON");
+    value["sessionId"] = json!("session_test");
+    value["taskKey"] = json!("checklist");
+    value["initialState"]["task"]["fraction"] = json!(0);
+    let issue = validate_publication(&value).expect_err("contradictory fraction");
+    assert_eq!(issue.path, "/initialState/task/fraction");
+    value["summary"].as_object_mut().unwrap().remove("completion");
+    assert_eq!(validate_publication(&value), Ok(()));
+}

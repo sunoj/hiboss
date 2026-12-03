@@ -6,7 +6,7 @@ Scope: agent-authored dashboards, questionnaires, and interactive decisions in H
 
 The [dynamic card lifecycle draft](live-panels/lifecycle.md) dated 2026-09-08
 specializes task transitions, freshness, result retirement, and recovery. Core lifecycle operations are now implemented; see [implementation status](live-panels/implementation.md).
-The original baseline below is not a shipment checklist.
+The [v2 protocol reference](live-panels/protocol.md) describes the current publication and state contract.
 
 ## 1. Purpose and document map
 

@@ -2,7 +2,7 @@
 
 A questionnaire is an intake form that an agent attaches to one of its live panels and
 the panel's target boss answers once. This document is the contract for the intake slice
-of the broader [interaction protocol](protocol.md#6-interaction-publication-and-revision).
+of the broader [interaction protocol](protocol-proposal.md#6-interaction-publication-and-revision).
 Server code lives in `server/src/panels/requests/`; migration `0038_interaction_requests.sql`
 holds its tables.
 

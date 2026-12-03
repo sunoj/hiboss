@@ -57,10 +57,14 @@ public struct ChecklistDigest: Equatable, Sendable {
 
     public init(fixture: PanelFixture, state: PanelValue) {
         let table = StatusTable(fixture: fixture, state: state)
-        let items = table.rows.enumerated().map { index, row in
-            let status = ChecklistItemStatus(word: row[table.statusColumn ?? ""]?.string ?? "")
+        let declared = fixture.summary?.checklistCompletion == true
+        let rows = declared ? panelValue(at: "/task/items", in: state)?.array?.compactMap(\.object) ?? [] : table.rows
+        let column = declared ? "status" : table.statusColumn ?? ""
+        let items = rows.enumerated().map { index, row in
+            let status = ChecklistItemStatus(word: row[column]?.string ?? "")
             let note = status == .blocked ? table.text(row, column: "note") : nil
-            return ChecklistItem(index: index, title: table.title(row) ?? "—", note: note, status: status)
+            let title = declared ? row["title"]?.string : table.title(row)
+            return ChecklistItem(index: index, title: title ?? "—", note: note, status: status)
         }
         func count(_ status: ChecklistItemStatus) -> Int { items.filter { $0.status == status }.count }
         total = items.count

@@ -60,6 +60,15 @@ pub fn validate_publication(value: &Value) -> Result<(), ValidationError> {
         return Err(error("invalid_spec", "/initialState", "must contain only the task namespace"));
     }
     validate_value(schema, initial, "/initialState")?;
+    if let Some(rule) = value.pointer("/summary/completion") {
+        if rule != "checklist" {
+            return Err(error("invalid_spec", "/summary/completion", "unknown completion rule"));
+        }
+        if let Some(field) = super::examples::completion::invalid_field(&initial["task"]) {
+            let path = format!("/initialState/task/{field}");
+            return Err(error("invalid_spec", &path, "invalid checklist snapshot; use panel todo-state"));
+        }
+    }
     let spec = object_value(object, "spec", "")?;
     validate_spec(spec, schema, version)
 }

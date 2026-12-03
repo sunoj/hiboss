@@ -5,13 +5,14 @@
 import { DEFAULT_VISIBILITY_SECONDS, validVisibilitySeconds, visibleUntil } from './visibility';
 import { storedReceipt } from './stored';
 import { bossCanAccessAgent } from '../access';
-import { validateAnswers, validateAnswerSchema } from '@hiboss/panel-runtime';
+import { validateAnswers, validateAnswerSchema, validateChecklist } from '@hiboss/panel-runtime';
 import { isRecord, isJsonValue } from '../definition/helpers';
 import type { JsonValue } from '../definition/types';
 import { defaultLifecycle, defaultPreference, PanelFault, type Lifecycle, type Preference, type Checkpoint, type PanelId } from './types';
 
 export interface PanelRecord {
   session_id: string;
+  summary_json: string;
   panel_id: PanelId; agent_id: string; target_boss_id: string; definition_revision: number; metadata_version: number;
   lifecycle_json: string; final_snapshot_json: string | null; initial_state_json: string; state_schema_json: string; created_at: string;
 }
@@ -41,6 +42,13 @@ export function initialCheckpoint(row: PanelRecord): Checkpoint {
     visibleUntil: initialVisibilityDeadline(row), task: root.task, observationVersion: 0, lastObservedAt: null, staleAt: null, leaseExpiresAt: null, persistedAt: 0 };
 }
 export function validateTask(row: PanelRecord, task: unknown): asserts task is JsonValue {
+  const summary: unknown = JSON.parse(row.summary_json);
+  if (isRecord(summary) && summary.completion === 'checklist') {
+    const checked = validateChecklist(task, '/task');
+    if (!checked.ok) {
+      throw new PanelFault('invalid_checklist', 422, checked.error.path + ': ' + checked.error.message);
+    }
+  }
   const schema = validateAnswerSchema(JSON.parse(row.state_schema_json));
   if (!isJsonValue(task) || JSON.stringify(task).length > 49_152 || !schema.ok || !validateAnswers(schema.value, { task }).ok) throw new PanelFault('invalid_state', 422);
 }

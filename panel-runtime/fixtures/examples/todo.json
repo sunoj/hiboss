@@ -4,7 +4,8 @@
   "catalogVersion": 1,
   "title": "Work checklist",
   "summary": {
-    "stage": "Checklist"
+    "stage": "Checklist",
+    "completion": "checklist"
   },
   "spec": {
     "root": "main",
@@ -65,7 +66,7 @@
   },
   "initialState": {
     "task": {
-      "fraction": 0.3333,
+      "fraction": 0.3333333333333333,
       "items": [
         {"title": "Reproduce the issue", "status": "Done"},
         {"title": "Implement the fix", "status": "In progress"},

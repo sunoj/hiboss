@@ -37,7 +37,10 @@ pub async fn run(args: &PanelUpdateArgs, client: &HiBossClient) -> Result<(), Bo
     let partial = read_partial(args).await?;
     let (mut connection, snapshot) = connect_with_recovery(client, &args.panel_id, revision, args.takeover_epoch.as_deref()).await?;
     session::write_panel_epoch(&args.panel_id, Some(&connection.epoch))?;
-    let desired = merge_task(snapshot.task.clone(), partial)?;
+    let mut desired = merge_task(snapshot.task.clone(), partial)?;
+    if panel.pointer("/summary/completion").is_some_and(|rule| rule == "checklist") {
+        super::examples::completion::sync(&mut desired);
+    }
     let ops = diff_values(&snapshot.task, &desired, "/task");
     let frame = observation(&args.panel_id, revision, &connection.epoch, snapshot.sequence, ops,
         args.visibility.renew_for);

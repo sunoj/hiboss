@@ -75,10 +75,12 @@ public struct PanelSummary: Equatable, Sendable {
     public let stage: String
     public let headline: PanelHeadline?
     public let secondary: PanelHeadline?
+    let checklistCompletion: Bool
     public let seriesPath: String?
 
     public init?(value: PanelValue) {
         guard let object = value.object, let stage = object["stage"]?.string else { return nil }
+        checklistCompletion = object["completion"]?.string == "checklist"
         self.stage = stage
         headline = Self.headline(object["headline"])
         secondary = Self.headline(object["secondary"])

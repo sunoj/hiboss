@@ -14,14 +14,11 @@ extension PanelRenderer {
 
     func renderProgress(_ element: PanelElement) -> AnyView {
         let label = element.props["label"]?.string ?? kitL("Progress")
-        let value = Double(valueText(element.props["value"], formatted: false))
-            .flatMap { $0.isFinite ? $0 : nil } ?? 0
-        let minimum = element.props["min"]?.number ?? 0
-        let maximum = element.props["max"]?.number ?? 1
-        return AnyView(ProgressView(value: max(minimum, min(maximum, value)), total: maximum) {
-            Text(verbatim: label)
+        guard let progress = PanelDashboardProgress(element: element, state: store.state) else {
+            return AnyView(LabeledContent { Text(verbatim: "—") } label: { Text(verbatim: label) })
         }
-            .accessibilityValue(value.formatted()))
+        return AnyView(ProgressView(value: progress.fraction) { Text(verbatim: label) }
+            .accessibilityValue(progress.fraction.formatted(.percent)))
     }
 
     func renderStatus(_ element: PanelElement) -> AnyView {
@@ -49,13 +46,12 @@ extension PanelRenderer {
             .font(.caption).foregroundStyle(.secondary))
     }
 
-    func valueText(_ value: PanelValue?, formatted: Bool = true) -> String {
+    func valueText(_ value: PanelValue?) -> String {
         guard let value else { return "—" }
-        let text: (PanelValue) -> String = { formatted ? $0.formattedText : $0.displayText }
         if let path = value.object?["$state"]?.string {
-            return panelValue(at: path, in: store.state).map(text) ?? "—"
+            return panelValue(at: path, in: store.state)?.formattedText ?? "—"
         }
-        return text(value).isEmpty ? "—" : text(value)
+        return value.formattedText.isEmpty ? "—" : value.formattedText
     }
 
     func toneColor(_ tone: String?) -> Color {

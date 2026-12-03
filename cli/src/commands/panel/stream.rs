@@ -36,6 +36,7 @@ use state::Batcher;
 
 pub async fn run(args: &PanelStreamArgs, client: &HiBossClient) -> Result<(), Box<dyn Error>> {
     let panel = client.get_panel(&args.panel_id).await?;
+    let checklist = panel.pointer("/summary/completion").is_some_and(|rule| rule == "checklist");
     let revision = panel.get("definitionRevision").and_then(Value::as_u64).unwrap_or(1);
     let (mut connection, snapshot) = connect_with_recovery(client, &args.panel_id, revision, args.takeover_epoch.as_deref()).await?;
     session::write_panel_epoch(&args.panel_id, Some(&connection.epoch))?;
@@ -60,7 +61,12 @@ pub async fn run(args: &PanelStreamArgs, client: &HiBossClient) -> Result<(), Bo
         tokio::select! {
             _ = renewal.tick() => connection.writer.send(Message::Text(json!({"protocolVersion":2,"kind":"lease.renew","panelId":args.panel_id,"definitionRevision":revision,"epoch":connection.epoch}).to_string().into())).await?,
             line = rx.recv(), if !input_closed => match line {
-                Some(Ok(line)) => if !line.trim().is_empty() { state.add_partial(serde_json::from_str(&line)?)?; },
+                Some(Ok(line)) => if !line.trim().is_empty() {
+                    state.add_partial(serde_json::from_str(&line)?)?;
+                    if checklist {
+                        super::examples::completion::sync(&mut state.desired);
+                    }
+                },
                 Some(Err(error)) => return Err(error.into()),
                 None => { input_closed = true; if state.in_flight.is_some() { drain_deadline = Some(Instant::now() + ACK_DRAIN_TIMEOUT); } },
             },

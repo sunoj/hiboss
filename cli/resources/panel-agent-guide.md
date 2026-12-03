@@ -32,7 +32,8 @@ Live `$state` bindings reach the boss through `Metric.value`, `Text.text`, `Prog
 chart `values` and `Table.rowsBinding`; input elements bind through `$bindState` for
 questionnaires. Labels, `Status` props and table columns are literal. Series and tables use a wide wall tile.
 For session checklists, export `hiboss panel example todo`. Build `initialState.task` and later snapshots
-with `hiboss panel todo-state items.json`. Apply each snapshot with `hiboss panel update ID --keep-deadline --file task.json`.
+with `hiboss panel todo-state items.json`. The template declares `summary.completion: "checklist"`.
+Updates recalculate the fraction from the merged rows. An empty list has no percentage. Apply each snapshot with `hiboss panel update ID --keep-deadline --file task.json`.
 Run `hiboss panel example` for names and descriptions. Set the exported panel's `taskKey` and replace
 illustrative values with observed state. The registered session supplies `sessionId`; set `targetBossId`
 when needed. Bind chart and table data to state for live updates.

@@ -41,7 +41,7 @@ struct ProgressCardBody: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(parts.palette.idle.opacity(0.5))
                 if let fraction = progress.fraction {
-                    Capsule().fill(parts.palette.live).frame(width: max(6 * parts.scale, proxy.size.width * fraction))
+                    Capsule().fill(parts.palette.live).frame(width: proxy.size.width * fraction)
                 }
             }
         }

@@ -100,6 +100,11 @@ fn todo_snapshots_preserve_order_and_count_only_completed_items() {
         let stderr = String::from_utf8_lossy(&result.stderr);
         assert!(stderr.contains(path) && !stderr.contains("initial state"), "{stderr}");
     }
+    // A task can fit the relay frame but exceed the smaller stored checkpoint limit.
+    let medium = json!({"title": "Review", "status": "Pending", "note": "n".repeat(255)});
+    let result = snapshot(&Value::Array(vec![medium; 180]));
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("49152"));
     // The largest list the schema admits must still fit one relay frame, or be refused here.
     let full: Vec<Value> = (0..200).map(|_| json!({"title": "t".repeat(160), "status": "Done", "note": "n".repeat(400)})).collect();
     let result = snapshot(&Value::Array(full));

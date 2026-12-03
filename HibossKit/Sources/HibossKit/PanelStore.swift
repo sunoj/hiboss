@@ -13,7 +13,17 @@ public final class PanelStore: ObservableObject {
     @Published public private(set) var actionResult: PanelActionResult = .idle
     public var onSubmit: (@MainActor (PanelValue) -> Void)?
 
-    public init(fixture: PanelFixture) { state = fixture.initialState }
+    private let completion: ChecklistCompletion?
+
+    public init(fixture: PanelFixture) {
+        completion = fixture.summary?.checklistCompletion == true ? .fraction : ChecklistCompletion(spec: fixture.spec)
+        var root = fixture.initialState
+        if let completion, var fields = root.object, let task = fields["task"] {
+            fields["task"] = completion.project(task)
+            root = .object(fields)
+        }
+        state = root
+    }
 
     public func binding(for path: String) -> Binding<PanelValue> {
         Binding(
@@ -53,7 +63,9 @@ public final class PanelStore: ObservableObject {
         state = advancedValue(state, seed: seed)
     }
 
-    public func replaceTask(_ task: PanelValue) { write(task, at: "/task") }
+    public func replaceTask(_ task: PanelValue) {
+        write(completion?.project(task) ?? task, at: "/task")
+    }
 
     public func perform(_ action: PanelAction?) {
         guard action?.action == "submitRequest" else { return }

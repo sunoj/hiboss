@@ -47,7 +47,7 @@ a list holds at most 200 items.
 
 From the registered execution session, create a panel for this checklist. Choose a task key and title
 for the work. The card shows the completed fraction as a progress bar, initially half, and the Today
-tile counts the `Done` rows.
+tile uses the same fraction. The example declares the [checklist completion rule](protocol.md#checklist-completion).
 
 ```sh
 hiboss panel todo-state items.json > task.json
@@ -59,7 +59,7 @@ panel_id=$(hiboss panel publish panel.json | jq -er .panelId)
 
 After editing the items, update the same card. Each snapshot replaces the entire list in the supplied
 order, including additions and removals. An empty list has no denominator, so its fraction is `null`
-and no percentage is shown. `todo-state` refuses a list too large for one panel update (64 KiB).
+and no percentage is shown. `todo-state` refuses a list too large for one checkpoint (49,152 UTF-16 code units in compact JSON).
 
 ```sh
 hiboss panel todo-state items.json > task.json && hiboss panel update "$panel_id" --keep-deadline --file task.json
@@ -75,11 +75,11 @@ hiboss panel todo-state items.json > task.json && hiboss panel complete "$panel_
 
 Guessing at the limits wastes authoring time, so the contracts are explicit:
 
-- The component set is the 18 entries in `COMPONENT_TYPES` and their prop schemas in
+- The component set is the 18 catalog 1 entries and two catalog 2 inputs in `COMPONENT_TYPES` and their prop schemas in
   `panel-runtime/src/catalog.ts`, mirrored by the protocol in `docs/live-panels/protocol.md`.
 - Supported expressions are `$state`, `$bindState`, `$item`, `$index`, and `$bindItem`,
   defined in `panel-runtime/src/catalog.ts` and checked in `panel-runtime/src/spec.ts`.
-- The renderer split is implemented in `macos/Sources/HibossIsland/Panels/`: native
+- The renderer split is implemented in `HibossKit/Sources/HibossKit/`: native
   controls live in `PanelRenderer.swift`; `Table`, `LineChart`, and `BarChart` are
   display-only web leaves in `PanelWebLeaf.swift`.
 - Validation bounds are the catalog prop schemas plus the bounded answer-schema subset
