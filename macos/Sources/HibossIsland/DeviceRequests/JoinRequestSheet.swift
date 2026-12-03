@@ -16,9 +16,13 @@ struct JoinRequestSheet: View {
     @State private var approveArmed = false
 
     init(requestID: String, model: JoinRequestsModel, close: (() -> Void)? = nil) {
+        self.init(review: JoinRequestReview(requestID: requestID, model: model), model: model, close: close)
+    }
+
+    init(review: JoinRequestReview, model: JoinRequestsModel, close: (() -> Void)? = nil) {
         self.close = close
         self.model = model
-        _review = StateObject(wrappedValue: JoinRequestReview(requestID: requestID, model: model))
+        _review = StateObject(wrappedValue: review)
     }
 
     var body: some View {

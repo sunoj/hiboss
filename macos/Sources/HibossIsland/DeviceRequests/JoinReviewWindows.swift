@@ -10,7 +10,7 @@ import SwiftUI
 
 @MainActor
 final class JoinReviewWindows: NSObject, NSWindowDelegate {
-    private var windows: [String: NSWindow] = [:]
+    private var windows: [String: (window: NSWindow, review: JoinRequestReview)] = [:]
     private var cascadePoint: NSPoint?
     private let defaults: UserDefaults
     private let presentedKey = "joinRequests.presented"
@@ -28,6 +28,14 @@ final class JoinReviewWindows: NSObject, NSWindowDelegate {
     /// their own; later loads forget requests that are no longer waiting.
     func loaded(pending: [String]) {
         let waiting = Set(pending)
+        for (id, entry) in windows where !waiting.contains(id) && !entry.review.isDeciding {
+            switch entry.review.phase {
+            case .ready, .loading, .unavailable:
+                entry.window.close()
+            case .approved, .rejected:
+                break
+            }
+        }
         if !defaults.bool(forKey: seededKey) {
             defaults.set(true, forKey: seededKey)
             defaults.set(Array(waiting), forKey: presentedKey)
@@ -60,7 +68,7 @@ final class JoinReviewWindows: NSObject, NSWindowDelegate {
     func present(_ id: String, automatic: Bool, model: JoinRequestsModel) {
         if automatic && (presented.contains(id) || !defaults.bool(forKey: seededKey)) { return }
         defaults.set(Array(presented.union([id])), forKey: presentedKey)
-        let window = windows[id] ?? makeWindow(id, model: model)
+        let window = windows[id]?.window ?? makeWindow(id, model: model)
         if automatic {
             window.orderFrontRegardless()
         } else {
@@ -70,12 +78,12 @@ final class JoinReviewWindows: NSObject, NSWindowDelegate {
     }
 
     func closeAll() {
-        for window in Array(windows.values) { window.close() }
+        for entry in windows.values { entry.window.close() }
     }
 
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
-        windows = windows.filter { $0.value !== window }
+        windows = windows.filter { $0.value.window !== window }
     }
 
     private func makeWindow(_ id: String, model: JoinRequestsModel) -> NSWindow {
@@ -86,17 +94,18 @@ final class JoinReviewWindows: NSObject, NSWindowDelegate {
         window.level = .floating
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.contentView = NSHostingView(rootView: JoinRequestSheet(requestID: id, model: model) {
+        let review = JoinRequestReview(requestID: id, model: model)
+        window.contentView = NSHostingView(rootView: JoinRequestSheet(review: review, model: model) {
             [weak window] in window?.close()
         })
         // Several requests at once cascade, each below the last and kept on screen.
-        if windows.values.contains(where: \.isVisible), let point = cascadePoint {
+        if windows.values.contains(where: { $0.window.isVisible }), let point = cascadePoint {
             cascadePoint = window.cascadeTopLeft(from: point)
         } else {
             window.center()
             cascadePoint = window.cascadeTopLeft(from: NSPoint(x: window.frame.minX, y: window.frame.maxY))
         }
-        windows[id] = window
+        windows[id] = (window, review)
         return window
     }
 }

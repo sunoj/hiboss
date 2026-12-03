@@ -62,6 +62,26 @@ final class DeviceRequestsTests: XCTestCase {
         windows.closeAll()
     }
 
+    func testRemoteDecisionClosesOnlyTheResolvedRequestWindow() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let windows = JoinReviewWindows(defaults: defaults)
+        let service = PendingJoinService(lists: [[Self.mini, Self.lab], [Self.lab]])
+        let model = JoinRequestsModel { service }
+        await model.refresh()
+        _ = NSApplication.shared
+        defer { windows.closeAll() }
+        windows.loaded(pending: [])
+        for request in model.requests { windows.present(request.id, automatic: true, model: model) }
+        XCTAssertEqual(windows.count, 2)
+        await model.refresh()
+        windows.loaded(pending: model.requests.map(\.id))
+        XCTAssertEqual(windows.count, 1)
+        XCTAssertFalse(NSApp.windows.contains { $0.isVisible && $0.title.contains(Self.mini.deviceLabel) })
+        XCTAssertTrue(NSApp.windows.contains { $0.isVisible && $0.title.contains(Self.lab.deviceLabel) })
+    }
+
     func testAnAutomaticWindowNeverTakesTheKeyboardAndRequestsAlreadyWaitingDoNotOpen() async throws {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
