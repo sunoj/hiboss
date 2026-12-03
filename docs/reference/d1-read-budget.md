@@ -58,11 +58,16 @@ A hot client-polled endpoint or a new cron step gets a read path the same way. R
 | `boss-required-input-stream` | loop | 269 / 269 | 88 / 103 | 150 (400) |
 | `session-event-stream` | loop | 26 / 26 | 2 / 2 | 20 (60) |
 | `panels-list` | endpoint, ≤ 6 statements | — | 157 / 157 | 300 |
+| `panels-active-list` | endpoint, ≤ 6 statements | — | 48 / 16 | 100 |
 | `message-detail-by-prefix` | endpoint | — | 31 / 31 | 100 |
 | `sessions-delta` | endpoint, ≤ 8 statements | — | 62 / 62 | 100 |
 | `interaction-requests` | endpoint | — | 14 / 14 | 100 |
 | `cron-every-5-min` | cron | — | 9 / 9 | 100 |
 | `cron-hourly` | cron, exempt | — | 8,038 / 16,043 | ceiling 25,000 |
+
+The active-panel measurement includes eleven active panels at N. The scheduled settlement driver
+ends eight silent panels before the 2N reading, leaving three active panels. Both measurements
+used five statements per request.
 
 The N measurements run first, so the N connect and the first polls also read the live rows that
 the fixture inserted moments earlier. `cron-hourly` adds the abandoned-ask sweep. It runs 24 times
