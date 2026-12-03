@@ -135,7 +135,7 @@ struct MainView: View {
         .task { if flow.historyState == .idle { await flow.refreshHistory() } }
         .background(WindowVisibilityReader(isVisible: $isWindowVisible).frame(width: 0, height: 0))
         .environment(\.surfaceIsVisible, isWindowVisible)
-        .columnChrome()
+        .columnChrome(for: destination)
     }
     private var observedContent: some View {
         navigationContent
