@@ -17,17 +17,19 @@ final class SessionTitlebarTests: XCTestCase {
             for width in [1320, 900, 1526] {
                 window.setContentSize(NSSize(width: width, height: 620))
                 try await BoxWindowCaptureSupport.settle(window)
-                try await checkBackdrop(window)
+                let band = try await checkBackdrop(window)
                 let dir = ProcessInfo.processInfo.environment["HIBOSS_TITLEBAR_SHOTS"]
-                if #available(macOS 14.4, *), let dir {
+                if #available(macOS 14.4, *) {
                     let name = (scheme == .light ? "light" : "dark") + "-\(width)"
-                    try await capture(window, in: dir, name: name)
+                    let image = try await capture(window)
+                    try verifySeams(image, band: band, scale: window.backingScaleFactor)
+                    if let dir { try save(image, directory: dir, name: name) }
                 }
             }
         }
     }
 
-    private func checkBackdrop(_ window: NSWindow) async throws {
+    private func checkBackdrop(_ window: NSWindow) async throws -> NSRect {
         let content = try XCTUnwrap(window.contentView)
         let views = BoxWindowCaptureSupport.descendants(content)
         let scroll = try XCTUnwrap(views.compactMap { $0 as? NSScrollView }
@@ -50,8 +52,9 @@ final class SessionTitlebarTests: XCTestCase {
         XCTAssertGreaterThan(band.height, 20)
         XCTAssertEqual(band.minY, window.contentLayoutRect.maxY, accuracy: pixel)
         XCTAssertEqual(band.maxY, content.convert(content.bounds, to: nil).maxY, accuracy: pixel)
-        XCTAssertEqual(band.minX, column.minX, accuracy: pixel)
+        XCTAssertGreaterThan(band.minX, 0, "The visible sidebar precedes the conversation.")
         XCTAssertEqual(band.maxX, column.maxX, accuracy: pixel)
+        return band
     }
 
     private func sessionWindow(_ scheme: ColorScheme) async throws -> NSWindow {
@@ -85,15 +88,42 @@ final class SessionTitlebarTests: XCTestCase {
     }
 
     @available(macOS 14.4, *)
-    private func capture(_ window: NSWindow, in directory: String, name: String) async throws {
+    private func capture(_ window: NSWindow) async throws -> CGImage {
         let owned = try await SCShareableContent.currentProcess
         let source = try XCTUnwrap(owned.windows.first { $0.windowID == CGWindowID(window.windowNumber) })
         let config = SCStreamConfiguration()
         config.width = Int(window.frame.width * window.backingScaleFactor)
         config.height = Int(window.frame.height * window.backingScaleFactor)
         config.showsCursor = false
-        let image = try await SCScreenshotManager.captureImage(
+        return try await SCScreenshotManager.captureImage(
             contentFilter: SCContentFilter(desktopIndependentWindow: source), configuration: config)
+    }
+
+    // The scroll view extends beneath the sidebar. Sample the divider that is actually painted
+    // just above and below the toolbar, at the column edges found in window coordinates.
+    private func verifySeams(_ image: CGImage, band: NSRect, scale: CGFloat) throws {
+        let seamY = Int((band.height * scale).rounded())
+        for edge in [band.minX, band.maxX] {
+            let x = Int((edge * scale).rounded())
+            guard x + 4 < image.width else { continue } // No inspector in compact layout.
+            let top = try boundaryPixels(image, x: x, y: seamY - 12)
+            let body = try boundaryPixels(image, x: x, y: seamY + 12)
+            XCTAssertFalse(top.isDisjoint(with: body), "No continuous divider at pixel \(x)")
+        }
+    }
+
+    private func boundaryPixels(_ image: CGImage, x: Int, y: Int) throws -> Set<Int> {
+        let rect = CGRect(x: x - 3, y: y, width: 7, height: 1)
+        let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(image.cropping(to: rect)))
+        let row = try (0..<7).map { try XCTUnwrap(bitmap.colorAt(x: $0, y: 0)?.usingColorSpace(.sRGB)) }
+        return Set((1..<7).filter { offset in
+            let a = row[offset - 1], b = row[offset]
+            return max(abs(a.redComponent - b.redComponent), abs(a.greenComponent - b.greenComponent),
+                       abs(a.blueComponent - b.blueComponent)) > 2.0 / 255.0
+        })
+    }
+
+    private func save(_ image: CGImage, directory: String, name: String) throws {
         let data = try XCTUnwrap(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
         try data.write(to: URL(fileURLWithPath: directory).appendingPathComponent("session-title-\(name).png"))
     }
