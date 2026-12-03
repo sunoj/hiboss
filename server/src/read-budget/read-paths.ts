@@ -67,6 +67,9 @@ export const READ_PATHS: ReadPath[] = [
   { id: 'panels-list', kind: 'endpoint', budget: 300, statementBudget: 6,
     insight: 'GET /api/panels (panels JOIN api_keys LEFT JOIN sessions/panel_preferences ORDER BY created_at DESC)',
     measure: () => driveRequest(get('/api/panels?limit=50', boss)) },
+  { id: 'panels-active-list', kind: 'endpoint', budget: 100, statementBudget: 6,
+    insight: 'GET /api/panels?active=true (active partial index; history never enters the result)',
+    measure: () => driveRequest(get('/api/panels?active=true', boss)) },
   // Refreshed by the apps' agent avatar stores: hundreds of calls a day.
   { id: 'boss-agents', kind: 'endpoint', budget: 150, statementBudget: 8,
     insight: 'GET /api/boss/agents (api_keys by id + loose index scan of each agent\'s distinct projects)',

@@ -25,6 +25,9 @@ Native compact cards retain the chart in the session strip and the wider column.
 card has no business readings, its observation timeline labels the recorded publication and latest
 observation times. A card with only a publication time shows that single event.
 
+`GET /api/panels?active=true` returns visible running and paused panels, with the same creation-time
+ordering and cursor as the full list. Repeat the filter on each page. Omit it to include ended panels.
+
 ## State and updates
 
 | Operation | Payload and result |

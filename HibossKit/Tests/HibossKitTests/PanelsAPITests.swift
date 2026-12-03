@@ -28,6 +28,30 @@ final class PanelsAPITests: XCTestCase {
         XCTAssertEqual(panels[0].summary, .object(["stage": .string("Running")]))
     }
 
+    func testActiveFilterSurvivesPaginationAndOlderWorkersIgnoringIt() async throws {
+        PanelsURLProtocol.handler = { request in
+            let url = try XCTUnwrap(request.url)
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            XCTAssertTrue(query.contains(URLQueryItem(name: "active", value: "true")))
+            let second = query.contains(URLQueryItem(name: "cursor", value: "next"))
+            let panel: [String: Any] = [
+                "panelId": second ? "live" : "ended", "taskKey": "task", "title": "Task", "agentId": "agent",
+                "targetBossId": "boss", "sessionId": "session", "catalogId": "hiboss.panel", "catalogVersion": 1,
+                "metadataVersion": 1, "definitionRevision": 1, "serverTime": 1, "createdAt": "2026-12-01",
+                "summary": [:], "preference": ["preferenceVersion": 0, "placement": "automatic"],
+                "lifecycle": ["taskState": second ? "running" : "completed", "mode": "run",
+                              "expectedUpdateIntervalSeconds": 30]
+            ]
+            var page: [String: Any] = ["panels": [panel]]
+            if !second { page["nextCursor"] = "next" }
+            let data = try JSONSerialization.data(withJSONObject: page)
+            return try Self.response(for: request, json: String(decoding: data, as: UTF8.self))
+        }
+        let api = try HibossAPI(config: config(), session: HTTPTestSupport.session(for: PanelsURLProtocol.self))
+        let panels = try await api.fetchPanels(activeOnly: true)
+        XCTAssertEqual(panels.map(\.id), ["live"])
+    }
+
     func testFetchPanelDecodesFlattenedMetadataAndDefinition() async throws {
         PanelsURLProtocol.handler = { request in
             XCTAssertEqual(request.url?.path, "/api/panels/panel_1")

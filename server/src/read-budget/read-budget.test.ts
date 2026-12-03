@@ -2,12 +2,13 @@
 // and its reads stay flat when the history doubles (N → 2N rows), on a production-shaped D1.
 // Depends on read-paths.ts, repeat-sites.ts, the metered drivers and the shared test schema.
 
+import { SELF } from 'cloudflare:test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seedDatabase } from '../test-helpers';
 import type { Measurement } from './drive';
 import { READ_PATHS, type ReadPath } from './read-paths';
 import { REPEAT_SITES } from './repeat-sites';
-import { seedHistoryLayer, seedLiveState } from './seed';
+import { BOSS_TOKEN, seedHistoryLayer, seedLiveState } from './seed';
 
 // Rows a path may add when the history doubles: index depth and fixture noise, never a scan.
 const GROWTH_SLACK = 25;
@@ -36,6 +37,44 @@ describe('read-budget gate', () => {
   it('doubles the history', async () => seedHistoryLayer(1), 120_000);
 
   it('measures every registered path at 2N history rows', async () => measureAll(), 120_000);
+
+  it('transfers only the active working set to Home Screen chart discovery', async () => {
+    async function discover(activeOnly: boolean) {
+      let cursor: string | null = null;
+      let bytes = 0;
+      let pages = 0;
+      const ids: string[] = [];
+      do {
+        const url = new URL('https://test.local/api/panels');
+        if (activeOnly) url.searchParams.set('active', 'true');
+        if (cursor) url.searchParams.set('cursor', cursor);
+        const response = await SELF.fetch(url, { headers: { Authorization: `Bearer ${BOSS_TOKEN}` } });
+        expect(response.status).toBe(200);
+        const data = await response.arrayBuffer();
+        bytes += data.byteLength;
+        pages++;
+        const page = JSON.parse(new TextDecoder().decode(data)) as {
+          panels: { panelId: string; lifecycle: { taskState: string } }[]; nextCursor: string | null;
+        };
+        for (const panel of page.panels) {
+          if (activeOnly) expect(['running', 'paused']).toContain(panel.lifecycle.taskState);
+          if (['running', 'paused'].includes(panel.lifecycle.taskState)) ids.push(panel.panelId);
+        }
+        cursor = page.nextCursor;
+      } while (cursor);
+      return { pages, bytes, ids };
+    }
+    const full = await discover(false);
+    const active = await discover(true);
+    expect(active.ids.length).toBeGreaterThan(0);
+    expect(active.ids).toEqual(full.ids);
+    expect(active.pages).toBe(1);
+    expect(full.pages).toBeGreaterThan(active.pages);
+    expect(active.bytes).toBeLessThan(full.bytes / 5);
+    console.info('PANEL_DISCOVERY', JSON.stringify({
+      activeCount: active.ids.length, before: [full.pages, full.bytes], after: [active.pages, active.bytes],
+    }));
+  });
 
   it('meters every registered repeat site through a read path', () => {
     const ids = new Set(READ_PATHS.map((path) => path.id));

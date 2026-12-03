@@ -157,12 +157,26 @@ routes.get('/', async (c) => {
   const bossRequest = isBossAuth(c);
   const identity = bossRequest ? getBossId(c) : getAgentId(c);
   const access = bossRequest ? bossPanelScope(c) : { sql: 'p.agent_id = ?', binds: [identity] };
-  const scope = access.sql;
+  const activeOnly = c.req.query('active') === 'true';
+  // The full-history ordering index would visit ended cards while looking for the last active one.
+  const index = activeOnly ? 'INDEXED BY idx_panels_active_created' : '';
+  const active = activeOnly
+    ? " AND json_extract(p.lifecycle_json, '$.taskState') IN ('running', 'paused')" : '';
+  const scope = access.sql + active;
   const binds: (string | number)[] = [...access.binds];
-  const cursorClause = cursor.value.panelId ? ' AND (p.created_at < ? OR (p.created_at = ? AND p.panel_id < ?))' : '';
-  if (cursor.value.panelId) binds.push(cursor.value.createdAt, cursor.value.createdAt, cursor.value.panelId);
+  const cursorClause = cursor.value.panelId ? ' AND (p.created_at, p.panel_id) < (?, ?)' : '';
+  if (cursor.value.panelId) binds.push(cursor.value.createdAt, cursor.value.panelId);
   binds.push(limit + 1);
-  const rows = await c.env.DB.prepare(`SELECT p.panel_id, p.agent_id, k.name AS agent_name, p.target_boss_id, p.task_key, p.session_id, s.label AS session_label, p.title, p.catalog_id, p.catalog_version, p.definition_revision, p.metadata_version, p.summary_json, p.request_hash, p.created_at, p.lifecycle_json, p.final_snapshot_json, p.supersedes_panel_id, pp.value_json AS preference_json FROM panels p JOIN api_keys k ON k.id = p.agent_id LEFT JOIN sessions s ON s.id = p.session_id LEFT JOIN panel_preferences pp ON pp.panel_id = p.panel_id AND pp.boss_id = p.target_boss_id WHERE ${scope}${cursorClause} ORDER BY p.created_at DESC, p.panel_id DESC LIMIT ?`)
+  const rows = await c.env.DB.prepare(`
+    SELECT p.panel_id, p.agent_id, k.name AS agent_name, p.target_boss_id, p.task_key,
+      p.session_id, s.label AS session_label, p.title, p.catalog_id, p.catalog_version,
+      p.definition_revision, p.metadata_version, p.summary_json, p.request_hash, p.created_at,
+      p.lifecycle_json, p.final_snapshot_json, p.supersedes_panel_id, pp.value_json AS preference_json
+    FROM panels p ${index} JOIN api_keys k ON k.id = p.agent_id
+    LEFT JOIN sessions s ON s.id = p.session_id
+    LEFT JOIN panel_preferences pp ON pp.panel_id = p.panel_id AND pp.boss_id = p.target_boss_id
+    WHERE ${scope}${cursorClause}
+    ORDER BY p.created_at DESC, p.panel_id DESC LIMIT ?`)
     .bind(...binds).all<PanelMetadataRow & { preference_json: string | null }>();
   const results = rows.results ?? [];
   const page = results.slice(0, limit);

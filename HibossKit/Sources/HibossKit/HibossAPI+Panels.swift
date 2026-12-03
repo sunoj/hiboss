@@ -150,12 +150,23 @@ extension HibossAPI: PanelsServing {
     var panelsURL: URL { config.serverURL.appendingPathComponent("api").appendingPathComponent("panels") }
 
     public func fetchPanels() async throws -> [PanelMetadata] {
+        try await fetchPanels(activeOnly: false)
+    }
+
+    public func fetchPanels(activeOnly: Bool) async throws -> [PanelMetadata] {
+        let filters = activeOnly ? [URLQueryItem(name: "active", value: "true")] : []
+        let base = filters.isEmpty ? panelsURL : panelsURL.appending(queryItems: filters)
         var panels: [PanelMetadata] = []
         var cursor: String?
         repeat {
-            let url = cursor.map { panelsURL.appending(queryItems: [URLQueryItem(name: "cursor", value: $0)]) } ?? panelsURL
+            let url = cursor.map { base.appending(queryItems: [URLQueryItem(name: "cursor", value: $0)]) } ?? base
             let page = try await decode(PanelListPage.self, from: url, context: "panel list")
-            panels.append(contentsOf: page.panels)
+            // Older Workers ignore the filter and paginate the entire wall.
+            if activeOnly {
+                panels.append(contentsOf: page.panels.lazy.filter { !$0.lifecycle.taskState.isEnded })
+            } else {
+                panels.append(contentsOf: page.panels)
+            }
             cursor = page.nextCursor
         } while cursor != nil
         return panels

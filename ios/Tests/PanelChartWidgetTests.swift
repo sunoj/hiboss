@@ -89,13 +89,13 @@ final class PanelChartWidgetTests: XCTestCase {
         let latest = try card("demo-cards-checklist", time: 30)
         let ended = try card("demo-cards-monitor", time: 50, state: "completed")
         let list = [b.metadata, a.metadata]
-        let selected = try await PanelWidgetReading.current(api: CurrentChartAPI(list, details: [b, a]))
+        let selected = try await PanelWidgetReading.current(in: list, api: CurrentChartAPI([b, a]))
         let reading = try XCTUnwrap(selected)
         XCTAssertEqual(reading.panelID, a.metadata.id)
         XCTAssertEqual(reading.value, "193 ms")
         try capture(reading, width: 338, height: 354, name: "widget-large", large: true)
         for (index, details) in [([latest.metadata, a.metadata], [a, latest]), (list, [ended, b])] {
-            let next = try await PanelWidgetReading.current(api: CurrentChartAPI(index, details: details))
+            let next = try await PanelWidgetReading.current(in: index, api: CurrentChartAPI(details))
             XCTAssertEqual(next?.panelID, b.metadata.id)
         }
     }
@@ -109,11 +109,11 @@ final class PanelChartWidgetTests: XCTestCase {
         let gone = try card("missing-card", time: 60)
         let available = try card("demo-cards-monitor", time: 10)
         let others = [gone.metadata, empty.metadata, paused.metadata]
-        let api = CurrentChartAPI(others + [available.metadata], details: [empty, paused, available])
-        let reading = try await PanelWidgetReading.current(api: api)
+        let api = CurrentChartAPI([empty, paused, available])
+        let reading = try await PanelWidgetReading.current(in: others + [available.metadata], api: api)
         XCTAssertEqual(reading?.panelID, available.metadata.id)
-        let none = try await PanelWidgetReading.current(api: CurrentChartAPI(others + [archived],
-                                                                              details: [empty, monitor]))
+        let emptyList = others + [archived]
+        let none = try await PanelWidgetReading.current(in: emptyList, api: CurrentChartAPI([empty, monitor]))
         XCTAssertNil(none)
     }
 
@@ -153,16 +153,14 @@ final class PanelChartWidgetTests: XCTestCase {
 
 
 private struct CurrentChartAPI: PanelsServing {
-    let list: [PanelMetadata]
     let details: [String: PanelDetail]
     let base = DemoSessionCardsAPI()
 
-    init(_ list: [PanelMetadata], details: [PanelDetail]) {
-        self.list = list
+    init(_ details: [PanelDetail]) {
         self.details = Dictionary(uniqueKeysWithValues: details.map { ($0.metadata.id, $0) })
     }
 
-    func fetchPanels() async throws -> [PanelMetadata] { list }
+    func fetchPanels() async throws -> [PanelMetadata] { throw HibossAPIError.invalidResponse }
 
     func fetchPanel(_ id: String) async throws -> PanelDetail {
         guard let detail = details[id] else {

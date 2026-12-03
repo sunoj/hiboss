@@ -201,6 +201,28 @@ describe('panel publication and reads', () => {
     expect(body.panels.map((panel) => panel.panelId)).toEqual([minePanelId]);
   });
 
+  it('filters active rows before pagination and preserves agent access across tied timestamps', async () => {
+    const ids: string[] = [];
+    for (const state of ['running', 'completed', 'paused', 'lost']) {
+      const { panelId } = await testJson(201, publish(`state-${state}`)) as { panelId: string };
+      await env.DB.prepare(`UPDATE panels SET lifecycle_json = json_set(lifecycle_json, '$.taskState', ?),
+        created_at = '2026-10-01' WHERE panel_id = ?`).bind(state, panelId).run();
+      if (state === 'running' || state === 'paused') ids.push(panelId);
+    }
+    await testJson(201, publish('other-running', panelBody({ sessionId: 'panels-other-session' }), OTHER_AGENT_KEY));
+    let url = 'https://test.local/api/panels?active=true&limit=1';
+    for (const [index, id] of ids.sort().reverse().entries()) {
+      const page = await testJson(200, SELF.fetch(url, { headers: authHeaders() })) as {
+        panels: { panelId: string }[]; nextCursor: string | null;
+      };
+      expect(page.panels.map(panel => panel.panelId)).toEqual([id]);
+      if (index === 0) {
+        expect(page.nextCursor).toEqual(expect.any(String));
+        url += `&cursor=${encodeURIComponent(page.nextCursor!)}`;
+      } else expect(page.nextCursor).toBeNull();
+    }
+  });
+
   it.each([
     ['paginates with a stable cursor without repeats or skips', 2],
     ['paginates one panel at a time across timestamp ties', 1],

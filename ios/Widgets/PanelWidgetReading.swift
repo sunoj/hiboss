@@ -23,7 +23,6 @@ struct PanelWidgetReading: Sendable {
         let fixture = PanelFixture(remote: detail)
         let store = PanelStore(fixture: fixture)
         store.replaceTask(snapshot.task)
-        let glance = PanelGlance(fixture: fixture, state: store.state)
         panelID = metadata.panelId
         title = metadata.title
         published = panelDate(metadata.createdAt)
@@ -35,6 +34,7 @@ struct PanelWidgetReading: Sendable {
             label = nil
             chart = list.rows.isEmpty ? nil : .rows(list.rows)
         } else {
+            let glance = PanelGlance(fixture: fixture, state: store.state)
             chart = glance.chart
             if case let .progress(fraction, measure) = chart {
                 value = fraction.formatted(.percent.precision(.fractionLength(0)))
@@ -44,7 +44,7 @@ struct PanelWidgetReading: Sendable {
                 label = measure
             } else if case .series = chart,
                       let series = PanelDashboardContent(fixture: fixture, state: store.state).series {
-                value = series.values.compactMap { $0 }.last.map {
+                value = series.values.reversed().lazy.compactMap { $0 }.first.map {
                     [$0.formatted(), series.unit].compactMap { $0 }.joined(separator: " ")
                 }
                 label = series.label
@@ -94,8 +94,8 @@ extension PanelWidgetReading {
         }.map(\.panel)
     }
 
-    static func current(api: any PanelsServing) async throws -> Self? {
-        for candidate in candidates(try await api.fetchPanels()) {
+    static func current(in panels: [PanelMetadata], api: any PanelsServing) async throws -> Self? {
+        for candidate in candidates(panels) {
             try Task.checkCancellation()
             do {
                 let detail = try await api.fetchPanel(candidate.id)

@@ -70,7 +70,9 @@ struct CurrentChartProvider: TimelineProvider {
     private func currentEntry() async -> PanelChartEntry {
         guard let config = ShareConnection.read() else { return .init(date: .now, status: .connect) }
         do {
-            let reading = try await PanelWidgetReading.current(api: HibossAPI(config: config))
+            let api = HibossAPI(config: config)
+            let active = try await api.fetchPanels(activeOnly: true)
+            let reading = try await PanelWidgetReading.current(in: active, api: api)
             guard ShareConnection.read() == config else { return .init(date: .now, status: .connect) }
             return .init(date: .now, panelID: reading?.panelID, reading: reading, status: .noCurrent)
         } catch HibossAPIError.requestFailed(status: 401, message: _) {
