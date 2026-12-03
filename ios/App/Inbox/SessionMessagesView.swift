@@ -220,7 +220,7 @@ struct SessionMessagesView: View {
             }
             .keepsThreadPosition(store.threadState(for: route.id), restore: route.focusedMessage == nil,
                                  initialEdge: layout.needsYou.isEmpty ? .bottom : .top,
-                                 reachedBottom: stream.jumpToLive) {
+                                 liveStream: stream) {
                 stream.readerScrolledAway()
             }
             .frame(maxHeight: .infinity)

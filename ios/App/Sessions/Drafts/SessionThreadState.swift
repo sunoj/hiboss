@@ -26,7 +26,7 @@ private struct ThreadScrollRestoration: ViewModifier {
     let thread: SessionThreadState
     let restore: Bool
     let initialEdge: UnitPoint
-    let reachedBottom: (() -> Void)?
+    let liveStream: SessionStreamStore?
     let didRestore: () -> Void
     @State private var position = ScrollPosition()
     @State private var userScrolling = false
@@ -54,11 +54,13 @@ private struct ThreadScrollRestoration: ViewModifier {
                                 atBottom: geometry.visibleRect.maxY >= geometry.contentSize.height - 8)
             } action: { previous, current in
                 guard userScrolling else { return }
-                if let reachedBottom, current.atBottom, current.offset >= previous.offset {
-                    thread.readingOffset = nil
-                    if !previous.atBottom { reachedBottom() }
+                if let liveStream {
+                    if current.atBottom, current.offset > previous.offset, !liveStream.isFollowingLive {
+                        liveStream.jumpToLive()
+                    }
+                    thread.readingOffset = liveStream.isFollowingLive ? nil : current.offset
                 } else {
-                    thread.readingOffset = reachedBottom == nil && current.offset == 0 ? nil : current.offset
+                    thread.readingOffset = current.offset > 0 ? current.offset : nil
                 }
             }
     }
@@ -66,11 +68,11 @@ private struct ThreadScrollRestoration: ViewModifier {
 
 extension View {
     @ViewBuilder func keepsThreadPosition(_ thread: SessionThreadState, restore: Bool,
-                                          initialEdge: UnitPoint = .top, reachedBottom: (() -> Void)? = nil,
+                                          initialEdge: UnitPoint = .top, liveStream: SessionStreamStore? = nil,
                                           didRestore: @escaping () -> Void) -> some View {
         if #available(iOS 18, *) {
             modifier(ThreadScrollRestoration(thread: thread, restore: restore, initialEdge: initialEdge,
-                                             reachedBottom: reachedBottom, didRestore: didRestore))
+                                             liveStream: liveStream, didRestore: didRestore))
         } else { defaultScrollAnchor(initialEdge) }
     }
 }
