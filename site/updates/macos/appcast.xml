@@ -4,12 +4,12 @@
     <title>HiBoss Island</title>
     <item>
       <title>Version 1.7.5</title>
-      <pubDate>Thu, 03 Dec 2026 09:40:48 +0000</pubDate>
+      <pubDate>Thu, 03 Dec 2026 10:01:13 +0000</pubDate>
       <sparkle:shortVersionString>1.7.5</sparkle:shortVersionString>
-      <sparkle:version>202612031636</sparkle:version>
+      <sparkle:version>202612031658</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Long conversations sort nested replies more efficiently. History uses less CPU while showing reply deadlines. The frosted session titlebar follows the conversation column as the window resizes. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.5/HiBoss-Island-1.7.5.zip" sparkle:edSignature="VzDP6FiYODTVvYmRbPOXWI0uwNPpr/Bd8c2ByWtiiI4JFYlfwrFze0s0Ys7j+k9wDgUAhG6MZuWAUjNTpjzlAw==" length="10148704" type="application/zip" />
+      <description><![CDATA[ Long conversations sort nested replies more efficiently. History uses less CPU while showing reply deadlines. Frosted column headers keep Today, Box and session titles readable as items scroll. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.5/HiBoss-Island-1.7.5.zip" sparkle:edSignature="KNrmIh8sP87kX/WBZYrKrZYMwOb4Y+632fBSq41XhTtcolz9sf0laH+jIkToArg+XVAQ44XQCksHsMMQJKEiAQ==" length="10152442" type="application/zip" />
     </item>
   </channel>
 </rss>
