@@ -34,7 +34,7 @@ final class SessionBubblesUITests: XCTestCase {
         )
         XCTAssertFalse(app.staticTexts["future_kind · kept by fallback"].exists, "unknown kinds are never shown raw")
         let steps = app.buttons["session-steps"].firstMatch
-        for _ in 0..<8 where !steps.isHittable { app.swipeUp() }
+        app.revealSessionControl(steps)
         XCTAssertTrue(steps.appears(timeout: 5), "activity collapses into one steps row")
         XCTAssertTrue(steps.label.contains("3 steps"), "known activity is counted, got \(steps.label)")
         steps.tap()
@@ -64,7 +64,7 @@ final class SessionBubblesUITests: XCTestCase {
         )
         XCTAssertFalse(card.buttons["Approve"].exists, "options leave once answered")
         let earlierAnswer = app.descendants(matching: .any)["transcript-answer-c0"]
-        for _ in 0..<8 where !earlierAnswer.exists || !earlierAnswer.isHittable { app.swipeUp() }
+        app.revealSessionControl(earlierAnswer)
         XCTAssertTrue(earlierAnswer.exists, "an earlier decision shows the recorded answer")
         XCTAssertTrue(earlierAnswer.isHittable, "the earlier answer remains reachable in the transcript")
     }

@@ -20,7 +20,7 @@ final class SessionNotesUITests: XCTestCase {
         field.tap()
         field.typeText("Please verify the changelog.")
         app.buttons["send-session-note"].tap()
-        for _ in 0..<12 where !app.staticTexts["Please verify the changelog."].isHittable { app.swipeDown() }
+        app.revealSessionControl(app.staticTexts["Please verify the changelog."])
         XCTAssertTrue(app.staticTexts["Please verify the changelog."].appears(timeout: 10))
         XCTAssertEqual(field.value as? String, "Write a note…")
     }
@@ -51,7 +51,7 @@ final class SessionNotesUITests: XCTestCase {
                 !app.buttons["Remove image"].exists
             }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [sent], timeout: 10), .completed)
-            for _ in 0..<12 where !app.staticTexts[body].isHittable { app.swipeDown() }
+            app.revealSessionControl(app.staticTexts[body])
             XCTAssertTrue(app.staticTexts[body].appears(timeout: 10))
             XCTAssertTrue(app.buttons["session-note-image"].firstMatch.appears(timeout: 10))
             captureDemoScreenshot(app, name: "session-inline-sent-image-\(appearance)", test: self)
@@ -66,12 +66,13 @@ final class SessionNotesUITests: XCTestCase {
             let note = app.staticTexts["Keep the rollout small for the first hour."]
             let first = app.staticTexts["The small rollout is underway."]
             let quote = app.staticTexts["Reply to note: Keep the rollout small for the first hour."]
-            for _ in 0..<12 where !note.isHittable { app.swipeUp() }
+            app.revealSessionControl(note)
+            app.revealSessionControl(first)
             XCTAssertTrue(note.isHittable)
             XCTAssertTrue(first.isHittable)
             XCTAssertTrue(quote.exists)
             XCTAssertTrue(app.staticTexts["Read"].exists)
-            XCTAssertLessThan(first.frame.minY, note.frame.minY)
+            XCTAssertLessThan(note.frame.maxY, first.frame.minY)
             captureDemoScreenshot(app, name: "notes-replies-\(appearance)", test: self)
             app.terminate()
         }

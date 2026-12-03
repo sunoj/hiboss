@@ -52,12 +52,11 @@ final class DuoRailActionsUITests: XCTestCase {
         XCTAssertTrue(send.isEnabled)
     }
 
-    /// The rail button restores live following and brings the pinned question back into view.
+    /// The rail button restores live following at the newest message.
     func testJumpToLiveOnTheRailScrollsToTheNewestItem() throws {
-        let app = try launch(["HIBOSS_DEMO_SESSION": "1"])
+        let app = try launch(["HIBOSS_DEMO_SESSION": "1", "HIBOSS_DEMO_TRANSCRIPT_NEWER_DELAY_MS": "12000"])
         let start = app.staticTexts["decision-ticket-question"]
         XCTAssertTrue(start.appears(timeout: 10))
-        let initialY = start.frame.minY
         app.swipeUp(velocity: .fast)
         app.swipeUp(velocity: .fast)
         let transcript = app.scrollViews["session-transcript"]
@@ -71,10 +70,11 @@ final class DuoRailActionsUITests: XCTestCase {
         assertOnRail(connection, separatedFrom: jump, in: app)
         assertOnRail(jump, separatedFrom: connection, in: app)
         XCTAssertTrue(jump.label.hasPrefix("Jump to live"), jump.label)
+        let latest = app.staticTexts["A newer release update.\nMore context follows."]
+        XCTAssertTrue(latest.appears(timeout: 20))
         jump.tap()
         XCTAssertTrue(jump.disappears(timeout: 5))
-        XCTAssertTrue(start.isHittable)
-        XCTAssertEqual(start.frame.minY, initialY, accuracy: 8, "The rail returns to the question at the top")
+        XCTAssertTrue(latest.isHittable, "The rail returns to the latest message")
     }
 
     func testNoteTargetPickerInTheComposerSwitchesTheTarget() throws {

@@ -1,6 +1,5 @@
 // Session transcript: live events or cached history, with scroll lock and in-place decisions.
-// Exports: SessionMessagesView bound to SessionStreamStore, InboxStore and SessionRoute.
-// Dependencies: SwiftUI, HibossKit SessionStreamStore, SessionCardsPlacement and native navigation.
+// Uses SessionStreamStore, InboxStore and native navigation.
 
 import HibossKit
 import SwiftUI
@@ -41,9 +40,11 @@ struct SessionMessagesView: View {
         _stream = StateObject(wrappedValue: SessionStreamStore(sessionID: route.id))
     }
     private var connectedTranscript: some View {
+        let events = transcriptEvents
         let messages = SessionThreadMessages.messages(sessionID: route.id, history: store.history,
-                                                      events: transcriptEvents, requiredInputs: store.requiredInputs)
-        let layout = SessionThreads(messages: messages, keepsTimedOutTickets: true) {
+                                                      events: events, requiredInputs: store.requiredInputs)
+        let layout = SessionThreads(messages: messages, notes: notes, events: stream.usesHistory ? [] : events,
+                                    keepsTimedOutTickets: true) {
             store.answerability(for: $0, now: .distantPast) == .open
         }
         let primaryDecision = layout.needsYou.first { store.answerability(for: $0.id) == .open }?.id
@@ -59,7 +60,7 @@ struct SessionMessagesView: View {
                 thread(layout, messages, primaryDecision)
             }
         }
-        .background(ground.ignoresSafeArea())
+        .background((colorScheme == .dark ? Color.black : Theme.paper).ignoresSafeArea())
         .navigationTitle(Text(verbatim: threadTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .tabBar)
@@ -123,8 +124,6 @@ struct SessionMessagesView: View {
             if let panels { await panels.load() }
         }
     }
-    private var ground: Color { colorScheme == .dark ? .black : Theme.paper }
-
     private var threadTitle: String {
         guard let session = facts.session(for: route.id) else { return route.label }
         guard let project = session.projectRef?.slug ?? session.projectSlug,
@@ -194,8 +193,7 @@ struct SessionMessagesView: View {
     }
 
     @ViewBuilder private func content(layout: SessionThreads) -> some View {
-        if layout.needsYou.isEmpty && layout.conversation.isEmpty
-            && transcriptEvents.isEmpty && notes.isEmpty && !stream.usesHistory {
+        if layout.rows.isEmpty && transcriptEvents.isEmpty && !stream.usesHistory {
             ListStateView(
                 isLoading: !hasLoaded || stream.isLoading,
                 error: stream.loadError ?? stream.connectionState.detail,
@@ -216,37 +214,17 @@ struct SessionMessagesView: View {
     private func transcript(layout: SessionThreads) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    SessionConversation(presentation: layout, store: store, sessionAgent: sessionAgent,
-                                        onChoose: handleReply, onExpand: { selectedReplyID = $0 },
-                                        focusedMessage: route.focusedMessage, notes: notes, notesAPI: store.api as? any SessionNotesServing)
-                        .id("conversation-start")
-                    if let notesError {
-                        Text(verbatim: notesError).font(.footnote).foregroundStyle(Theme.ink2)
-                        RetryButton { await refreshNotes() }
-                    }
-                    if stream.hasEarlier {
-                        SessionEarlierEvents(stream: stream)
-                    }
-                    ForEach(SessionTranscriptLayout.items(from: transcriptEvents.filter {
-                        $0.kind != "message"
-                    })) { item in
-                        SessionTranscriptItemView(item: item, store: store, sessionAgent: sessionAgent,
-                                                  onChoose: handleReply)
-                            .id(item.id)
-                    }
-                    SessionTranscriptStatus(stream: stream,
-                                            isDirect: route.id == SessionGrouping.directSessionID)
+                transcriptRows(layout).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
+                    followLatest(layout, proxy)
                 }
-                .padding(.horizontal, Space.m)
-                .padding(.vertical, Space.xs)
             }
-            .keepsThreadPosition(store.threadState(for: route.id), restore: route.focusedMessage == nil) {
+            .keepsThreadPosition(store.threadState(for: route.id), restore: route.focusedMessage == nil,
+                                 initialEdge: layout.needsYou.isEmpty ? .bottom : .top,
+                                 reachedBottom: stream.jumpToLive) {
                 stream.readerScrolledAway()
             }
             .frame(maxHeight: .infinity)
             .accessibilityIdentifier("session-transcript")
-            .coordinateSpace(name: "transcript")
             .simultaneousGesture(threadReaderGesture(stream))
             .onChange(of: layout.historyTarget(route.focusedMessage), initial: true) { _, target in
                 guard let target, focusedHistoryMessage != target else { return }
@@ -255,18 +233,40 @@ struct SessionMessagesView: View {
                 proxy.scrollTo(target, anchor: .center)
             }
             .onChange(of: sentNoteID) { _, id in
-                if let id { proxy.scrollTo(id, anchor: .bottom) }
+                if let id {
+                    stream.jumpToLive()
+                    store.threadState(for: route.id).readingOffset = nil
+                    proxy.scrollTo(id, anchor: .bottom)
+                }
             }
             .onChange(of: jumpToLatestRequest) { _, _ in
-                store.threadState(for: route.id).readingOffset = 0
-                proxy.scrollTo("conversation-start", anchor: .top)
+                store.threadState(for: route.id).readingOffset = nil
+                proxy.scrollTo("conversation-end", anchor: .bottom)
             }
-            .onChange(of: stream.events) { previous, _ in
-                if !previous.isEmpty, stream.isFollowingLive, layout.needsYou.isEmpty { proxy.scrollTo("conversation-start", anchor: .top) }
-            }
+            .onChange(of: layout.latestID, initial: true) { _, _ in followLatest(layout, proxy) }
         }
     }
-
+    private func followLatest(_ layout: SessionThreads, _ proxy: ScrollViewProxy) {
+        guard stream.isFollowingLive, layout.needsYou.isEmpty || jumpToLatestRequest > 0,
+              store.threadState(for: route.id).readingOffset == nil,
+              route.focusedMessage == nil || jumpToLatestRequest > 0 else { return }
+        proxy.scrollTo("conversation-end", anchor: .bottom)
+    }
+    private func transcriptRows(_ layout: SessionThreads) -> some View {
+        VStack(spacing: 0) {
+            if stream.hasEarlier { SessionEarlierEvents(stream: stream) }
+            SessionConversation(presentation: layout, store: store, sessionAgent: sessionAgent,
+                                onChoose: handleReply, onExpand: { selectedReplyID = $0 },
+                                focusedMessage: route.focusedMessage, notes: notes,
+                                notesAPI: store.api as? any SessionNotesServing)
+            if let notesError {
+                Text(verbatim: notesError).font(.footnote).foregroundStyle(Theme.ink2)
+                RetryButton { await refreshNotes() }
+            }
+            SessionTranscriptStatus(stream: stream, isDirect: route.id == SessionGrouping.directSessionID)
+            Color.clear.frame(height: 1).id("conversation-end")
+        }.padding(.horizontal, Space.m).padding(.vertical, Space.xs)
+    }
     private var transcriptEvents: [SessionEvent] {
         stream.usesHistory ? SessionHistoryTranscript.events(sessionID: route.id, messages: store.history)
             : stream.events
@@ -286,7 +286,7 @@ struct SessionMessagesView: View {
             ?? SessionGrouping.groupBySession(store.history).first { $0.id == route.id }?.agentName
     }
     private var jumpToLiveButton: some View {
-        JumpToLiveButton(pending: stream.pendingWhileLocked) {
+        JumpToLiveButton(pending: stream.pendingWhileLocked, newestAtTop: isBotChannel) {
             stream.jumpToLive()
             jumpToLatestRequest += 1
         }

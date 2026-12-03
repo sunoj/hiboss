@@ -15,8 +15,9 @@ final class SessionThreadsUITests: XCTestCase {
         let decision = app.descendants(matching: .any)["transcript-decision-c5"]
         XCTAssertTrue(decision.appears(timeout: 10))
         XCTAssertTrue(decision.buttons["Coarse grid"].isHittable)
-        let pinned = app.descendants(matching: .any)["needs-thread-c5"]
-        XCTAssertTrue(pinned.staticTexts["I can keep the previous batch ready while you decide."].exists)
+        let followup = app.descendants(matching: .any)["followup-pending-followup"]
+        XCTAssertTrue(followup.staticTexts["I can keep the previous batch ready while you decide."].exists)
+        XCTAssertLessThan(decision.frame.minY, followup.frame.minY)
         keep(app, "needs-you-light")
         decision.buttons["Coarse grid"].tap()
         let answer = app.descendants(matching: .any)["transcript-answer-c5"]
@@ -149,6 +150,29 @@ final class SessionThreadsUITests: XCTestCase {
         XCTAssertTrue(incoming.isHittable)
     }
 
+    func testNewMessagePreservesTheVisibleHistoryUntilJump() {
+        let app = XCUIApplication()
+        app.configureDemoLaunch(["HIBOSS_DEMO_SESSION": "1", "HIBOSS_DEMO_EMPTY": "1",
+                                 "HIBOSS_DEMO_THREADS": "1", "HIBOSS_DEMO_TRANSCRIPT_NEWER_DELAY_MS": "18000"])
+        app.launchConfiguredDemo()
+        let latest = app.descendants(matching: .any)["followup-thread-followup"]
+        XCTAssertTrue(latest.appears(timeout: 10))
+        keep(app, "chronological-initial-position")
+        XCTAssertTrue(latest.isHittable, "A conversation opens at its latest message")
+        app.scrollViews["session-transcript"].swipeDown()
+        let older = app.staticTexts["Use the smaller release batch?"].firstMatch
+        app.revealSessionControl(older)
+        let jump = app.buttons["jump-to-live"]
+        XCTAssertTrue(jump.appears(timeout: 5))
+        let position = older.frame.minY
+        let incoming = app.staticTexts["A newer release update.\nMore context follows."]
+        XCTAssertTrue(incoming.appears(timeout: 25))
+        XCTAssertEqual(older.frame.minY, position, accuracy: 3)
+        XCTAssertFalse(incoming.isHittable)
+        jump.tap()
+        XCTAssertTrue(incoming.isHittable)
+    }
+
     private func captureConversation(_ appearance: String, largeText: Bool = false) {
         let pending = launch(appearance, largeText: largeText, empty: false)
         XCTAssertTrue(pending.staticTexts["decision-ticket-question"].appears(timeout: 10))
@@ -159,7 +183,7 @@ final class SessionThreadsUITests: XCTestCase {
         XCTAssertTrue(root.appears(timeout: 10))
         XCTAssertTrue(root.staticTexts["Use the smaller release batch?"].exists)
         XCTAssertTrue(root.descendants(matching: .any)["transcript-answer-thread-question"].exists)
-        let followup = root.descendants(matching: .any)["followup-thread-followup"]
+        let followup = app.descendants(matching: .any)["followup-thread-followup"]
         XCTAssertTrue(followup.exists)
         XCTAssertFalse(followup.staticTexts["orchestrator-01"].exists)
         let reaction = followup.staticTexts["reaction-thread-followup-👍"]
@@ -172,6 +196,8 @@ final class SessionThreadsUITests: XCTestCase {
         app.revealSessionControl(lastUpdate)
         XCTAssertTrue(merged.staticTexts["Release notes are ready."].exists)
         XCTAssertTrue(lastUpdate.isHittable)
+        XCTAssertLessThan(root.frame.minY, lastUpdate.frame.minY)
+        XCTAssertLessThan(lastUpdate.frame.minY, followup.frame.minY)
         XCTAssertEqual(merged.staticTexts.matching(identifier: "orchestrator-01").count, 1)
         // Short updates say everything in their preview, so a merged card offers no Show more.
         XCTAssertFalse(merged.buttons["session-message-more"].exists)

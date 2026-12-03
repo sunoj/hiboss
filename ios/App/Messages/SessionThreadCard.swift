@@ -18,10 +18,10 @@ struct SessionConversation: View {
         VStack(alignment: .leading, spacing: Space.s) {
             if !presentation.needsYou.isEmpty {
                 SessionPinnedDecisions(threads: presentation.needsYou, focusedMessage: focusedMessage, onExpand: onExpand) {
-                    pendingThread($0)
+                    pendingDecision($0).id($0.id)
                 }
             }
-            let rows = presentation.rows(notes: notesAPI == nil ? [] : notes)
+            let rows = presentation.rows
             if !rows.isEmpty {
                 let singleDay = rows.filter {
                     if case .day = $0 { return true }
@@ -33,6 +33,19 @@ struct SessionConversation: View {
                         if !singleDay || !Calendar.current.isDateInToday(date) { dayLabel(date) }
                     case let .card(card):
                         SessionThreadCard(card: card, store: store, notes: notes, sessionAgent: sessionAgent)
+                    case let .entry(thread, entry):
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            Label(thread.message.messageText.title, systemImage: "arrowshape.turn.up.left")
+                                .font(.caption).foregroundStyle(Theme.ink2).lineLimit(1)
+                            SessionThreadCard(card: .init(threads: [thread]), store: store, notes: notes)
+                                .entryRow(entry, root: thread.message)
+                        }
+                        .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.large))
+                        .id(entry.id)
+                    case let .activity(item):
+                        SessionTranscriptItemView(item: item, store: store, sessionAgent: sessionAgent,
+                                                  onChoose: onChoose).id(item.id)
                     case let .note(note):
                         if let notesAPI { SessionNoteBubble(note: note, api: notesAPI) }
                     case let .asked(thread):
@@ -41,23 +54,6 @@ struct SessionConversation: View {
                 }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private func pendingThread(_ thread: MessageThread) -> some View {
-        if thread.entries.isEmpty {
-            pendingDecision(thread).id(thread.id)
-        } else {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                pendingDecision(thread).id(thread.id)
-                ForEach(thread.entries) { entry in
-                    SessionThreadCard(card: .init(threads: [thread]), store: store, notes: notes)
-                        .entryRow(entry, root: thread.message).id(entry.id)
-                        .padding(.leading, Space.m).padding(.horizontal, Space.m)
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("needs-thread-\(thread.id.rawValue)")
-        }
     }
 
     private func pendingDecision(_ thread: MessageThread) -> some View {
@@ -103,7 +99,7 @@ struct SessionThreadCard: View {
                     ResolvedOptionList(options: thread.message.options, metadata: thread.message.metadata,
                                        settlement: recordedAnswer(thread))
                 }
-                ForEach(thread.entries) { entry in
+                ForEach(card.entries) { entry in
                     entryRow(entry, root: thread.message).id(entry.id).padding(.leading, Space.m)
                 }
                 if thread.replies.isEmpty, let settlement = store.settlement(for: thread.id) {

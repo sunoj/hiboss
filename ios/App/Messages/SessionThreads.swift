@@ -8,26 +8,23 @@ struct SessionThreads {
     struct Card: Identifiable, Equatable {
         var threads: [MessageThread]
         var id: MessageID { threads[0].id }
-        var lastActivity: Date { threads.map(SessionThreads.lastActivity).max() ?? .distantPast }
+        var entries: [HistoryMessage] = []
     }
 
     let needsYou: [MessageThread]
-    let conversation: [Card]
+    let rows: [Row]
+    let latestID: String?
+    private let messageIDs: Set<MessageID>
 
     func historyTarget(_ id: MessageID?) -> MessageID? {
-        guard let id else { return nil }
-        let appears = conversation.contains { card in
-            card.threads.contains { thread in thread.id == id || thread.entries.contains { $0.id == id } }
-        }
-        return appears ? id : nil
+        id.flatMap { messageIDs.contains($0) ? $0 : nil }
     }
 
-    init(messages: [HistoryMessage], keepsTimedOutTickets: Bool = false, isOpen: (MessageID) -> Bool) {
-        let threads = MessageThread.fold(messages).sorted {
-            let left = $0.message.createdDate ?? .distantPast
-            let right = $1.message.createdDate ?? .distantPast
-            return left == right ? $0.id.rawValue < $1.id.rawValue : left < right
-        }
+    init(messages: [HistoryMessage], notes: [SessionNote] = [], events: [SessionEvent] = [],
+         calendar: Calendar = .current, keepsTimedOutTickets: Bool = false,
+         isOpen: (MessageID) -> Bool) {
+        let threads = MessageThread.fold(messages)
+        messageIDs = Set(messages.map(\.id))
         // A retained server input can display its expired ticket while the next snapshot is pending.
         let ticketTime: Date = keepsTimedOutTickets ? .distantPast : .now
         needsYou = threads.filter {
@@ -42,27 +39,9 @@ struct SessionThreads {
             return first == second ? $0.id.rawValue < $1.id.rawValue : first < second
         }
         let pinned = Set(needsYou.map(\.id))
-        var cards: [Card] = []
-        // Pinned decisions still break consecutive runs of standalone updates.
-        for thread in threads {
-            if !pinned.contains(thread.id), let previous = cards.last?.threads.last,
-               Self.canMerge(previous, thread), let index = cards.indices.last {
-                cards[index].threads.append(thread)
-            } else {
-                cards.append(Card(threads: [thread]))
-            }
-        }
-        conversation = cards.filter { !pinned.contains($0.id) }.sorted {
-            $0.lastActivity == $1.lastActivity
-                ? $0.id.rawValue < $1.id.rawValue : $0.lastActivity > $1.lastActivity
-        }
-    }
-
-    static func lastActivity(_ thread: MessageThread) -> Date {
-        ([thread.message] + thread.entries).flatMap { message in
-            [message.createdDate ?? .distantPast]
-                + (message.metadata?.reactions.compactMap { $0.createdAt.flatMap(ISODate.parse) } ?? [])
-        }.max() ?? .distantPast
+        let timeline = Self.timeline(threads: threads, pinned: pinned, notes: notes, events: events)
+        latestID = timeline.last?.id
+        rows = Self.group(timeline, calendar: calendar)
     }
 
     static func hasDetails(_ message: HistoryMessage) -> Bool {
@@ -85,30 +64,148 @@ extension SessionThreads {
     enum Row: Identifiable {
         case day(Date)
         case card(Card)
+        case entry(MessageThread, HistoryMessage)
         case note(SessionNote)
-        /// Where a pinned decision was asked: a one-line pointer to the pinned card.
         case asked(MessageThread)
+        case activity(SessionTranscriptItem)
 
         var id: String {
             switch self {
             case let .day(date): return "day-\(date.timeIntervalSince1970)"
             case let .card(card): return "card-\(card.id.rawValue)"
+            case let .entry(_, message): return "entry-\(message.id.rawValue)"
             case let .note(note): return "note-\(note.id)"
             case let .asked(thread): return "asked-\(thread.id.rawValue)"
+            case let .activity(item): return "activity-\(item.id)"
             }
         }
     }
 
-    func rows(notes: [SessionNote], calendar: Calendar = .current) -> [Row] {
-        let entries: [(date: Date, row: Row)] = conversation.map { ($0.lastActivity, .card($0)) }
-            + notes.map { (ISODate.parse($0.createdAt) ?? .distantPast, .note($0)) }
-            + needsYou.map { ($0.message.createdDate ?? .distantPast, .asked($0)) }
-        let days = Dictionary(grouping: entries) { calendar.startOfDay(for: $0.date) }
-        return days.keys.sorted(by: >).flatMap { day in
-            let ordered = (days[day] ?? []).sorted {
-                $0.date == $1.date ? $0.row.id < $1.row.id : $0.date > $1.date
-            }
-            return [Row.day(day)] + ordered.map(\.row)
+    private enum Item {
+        case root(MessageThread, pinned: Bool)
+        case entry(MessageThread, HistoryMessage)
+        case note(SessionNote)
+        case event(SessionEvent)
+    }
+
+    private struct Timestamped {
+        let date: Date
+        let id: String
+        let item: Item
+        let sequence: Int?
+
+        init(_ date: Date?, _ id: String, _ item: Item, sequence: Int? = nil) {
+            self.date = date ?? .distantPast
+            self.id = id
+            self.item = item
+            self.sequence = sequence
         }
+
+        // A note precedes its quoted reply and a question precedes its answers on a timestamp tie.
+        var priority: Int {
+            switch item {
+            case .note: return 0
+            case .root where sequence == nil: return 1
+            case .entry where sequence == nil: return 3
+            default: return 2
+            }
+        }
+    }
+
+    private static func timeline(threads: [MessageThread], pinned: Set<MessageID>, notes: [SessionNote],
+                                 events: [SessionEvent]) -> [Timestamped] {
+        var items = notes.map { Timestamped(ISODate.parse($0.createdAt), "note-" + $0.id, .note($0)) }
+        let messages = events.filter { $0.kind == "message" }
+        let positions = messages.map { ($0.messageId ?? $0.id, $0.sequence) }
+        let sequences = Dictionary(positions, uniquingKeysWith: min)
+        for thread in threads {
+            let root = thread.message
+            let id = root.id.rawValue
+            items.append(Timestamped(root.createdDate, id, .root(thread, pinned: pinned.contains(root.id)),
+                                     sequence: sequences[id]))
+            for entry in thread.entries {
+                items.append(Timestamped(entry.createdDate, entry.id.rawValue, .entry(thread, entry),
+                                         sequence: sequences[entry.id.rawValue]))
+            }
+        }
+        for event in events where event.kind != "message" && event.isKnownKind {
+            items.append(Timestamped(ISODate.parse(event.createdAt), "event-" + event.id,
+                                     .event(event), sequence: event.sequence))
+        }
+        let ordered = items.sorted {
+            if $0.date != $1.date { return $0.date < $1.date }
+            if $0.priority != $1.priority { return $0.priority < $1.priority }
+            if let left = $0.sequence, let right = $1.sequence, left != right { return left < right }
+            return $0.id < $1.id
+        }
+        return respectingReplyLinks(ordered)
+    }
+
+    // Older history can have second-resolution timestamps and no event sequence.
+    private static func respectingReplyLinks(_ ordered: [Timestamped]) -> [Timestamped] {
+        let messages = Dictionary(ordered.compactMap { item -> (String, Timestamped)? in
+            switch item.item {
+            case .entry, .root: return (item.id, item)
+            default: return nil
+            }
+        }, uniquingKeysWith: { first, _ in first })
+        var emitted: Set<String> = []
+        var result: [Timestamped] = []
+        for item in ordered {
+            switch item.item {
+            case .root, .entry:
+                var chain: [Timestamped] = []
+                var current = item
+                while emitted.insert(current.id).inserted {
+                    chain.append(current)
+                    guard case let .entry(_, message) = current.item, let parentID = message.replyTo,
+                          let parent = messages[parentID], parent.date == current.date else { break }
+                    current = parent
+                }
+                result.append(contentsOf: chain.reversed())
+            default: result.append(item)
+            }
+        }
+        return result
+    }
+
+    private static func group(_ timeline: [Timestamped], calendar: Calendar) -> [Row] {
+        var rows: [Row] = []
+        let days = Dictionary(grouping: timeline) { calendar.startOfDay(for: $0.date) }
+        for day in days.keys.sorted() {
+            rows.append(.day(day))
+            var items = (days[day] ?? [])[...]
+            while let first = items.popFirst() {
+                switch first.item {
+                case let .note(note): rows.append(.note(note))
+                case let .entry(thread, entry): rows.append(.entry(thread, entry))
+                case let .root(thread, true): rows.append(.asked(thread))
+                case let .root(thread, false): rows.append(.card(card(starting: thread, remaining: &items)))
+                case let .event(event):
+                    var run = [event]
+                    while case let .event(next)? = items.first?.item {
+                        run.append(next)
+                        items = items.dropFirst()
+                    }
+                    rows += SessionTranscriptLayout.items(from: run).map(Row.activity)
+                }
+            }
+        }
+        return rows
+    }
+
+    private static func card(starting thread: MessageThread,
+                             remaining: inout ArraySlice<Timestamped>) -> Card {
+        var card = Card(threads: [thread])
+        while case let .root(next, false)? = remaining.first?.item,
+              let previous = card.threads.last, canMerge(previous, next) {
+            card.threads.append(next)
+            remaining = remaining.dropFirst()
+        }
+        while case let .entry(parent, message)? = remaining.first?.item, parent.id == thread.id {
+            card.entries.append(message)
+            remaining = remaining.dropFirst()
+        }
+        return card
     }
 }

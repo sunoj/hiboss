@@ -7,6 +7,21 @@ import XCTest
 @testable import HiBoss
 
 final class SessionTranscriptLayoutTests: XCTestCase {
+    func testActivityAndMessagesWithSameTimestampUseTheServerSequence() {
+        let at = "2026-11-02T15:00:00Z"
+        let events = [event(id: "z", seq: 1, kind: "message", actor: "first", at: at),
+                      event(id: "step", seq: 2, kind: "tool_call", at: at),
+                      event(id: "a", seq: 3, kind: "message", actor: "second", at: at)]
+        let shuffled = Array(events.reversed())
+        let messages = SessionThreadMessages.messages(sessionID: "s", history: [], events: shuffled)
+        let rows = SessionThreads(messages: messages, events: shuffled) { _ in false }.rows
+        XCTAssertEqual(rows.count, 4)
+        XCTAssertEqual(rows[1].id, "card-z")
+        guard case let .activity(.steps(_, steps)) = rows[2] else { return XCTFail("Expected tool activity") }
+        XCTAssertEqual(steps.map(\.id), ["step"])
+        XCTAssertEqual(rows[3].id, "card-a")
+    }
+
     func testMessagesBecomeOutgoingAndIncomingBubbles() {
         let items = SessionTranscriptLayout.items(from: [
             event(id: "a", seq: 1, kind: "message", direction: "agent_to_boss", at: "2026-08-14T10:00:00Z"),

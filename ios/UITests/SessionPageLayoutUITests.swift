@@ -136,7 +136,8 @@ final class SessionPageLayoutUITests: XCTestCase {
         card.buttons["Approve"].tap()
         let answer = app.descendants(matching: .any)["transcript-answer-c1"]
         for _ in 0..<4 where !answer.isHittable { app.swipeUp() }
-        XCTAssertTrue(card.descendants(matching: .any)["transcript-answer-c1"].appears(timeout: 10))
+        XCTAssertTrue(answer.appears(timeout: 10))
+        XCTAssertLessThan(card.frame.minY, answer.frame.minY)
         // The session agent is named once, in the header; its own settled card does not repeat it.
         XCTAssertEqual(card.staticTexts.matching(identifier: "orchestrator-01").count, 0)
         let other = app.descendants(matching: .any)["transcript-decision-c5"]

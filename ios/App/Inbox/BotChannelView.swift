@@ -141,7 +141,7 @@ struct BotChannelView: View {
             }
             .simultaneousGesture(threadReaderGesture(stream))
             .onChange(of: jumpRequest) { _, _ in
-                store.threadState(for: route.id).readingOffset = 0
+                store.threadState(for: route.id).readingOffset = nil
                 proxy.scrollTo(Self.top, anchor: .top)
             }
             .onChange(of: stream.events) { previous, _ in

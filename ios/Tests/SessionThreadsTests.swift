@@ -18,16 +18,19 @@ final class SessionThreadsTests: XCTestCase {
         XCTAssertTrue(SessionListGroups(directory, pins: []).all.isEmpty)
     }
 
-    func testFollowupAndReactionMoveWholeThreadWithoutChangingEntryOrder() {
+    func testLateFollowupKeepsItsOwnPlaceAndReactionLeavesMessagesInSendOrder() {
         let root = message("root", at: 0, options: ["Ship", "Hold"])
         let reply = message("reply", at: 10, parent: "root", boss: true)
         let followup = message("followup", at: 20, parent: "reply", reactionAt: 100)
-        let other = message("other", at: 90, agent: "other")
+        let other = message("other", at: 15, agent: "other")
         let layout = SessionThreads(messages: [root, other, followup, reply], isOpen: { _ in true })
         XCTAssertTrue(layout.needsYou.isEmpty)
         XCTAssertEqual(layout.conversation.map(\.id.rawValue), ["root", "other"])
         XCTAssertEqual(layout.conversation[0].threads[0].entries.map(\.id.rawValue), ["reply", "followup"])
-        XCTAssertEqual(layout.conversation[0].lastActivity, base.addingTimeInterval(100))
+        XCTAssertEqual(layout.conversation[0].entries.map(\.id.rawValue), ["reply"])
+        XCTAssertEqual(layout.rows.map(\.id).filter { !$0.hasPrefix("day-") },
+                       ["card-root", "card-other", "entry-followup"])
+        XCTAssertEqual(layout.latestID, "followup")
     }
 
     func testNeedsYouUsesDeadlineThenOldestAndExcludesAnsweredOrClosed() {
@@ -63,7 +66,15 @@ final class SessionThreadsTests: XCTestCase {
         let fifth = message("g", at: 1400)
         let cards = SessionThreads(messages: [first, second, third, decision, fourth, other, fifth],
                                    isOpen: { _ in true }).conversation
-        XCTAssertEqual(cards.map { $0.threads.map(\.id.rawValue) }, [["g"], ["f"], ["e"], ["c"], ["a", "b"]])
+        XCTAssertEqual(cards.map { $0.threads.map(\.id.rawValue) }, [["a", "b"], ["c"], ["e"], ["f"], ["g"]])
+    }
+
+    func testSameSecondCachedReplyChainPreservesCausality() {
+        let root = message("question", at: 0)
+        let child = message("z-answer", at: 0, parent: "question", boss: true)
+        let grandchild = message("a-followup", at: 0, parent: "z-answer")
+        let layout = SessionThreads(messages: [grandchild, child, root]) { _ in false }
+        XCTAssertEqual(layout.conversation.first?.entries.map(\.id), [child.id, grandchild.id])
     }
 
     func testDetailsRequireEvidenceBeyondVisibleBody() {
@@ -179,7 +190,16 @@ final class SessionThreadsTests: XCTestCase {
         XCTAssertTrue(SessionThreads(messages: [ask], isOpen: { _ in false }).needsYou.isEmpty)
     }
 
-    func testNotesShareLocalDayGroupsAndNewestFirstOrder() throws {
+    func testNoteSeparatesStandaloneUpdatesInTheirSendOrder() {
+        let first = message("first", at: 0)
+        let last = message("last", at: 540)
+        let question = note("question", at: base.addingTimeInterval(120).ISO8601Format())
+        let layout = SessionThreads(messages: [last, first], notes: [question], isOpen: { _ in false })
+        let rows = layout.rows.map(\.id).filter { !$0.hasPrefix("day-") }
+        XCTAssertEqual(rows, ["card-first", "note-question", "card-last"])
+    }
+
+    func testNotesShareLocalDayGroupsInSendOrder() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 7 * 3600))
         let now = try XCTUnwrap(ISODate.parse("2026-11-03T00:47:00+07:00"))
@@ -193,8 +213,7 @@ final class SessionThreadsTests: XCTestCase {
                      note("16", at: "2026-11-02T16:00:00+07:00"),
                      note("today", at: "2026-11-03T00:30:00+07:00"),
                      note("old", at: "2026-11-01T23:00:00+07:00")]
-        let layout = SessionThreads(messages: [reply, today], isOpen: { _ in false })
-        let rows = layout.rows(notes: notes, calendar: calendar)
+        let rows = SessionThreads(messages: [reply, today], notes: notes, calendar: calendar) { _ in false }.rows
         var groups: [[String]] = []
         var days: [Date] = []
         for row in rows {
@@ -208,14 +227,13 @@ final class SessionThreadsTests: XCTestCase {
             case let .card(card):
                 guard !groups.isEmpty else { return XCTFail("Card precedes its day heading") }
                 groups[groups.count - 1].append(card.id.rawValue)
-            case let .asked(thread):
-                groups[groups.count - 1].append("asked-" + thread.id.rawValue)
+            default: return XCTFail("Unexpected row: \(row.id)")
             }
         }
-        XCTAssertEqual(days, [0, -1, -2].compactMap {
+        XCTAssertEqual(days, [-2, -1, 0].compactMap {
             calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: now))
         })
-        XCTAssertEqual(groups, [["note-today", "today"], ["note-17", "reply", "note-16"], ["note-old"]])
+        XCTAssertEqual(groups, [["note-old"], ["note-16", "reply", "note-17"], ["today", "note-today"]])
     }
 
     func testPreviewReadsTheDetailsProseAndSkipsTablesCodeAndTheRepeatedTitle() {
@@ -271,5 +289,11 @@ final class SessionThreadsTests: XCTestCase {
                               metadata: metadata ?? MessageMetadata(options: options, reactions: reactions),
                               expiresAt: deadline.map { base.addingTimeInterval($0).ISO8601Format() },
                               createdAt: base.addingTimeInterval(seconds).ISO8601Format(), sessionId: "session")
+    }
+}
+
+private extension SessionThreads {
+    var conversation: [Card] {
+        rows.compactMap { if case let .card(card) = $0 { card } else { nil } }
     }
 }

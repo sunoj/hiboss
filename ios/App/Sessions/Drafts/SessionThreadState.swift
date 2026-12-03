@@ -14,7 +14,7 @@ final class SessionThreadState: ObservableObject {
     @Published var sending = false
     @Published var sendError: String?
     var attempt: (body: String, images: [SessionNoteUpload], key: String)?
-    var readingOffset: CGFloat = 0
+    var readingOffset: CGFloat?
 
     var isEditing: Bool {
         !replyDraft.text.isEmpty || !noteText.isEmpty || !images.isEmpty
@@ -25,36 +25,53 @@ final class SessionThreadState: ObservableObject {
 private struct ThreadScrollRestoration: ViewModifier {
     let thread: SessionThreadState
     let restore: Bool
+    let initialEdge: UnitPoint
+    let reachedBottom: (() -> Void)?
     let didRestore: () -> Void
-    @State private var position = ScrollPosition(edge: .top)
+    @State private var position = ScrollPosition()
     @State private var userScrolling = false
+
+    private struct ReadingPosition: Equatable {
+        let offset: CGFloat
+        let atBottom: Bool
+    }
 
     func body(content: Content) -> some View {
         content
+            .defaultScrollAnchor(initialEdge, for: .initialOffset)
             .scrollPosition($position)
             .onAppear {
-                if restore && thread.readingOffset > 0 {
-                    position.scrollTo(y: thread.readingOffset)
+                if restore, let offset = thread.readingOffset {
+                    position.scrollTo(y: offset)
                     didRestore()
                 }
             }
             .onScrollPhaseChange { _, phase in
                 userScrolling = phase == .interacting || phase == .decelerating
             }
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                max(0, geometry.contentOffset.y + geometry.contentInsets.top)
-            } action: { _, offset in
-                if userScrolling { thread.readingOffset = offset }
+            .onScrollGeometryChange(for: ReadingPosition.self) { geometry in
+                ReadingPosition(offset: max(0, geometry.contentOffset.y + geometry.contentInsets.top),
+                                atBottom: geometry.visibleRect.maxY >= geometry.contentSize.height - 8)
+            } action: { previous, current in
+                guard userScrolling else { return }
+                if let reachedBottom, current.atBottom, current.offset >= previous.offset {
+                    thread.readingOffset = nil
+                    if !previous.atBottom { reachedBottom() }
+                } else {
+                    thread.readingOffset = reachedBottom == nil && current.offset == 0 ? nil : current.offset
+                }
             }
     }
 }
 
 extension View {
     @ViewBuilder func keepsThreadPosition(_ thread: SessionThreadState, restore: Bool,
+                                          initialEdge: UnitPoint = .top, reachedBottom: (() -> Void)? = nil,
                                           didRestore: @escaping () -> Void) -> some View {
         if #available(iOS 18, *) {
-            modifier(ThreadScrollRestoration(thread: thread, restore: restore, didRestore: didRestore))
-        } else { self }
+            modifier(ThreadScrollRestoration(thread: thread, restore: restore, initialEdge: initialEdge,
+                                             reachedBottom: reachedBottom, didRestore: didRestore))
+        } else { defaultScrollAnchor(initialEdge) }
     }
 }
 

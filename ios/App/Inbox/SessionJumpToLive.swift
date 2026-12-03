@@ -6,6 +6,7 @@ import SwiftUI
 struct JumpToLiveButton: View {
     /// Events that arrived while the reader was scrolled away.
     let pending: Int
+    let newestAtTop: Bool
     let action: () -> Void
 
     private var title: String {
@@ -14,7 +15,7 @@ struct JumpToLiveButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "arrow.up.to.line")
+            Image(systemName: newestAtTop ? "arrow.up.to.line" : "arrow.down.to.line")
                 .frame(minWidth: 44, minHeight: 44)
         }
         .badge(pending)
