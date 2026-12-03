@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.7.4</title>
-      <pubDate>Thu, 03 Dec 2026 08:23:20 +0000</pubDate>
-      <sparkle:shortVersionString>1.7.4</sparkle:shortVersionString>
-      <sparkle:version>202612031519</sparkle:version>
+      <title>Version 1.7.5</title>
+      <pubDate>Thu, 03 Dec 2026 09:01:25 +0000</pubDate>
+      <sparkle:shortVersionString>1.7.5</sparkle:shortVersionString>
+      <sparkle:version>202612031557</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Long conversations group messages by day more efficiently. Pinned sessions stay at the top. Other conversations follow their newest message, and replies appear in send order. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.4/HiBoss-Island-1.7.4.zip" sparkle:edSignature="q6JxCmH0O4QYnjhAVaJ3kv8In5dQxbQjLIJrxIbnSVgf6nPQtNMoU/sDIkPRLUuZJAuYPAPKg7LnwHeUnjBlAQ==" length="10137654" type="application/zip" />
+      <description><![CDATA[ Long conversations sort nested replies more efficiently. History uses less CPU while showing reply deadlines. A frosted toolbar keeps session titles readable as messages scroll. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.5/HiBoss-Island-1.7.5.zip" sparkle:edSignature="otLo5pWl5OHZFgDusH31GNpHAZbSc5qz/P4euBeNwVkAgFrX/+73LklB0+Fh9Mk7qtRnqOYrzgYKe4K4ZdIECQ==" length="10146536" type="application/zip" />
     </item>
   </channel>
 </rss>
