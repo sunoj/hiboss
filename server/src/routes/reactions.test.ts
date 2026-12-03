@@ -7,9 +7,7 @@ import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { env } from 'cloudflare:test';
 import { seedDatabase, authHeaders, getTestAgentId } from '../test-helpers';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 afterEach(() => vi.unstubAllGlobals());
 
 describe('POST /api/messages/:id/react', () => {

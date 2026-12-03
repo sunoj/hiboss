@@ -97,7 +97,8 @@ async function streamLoop(
 ): Promise<void> {
   const startedAt = Date.now();
   let cursor = after;
-  let lastKeepalive = Date.now();
+  // A quiet first poll must flush the response to clients waiting for the stream to open.
+  let lastKeepalive = startedAt - KEEPALIVE_INTERVAL_MS;
   const pollIntervalMs = getStreamPollIntervalMs(env, DEFAULT_AGENT_STREAM_POLL_INTERVAL_MS);
   try {
     while (Date.now() - startedAt < MAX_DURATION_MS) {
@@ -111,6 +112,7 @@ async function streamLoop(
         await writer.write(encoder.encode(`id: ${event.sequence}\nevent: session_event\ndata: ${JSON.stringify(mapEvent(event))}\n\n`));
         cursor = event.sequence;
       }
+      if (events.length > 0) lastKeepalive = Date.now();
       if (Date.now() - lastKeepalive >= KEEPALIVE_INTERVAL_MS) {
         await writer.write(encoder.encode(': keepalive\n\n'));
         lastKeepalive = Date.now();

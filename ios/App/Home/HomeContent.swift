@@ -11,7 +11,7 @@ struct HomeContent: View {
     @Binding var actionNote: String?
     @Binding var decisionID: MessageID?
     @Binding var showingDecision: Bool
-    @Binding var sessionRoute: SessionRoute?
+    @Binding var resultRoute: TodayResultRoute?
     @Environment(\.projectSessions) private var inventory
     @Environment(\.openConnectionSettings) private var openSettings
     @State private var hasCompletedCoverage = false
@@ -80,7 +80,12 @@ struct HomeContent: View {
             }
             .padding(.horizontal, Space.m)
             if !panels.tiles.isEmpty { TodayWatchingSummary(model: panels) }
-            if results { TodayResults(snapshot: today, limit: isSplit ? .max : (isWidePortrait ? 5 : 4)) }
+            if results {
+                TodayResults(snapshot: today, limit: isSplit ? .max : (isWidePortrait ? 5 : 4)) { route in
+                    panels.closeDetail()
+                    resultRoute = route
+                }
+            }
         }
     }
 
@@ -96,7 +101,7 @@ struct HomeContent: View {
                 TodayDeck(items: items, inbox: inbox, questionnaireCount: attention.questionnaires.count,
                           offline: inbox.connectionState != .connected, wide: isWidePortrait,
                           open: openDecision,
-                          openSession: { sessionRoute = $0 }, reportError: { actionNote = $0 },
+                          openSession: { resultRoute = .session($0) }, reportError: { actionNote = $0 },
                           showsReceipt: $showsReceipt, selectedID: $decisionID)
             }
             ForEach(expired) { TodayExpiredDecisionRow(item: $0) }
@@ -125,6 +130,7 @@ struct HomeContent: View {
 
     private func openDecision(_ id: MessageID) {
         panels.closeDetail()
+        resultRoute = nil
         decisionID = id
         showingDecision = true
     }

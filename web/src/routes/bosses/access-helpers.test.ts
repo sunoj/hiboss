@@ -3,8 +3,6 @@ import type { BossRecord } from '$lib/api/types';
 import {
 	hasAccess,
 	roleLabel,
-	roleTone,
-	shortId,
 	withAccess
 } from './access-helpers';
 
@@ -50,19 +48,17 @@ describe('withAccess', () => {
 });
 
 describe('role helpers', () => {
-	it('labels and tones known roles', () => {
+	it('labels known roles and preserves custom role names', () => {
 		expect(roleLabel('admin')).toBe('Admin');
 		expect(roleLabel('manager')).toBe('Manager');
 		expect(roleLabel('viewer')).toBe('Viewer');
 		expect(roleLabel('custom')).toBe('custom');
-		expect(roleTone('admin')).toBe('admin');
-		expect(roleTone('weird')).toBe('unknown');
 	});
 });
 
-describe('shortId', () => {
-	it('truncates long ids', () => {
-		expect(shortId('abcdefghijklmnop')).toBe('abcdefgh');
-		expect(shortId('abc')).toBe('abc');
-	});
+it('retains the original access list when revoking the last grant', () => {
+	const original = boss({ id: 'b1', agent_ids: ['a1'] });
+	const [updated] = withAccess([original], 'b1', 'a1', false);
+	expect(hasAccess(updated, 'a1')).toBe(false);
+	expect(hasAccess(original, 'a1')).toBe(true);
 });

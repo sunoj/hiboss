@@ -62,7 +62,7 @@ order, including additions and removals. An empty list has no denominator, so it
 and no percentage is shown. `todo-state` refuses a list too large for one panel update (64 KiB).
 
 ```sh
-hiboss panel todo-state items.json > task.json && hiboss panel update "$panel_id" --file task.json
+hiboss panel todo-state items.json > task.json && hiboss panel update "$panel_id" --keep-deadline --file task.json
 ```
 
 When the work finishes, save the last checklist as the panel's final state.

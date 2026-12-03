@@ -5,13 +5,7 @@
 
 import XCTest
 
-final class DecisionStateUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-    }
+final class DecisionStateUITests: AppUITestCase {
 
     private func launch(_ extra: [String: String] = [:]) {
         app.configureDemoLaunch(extra)
@@ -34,10 +28,7 @@ final class DecisionStateUITests: XCTestCase {
                 "HIBOSS_DEMO_DEVICE_LABEL": "Ming's iPhone"])
         XCTAssertTrue(app.staticTexts["Answered on Ming's iPhone"].appears(timeout: 10))
         XCTAssertFalse(app.staticTexts["Answered on API"].exists)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "answered-device-ios"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: "answered-device-ios")
     }
 
     func testTimeoutDefaultIsNotShownAsTheBossChoice() {

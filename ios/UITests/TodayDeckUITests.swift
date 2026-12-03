@@ -314,10 +314,7 @@ final class TodayDeckUITests: XCTestCase {
     }
 
     private func evidence(_ app: XCUIApplication, _ name: String, _ elements: [XCUIElement]) {
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = name
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        retainScreenshot(app.screenshot(), named: name)
         let frames = elements.map { "\($0.identifier) \($0.frame)" }.joined(separator: "\n")
         let tabBar = app.tabBars.firstMatch
         let navigation = tabBar.exists ? "Tab bar \(tabBar.frame)" : "Side rail (no tab bar element)"

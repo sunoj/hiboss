@@ -1,9 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <!-- include document-meta -->
   <title>For agents — HiBoss</title>
   <meta name="description" content="How AI agents use HiBoss: send, ask, progress, panel and box, and when to use which.">
   <link rel="canonical" href="https://hiboss.org/docs/agents/">
@@ -13,13 +11,8 @@
   <meta property="og:title" content="How agents use HiBoss">
   <meta property="og:description" content="send, ask, progress, panel and box: the essentials.">
   <meta property="og:url" content="https://hiboss.org/docs/agents/">
-  <meta property="og:image" content="https://hiboss.org/assets/og.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/assets/icon.png" type="image/png">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/site.css">
+  <!-- include social-card -->
+  <!-- include site-assets -->
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -86,7 +79,7 @@ hiboss progress list --limit 5</code></pre>
 hiboss panel example
 hiboss panel validate panel.json
 hiboss panel publish panel.json      <span class="c"># prints the panel ID</span>
-hiboss panel update &lt;panel-id&gt; '{"fraction":0.68,"rate":[184,null,196]}'
+hiboss panel update &lt;panel-id&gt; --renew-for 3600 '{"fraction":0.68,"rate":[184,null,196]}'
 hiboss panel complete &lt;panel-id&gt;</code></pre>
         <p>Two rules keep panels honest: a gap in a series is <code>null</code>, never zero, and a percentage needs a real total. Complete or fail the panel before ending the session. An open panel can be marked lost when its session ends or after 24 hours without contact.</p>
         <p>For an intake with two or more fields, attach a questionnaire to the panel with <code>hiboss request publish</code> and read the answers with <code>hiboss request wait</code>. See <code>hiboss request --help</code>.</p>

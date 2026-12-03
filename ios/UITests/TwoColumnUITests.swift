@@ -72,6 +72,25 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertTrue(card.isHittable)
     }
 
+    func testWorkingRowOpensInDetailAndSurvivesRotation() {
+        launch(["HIBOSS_DEMO_EMPTY": "1"])
+        let row = app.buttons["today-working-sess-deploy"].firstMatch
+        XCTAssertTrue(row.appears(timeout: 10))
+        row.tap()
+        let title = app.buttons["session-title"]
+        XCTAssertTrue(title.appears(timeout: 5))
+        XCTAssertGreaterThan(title.frame.midX, app.frame.midX)
+        XCTAssertTrue(row.isHittable)
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.navigationBars.buttons["BackButton"].appears(timeout: 5))
+        XCTAssertTrue(title.exists)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let rightColumn = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            row.isHittable && title.exists && title.frame.midX > self.app.frame.midX
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [rightColumn], timeout: 5), .completed)
+    }
+
     func testTodaySessionFeedKeepsTheTabs() {
         launch()
         let card = app.buttons["home-message-c5"]
@@ -253,10 +272,7 @@ final class TwoColumnUITests: XCTestCase {
 
     /// The screen, not the app: an app screenshot in landscape comes back turned and cropped.
     private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(XCUIScreen.main.screenshot(), named: name)
     }
 
     func testCaptureTwoColumnScreens() {
@@ -271,6 +287,10 @@ final class TwoColumnUITests: XCTestCase {
             app.buttons["activity-session-sess-deploy"].tap()
             XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
             shot("two-column-\(appearance)-sessions")
+            let row = app.buttons["activity-session-sess-deploy"]
+            row.swipeUp()
+            XCTAssertTrue(app.buttons["sessions-history"].isHittable)
+            shot("two-column-\(appearance)-sessions-scrolled")
             app.terminate()
         }
     }

@@ -1,23 +1,10 @@
 // Navigation inside the channel info sheet, and what every tracked-event screen shares: the
 // channel's store, recent messages as examples, each active template's 24-hour count and the
-// sheet's path. Exports TrackedEventsRoute, InfoRequest, TrackedEventsContext and the timeline's examples.
+// sheet's path. Exports InfoRequest, TrackedEventsContext and the timeline's examples.
 // Dependencies: SwiftUI, HibossKit ChannelTemplatesStore, BotChannelTimeline, TemplateExample.
 
 import HibossKit
 import SwiftUI
-
-enum TrackedEventsRoute: Hashable {
-    /// A template: the proposal for a suggestion, else its detail.
-    case template(String)
-    /// The edit form for a template.
-    case edit(String)
-    /// "Write one by hand": pick a message shape first.
-    case shapes
-    /// The form for a new template from a picked shape.
-    case create(TemplateShape)
-    /// Suggest found no shape with at least 3 messages.
-    case nothingRepeats
-}
 
 /// One presentation of the info sheet; the path travels with it, so Review opens on the proposal.
 struct InfoRequest: Identifiable {
@@ -34,22 +21,6 @@ struct TrackedEventsContext {
     let palette: BotChannelPalette
 }
 
-extension BotChannelTimeline {
-    /// Every card in the loaded messages, newest first.
-    var templateExamples: [TemplateExample] {
-        events.sorted { $0.time > $1.time }.flatMap { event in
-            event.cards.compactMap { TemplateExample(embed: $0, time: event.time) }
-        }
-    }
-}
-
-extension RecordChartLoadState {
-    /// Events in 24 hours per template, for the list's "73 in 24 h".
-    var eventsByTemplate: [String: Int] {
-        guard case let .loaded(charts) = self else { return [:] }
-        return Dictionary(charts.map { ($0.templateID, $0.events) }, uniquingKeysWith: { first, _ in first })
-    }
-}
 
 /// Status glyph and pill: Active green, Suggested blue, Off grey.
 struct TrackedEventStatusPill: View {

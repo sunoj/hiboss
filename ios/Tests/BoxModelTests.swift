@@ -96,23 +96,6 @@ final class BoxModelTests: XCTestCase {
         XCTAssertNil(replaced["tags"])
     }
 
-    func testRecencyGroupsPrioritizeYesterdayAcrossAWeekBoundary() throws {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
-        calendar.firstWeekday = 2
-        let now = try XCTUnwrap(ISODate.parse("2026-10-12T12:00:00Z"))
-        let dates = ["2026-10-12T01:00:00Z", "2026-10-11T01:00:00Z", "2026-10-01T01:00:00Z", "bad"]
-        let expected: [BoxDayGroup] = [.today, .yesterday, .earlier, .earlier]
-        for (date, group) in zip(dates, expected) {
-            let item = BoxItem(id: date, bossID: "b", bossName: "B", kind: .text, createdAt: date)
-            XCTAssertEqual(BoxDayGroup.group(item, now: now, calendar: calendar), group)
-        }
-        let friday = try XCTUnwrap(ISODate.parse("2026-10-16T12:00:00Z"))
-        let monday = BoxItem(id: "monday", bossID: "b", bossName: "B", kind: .text,
-                             createdAt: "2026-10-12T01:00:00Z")
-        XCTAssertEqual(BoxDayGroup.group(monday, now: friday, calendar: calendar), .week)
-    }
-
     func testRelativeTimeUsesTheSharedRecordedTimeRules() throws {
         let now = try XCTUnwrap(ISODate.parse("2026-10-12T12:00:00Z"))
         let second = BoxItem(id: "seconds", bossID: "b", bossName: "B", kind: .text,

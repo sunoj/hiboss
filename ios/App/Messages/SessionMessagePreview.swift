@@ -42,14 +42,31 @@ enum SessionMessagePreview {
     }
 }
 
-/// Three lines of the details under the title; "Show more" opens the whole rendered content and
-/// its files in place.
+/// A transcript message opens in the current navigation stack, including when shown in a split view.
+struct SessionMessageDetailLink<Label: View>: View {
+    let message: HistoryMessage
+    let store: InboxStore
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        NavigationLink {
+            MessageDetailView(store: store, messageID: message.id)
+        } label: {
+            label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Complete short prose stays readable at any width. Longer content can also expand in place.
 struct ThreadMessageBody: View {
     let message: HistoryMessage
+    let store: InboxStore
     @State private var expanded = false
 
     var body: some View {
         if SessionThreads.hasDetails(message) {
+            let complete = SessionMessagePreview.isComplete(message)
             VStack(alignment: .leading, spacing: Space.xs) {
                 if expanded {
                     if let content = message.content, content != message.body {
@@ -60,11 +77,13 @@ struct ThreadMessageBody: View {
                             .font(.footnote).foregroundStyle(Theme.ink2)
                     }
                 } else if let preview = SessionMessagePreview.text(message) {
-                    Text(MessageMarkdown.inline(preview)).font(.subheadline).foregroundStyle(Theme.ink2)
-                        .lineLimit(3).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("session-message-preview")
+                    SessionMessageDetailLink(message: message, store: store) {
+                        Text(MessageMarkdown.inline(preview)).font(.subheadline).foregroundStyle(Theme.ink2)
+                            .lineLimit(complete ? nil : 3).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityIdentifier("session-message-preview")
                 }
-                if !SessionMessagePreview.isComplete(message) {
+                if !complete {
                     Button { expanded.toggle() } label: {
                         (expanded ? Text("Show less") : Text("Show more"))
                             .font(.footnote.weight(.semibold))

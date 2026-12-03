@@ -41,8 +41,9 @@ final class ShareViewController: UIViewController {
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? [])
             .flatMap { $0.attachments ?? [] }
         loadTask = Task {
+            async let projects: Void = model.loadProjects(using: api)
             await model.load(providers, directory: directory)
-            await model.loadProjects(using: api)
+            await projects
         }
     }
 

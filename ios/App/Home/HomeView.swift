@@ -21,12 +21,12 @@ struct HomeView: View {
     @Binding var watchingVisible: Bool
     @State private var drawsRail = false
     @State private var actionNote: String?
-    @State private var sessionRoute: SessionRoute?
+    @Binding var resultRoute: TodayResultRoute?
     @State private var detailSession: SessionRoute?
 
     var body: some View {
         HomeContent(inbox: inbox, panels: panels, actionNote: $actionNote, decisionID: $decisionID,
-                    showingDecision: $showingDecision, sessionRoute: $sessionRoute, isSplit: showsDecisionInline)
+                    showingDecision: $showingDecision, resultRoute: $resultRoute, isSplit: showsDecisionInline)
             .accessibilityHidden(presentsDecision.wrappedValue)
             .background(Theme.paper)
             .measuresSideRail($drawsRail)
@@ -63,8 +63,8 @@ struct HomeView: View {
             .navigationDestination(for: SessionRoute.self) {
                 SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels)
             }
-            .navigationDestination(item: $sessionRoute) {
-                SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels)
+            .navigationDestination(item: compactResult) { route in
+                route.destination(inbox: inbox, panels: panels, api: sessionAPI, inline: false)
             }
             .navigationDestination(isPresented: presentsDecision) {
                 if let decisionID {
@@ -77,6 +77,7 @@ struct HomeView: View {
                 }
             }
             .closesOnRouteTakeover {
+                resultRoute = nil
                 detailSession = nil
                 showingDecision = false
             }
@@ -89,6 +90,12 @@ struct HomeView: View {
             } message: { note in
                 Text(verbatim: note)
             }
+    }
+
+    private var compactResult: Binding<TodayResultRoute?> {
+        Binding(get: { showsDecisionInline ? nil : resultRoute }, set: {
+            if !showsDecisionInline { resultRoute = $0 }
+        })
     }
 
     private var settingsButton: some View {

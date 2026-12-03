@@ -195,3 +195,18 @@ struct SessionReplyComposer: View {
         }
     }
 }
+
+/// A phone with side tabs has room below the thread. Keep the keyboard's own avoidance active.
+struct SessionComposerInsets: ViewModifier {
+    let enabled: Bool
+    @State private var drawsRail = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        let compactRail = enabled && drawsRail && sizeClass == .compact
+        content
+            .padding(.bottom, compactRail ? Space.xs : 0)
+            .ignoresSafeArea(.container, edges: compactRail ? .bottom : [])
+            .measuresSideRail($drawsRail)
+    }
+}

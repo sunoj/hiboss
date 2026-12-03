@@ -1,6 +1,6 @@
 // Protects the pre-3b native wire contract across boss and agent requests.
 // Uses real Worker/D1 responses and runtime decoding of legacy scalar fields.
-import { testRequest } from '../test-request';
+import { testRequest, testJson } from '../test-request';
 import { beforeAll, expect, it } from 'vitest';
 import { authHeaders, seedBossToken, seedDatabase } from '../test-helpers';
 import { isRecord } from '../routes/progress-helpers';
@@ -25,14 +25,11 @@ beforeAll(async () => {
 });
 
 it.each([undefined, 'wire-admin'])('decodes old ProgressPost fields for auth %s', async token => {
-  const created = await testRequest('POST', 'https://test.local/api/progress', authHeaders(),
-    { project: 'wire-repo', body: 'Done' });
-  expect(created.status).toBe(201);
-  const fixture: unknown = await created.json();
+  const fixture: unknown = await testJson(201,
+    testRequest('POST', 'https://test.local/api/progress', authHeaders(),
+      { project: 'wire-repo', body: 'Done' }));
   const oldPost = decodeLegacyPost(fixture);
-  const detail = await request(`progress/${oldPost.id}`, token);
-  expect(detail.status).toBe(200);
-  const detailFixture: unknown = await detail.json();
+  const detailFixture: unknown = await testJson(200, request(`progress/${oldPost.id}`, token));
   expect(decodeLegacyPost(detailFixture)).toEqual(oldPost);
   const response = await request('progress?project=wire-repo', token);
   const feed: unknown = await response.json();
@@ -52,9 +49,7 @@ it('keeps scalar session fields beside project_ref on registration and both inve
   expect(await created.json()).toMatchObject({ project_slug: 'session-repo', project_id: expect.any(String),
     project_ref: { id: expect.any(String), slug: 'session-repo', display_name: 'session-repo' } });
   for (const [path, token] of [['sessions', undefined], ['sessions', 'wire-admin'], ['boss/sessions', 'wire-admin']] as const) {
-    const response = await request(path, token);
-    expect(response.status).toBe(200);
-    const data: unknown = await response.json();
+    const data: unknown = await testJson(200, request(path, token));
     if (!isRecord(data) || !Array.isArray(data.sessions)) throw new Error('invalid sessions');
     expect(data.sessions).toContainEqual(expect.objectContaining({ id: 'wire-session', project_slug: 'session-repo',
       project_id: expect.any(String),
@@ -63,9 +58,7 @@ it('keeps scalar session fields beside project_ref on registration and both inve
 });
 
 it.each([undefined, 'wire-admin'])('preserves project summary scalars for auth %s', async token => {
-  const response = await request('progress/projects', token);
-  expect(response.status).toBe(200);
-  const data: unknown = await response.json();
+  const data: unknown = await testJson(200, request('progress/projects', token));
   if (!isRecord(data) || !Array.isArray(data.projects)) throw new Error('invalid projects');
   expect(data.projects.length).toBeGreaterThan(0);
   for (const project of data.projects) {

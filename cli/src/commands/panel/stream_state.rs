@@ -50,13 +50,28 @@ impl StreamState {
         if !snapshot.task.is_object() { return Err("panel resync task must be an object".into()); }
         self.acknowledged = snapshot.task;
         self.sequence = snapshot.sequence;
-        self.in_flight = None;
-        if !same_value(&self.desired, &self.acknowledged) { self.batch.force(); }
+        if self.in_flight.take().is_some() || self.batch.pending {
+            self.batch.force();
+        } else {
+            self.desired = self.acknowledged.clone();
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_reconnect(&self, renew_for: Option<u32>) -> Result<(), Box<dyn Error>> {
+        if self.in_flight.is_some() && renew_for.is_some() {
+            return Err("renewal acknowledgement lost; inspect panel state before retrying".into());
+        }
         Ok(())
     }
 
     pub(super) fn reconnect(&mut self, snapshot: Snapshot) -> Result<(), Box<dyn Error>> {
-        self.ambiguous = self.in_flight.as_ref().is_some_and(|task| !same_value(task, &snapshot.task));
+        if let Some(target) = &self.in_flight {
+            self.ambiguous = !same_value(target, &snapshot.task);
+            if !self.ambiguous {
+                self.in_flight = None;
+            }
+        }
         self.resync(snapshot)
     }
 

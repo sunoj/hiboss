@@ -165,11 +165,13 @@ public final class PanelsModel: ObservableObject {
 
     private struct WallSignature: Equatable {
         let visibleIDs: [String]
+        let otherWatchingIDs: [String]
         let pendingCounts: [String: Int]
     }
 
     private var wallSignature: WallSignature {
         WallSignature(visibleIDs: visibleTiles.map(\.id),
+            otherWatchingIDs: section == .now ? [] : nowTiles.map(\.id),
             pendingCounts: Dictionary(uniqueKeysWithValues: tiles.map { ($0.id, pendingCount(for: $0)) }))
     }
 

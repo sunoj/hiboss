@@ -54,3 +54,22 @@ use super::*;
         assert!(relay_error(Some("lease_conflict")).contains("lease_conflict"));
         assert!(relay_error(Some("fenced_epoch")).contains("fenced_epoch"));
     }
+
+#[test]
+fn idle_reconnect_adopts_the_snapshot_without_scheduling_a_renewal() {
+    let mut state = StreamState::from_snapshot(Snapshot { sequence: 0, task: json!({}) }).unwrap();
+    let newer = json!({"done": 3});
+    state.check_reconnect(Some(60)).unwrap();
+    state.reconnect(Snapshot { sequence: 2, task: newer.clone() }).unwrap();
+    assert!(state.finished());
+    assert_eq!(state.desired, newer);
+}
+
+#[test]
+fn a_lost_acknowledgement_cannot_replay_a_timed_renewal() {
+    let mut state = StreamState::from_snapshot(Snapshot { sequence: 0, task: json!({}) }).unwrap();
+    state.in_flight = Some(json!({}));
+    let result = state.check_reconnect(Some(60));
+    assert!(result.is_err());
+    assert!(!state.batch.pending);
+}

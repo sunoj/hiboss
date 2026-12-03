@@ -6,18 +6,38 @@
 import HibossKit
 import SwiftUI
 
+enum TodayResultRoute: Hashable {
+    case session(SessionRoute)
+    case message(MessageID)
+
+    @ViewBuilder
+    func destination(inbox: InboxStore, panels: PanelsModel, api: (any SessionStreamServing)?,
+                     inline: Bool) -> some View {
+        switch self {
+        case .session(let route):
+            SessionMessagesView(route: route, api: api, store: inbox, panels: panels,
+                                showsConnectionIndicator: !inline)
+        case .message(let id):
+            MessageDetailView(store: inbox, messageID: id)
+        }
+    }
+}
+
 struct TodayDecisionColumn: View {
     @ObservedObject var inbox: InboxStore
     let decisionID: MessageID?
     let sessionAPI: (any SessionStreamServing)?
     @ObservedObject var panels: PanelsModel
     let watchingVisible: Bool
+    let resultRoute: TodayResultRoute?
 
     var body: some View {
         NavigationStack {
             Group {
                 if let tile = panels.selectedTile ?? (watchingVisible ? panels.visibleTiles.first : nil) {
                     HomePanelDetail(tile: tile, model: panels).id(tile.id)
+                } else if let resultRoute {
+                    resultRoute.destination(inbox: inbox, panels: panels, api: sessionAPI, inline: true)
                 } else if let decisionID {
                     MessageDetailView(store: inbox, messageID: decisionID, showsTodayTicket: true, fromToday: true)
                 } else {
@@ -34,6 +54,7 @@ struct TodayDecisionColumn: View {
         }
         // A new decision starts a fresh stack rather than inheriting the last one's pushed session.
         .id(decisionID)
+        .id(resultRoute)
     }
 }
 

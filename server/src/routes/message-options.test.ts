@@ -15,9 +15,7 @@ vi.mock('../notify', () => ({
 
 const mockedNotifyAgentCallback = vi.mocked(notifyAgentCallback);
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 
 beforeEach(() => {
   mockedNotifyAgentCallback.mockClear();

@@ -6,10 +6,18 @@ import HibossKit
 extension BoxStore {
     func loadCollections() async {
         guard let api = api as? any BoxCollectionServing else { return }
+        collectionReadGeneration += 1
+        let generation = collectionReadGeneration
         do {
-            collections = try await api.boxCollections()
+            let rows = try await api.boxCollections()
+            guard generation == collectionReadGeneration, !Task.isCancelled else { return }
+            collections = rows
             organizationError = nil
-        } catch { organizationError = error.localizedDescription }
+        } catch {
+            guard generation == collectionReadGeneration, !Task.isCancelled,
+                  !Self.isReadCancellation(error) else { return }
+            organizationError = error.localizedDescription
+        }
     }
 
     func toggleLike(_ original: BoxItem) async {

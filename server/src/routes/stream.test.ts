@@ -9,9 +9,7 @@ import { seedDatabase, authHeaders, getTestAgentId } from '../test-helpers';
 import { buildStreamQuery, pruneSeenMessageIds } from './stream';
 import { DEFAULT_AGENT_STREAM_POLL_INTERVAL_MS, getStreamPollIntervalMs } from './stream-config';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 
 describe('stream helpers', () => {
   const agentId = 'test-agent-id';

@@ -26,6 +26,13 @@ final class BotChannelUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
+    func testHistoryOnlyChannelDoesNotShowAReconnectBanner() {
+        let app = launch("billing", extra: ["HIBOSS_DEMO_TRANSCRIPT_UNAVAILABLE": "1"])
+        XCTAssertTrue(element(app, "record-chart-card").appears(timeout: 10))
+        let stale = app.staticTexts["list-stale-banner"].firstMatch
+        XCTAssertFalse(stale.waitForExistence(timeout: 2))
+    }
+
     func testDeployChannelShowsTwoChartsFilterRepeatsAndNoComposer() {
         for appearance in ["Light", "Dark"] {
             let app = launch("deploy", appearance: appearance)

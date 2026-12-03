@@ -1,5 +1,6 @@
 // Verifies Box author migration preserves existing boss items and retry records.
 // Uses real D1 and HTTP responses with the two incremental Box migrations.
+import { testJson } from './test-request';
 import { env } from 'cloudflare:test';
 import { beforeAll, beforeEach, expect, it } from 'vitest';
 import boxMigration from '../migrations/0050_box_items.sql?raw';
@@ -40,9 +41,7 @@ it('preserves pre-migration boss provenance, retries and nullable fields', async
   await env.DB.prepare(`INSERT INTO box_idempotency (boss_id, idempotency_key, item_id)
     VALUES (?, 'agent:legacy-key', 'bx_legacy')`).bind(OWNER).run();
   await applyAgentMigration();
-  const response = await request('/bx_legacy');
-  expect(response.status).toBe(200);
-  const item = await response.json();
+  const item = await testJson(200, request('/bx_legacy'));
   expect(item).toMatchObject({ id: 'bx_legacy', text: 'legacy reference', added_by: { kind: 'boss' },
     url: null, note: null, project: null, media_type: null, media_bytes: null, width: null,
     height: null, duration_ms: null, tags: [], has_media: false, has_thumbnail: false,

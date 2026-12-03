@@ -4,13 +4,7 @@
 
 import XCTest
 
-final class SettingsNavigationUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-    }
+final class SettingsNavigationUITests: AppUITestCase {
 
     private func launch(_ extra: [String: String] = [:]) {
         app.configureDemoLaunch(extra)
@@ -275,9 +269,6 @@ final class SettingsNavigationUITests: XCTestCase {
     }
 
     private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: name)
     }
 }

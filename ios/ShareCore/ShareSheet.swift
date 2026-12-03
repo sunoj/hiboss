@@ -20,6 +20,18 @@ struct ShareSheet: View {
                 if model.state == .disconnected {
                     Section { Text("Open HiBoss to connect") }
                 } else {
+                    Section("Project") {
+                        Picker("Project", selection: $model.project) {
+                            Text("No project").tag("")
+                            ForEach(model.projects) { project in
+                                Text(verbatim: project.projectIdentity.displayName).tag(project.slug)
+                            }
+                        }
+                        if model.projectFailure {
+                            Text("Projects unavailable. You can save without a project.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                     if model.needsText {
                         Section {
                             TextField("Paste a link or text", text: $model.typedText, axis: .vertical)
@@ -36,18 +48,6 @@ struct ShareSheet: View {
                     Section("Note") {
                         TextField("Optional note", text: $model.note, axis: .vertical)
                             .lineLimit(3...6).accessibilityIdentifier("share-note")
-                    }
-                    Section("Project") {
-                        Picker("Project", selection: $model.project) {
-                            Text("No project").tag("")
-                            ForEach(model.projects) { project in
-                                Text(verbatim: project.projectIdentity.displayName).tag(project.slug)
-                            }
-                        }
-                        if model.projectFailure {
-                            Text("Projects unavailable. You can save without a project.")
-                                .foregroundStyle(.secondary)
-                        }
                     }
                     status
                 }

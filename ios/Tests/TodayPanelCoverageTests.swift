@@ -104,4 +104,16 @@ final class TodayPanelCoverageTests: XCTestCase {
         XCTAssertFalse(TodayPanelCoverage.isPending(panelIDs: ["a"], questionnairePanelIDs: [],
                                                     covered: { _ in false }))
     }
+
+    func testCurrentQuestionnairesStillBlockAllClearWhenAnAnswerIsPending() {
+        XCTAssertFalse(TodayPanelCoverage.showsAllClear(
+            noDecisions: true, requiredInputsCurrent: true, questionnairesCurrent: true,
+            panelsLoaded: true, questionnairesPending: true, connected: true))
+    }
+
+    func testCurrentEmptyQuestionnairesDoNotHideAnOpenDecision() {
+        XCTAssertFalse(TodayPanelCoverage.showsAllClear(
+            noDecisions: false, requiredInputsCurrent: true, questionnairesCurrent: true,
+            panelsLoaded: true, questionnairesPending: false, connected: true))
+    }
 }

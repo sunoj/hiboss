@@ -19,7 +19,11 @@ extension PanelsModel {
         }.count
     }
     private func placement(_ tile: PanelTile) -> PanelWallPlace {
-        PanelWall.place(tile, pendingRequests: pendingCount(for: tile, blockingOnly: true))
+        let deadline = tile.metadata?.finalSnapshot?.visibleUntil ?? relayStates[tile.id]?.checkpoint?.visibleUntil
+        if tile.preference.placement == .automatic, let until = panelDate(deadline), until <= serverNow(for: tile.id) {
+            return tile.lifecycle.taskState.isEnded ? .ended : .archived
+        }
+        return PanelWall.place(tile, pendingRequests: pendingCount(for: tile, blockingOnly: true))
     }
 
     public func tiles(in section: PanelWallSection) -> [PanelTile] {
@@ -31,8 +35,8 @@ extension PanelsModel {
             }.sorted { ($0.0.rawValue, $0.1.order) < ($1.0.rawValue, $1.1.order) }.map { $0.1 }
         case .needsInput:
             // Every open request, optional or blocking: this filter is where an optional
-            // questionnaire is found (docs/live-panels/questionnaires.md). Archive hides any card.
-            return tiles.filter { pendingCount(for: $0) > 0 && placement($0) != .archived }
+            // questionnaire is found (docs/live-panels/questionnaires.md). Manual archive hides the card.
+            return tiles.filter { pendingCount(for: $0) > 0 && $0.preference.placement != .archived }
                 .sorted { $0.order < $1.order }
         case .archived: return tiles.filter { placement($0) == .archived }
         case .ended:

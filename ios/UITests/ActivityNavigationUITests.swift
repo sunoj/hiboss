@@ -4,13 +4,7 @@
 
 import XCTest
 
-final class ActivityNavigationUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-    }
+final class ActivityNavigationUITests: AppUITestCase {
 
     private func launch(_ extra: [String: String] = [:]) {
         app.configureDemoLaunch(extra)
@@ -28,6 +22,28 @@ final class ActivityNavigationUITests: XCTestCase {
             XCTAssertTrue(live.firstMatch.appears(timeout: 5), tab)
             XCTAssertEqual(live.count, 1, tab)
         }
+    }
+
+    func testPinnedSessionSurvivesRelaunchAndReturnsToItsGroup() {
+        launch()
+        app.tabBars.buttons["Sessions"].tap()
+        let row = app.buttons["activity-session-sess-deploy"]
+        XCTAssertTrue(row.appears(timeout: 8))
+        row.press(forDuration: 1)
+        app.buttons["Pin session"].tap()
+        let pinned = app.staticTexts["Pinned"]
+        XCTAssertTrue(pinned.appears(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: row.identifier).count, 1)
+        screenshot("pinned-session")
+        app.terminate()
+        app.launchConfiguredDemo()
+        app.tabBars.buttons["Sessions"].tap()
+        XCTAssertTrue(pinned.appears(timeout: 5))
+        XCTAssertLessThan(row.frame.minY, app.staticTexts["Needs you"].frame.minY)
+        row.press(forDuration: 1)
+        app.buttons["Unpin session"].tap()
+        XCTAssertTrue(pinned.disappears(timeout: 5))
+        XCTAssertTrue(row.isHittable)
     }
 
     func testActivityCombinesSessionsAndMessagesAndRemembersSelection() {
@@ -78,9 +94,6 @@ final class ActivityNavigationUITests: XCTestCase {
     }
 
     private func screenshot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = (ProcessInfo.processInfo.environment["UX_TOUR_PREFIX"] ?? "") + name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: (ProcessInfo.processInfo.environment["UX_TOUR_PREFIX"] ?? "") + name)
     }
 }

@@ -27,6 +27,39 @@ final class SessionThreadsUITests: XCTestCase {
         keep(app, "answered-light")
     }
 
+    func testTappingAMergedUpdatePreviewOpensThatMessagesFullDetail() {
+        let app = launch("Light", largeText: true)
+        let preview = app.descendants(matching: .any)["session-message-preview"].firstMatch
+        app.revealSessionControl(preview)
+        keep(app, "update-preview")
+        preview.tap()
+        let title = app.staticTexts["message-question"]
+        XCTAssertTrue(title.appears(timeout: 5))
+        XCTAssertEqual(title.label, "The staging checks are green too.")
+        let report = app.staticTexts.containing(
+            NSPredicate(format: "label ENDSWITH %@", "The detailed report is ready for review.")
+        ).firstMatch
+        XCTAssertTrue(report.exists)
+        keep(app, "update-detail")
+        let image = app.buttons["message-attachment-open"]
+        image.tap()
+        let close = app.buttons["media-viewer-close"]
+        XCTAssertTrue(close.appears(timeout: 5))
+        close.tap()
+        XCTAssertTrue(title.isHittable)
+    }
+
+    func testTappingTheTitleOfAnUpdateWithoutAPreviewOpensItsDetail() {
+        let app = launch("Light")
+        let title = "Release notes are ready."
+        let row = app.staticTexts[title].firstMatch
+        app.revealSessionControl(row)
+        row.tap()
+        let question = app.staticTexts["message-question"]
+        XCTAssertTrue(question.appears(timeout: 5))
+        XCTAssertEqual(question.label, title)
+    }
+
     func testReactionChipsAppearOnMessageDetail() {
         let app = XCUIApplication()
         app.configureDemoLaunch(["HIBOSS_DEMO_THREADS": "1", "HIBOSS_DEMO_OPEN": "thread-followup"])
@@ -137,9 +170,6 @@ final class SessionThreadsUITests: XCTestCase {
     }
 
     private func keep(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "threads-\(name)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: "threads-\(name)")
     }
 }

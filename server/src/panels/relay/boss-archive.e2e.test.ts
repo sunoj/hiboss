@@ -53,7 +53,7 @@ it('closes an archived admin subscriber before the next producer patch and prese
   try {
     const before = [...subscriber.frames]; const wallBefore = [...wall.frames];
     expect((await change(adminId)).status).toBe(200);
-    producer.send({ kind: 'state.update', epoch, updateId: 'after-archive', baseSequence: 0,
+    producer.send({ kind: 'state.update', renewForSeconds: null, epoch, updateId: 'after-archive', baseSequence: 0,
       ops: [{ op: 'replace', path: '/task/done', value: 9 }] });
     await producer.next('state.ack'); await survivor.next('state.patch');
     expect(subscriber.frames).toEqual(before);

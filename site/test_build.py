@@ -71,6 +71,10 @@ class SiteBuildTests(unittest.TestCase):
         actual = {str(path.relative_to(self.output)) for path in self.output.rglob('*') if path.is_file()}
         self.assertEqual(actual, set(PAGES) | assets)
 
+    def test_public_installer_matches_the_cli_installer(self) -> None:
+        self.assertEqual((self.output / 'install.sh').read_bytes(),
+                         (ROOT.parent / 'scripts' / 'install.sh').read_bytes())
+
     def test_navigation_preserves_current_pages_and_language_counterparts(self) -> None:
         for page, target, language, current in NAVIGATION:
             with self.subTest(page=page):

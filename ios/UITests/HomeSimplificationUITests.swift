@@ -95,10 +95,7 @@ final class HomeSimplificationUITests: XCTestCase {
     }
 
     private func keepRecoveryScreenshot(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
+        retainScreenshot(app.screenshot(), named: name)
     }
 
     func testEmptyHomeRetainsReadableAllClear() {
@@ -109,10 +106,7 @@ final class HomeSimplificationUITests: XCTestCase {
         let message = app.staticTexts["没有需要你处理的事"]
         XCTAssertTrue(message.appears(timeout: 10))
         XCTAssertTrue(message.isHittable)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = (ProcessInfo.processInfo.environment["UX_TOUR_PREFIX"] ?? "") + "zh-empty-home"
-        shot.lifetime = .keepAlways
-        add(shot)
+        retainScreenshot(app.screenshot(), named: (ProcessInfo.processInfo.environment["UX_TOUR_PREFIX"] ?? "") + "zh-empty-home")
     }
 
     func testRequestsRemainAnswerableWithContextAndTimeoutAuthority() {
@@ -143,10 +137,7 @@ final class HomeSimplificationUITests: XCTestCase {
             for option in [approve, reject] {
                 XCTAssertGreaterThanOrEqual(app.buttons[option].frame.height, 44)
             }
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "\(language)-today-decisions"
-            shot.lifetime = .keepAlways
-            add(shot)
+            retainScreenshot(app.screenshot(), named: "\(language)-today-decisions")
             app.terminate()
         }
     }

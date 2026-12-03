@@ -83,8 +83,8 @@ or open blocking request becomes lost. An owner can reclaim it or report the fin
 ```bash
 hiboss panel validate <file>            # local pre-check; prints the JSON Pointer path on failure
 hiboss panel publish <file> [--run-id]  # prints panelId; stable retry key includes the run
-hiboss panel update <panel-id> [JSON]   # one merge/ack/release; stdin or --file also work
-hiboss panel stream <panel-id>          # NDJSON on stdin; releases after final ack
+hiboss panel update <panel-id> --renew-for 3600 [JSON]   # one merge/ack/release; stdin or --file also work
+hiboss panel stream <panel-id> --keep-deadline          # NDJSON on stdin; releases after final ack
 hiboss panel complete|fail|cancel <id>  # finish with live CAS fields and retry-safe key
 hiboss panel pause|resume <id>          # lifecycle shortcuts with live CAS fields
 hiboss panel doctor                     # auth, v2, session/boss, ticket, subscribe

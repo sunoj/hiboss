@@ -41,6 +41,24 @@ final class BoxStoreTests: XCTestCase {
         XCTAssertFalse(store.isRefreshing)
     }
 
+    func testInterruptedPageReadRecoversAndRepeatedInterruptionsKeepTheCursorRetryable() async {
+        let api = BoxStateAPI()
+        let store = BoxStore(api: api)
+        await api.interruptReads(1)
+        await store.refresh()
+        XCTAssertEqual(store.items.map(\.id), ["first"])
+        XCTAssertNil(store.error)
+        await api.interruptReads(2)
+        await store.loadMore()
+        XCTAssertEqual(store.nextCursor, "opaque-page")
+        XCTAssertEqual(store.pageError, String(localized: "Check your connection, then tap Retry."))
+        await store.retryPage()
+        XCTAssertNil(store.pageError)
+        XCTAssertEqual(store.items.map(\.id), ["first", "second"])
+        let cursors = await api.cursors
+        XCTAssertEqual(cursors, [nil, nil, "opaque-page", "opaque-page", "opaque-page"])
+    }
+
     func testFailedPageRetainsCursorAndExplicitRetryLoadsIt() async {
         let api = BoxStateAPI()
         let store = BoxStore(api: api)
@@ -251,34 +269,5 @@ private actor FailingBoxMediaAPI: BoxServing {
 
     func deleteBoxItem(id: String, purge: Bool) async throws {
         try await demo.deleteBoxItem(id: id, purge: purge)
-    }
-}
-
-private actor BoxStateAPI: BoxServing {
-    private var failing = false
-    private var deleteFails = true
-    private(set) var cursors: [String?] = []
-    private(set) var purges: [Bool] = []
-
-    func failReads() { failing = true }
-    func allowReads() { failing = false }
-    func allowDelete() { deleteFails = false }
-
-    func boxItems(filters _: BoxFilters, limit _: Int, cursor: String?) async throws -> BoxPage {
-        cursors.append(cursor)
-        if failing { throw HibossAPIError.requestFailed(status: 503, message: "unavailable") }
-        let first = BoxItem(id: "first", bossID: "boss", bossName: "Owner", kind: .text,
-                            text: "First", createdAt: "2026-10-07T00:00:00Z")
-        let second = BoxItem(id: "second", bossID: "boss", bossName: "Owner", kind: .text,
-                             text: "Second", createdAt: "2026-10-06T00:00:00Z")
-        return cursor == nil
-            ? BoxPage(items: [first], nextCursor: "opaque-page") : BoxPage(items: [first, second])
-    }
-
-    func downloadBoxMedia(id _: String, to _: URL) async throws {}
-
-    func deleteBoxItem(id _: String, purge: Bool) async throws {
-        purges.append(purge)
-        if deleteFails { throw HibossAPIError.requestFailed(status: 503, message: "unavailable") }
     }
 }

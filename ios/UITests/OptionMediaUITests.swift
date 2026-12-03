@@ -4,13 +4,7 @@
 
 import XCTest
 
-final class OptionMediaUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-    }
+final class OptionMediaUITests: AppUITestCase {
 
     private func launch(state: String, route: [String: String], largeText: Bool = false) {
         app.configureDemoLaunch(route.merging(["HIBOSS_DEMO_OPTION_MEDIA": state]) { _, value in value })
@@ -181,9 +175,6 @@ final class OptionMediaUITests: XCTestCase {
         let loading = app.descendants(matching: .any).matching(
             NSPredicate(format: "label == %@", "Loading image…"))
         XCTAssertTrue(loading.firstMatch.disappears(timeout: 20), "an image never finished loading")
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: name)
     }
 }

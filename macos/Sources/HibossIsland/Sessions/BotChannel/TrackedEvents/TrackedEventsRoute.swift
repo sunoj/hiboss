@@ -2,24 +2,11 @@
 // presentation request (opened at Manage, at a template, or asking for a suggestion at once), the
 // navigator that pushes, goes back and closes, and the channel context (recent cards as examples,
 // each active template's 24-hour count, the palette).
-// Exports TrackedEventsRoute, TrackedEventsRequest, TrackedEventsNavigator, TrackedEventsContext.
+// Exports TrackedEventsRequest, TrackedEventsNavigator, TrackedEventsContext.
 // Dependencies: SwiftUI, HibossKit BotChannelTimeline, RecordChartLoadState, TemplateExample.
 
 import HibossKit
 import SwiftUI
-
-enum TrackedEventsRoute: Hashable {
-    /// A template: the proposal for a suggestion, else its detail.
-    case template(String)
-    /// The form for an existing template, opened on its controls.
-    case edit(String)
-    /// "Write by hand": pick a message shape first.
-    case shapes
-    /// The form for a new template from a picked shape.
-    case create(TemplateShape)
-    /// Suggest found no shape with at least 3 messages.
-    case nothingRepeats
-}
 
 /// One presentation of the sheet. `path` empty opens Manage; `suggests` asks for a suggestion at once.
 struct TrackedEventsRequest: Identifiable {
@@ -72,21 +59,4 @@ struct TrackedEventsContext {
     /// Each active template's events in the chart's 24 hours.
     let events: [String: Int]
     var palette: BotChannelPalette = .mac
-}
-
-extension BotChannelTimeline {
-    /// Every card in the loaded messages, newest first.
-    var templateExamples: [TemplateExample] {
-        events.sorted { $0.time > $1.time }.flatMap { event in
-            event.cards.compactMap { TemplateExample(embed: $0, time: event.time) }
-        }
-    }
-}
-
-extension RecordChartLoadState {
-    /// Events in 24 hours per template, for the list's "73 in 24 h".
-    var eventsByTemplate: [String: Int] {
-        guard case let .loaded(charts) = self else { return [:] }
-        return Dictionary(charts.map { ($0.templateID, $0.events) }, uniquingKeysWith: { first, _ in first })
-    }
 }

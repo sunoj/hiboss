@@ -105,24 +105,3 @@ function parseOptions(metadata: string | null): string[] | null {
     return null;
   }
 }
-
-/** Saves channel text as a standalone message if its candidate ask has closed. */
-export async function persistChannelText(
-  env: Env,
-  parent: OptionReplyParent | null,
-  body: string,
-  insertSql: string,
-  insertBinds: readonly unknown[],
-  sessionId: string | null,
-  announce?: Announce,
-): Promise<MessageRow | null> {
-  if (!parent) return insertMessageWithEvent(env, insertSql, insertBinds, sessionId);
-  const result = await persistOptionReply(env, parent, body, true, insertSql, insertBinds, sessionId, { announce });
-  if (result.kind === 'claimed' || result.kind === 'not_option') return result.reply;
-  // Channel text cannot answer a form ask; it is kept, unlinked, like text after a closed ask.
-  if (result.kind !== 'resolved' && result.kind !== 'form_required') return null;
-  // Each channel insert statement binds reply_to at index 8.
-  const unlinked = [...insertBinds];
-  unlinked[8] = null;
-  return insertMessageWithEvent(env, insertSql, unlinked, sessionId);
-}

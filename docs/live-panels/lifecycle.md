@@ -164,7 +164,19 @@ Revival clears the current result and terminal time. Later outcomes preserve los
 
 ## 5. Visibility, results, and retention
 
-Running and paused cards remain visible. Completed and cancelled cards leave the wall once
+Publication sets `visibleUntil` to the server creation time plus `lifecycle.initialVisibilitySeconds`
+(default 3600 seconds). Existing checkpoints without a deadline use the original creation time.
+Each `state.update` and `state.unchanged` must include `renewForSeconds`. A JSON `null` keeps the
+current deadline. An integer from 1 to 86400 sets a new deadline that many seconds after acceptance.
+The same bounds apply at publication. Missing declarations are rejected before observing progress.
+Replaying an accepted update ID returns its original receipt. Lease activity and reconnects keep the deadline.
+
+An automatic card leaves Watching at the deadline. Active tasks remain in Archived, ended tasks
+remain in Results, and pending questionnaires stay in Needs input. Expiry preserves the task,
+history and producer ownership. Explicit renewal of an active card restores the same panel ID.
+Use matching server and producer CLI versions for updates. Older native clients do not apply the deadline.
+
+Before expiry, running and paused cards remain visible. Completed and cancelled cards leave the wall once
 seen. Failed and lost cards leave once acknowledged. Pins keep cards visible and archive hides
 them. These preferences apply to the current terminal version. Results remain readable.
 

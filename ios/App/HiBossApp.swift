@@ -21,20 +21,36 @@ struct HiBossApp: App {
 /// One signed-in, signed-out or demo session; rebuilt from scratch when a demo starts or ends.
 struct AppSessionView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var connection = DemoPairingRedemption.makeConnection() ?? ConnectionStore()
+    @StateObject private var connection: ConnectionStore
     @StateObject private var inbox = InboxStore()
     @StateObject private var preferences = PreferencesStore()
     @StateObject private var progress = ProgressFeedStore(
         defaults: isLaunchDemoMode ? UserDefaults(suiteName: "hiboss.demo.progress.\(UUID())")!
             : isDemoMode ? DemoSession.sessionReadDefaults() : .standard
     )
+    @StateObject private var proLicense: ProLicenseStore
+    @StateObject private var proPurchase: ProPurchaseManager
+
+    init() {
+        let conn = DemoPairingRedemption.makeConnection() ?? ConnectionStore()
+        let license = ProLicenseStore(
+            storage: isDemoMode ? EphemeralProStorage() : KeychainStore(account: AppConstants.Storage.proLicenseKeychainAccount)
+        )
+        _connection = StateObject(wrappedValue: conn)
+        _proLicense = StateObject(wrappedValue: license)
+        _proPurchase = StateObject(wrappedValue: ProPurchaseManager(proLicense: license) {
+            isDemoMode ? nil : conn.makeAPI()
+        })
+    }
 
     var body: some View {
         RootView(
             connection: connection,
             inbox: inbox,
             preferences: preferences,
-            progress: progress
+            progress: progress,
+            proLicense: proLicense,
+            proPurchase: proPurchase
         )
             .task { await connection.restore() }
             .onChange(of: scenePhase) { _, phase in
@@ -72,6 +88,8 @@ struct RootView: View {
     @ObservedObject var inbox: InboxStore
     @ObservedObject var preferences: PreferencesStore
     @ObservedObject var progress: ProgressFeedStore
+    @ObservedObject var proLicense: ProLicenseStore
+    @ObservedObject var proPurchase: ProPurchaseManager
 
     var body: some View {
         Group {
@@ -134,7 +152,9 @@ struct RootView: View {
                     connection: connection,
                     preferences: preferences,
                     progress: progress,
-                    panels: connectedPanels.model
+                    panels: connectedPanels.model,
+                    proLicense: proLicense,
+                    proPurchase: proPurchase
                 )
                 .modifier(ProjectInventoryModifier(api: inbox.api as? any SessionsServing,
                                                    refreshRequested: inbox.isRefreshing))
@@ -177,6 +197,9 @@ struct RootView: View {
         } else if connection.isConfigured, let api = connection.makeAPI() {
             startConnectedServices(api)
         }
+        if !isDemoMode {
+            proPurchase.start()
+        }
     }
 
     private func activateReads() {
@@ -212,7 +235,15 @@ struct RootView: View {
         Task {
             await preferences.load(api: api)
             inbox.setDecisionAlertsEnabled(preferences.decisionAlerts)
+            await proLicense.sync(api: api)
             if shouldPrompt { PushManager.shared.promptIfNeeded() }
         }
     }
+}
+
+private final class EphemeralProStorage: TokenRemoving, @unchecked Sendable {
+    private var value: String?
+    func read() throws -> String? { value }
+    func write(_ token: String) throws { value = token }
+    func delete() throws { value = nil }
 }

@@ -12,6 +12,8 @@ struct SettingsView: View {
     let connectionState: ConnectionState
     @ObservedObject var prefs: PreferencesStore
     @ObservedObject var joinRequests: JoinRequestsModel
+    @ObservedObject var proLicense: ProLicenseStore
+    @ObservedObject var proPurchase: ProPurchaseManager
     /// Re-attaches the stream with the existing token (transient failures / a
     /// recovered server), without wiping credentials like Sign Out does.
     var onReconnect: () -> Void = {}
@@ -64,7 +66,13 @@ struct SettingsView: View {
             SettingsNotificationsView(store: prefs, push: push, api: connection.makeAPI(),
                                       onDecisionAlertsChanged: onDecisionAlertsChanged, showsBack: listWidth == nil)
         case .about:
-            SettingsAboutView(serverAddress: serverHost ?? "—", showsBack: listWidth == nil)
+            SettingsAboutView(
+                serverAddress: serverHost ?? "—",
+                proLicense: proLicense,
+                proPurchase: proPurchase,
+                api: isDemoMode ? nil : connection.makeAPI(),
+                showsBack: listWidth == nil
+            )
         }
     }
 
@@ -93,10 +101,15 @@ struct SettingsView: View {
             Section {
                 pageButton(.about) {
                     SettingsSummaryRow(title: "About", icon: "info.circle") {
-                        let info = Bundle.main.infoDictionary
-                        let version = info?["CFBundleShortVersionString"] as? String ?? "—"
-                        let build = info?["CFBundleVersion"] as? String ?? "—"
-                        Text(verbatim: "\(version) (\(build))")
+                        HStack(spacing: Space.xs) {
+                            if proLicense.isPro {
+                                ProIconBadge(isLit: true, compact: true)
+                            }
+                            let info = Bundle.main.infoDictionary
+                            let version = info?["CFBundleShortVersionString"] as? String ?? "—"
+                            let build = info?["CFBundleVersion"] as? String ?? "—"
+                            Text(verbatim: "\(version) (\(build))")
+                        }
                     }
                 }
                 .accessibilityIdentifier("settings-about")

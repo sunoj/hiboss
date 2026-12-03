@@ -3,97 +3,66 @@
 // Depends on cloudflare:test, test-helpers, and the Hono app.
 
 import { testRequest, returnsStatus, testJson } from '../test-request';
-import { env, SELF } from 'cloudflare:test';
+import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
-import { seedDatabase, authHeaders, getTestAgentId, seedBossToken } from '../test-helpers';
-import { hashApiKey } from '../middleware/auth';
+import { authHeaders, createAgentAuth, getTestAgentId, seedBossToken, seedDatabase } from '../test-helpers';
+
+const url = 'http://localhost/api/sessions';
+const adminToken = 'hb_boss_sessions_token_0001';
+let otherAgent: Record<string, string>;
 
 beforeAll(async () => {
   await seedDatabase();
-  const otherAgentKeyHash = await hashApiKey('hb_test_key_1111111111111111');
-  await env.DB
-    .prepare('INSERT INTO api_keys (id, name, key_hash) VALUES (?, ?, ?)')
-    .bind('test-agent-id-2', 'test-agent-2', otherAgentKeyHash)
-    .run();
-  await seedBossToken('Sessions Boss', 'admin', 'hb_boss_sessions_token_0001');
+  otherAgent = await createAgentAuth('test-agent-id-2', 'hb_test_key_1111111111111111');
+  await seedBossToken('Sessions Boss', 'admin', adminToken);
+  await register({ id: 'owned', project: 'primary' });
+  await register({ id: 'other', project: 'secondary' }, otherAgent);
+  await register({ id: 'deletable', project: 'primary' });
 });
 
-function otherAgentHeaders(): Record<string, string> {
-  return {
-    Authorization: 'Bearer hb_test_key_1111111111111111',
-    'Content-Type': 'application/json',
-  };
+function register(fields: Record<string, string>, headers = authHeaders()) {
+  return testJson(201, testRequest('POST', url, headers, fields));
 }
 
-function bossHeaders(): Record<string, string> {
-  return {
-    Authorization: 'Bearer hb_boss_sessions_token_0001',
-    'Content-Type': 'application/json',
-  };
+async function list(headers: Record<string, string>, query = '') {
+  const response = await testJson(200, testRequest('GET', url + query, headers));
+  return (response as { sessions: { id: string; agent_id: string }[] }).sessions;
 }
 
 describe('POST /api/sessions', () => {
   it('registers a session with a legacy text project', async () => {
-    const res = await testRequest('POST', 'http://localhost/api/sessions', authHeaders(),
-      { id: 'sess-test-1', project: 'test-project' });
-    expect(res.status).toBe(201);
-    const data = await res.json() as { id: string; status: string; branch: string; cwd: string; label: string; status_text: string; sessions: { agent_id: string; id: string }[] };
-    expect(data.id).toBe('sess-test-1');
-    expect(data.status).toBe('working');
+    expect(await register({ id: 'sess-test-1', project: 'test-project' }))
+      .toMatchObject({ id: 'sess-test-1', status: 'working' });
   });
 
   it('registers with branch, cwd, label, and status', async () => {
-    const res = await testRequest('POST', 'http://localhost/api/sessions', authHeaders(), {
-        id: 'sess-test-2',
-        branch: 'feat/test',
-        cwd: '/home/user/project',
-        label: 'test-session',
-        status: 'idle',
-        status_text: 'Waiting for input',
-      });
-    expect(res.status).toBe(201);
-    const data = await res.json() as { id: string; status: string; branch: string; cwd: string; label: string; status_text: string; sessions: { agent_id: string; id: string }[] };
-    expect(data.branch).toBe('feat/test');
-    expect(data.cwd).toBe('/home/user/project');
-    expect(data.label).toBe('test-session');
-    expect(data.status).toBe('idle');
-    expect(data.status_text).toBe('Waiting for input');
+    const fields = {
+      id: 'sess-test-2', branch: 'feat/test', cwd: '/home/user/project', label: 'test-session',
+      status: 'idle', status_text: 'Waiting for input',
+    };
+    expect(await register(fields)).toMatchObject(fields);
   });
-});
 
-describe('POST /api/sessions validation', () => {
   it('defaults invalid status to working', async () => {
-    const res = await testRequest('POST', 'http://localhost/api/sessions', authHeaders(),
-      { id: 'sess-test-3', project: 'test-project', status: 'invalid' });
-    expect(res.status).toBe(201);
-    const data = await res.json() as { id: string; status: string; branch: string; cwd: string; label: string; status_text: string; sessions: { agent_id: string; id: string }[] };
-    expect(data.status).toBe('working');
+    expect(await register({ id: 'sess-test-3', project: 'test-project', status: 'invalid' }))
+      .toMatchObject({ status: 'working' });
   });
 
-  it('rejects missing id', returnsStatus(400, () =>
-    testRequest('POST', 'http://localhost/api/sessions', authHeaders(), {})));
-});
+  it('rejects missing id', returnsStatus(400, () => testRequest('POST', url, authHeaders(), {})));
 
-describe('POST /api/sessions ownership and updates', () => {
   it('upserts on conflict (re-register same ID)', async () => {
-    const res = await testRequest('POST', 'http://localhost/api/sessions', authHeaders(),
-      { id: 'sess-test-1', status: 'blocked', status_text: 'Need help' });
-    expect(res.status).toBe(201);
-    const data = await res.json() as { id: string; status: string; branch: string; cwd: string; label: string; status_text: string; sessions: { agent_id: string; id: string }[] };
-    expect(data.status).toBe('blocked');
+    await register({ id: 'upsert', project: 'primary', status: 'idle' });
+    expect(await register({ id: 'upsert', status: 'blocked', status_text: 'Need help' }))
+      .toMatchObject({ id: 'upsert', status: 'blocked', status_text: 'Need help' });
   });
 
   it('auto-generates label from cwd and branch', async () => {
-    const res = await testRequest('POST', 'http://localhost/api/sessions', authHeaders(),
-      { id: 'sess-test-4', cwd: '/project', branch: 'main' });
-    expect(res.status).toBe(201);
-    const data = await res.json() as { id: string; status: string; branch: string; cwd: string; label: string; status_text: string; sessions: { agent_id: string; id: string }[] };
-    expect(data.label).toBe('/project/main');
+    expect(await register({ id: 'sess-test-4', cwd: '/project', branch: 'main' }))
+      .toMatchObject({ label: '/project/main' });
   });
 
   it('rejects cross-agent overwrites', async () => {
-    const res = await testRequest('POST', 'http://localhost/api/sessions', otherAgentHeaders(),
-      { id: 'sess-test-1', status: 'idle' });
+    const res = await testRequest('POST', url, otherAgent, { id: 'owned', status: 'idle' });
     expect(res.status).toBe(409);
     expect(await res.text()).toBe('session belongs to another agent');
   });
@@ -101,28 +70,19 @@ describe('POST /api/sessions ownership and updates', () => {
 
 describe('GET /api/sessions', () => {
   it('lists own sessions', async () => {
-    const res = await SELF.fetch('http://localhost/api/sessions', { headers: authHeaders() });
-    expect(res.status).toBe(200);
-    const data = await res.json() as { id: string; status: string; branch: string; cwd: string; label: string; status_text: string; sessions: { agent_id: string; id: string }[] };
-    expect(data.sessions).toBeInstanceOf(Array);
-    expect(data.sessions.length).toBeGreaterThanOrEqual(1);
+    const sessions = await list(authHeaders());
+    expect(sessions).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'owned' })]));
   });
 
   it('ignores ?all=true for agent callers', async () => {
-    await testRequest('POST', 'http://localhost/api/sessions', otherAgentHeaders(),
-      { id: 'sess-other-agent-1', project: 'test-project', status: 'idle' });
-    const res = await SELF.fetch('http://localhost/api/sessions?all=true', { headers: authHeaders() });
-    expect(res.status).toBe(200);
-    const data = await res.json() as { id: string; status: string; branch: string; cwd: string; label: string; status_text: string; sessions: { agent_id: string; id: string }[] };
-    expect(data.sessions).toBeInstanceOf(Array);
-    expect(data.sessions.every((session) => session.agent_id === getTestAgentId())).toBe(true);
+    const sessions = await list(authHeaders(), '?all=true');
+    expect(sessions.map(session => session.id)).toContain('owned');
+    expect(sessions.every(session => session.agent_id === getTestAgentId())).toBe(true);
   });
 
   it.each(['?all=true', '', '?all=false'])('allows admins to list all recent sessions with %s', async (query) => {
-    const res = await SELF.fetch(`http://localhost/api/sessions${query}`, { headers: bossHeaders() });
-    expect(res.status).toBe(200);
-    const data = await res.json() as { sessions: { agent_id: string }[] };
-    const agentIds = data.sessions.map((session) => session.agent_id);
+    const sessions = await list({ Authorization: `Bearer ${adminToken}` }, query);
+    const agentIds = sessions.map(session => session.agent_id);
     expect(agentIds).toContain(getTestAgentId());
     expect(agentIds).toContain('test-agent-id-2');
   });
@@ -136,17 +96,16 @@ describe('GET /api/sessions boss access', () => {
       .bind(bossId, getTestAgentId()).run();
     await env.DB.prepare("INSERT INTO sessions (id, agent_id, last_seen_at) VALUES (?, ?, datetime('now', '-16 minutes'))")
       .bind(`stale-viewer-${query}`, getTestAgentId()).run();
-    const data = await testJson(200, testRequest('GET', `http://localhost/api/sessions${query}`,
-      { Authorization: `Bearer ${token}` })) as { sessions: { id: string; agent_id: string }[] };
-    expect(data.sessions.length).toBeGreaterThan(0);
-    expect(data.sessions.every((session) => session.agent_id === getTestAgentId())).toBe(true);
-    expect(data.sessions.some((session) => session.id.startsWith('stale-viewer-'))).toBe(false);
+    const sessions = await list({ Authorization: `Bearer ${token}` }, query);
+    expect(sessions.map(session => session.id)).toContain('owned');
+    expect(sessions.every(session => session.agent_id === getTestAgentId())).toBe(true);
+    expect(sessions.some(session => session.id.startsWith('stale-viewer-'))).toBe(false);
   });
 
   it.each(['?all=true', '', '?all=false'])('returns no sessions for managers without grants with %s', async (query) => {
     const token = `hb_boss_manager_sessions_${query}`;
     await seedBossToken('Session Manager', 'manager', token);
-    const res = await testRequest('GET', `http://localhost/api/sessions${query}`,
+    const res = await testRequest('GET', url + query,
       { Authorization: `Bearer ${token}` });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ sessions: [] });
@@ -155,19 +114,19 @@ describe('GET /api/sessions boss access', () => {
 
 describe('PATCH /api/sessions/:id', () => {
   it('heartbeats a session', returnsStatus(200, () =>
-    testRequest('PATCH', 'http://localhost/api/sessions/sess-test-1',
+    testRequest('PATCH', `${url}/owned`,
       { Authorization: authHeaders().Authorization })));
 
   it('updates status via heartbeat', returnsStatus(200, () =>
-    testRequest('PATCH', 'http://localhost/api/sessions/sess-test-1', authHeaders(),
+    testRequest('PATCH', `${url}/owned`, authHeaders(),
       { status: 'waiting', status_text: 'Waiting for deploy' })));
 
   it('returns 404 for unknown session', returnsStatus(404, () =>
-    testRequest('PATCH', 'http://localhost/api/sessions/nonexistent',
+    testRequest('PATCH', `${url}/nonexistent`,
       { Authorization: authHeaders().Authorization })));
 });
 
 describe('DELETE /api/sessions/:id', () => {
   it('deletes a session', returnsStatus(200, () =>
-    testRequest('DELETE', 'http://localhost/api/sessions/sess-test-4', authHeaders())));
+    testRequest('DELETE', `${url}/deletable`, authHeaders())));
 });

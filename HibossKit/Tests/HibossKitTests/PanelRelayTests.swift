@@ -42,6 +42,40 @@ final class PanelRelayTests: XCTestCase {
         }
     }
 
+    @MainActor func testWatchingDeadlinePreservesTaskAndInputUntilExplicitRenewal() throws {
+        let model = PanelsModel(demoMode: false, autoload: false)
+        let tile = try wallTile(.running)
+        model.tiles = [tile]
+        model.pendingQuestionnaires = [.init(requestId: "q", panelId: tile.id, requestRevision: 1,
+            title: "Question", blocking: true, expiresAt: nil, createdAt: "")]
+        func deliver(_ kind: String, time: Int, until: Int, version: Int) throws {
+            let frame: [String: Any] = [
+                "kind": kind, "panelId": tile.id, "protocolVersion": 2, "definitionRevision": 1,
+                "sequence": 0, "epoch": "producer", "task": [:], "observationVersion": version,
+                "persistedAt": 0, "serverTime": time * 1000,
+                "visibleUntil": Date(timeIntervalSince1970: Double(until)).ISO8601Format()
+            ]
+            let data = try JSONSerialization.data(withJSONObject: frame)
+            model.receive(try JSONDecoder().decode(PanelRelayFrame.self, from: data), for: tile.id)
+        }
+        try deliver("state.snapshot", time: 100, until: 110, version: 0)
+        XCTAssertEqual(model.nowTiles.map(\.id), [tile.id])
+        model.serverClocks[tile.id] = (Date(timeIntervalSince1970: 110), ProcessInfo.processInfo.systemUptime, Date())
+        XCTAssertTrue(model.nowTiles.isEmpty)
+        try deliver("state.observation", time: 111, until: 110, version: 1)
+        XCTAssertEqual(model.tiles(in: .archived).map(\.id), [tile.id])
+        XCTAssertEqual(model.tiles(in: .needsInput).map(\.id), [tile.id])
+        XCTAssertEqual(model.tiles.first?.lifecycle.taskState, .running)
+        model.tiles[0].metadata?.preference.placement = .pinned
+        XCTAssertEqual(model.nowTiles.map(\.id), [tile.id])
+        model.tiles[0].metadata?.preference.placement = .automatic
+        try deliver("state.observation", time: 112, until: 150, version: 2)
+        XCTAssertEqual(model.nowTiles.map(\.id), [tile.id])
+        model.tiles[0].metadata?.preference.placement = .archived
+        try deliver("state.observation", time: 113, until: 160, version: 3)
+        XCTAssertTrue(model.nowTiles.isEmpty)
+    }
+
     @MainActor func testPlacementPrecedesLifecycle() throws {
         XCTAssertEqual(try place(.lost, .archived, requests: 1), .archived)
         XCTAssertEqual(try place(.running, .pinned, requests: 1), .now(.needsInput))

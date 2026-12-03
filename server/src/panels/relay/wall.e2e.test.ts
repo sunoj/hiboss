@@ -12,9 +12,8 @@ import type { PanelRoom } from './room';
 beforeAll(seed);
 
 async function wall(headers: Record<string, string>) {
-  const issued = await SELF.fetch('https://test.local/api/panel-wall-connections', {
-    method: 'POST', headers, body: JSON.stringify({ targetBossId: bossId }),
-  });
+  const issued = await testRequest('POST', 'https://test.local/api/panel-wall-connections', headers,
+    { targetBossId: bossId });
   expect(issued.status).toBe(201);
   const { ticket } = await issued.json<{ ticket: string }>();
   const response = await testRequest('GET', 'https://test.local/api/panel-relay',
@@ -54,9 +53,7 @@ it('rejects unauthenticated and cross-boss wall tickets', async () => {
   const endpoint = 'https://test.local/api/panel-wall-connections';
   expect((await SELF.fetch(endpoint, { method: 'POST' })).status).toBe(401);
   for (const headers of [authHeaders(), bossHeaders]) {
-    const response = await SELF.fetch(endpoint, {
-      method: 'POST', headers, body: JSON.stringify({ targetBossId: 'unrelated-boss' }),
-    });
+    const response = await testRequest('POST', endpoint, headers, { targetBossId: 'unrelated-boss' });
     expect(response.status).toBe(403);
   }
 });
@@ -115,11 +112,11 @@ it('keeps data updates, unchanged observations, and lease renewals off the wall'
   try {
     await expect.poll(() => boss.frames.length).toBe(2);
     const epoch = await claim(producer);
-    producer.send({ kind: 'state.update', epoch, updateId: 'wall-data', baseSequence: 0,
+    producer.send({ kind: 'state.update', renewForSeconds: null, epoch, updateId: 'wall-data', baseSequence: 0,
       ops: [{ op: 'replace', path: '/task/done', value: 9 }] });
     expect(await producer.next('state.ack')).toMatchObject({ sequence: 1, observationVersion: 1 });
     const observed = producer.frames.length;
-    producer.send({ kind: 'state.unchanged', epoch, updateId: 'wall-observation', baseSequence: 1 });
+    producer.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, updateId: 'wall-observation', baseSequence: 1 });
     expect(await producer.next('state.ack', observed)).toMatchObject({ sequence: 1, observationVersion: 2 });
     const renewed = producer.frames.length;
     producer.send({ kind: 'lease.renew', epoch });

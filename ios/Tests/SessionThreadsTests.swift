@@ -6,6 +6,18 @@ import XCTest
 @testable import HiBoss
 
 final class SessionThreadsTests: XCTestCase {
+    func testPinKeepsAnOpenableRowWhenRecentHistoryNoLongerContainsTheSession() throws {
+        let directory = SessionDirectory(history: [], now: .now)
+        let pin = SessionPin(id: "older-session", label: "Release", branch: "main")
+        let stored = try JSONDecoder().decode([SessionPin].self, from: JSONEncoder().encode([pin]))
+        let groups = SessionListGroups(directory, pins: stored)
+        let row = try XCTUnwrap(groups.pinned.first)
+        XCTAssertEqual(row.route, SessionRoute(id: "older-session", label: "Release"))
+        XCTAssertEqual(groups.all.map(\.id), ["older-session"])
+        XCTAssertNil(row.summary)
+        XCTAssertTrue(SessionListGroups(directory, pins: []).all.isEmpty)
+    }
+
     func testFollowupAndReactionMoveWholeThreadWithoutChangingEntryOrder() {
         let root = message("root", at: 0, options: ["Ship", "Hold"])
         let reply = message("reply", at: 10, parent: "root", boss: true)

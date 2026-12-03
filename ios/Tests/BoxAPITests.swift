@@ -4,6 +4,7 @@
 
 import HibossKit
 import XCTest
+@testable import HiBoss
 
 final class BoxAPITests: XCTestCase {
     private func api(_ scenario: String = "success") throws -> HibossAPI {
@@ -12,6 +13,16 @@ final class BoxAPITests: XCTestCase {
         return HibossAPI(config: ConnectionConfig(
             serverURL: try XCTUnwrap(URL(string: "https://box.example/\(scenario)")), bossToken: "test-token"
         ), session: URLSession(configuration: session))
+    }
+
+    @MainActor
+    func testCancelledCollectionReadKeepsCachedCollectionsWithoutAnError() async throws {
+        let store = BoxStore(api: try api("cancel-collections"))
+        let cached = try await DemoBoxAPI().boxCollections()
+        store.collections = cached
+        await store.loadCollections()
+        XCTAssertEqual(store.collections, cached)
+        XCTAssertNil(store.organizationError)
     }
 
     func testListAndSearchSendEveryFilterAndOpaqueCursorUnchanged() async throws {
@@ -115,6 +126,10 @@ private final class BoxURLProtocol: URLProtocol, @unchecked Sendable {
     override func startLoading() {
         guard let url = request.url else { return XCTFail("Missing request URL") }
         XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
+        if url.path == "/cancel-collections/api/box/collections" {
+            client?.urlProtocol(self, didFailWithError: URLError(.cancelled))
+            return
+        }
         XCTAssertTrue(url.path.contains("/api/box/items"))
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let query = Dictionary(uniqueKeysWithValues: (components?.queryItems ?? []).map {

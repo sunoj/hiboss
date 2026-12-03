@@ -27,6 +27,7 @@
 - A panel only when the task has state the boss would watch change: a series, per-test
   status, sweep counters, a monitor. A progress note, a result, or a final report is
   `hiboss send`; a card holding only static text is a message in the wrong place.
+  For each update or stream choose `--renew-for SECONDS` or `--keep-deadline`. Idle streams keep the deadline.
   Complete or fail a card before ending the session. A session end marks open cards lost.
 - One question, or one choice among a few labels, is `hiboss ask` with repeatable
   `--option` (and `--option-image` for A/B comparisons). Never publish a questionnaire

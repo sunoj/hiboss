@@ -4,7 +4,7 @@
 
 use crate::{client::HiBossClient, session};
 use super::relay_helpers::{live_epoch, relay_error};
-use super::transport::{connect, diff_values, merge_object, new_id, parse_frame, receive_frame, release, same_value, snapshot_from, Connection, Reader, RelayFailure, RelayFrame, Snapshot, Writer};
+use super::transport::{connect, diff_values, merge_object, observation, parse_frame, receive_frame, release, same_value, snapshot_from, Connection, Reader, RelayFailure, RelayFrame, Snapshot};
 use clap::Args;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
@@ -22,6 +22,8 @@ const MAX_RECONNECTS: usize = 5;
 pub struct PanelStreamArgs {
     #[arg(value_name = "PANEL_ID")]
     pub panel_id: String,
+    #[command(flatten)]
+    pub visibility: super::VisibilityArgs,
     #[arg(long, help = "Explicitly replace this currently active producer epoch")]
     pub takeover_epoch: Option<String>,
 }
@@ -64,6 +66,7 @@ pub async fn run(args: &PanelStreamArgs, client: &HiBossClient) -> Result<(), Bo
             },
             frame = connection.reader.next() => match frame {
                 Some(Ok(Message::Close(_))) | Some(Err(_)) | None => {
+                    state.check_reconnect(args.visibility.renew_for)?;
                     let (next, snapshot) = reconnect(client, &args.panel_id, revision, &connection.epoch).await?;
                     session::write_panel_epoch(&args.panel_id, Some(&next.epoch))?;
                     state.reconnect(snapshot)?;
@@ -72,13 +75,13 @@ pub async fn run(args: &PanelStreamArgs, client: &HiBossClient) -> Result<(), Bo
                 Some(Ok(message)) => handle_message(&mut connection, &mut state, message, &args.panel_id).await?,
             },
             _ = sleep_until(tokio::time::Instant::from_std(wake_at)), if deadline.is_some() && state.in_flight.is_none() => {
-                send_update(&mut connection.writer, &mut state, &args.panel_id, revision, &connection.epoch).await?;
+                send_update(&mut connection, &mut state, args, revision).await?;
             },
             _ = sleep_until(tokio::time::Instant::from_std(drain_at)), if drain_deadline.is_some() => return Err("stream ended with unacknowledged work".into()),
         }
         if state.in_flight.is_none() { drain_deadline = None; }
         if state.ready(Instant::now()) {
-            send_update(&mut connection.writer, &mut state, &args.panel_id, revision, &connection.epoch).await?;
+            send_update(&mut connection, &mut state, args, revision).await?;
         }
         if input_closed && state.in_flight.is_some() && drain_deadline.is_none() { drain_deadline = Some(Instant::now() + ACK_DRAIN_TIMEOUT); }
     }
@@ -105,7 +108,8 @@ async fn connect_with_recovery(client: &HiBossClient, panel_id: &str, revision: 
                 return connect(client, panel_id, revision, live.as_deref()).await;
             }
             let exact = live.map_or_else(|| "<live-epoch>".to_owned(), |epoch| epoch.to_owned());
-            Err(format!("panel lease_conflict: live epoch is {exact}; inspect it and retry with `hiboss panel stream {panel_id} --takeover-epoch {exact}`").into())
+            Err(format!("panel lease_conflict: inspect the live epoch, then retry the original command \
+                with --takeover-epoch {exact}").into())
         }
         Err(error) => Err(error),
     }
@@ -172,13 +176,15 @@ async fn receive_snapshot(reader: &mut Reader) -> Result<Snapshot, Box<dyn Error
         if frame.kind == "error" { return Err(relay_error(frame.code.as_deref()).into()); }
     }
 }
-async fn send_update(writer: &mut Writer, state: &mut StreamState, panel_id: &str, revision: u64, epoch: &str) -> Result<(), Box<dyn Error>> {
+async fn send_update(
+    connection: &mut Connection, state: &mut StreamState, args: &PanelStreamArgs, revision: u64,
+) -> Result<(), Box<dyn Error>> {
     let ops = diff_values(&state.acknowledged, &state.desired, "/task");
-    let kind = if ops.is_empty() { "state.unchanged" } else { "state.update" };
     state.in_flight = Some(state.desired.clone());
     state.batch.clear();
-    let update = json!({"protocolVersion":2,"kind":kind,"panelId":panel_id,"definitionRevision":revision,"epoch":epoch,"updateId":new_id(),"baseSequence":state.sequence,"ops":ops});
-    writer.send(Message::Text(serde_json::to_string(&update)?.into())).await?;
+    let frame = observation(&args.panel_id, revision, &connection.epoch, state.sequence, ops,
+        args.visibility.renew_for);
+    connection.writer.send(frame).await?;
     Ok(())
 }
 

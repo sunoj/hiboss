@@ -2,6 +2,7 @@
 // signed-in boss approves it and receives the code, and the Mac completes with that code.
 // Depends on cloudflare:test, test-helpers and ./test-support.
 
+import { testJson } from '../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { seedBossToken, seedDatabase } from '../test-helpers';
@@ -30,9 +31,8 @@ describe('sign in with iPhone', () => {
     expect(code).toMatch(/^[0-9]{6}$/);
     expect(await (await status(opened.poll_token)).json()).toMatchObject({ status: 'approved' });
 
-    const res = await complete(opened.poll_token, { code });
-    expect(res.status).toBe(200);
-    const grant = await res.json() as { token: string; boss: { id: string; role: string } };
+    const grant = await testJson(200,
+      complete(opened.poll_token, { code })) as { token: string; boss: { id: string; role: string } };
     expect(grant.boss).toMatchObject({ id: adminId, role: 'admin' });
     const clients = await SELF.fetch('http://localhost/api/boss/clients', { headers: boss(grant.token) });
     expect(clients.status).toBe(200);

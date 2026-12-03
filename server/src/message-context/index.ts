@@ -1,6 +1,5 @@
-// Metadata lookups shared by message delivery paths.
-// Exports raw display lookups; depends only on the D1 binding.
-
+// Looks up the agent name included in message notifications.
+// Reads the display name through the Worker D1 binding.
 import type { Env } from '../types';
 
 export async function fetchAgentName(env: Env, agentId: string): Promise<string | null> {
@@ -9,13 +8,4 @@ export async function fetchAgentName(env: Env, agentId: string): Promise<string 
     .bind(agentId)
     .first<{ name: string }>();
   return row?.name ?? null;
-}
-
-export async function fetchSessionLabel(env: Env, sessionId: string | null): Promise<string | null> {
-  if (!sessionId) return null;
-  const row = await env.DB
-    .prepare('SELECT label FROM sessions WHERE id = ?')
-    .bind(sessionId)
-    .first<{ label: string | null }>();
-  return row?.label ?? null;
 }

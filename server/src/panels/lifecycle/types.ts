@@ -11,6 +11,7 @@ export interface Lifecycle {
   taskState: TaskState;
   mode: 'run' | 'monitor';
   expectedUpdateIntervalSeconds: number;
+  initialVisibilitySeconds?: number;
   lastObservedAt: string | null;
   terminalAt: string | null;
   lostAt: string | null;
@@ -34,6 +35,7 @@ export interface Checkpoint {
   observationVersion: number;
   lastObservedAt: string | null;
   staleAt: string | null;
+  visibleUntil?: string;
   leaseExpiresAt: string | null;
   persistedAt: number;
 }

@@ -11,7 +11,7 @@ describe('panel isolation', () => {
     const id = await publish(); const first = await connect(id); const epoch = await claim(first);
     const second = await connect(id); await second.next('state.snapshot');
     for (const [index, connection] of [first, second].entries()) {
-      connection.send({ kind: 'state.update', epoch, updateId: `race-${index}`, baseSequence: 0, ops: [{ op: 'replace', path: '/task/done', value: index + 1 }] });
+      connection.send({ kind: 'state.update', renewForSeconds: null, epoch, updateId: `race-${index}`, baseSequence: 0, ops: [{ op: 'replace', path: '/task/done', value: index + 1 }] });
     }
     await first.next('state.patch'); await second.next('state.patch');
     await new Promise(resolve => setTimeout(resolve, 30));
@@ -26,7 +26,7 @@ describe('panel isolation', () => {
     const first = await connect(a); const second = await connect(b);
     const epochA = await claim(first); const epochB = await claim(second);
     await claim(first, epochA);
-    second.send({ kind: 'state.update', epoch: epochB, updateId: 'b', baseSequence: 0, ops: [{ op: 'replace', path: '/task/done', value: 7 }] });
+    second.send({ kind: 'state.update', renewForSeconds: null, epoch: epochB, updateId: 'b', baseSequence: 0, ops: [{ op: 'replace', path: '/task/done', value: 7 }] });
     await second.next('state.ack');
     expect((await state(a)).sequence).toBe(0);
     expect((await state(b)).task).toEqual({ done: 7, items: [] });

@@ -19,8 +19,10 @@ final class BotRecordsGroupTests: XCTestCase {
                       build: "#\(1285 + index)", seconds: Int64(40 + index))
         }
         let items = BotEventGrouping.items(Fx.events(messages), templates: [template.id: template], calendar: Fx.utc)
-        guard case let .records(group) = try XCTUnwrap(items.first) else { throw XCTSkip("expected a records row") }
-        return group
+        return try XCTUnwrap(items.first.flatMap { item -> BotRecordsGroup? in
+            guard case let .records(group) = item else { return nil }
+            return group
+        }, "expected a records row")
     }
 
     private func height(_ group: BotRecordsGroup, expanded: Bool = false, open: Set<String> = []) throws -> CGFloat {

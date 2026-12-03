@@ -12,7 +12,7 @@ beforeAll(seed);
 const room = () => env.PANEL_ROOM!.get(env.PANEL_ROOM!.idFromName(bossId)) as DurableObjectStub<PanelRoom>;
 const dayAgo = () => new Date(Date.now() - 2 * 86_400_000).toISOString();
 const claim = { protocolVersion: 2, definitionRevision: 1, action: 'claim', requestId: 'lease' };
-const observe = { protocolVersion: 2, definitionRevision: 1, kind: 'state.unchanged',
+const observe = { protocolVersion: 2, definitionRevision: 1, kind: 'state.unchanged', renewForSeconds: null,
   epoch: null, baseSequence: 0, updateId: 'recover' };
 const producer = getTestAgentId;
 

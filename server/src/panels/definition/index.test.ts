@@ -70,7 +70,7 @@ beforeEach(async () => {
 
 describe('panel publication and reads', () => {
   it.each([{}, { mode: 'run' }, { mode: 'monitor' }, { expectedUpdateIntervalSeconds: 5 }])(
-    'publishes %j without a visibility deadline', async lifecycle => {
+    'publishes %j without legacy expiry fields', async lifecycle => {
       const { panelId } = await testJson(201, publish('panel-policy', panelBody({ lifecycle }))) as { panelId: string };
       const panel = await readPanel(panelId) as { lifecycle: Record<string, unknown> };
       expect(panel.lifecycle).toMatchObject({ lostAt: null, lostReason: null });
@@ -81,7 +81,7 @@ describe('panel publication and reads', () => {
   it.each([60, 3600, 59, 604801, 60.5, '60', true, [], {}].map(value => [value]))(
     'rejects invalid lifecycle expiry %j', async ttlSeconds => {
     expect(await testJson(422, publish('panel-invalid-expiry', panelBody({ lifecycle: { ttlSeconds } }))))
-      .toMatchObject({ error: { code: 'invalid_lifecycle', message: 'Cards stay visible until they end; ttlSeconds was removed' } });
+      .toMatchObject({ error: { code: 'invalid_lifecycle', message: 'Use initialVisibilitySeconds to set the initial Watching deadline' } });
     const stored = await env.DB.prepare('SELECT COUNT(*) AS count FROM panels').first<{ count: number }>();
     expect(stored?.count).toBe(0);
   });

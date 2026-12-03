@@ -2,6 +2,7 @@
 // Covers retries, validation, competing devices, withdrawal, and agent readback.
 // Dependencies: isolated D1/Worker fixtures and Vitest.
 
+import { testJson } from '../../../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { authHeaders } from '../../../test-helpers';
@@ -14,9 +15,7 @@ describe('durable questionnaires', () => {
     const before = await (await read(requestId)).json();
     expect(before).toMatchObject({ state: 'open', submission: null, definition: { defaults: { count: 3 } } });
     const id = crypto.randomUUID();
-    const response = await submit(requestId, { count: 4 }, id);
-    expect(response.status).toBe(201);
-    const receipt = await response.json();
+    const receipt = await testJson(201, submit(requestId, { count: 4 }, id));
     expect(await (await submit(requestId, { count: 4 }, id)).json()).toEqual(receipt);
     expect((await submit(requestId, { count: 5 }, id)).status).toBe(409);
     const saved = await (await read(requestId, '', authHeaders())).json();

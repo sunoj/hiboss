@@ -37,5 +37,6 @@ public enum AppConstants {
         public static let keychainService = "ai.hiboss.island.stable"
         public static let keychainAccount = "boss-token"
         public static let signingKeychainAccount = "boss-message-signer"
+        public static let proLicenseKeychainAccount = "boss-pro-license"
     }
 }

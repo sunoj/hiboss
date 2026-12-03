@@ -4,8 +4,6 @@ import {
 	extractOptions,
 	formatRelativeTime,
 	normalizeMessage,
-	priorityBarWidths,
-	sessionStatusEntries,
 	truncateBody
 } from './mappers';
 
@@ -128,23 +126,23 @@ describe('normalizeMessage', () => {
 	});
 });
 
-describe('priorityBarWidths', () => {
-	it('orders critical→low and computes percentages', () => {
-		const rows = priorityBarWidths({ critical: 1, high: 1, normal: 2, low: 0 });
-		expect(rows.map((r) => r.priority)).toEqual(['critical', 'high', 'normal', 'low']);
-		expect(rows[2]).toMatchObject({ count: 2, pct: 50 });
+describe('message metadata received over the API', () => {
+	it('reads options from JSON stored as text', () => {
+		const message = normalizeMessage({ metadata: '{"options":["Keep, with edits","Skip"]}' });
+		expect(extractOptions(message.metadata)).toEqual(['Keep, with edits', 'Skip']);
 	});
 
-	it('returns 0% for an empty distribution without dividing by zero', () => {
-		expect(priorityBarWidths({ critical: 0, high: 0, normal: 0, low: 0 })[0].pct).toBe(0);
+	it.each(['{broken', 'false', 'null'])('ignores unusable stored metadata %s', (metadata) => {
+		expect(normalizeMessage({ metadata }).metadata).toBeNull();
 	});
-});
 
-describe('sessionStatusEntries', () => {
-	it('lists known statuses first, then appends extras', () => {
-		const rows = sessionStatusEntries({ working: 3, custom: 1 });
-		expect(rows[0]).toEqual({ status: 'working', count: 3 });
-		expect(rows.at(-1)).toEqual({ status: 'custom', count: 1 });
+	it('normalizes embedded replies with their parent and direction', () => {
+		const message = normalizeMessage({ id: 'ask', replies: [
+			{ id: 'answer', reply_to: 'ask', direction: 'boss_to_agent', status: 'replied' }
+		] });
+		expect(message.replies).toMatchObject([
+			{ id: 'answer', reply_to: 'ask', direction: 'boss_to_agent', status: 'replied' }
+		]);
 	});
 });
 

@@ -1,6 +1,7 @@
 // Real wall sockets and a controllable internal signal boundary for questionnaire E2E tests.
 // Exports socket, discovery, and relay probe helpers using Worker/D1/PanelRoom.
 
+import { testRequest } from '../../../test-request';
 import { env, SELF, runInDurableObject } from 'cloudflare:test';
 import { expect } from 'vitest';
 import type { PanelRoom } from '../../relay/room';
@@ -16,9 +17,8 @@ export interface SignalProbe {
   restore: () => Promise<void>;
 }
 export async function wall(headers: Record<string, string>): Promise<WallConnection> {
-  const issued = await SELF.fetch(`${base}/panel-wall-connections`, {
-    method: 'POST', headers, body: JSON.stringify({ targetBossId: BOSS }),
-  });
+  const issued = await testRequest('POST', `${base}/panel-wall-connections`, headers,
+    { targetBossId: BOSS });
   expect(issued.status).toBe(201);
   const { ticket } = await issued.json<{ ticket: string }>();
   const response = await SELF.fetch(`${base}/panel-relay`, {

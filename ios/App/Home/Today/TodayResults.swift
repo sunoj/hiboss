@@ -9,6 +9,7 @@ struct TodayResults: View {
     @Environment(\.projectSessions) private var inventory
     let snapshot: TodaySnapshot
     let limit: Int
+    let open: (TodayResultRoute) -> Void
     @State private var expanded = false
 
     var body: some View {
@@ -17,7 +18,9 @@ struct TodayResults: View {
                 section(Text("Working"), count: snapshot.working.count) {
                     ForEach(Array(snapshot.working.prefix(expanded ? .max : limit).enumerated()), id: \.element.id) { index, session in
                         if index > 0 { rowDivider }
-                        NavigationLink(value: SessionRoute(id: session.id, label: session.projectLabel)) {
+                        Button {
+                            open(.session(SessionRoute(id: session.id, label: session.projectLabel)))
+                        } label: {
                             sessionRow(session)
                         }
                         .buttonStyle(TodayRowButtonStyle())
@@ -102,7 +105,7 @@ struct TodayResults: View {
 
     private func deliveredRow(_ message: HistoryMessage) -> some View {
         HStack(alignment: .top, spacing: Space.s) {
-            NavigationLink(value: message.id) {
+            Button { open(.message(message.id)) } label: {
                 HStack(alignment: .top, spacing: Space.s) {
                     TodayRowAvatar(project: deliveredProject(message), agent: message.displayName,
                                    lookupName: message.agentName)
@@ -116,7 +119,7 @@ struct TodayResults: View {
                 attachmentThumbnail(attachment)
             }
             // The chevron ends every row at the same edge, after any thumbnail.
-            NavigationLink(value: message.id) { disclosure.padding(.top, Space.xxs) }
+            Button { open(.message(message.id)) } label: { disclosure.padding(.top, Space.xxs) }
                 .buttonStyle(TodayRowButtonStyle())
                 .accessibilityHidden(true)
         }
