@@ -87,6 +87,7 @@ pre .c { color: #9ea5af; }
 .site-footer ul { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; margin: 0; padding: 0; }
 .site-footer a { color: var(--muted); }
 .site-footer p { margin: 0; margin-right: auto; }
+.site-footer .listed { flex-basis: 100%; margin-right: 0; font-size: 0.85rem; }
 
 /* Buttons: the apps' shape — a 12 px rounded rectangle, one filled per group. */
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
