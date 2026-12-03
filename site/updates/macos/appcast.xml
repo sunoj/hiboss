@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.7.1</title>
-      <pubDate>Tue, 01 Dec 2026 07:15:00 +0000</pubDate>
-      <sparkle:shortVersionString>1.7.1</sparkle:shortVersionString>
-      <sparkle:version>202612011412</sparkle:version>
+      <title>Version 1.7.3</title>
+      <pubDate>Thu, 03 Dec 2026 07:57:11 +0000</pubDate>
+      <sparkle:shortVersionString>1.7.3</sparkle:shortVersionString>
+      <sparkle:version>202612031445</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Improved first-run onboarding with direct Pair with Code and Sign in with iPhone actions, added Pair with Code to Settings > Connection, added a localized self-host guide link, and upgraded Keychain accessibility to AfterFirstUnlock. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.1/HiBoss-Island-1.7.1.zip" sparkle:edSignature="Qy+vBDMNNDZX2RTx0Yc2MtHXmOyYShSCOVadzV1Rhok5zyfZyxCfnZJnzlLJLFQkue0nKd4bKGItYLbft0T2AQ==" length="9984289" type="application/zip" />
+      <description><![CDATA[ Pinned sessions stay at the top. Other conversations follow their newest message, and replies appear in send order. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.3/HiBoss-Island-1.7.3.zip" sparkle:edSignature="iM1NW8r6etSbBhsBbUhWaJEhp06WLt/pXolzWbuOW24RNOZzFJ/SgrDfrLpBSDL1G8QsoEUFX1TWABdTzj9jAw==" length="10137145" type="application/zip" />
     </item>
   </channel>
 </rss>
