@@ -133,3 +133,13 @@ security-guard publish "$OUT/ipa-x" --repo .. -- \
 signing and `manageAppVersionAndBuildNumber` false, so the build number stays the one in
 `project.yml`. `asc builds list --app <app-id>` shows `VALID` once App Store Connect has
 processed the build.
+
+### Home Screen charts
+
+Add the HiBoss **Live chart** widget in the small or medium size. Edit the widget and choose a live
+card from the connected account. Tap the chart to open its detail in HiBoss.
+
+The widget reads the selected definition and checkpoint using the device's shared connection.
+Finished cards use their frozen snapshot. The displayed observation time comes from the checkpoint.
+WidgetKit schedules background refreshes. The provider requests the next read after 20 minutes for
+active cards and two hours for ended cards. The system determines the actual refresh time.

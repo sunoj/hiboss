@@ -35,6 +35,13 @@ final class SessionCardsUITests: XCTestCase {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the strip test runs on iPhone")
     }
 
+    func testHomeScreenWidgetLinkOpensTheSelectedCard() throws {
+        let app = launch(["HIBOSS_TAB": "sessions"])
+        XCTAssertTrue(app.buttons["activity-session-sess-deploy"].appears(timeout: 15))
+        app.open(try XCTUnwrap(URL(string: "hiboss://panel?id=demo-cards-checklist")))
+        XCTAssertTrue(app.navigationBars["Release checklist"].appears(timeout: 15))
+    }
+
     func testStripSitsUnderTheNavigationBarAboveTheTranscript() throws {
         try skipOnPad()
         for appearance in ["Light", "Dark"] {

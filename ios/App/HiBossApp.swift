@@ -60,6 +60,10 @@ struct AppSessionView: View {
             }
             .preferredColorScheme(isLaunchDemoMode ? DemoAppearance.colorScheme : nil)
             .onOpenURL { url in
+                if let id = PanelWidgetLink.panelID(in: url) {
+                    AppRouter.shared.open(panel: PushPanelRequest(panelID: id, requestID: nil))
+                    return
+                }
                 if let id = DecisionActivityRoute.messageID(in: url) {
                     AppRouter.shared.open(messageID: id)
                     return

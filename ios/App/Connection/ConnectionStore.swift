@@ -4,6 +4,7 @@
 
 import Combine
 import Foundation
+import WidgetKit
 import HibossKit
 import Security
 import UIKit
@@ -25,6 +26,7 @@ final class ConnectionStore: ObservableObject {
             if let config { AccountAuthorization.shared.connect(config) }
             else { AccountAuthorization.shared.disconnect() }
             sharedDefaults?.set(config?.serverURL.absoluteString, forKey: AppConstants.Storage.serverURL)
+            if oldValue != config { WidgetCenter.shared.reloadTimelines(ofKind: PanelWidgetLink.kind) }
         }
     }
     /// True until the first `restore()` completes, so the shell can show a neutral

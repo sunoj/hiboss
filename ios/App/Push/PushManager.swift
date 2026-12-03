@@ -19,7 +19,7 @@ enum PushCategory {
 
 struct PushPanelRequest: Hashable, Sendable {
     let panelID: String
-    let requestID: String
+    let requestID: String?
 
     nonisolated static func decode(from info: [AnyHashable: Any]) -> PushPanelRequest? {
         guard let panelID = info["panelId"] as? String,

@@ -76,6 +76,7 @@ targets:
     platform: iOS
     sources:
       - path: Widgets
+      - path: ShareCore/ShareConnection.swift
       - path: Shared
     dependencies:
       - package: HibossKit
@@ -83,6 +84,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ai.hiboss.app.widgets
         INFOPLIST_FILE: Widgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Widgets/HiBossWidgets.entitlements
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1,2"
 
@@ -123,6 +125,8 @@ targets:
     platform: iOS
     sources:
       - path: Tests
+      - path: Widgets/PanelChartWidgetView.swift
+      - path: Widgets/PanelWidgetReading.swift
       - path: ../docs/fixtures/live-activity-end-state.json
         buildPhase: resources
         group: Fixtures

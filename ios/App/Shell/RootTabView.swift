@@ -244,9 +244,10 @@ struct RootTabView: View {
         let opened = await panels.openWhenLoaded(route.panelID)
         guard !Task.isCancelled, router.pendingPanel == route else { return }
         if !opened {
-            homePath.append(WatchingRoute(section: .needsInput))
-            panels.section = .needsInput
-            panelRouteNote = String(
+            let section: PanelWallSection = route.requestID == nil ? .now : .needsInput
+            homePath.append(WatchingRoute(section: section))
+            panels.section = section
+            panelRouteNote = route.requestID == nil ? String(localized: "Panel unavailable") : String(
                 localized:
             "Couldn't open this panel. Showing Needs input so you can find unanswered questions or refresh."
             )
