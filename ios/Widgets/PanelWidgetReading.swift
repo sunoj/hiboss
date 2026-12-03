@@ -37,7 +37,10 @@ struct PanelWidgetReading: Sendable {
             if case let .progress(fraction, measure) = chart {
                 value = fraction.formatted(.percent.precision(.fractionLength(0)))
                 label = measure
-            } else if glance.headline == nil, case .series = chart,
+            } else if case let .measurement(number, measure, unit) = chart {
+                value = [number.formatted(), unit].compactMap { $0 }.joined(separator: " ")
+                label = measure
+            } else if case .series = chart,
                       let series = PanelDashboardContent(fixture: fixture, state: store.state).series {
                 value = series.values.compactMap { $0 }.last.map {
                     [$0.formatted(), series.unit].compactMap { $0 }.joined(separator: " ")

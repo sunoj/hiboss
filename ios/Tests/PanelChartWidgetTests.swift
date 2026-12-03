@@ -12,15 +12,18 @@ final class PanelChartWidgetTests: XCTestCase {
         let api = DemoSessionCardsAPI()
         let reading = try await PanelWidgetReading.load(id: "demo-cards-monitor", api: api)
         guard case let .series(values, _) = reading.chart else { return XCTFail("Expected real chart readings") }
-        XCTAssertFalse(values.compactMap { $0 }.isEmpty)
+        XCTAssertEqual(values.last, 193)
+        XCTAssertEqual(reading.value, "193 ms")
+        XCTAssertEqual(reading.label, "Observed p95 latency over the last hour")
         XCTAssertNotNil(reading.observed)
         try capture(reading, width: 338, height: 158, name: "widget-medium")
     }
 
     func testCompletedChecklistRendersTheObservedRows() async throws {
-        let api = DemoSessionCardsAPI()
         let id = "demo-cards-checklist"
-        let detail = try await api.fetchPanel(id)
+        let card = DemoSessionCards.Card(id: id, example: "todo", title: "Release checks",
+                                         state: "completed", order: 0, endedMinutesAgo: 1)
+        let detail = try DemoSessionCards.detail(card, preference: nil)
         let rows: [PanelValue] = ["Package", "Publish"].map {
             .object(["title": .string($0), "status": .string("Done")])
         }
@@ -31,6 +34,34 @@ final class PanelChartWidgetTests: XCTestCase {
         XCTAssertEqual(reading.chart, .rows([.done, .done]))
         XCTAssertEqual(reading.observed, panelDate(snapshot.lastObservedAt))
         try capture(reading, width: 158, height: 158, name: "widget-small")
+    }
+
+    func testDesktopChartTracksNewBoundReadingsAndKeepsGaps() async throws {
+        let id = "demo-cards-monitor"
+        let original = try await DemoSessionCardsAPI().fetchPanel(id)
+        var metadata = try object(original.metadata)
+        var definition = try object(original.definition)
+        let props: [String: Any] = ["label": "Latency", "unit": "ms", "values": ["$state": "/task/samples"]]
+        definition["spec"] = ["root": "plot", "elements": [
+            "plot": ["type": "LineChart", "props": props, "children": []] as [String: Any]
+        ]] as [String: Any]
+        metadata["definition"] = definition
+        let data = try JSONSerialization.data(withJSONObject: metadata)
+        let detail = try JSONDecoder().decode(PanelDetail.self, from: data)
+        for (sequence, values) in [[12.0, nil, 18.0], [18.0, 19.0]].enumerated() {
+            let task = PanelValue.object(["samples": .array(values.map { $0.map(PanelValue.number) ?? .null })])
+            let snapshot = PanelRelaySnapshot(panelID: id, definitionRevision: 1, epoch: "test",
+                                              sequence: sequence, task: task)
+            let reading = try PanelWidgetReading(detail: detail, snapshot: snapshot)
+            XCTAssertEqual(reading.chart, .series(values, isBar: false))
+            XCTAssertEqual(reading.value, sequence == 0 ? "18 ms" : "19 ms")
+            XCTAssertEqual(reading.label, "Latency")
+        }
+    }
+
+    private func object(_ value: some Encodable) throws -> [String: Any] {
+        let data = try JSONEncoder().encode(value)
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
     func testDoesNotMixSnapshotsFromDifferentPanelsOrDefinitions() async throws {
