@@ -6,6 +6,8 @@ import Foundation
 enum PanelWidgetLink {
     static let kind = "HiBossPanelChart"
 
+    static let currentKind = "HiBossCurrentChart"
+
     static func validID(_ id: String) -> Bool {
         !id.isEmpty && id.utf8.count <= 160 && id.utf8.allSatisfy {
             (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 95

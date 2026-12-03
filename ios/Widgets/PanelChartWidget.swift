@@ -50,3 +50,46 @@ struct PanelChartWidget: Widget {
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
+
+struct CurrentChartProvider: TimelineProvider {
+    func placeholder(in context: Context) -> PanelChartEntry { .init(date: .now, status: .preview) }
+
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (PanelChartEntry) -> Void) {
+        if context.isPreview { completion(placeholder(in: context)) }
+        else { Task { completion(await currentEntry()) } }
+    }
+
+    func getTimeline(in context: Context,
+                     completion: @escaping @Sendable (Timeline<PanelChartEntry>) -> Void) {
+        Task {
+            let entry = await currentEntry()
+            completion(Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(1_200))))
+        }
+    }
+
+    private func currentEntry() async -> PanelChartEntry {
+        guard let config = ShareConnection.read() else { return .init(date: .now, status: .connect) }
+        do {
+            let reading = try await PanelWidgetReading.current(api: HibossAPI(config: config))
+            guard ShareConnection.read() == config else { return .init(date: .now, status: .connect) }
+            return .init(date: .now, panelID: reading?.panelID, reading: reading, status: .noCurrent)
+        } catch HibossAPIError.requestFailed(status: 401, message: _) {
+            return .init(date: .now, status: .connect)
+        } catch {
+            return .init(date: .now, status: .refreshFailed)
+        }
+    }
+}
+
+struct CurrentChartWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: PanelWidgetLink.currentKind, provider: CurrentChartProvider()) { entry in
+            PanelChartWidgetView(entry: entry, large: true)
+                .containerBackground(.background, for: .widget)
+                .widgetURL(entry.panelID.flatMap(PanelWidgetLink.url))
+        }
+        .configurationDisplayName("Current chart")
+        .description("Automatically follows the most recently updated running chart.")
+        .supportedFamilies([.systemLarge])
+    }
+}

@@ -10,5 +10,6 @@ struct HiBossWidgetsBundle: WidgetBundle {
     var body: some Widget {
         DecisionLiveActivity()
         PanelChartWidget()
+        CurrentChartWidget()
     }
 }

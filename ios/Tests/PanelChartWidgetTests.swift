@@ -1,5 +1,5 @@
 // Exercises the Home Screen widget against server-shaped panel details and checkpoint reads.
-// Captures both widget sizes from the actual widget view for visual verification.
+// Captures the widget families from the actual widget view for visual verification.
 
 import HibossKit
 import SwiftUI
@@ -83,9 +83,63 @@ final class PanelChartWidgetTests: XCTestCase {
         }
     }
 
-    private func capture(_ reading: PanelWidgetReading, width: CGFloat, height: CGFloat, name: String) throws {
+    func testLargeWidgetFollowsCurrentCardWithoutSelectionAndHandsOff() async throws {
+        let a = try card("demo-cards-monitor", time: 20)
+        let b = try card("demo-cards-checklist", time: 10)
+        let latest = try card("demo-cards-checklist", time: 30)
+        let ended = try card("demo-cards-monitor", time: 50, state: "completed")
+        let list = [b.metadata, a.metadata]
+        let selected = try await PanelWidgetReading.current(api: CurrentChartAPI(list, details: [b, a]))
+        let reading = try XCTUnwrap(selected)
+        XCTAssertEqual(reading.panelID, a.metadata.id)
+        XCTAssertEqual(reading.value, "193 ms")
+        try capture(reading, width: 338, height: 354, name: "widget-large", large: true)
+        for (index, details) in [([latest.metadata, a.metadata], [a, latest]), (list, [ended, b])] {
+            let next = try await PanelWidgetReading.current(api: CurrentChartAPI(index, details: details))
+            XCTAssertEqual(next?.panelID, b.metadata.id)
+        }
+    }
+
+    func testAutomaticWidgetSkipsArchivedPausedMissingAndChartlessCards() async throws {
+        let monitor = try card("demo-cards-monitor", time: 15)
+        var archived = monitor.metadata
+        archived.preference.placement = .archived
+        let paused = try card("demo-cards-tests", time: 50, state: "paused")
+        let empty = try card("demo-cards-checklist", time: 40, chartless: true)
+        let gone = try card("missing-card", time: 60)
+        let available = try card("demo-cards-monitor", time: 10)
+        let others = [gone.metadata, empty.metadata, paused.metadata]
+        let api = CurrentChartAPI(others + [available.metadata], details: [empty, paused, available])
+        let reading = try await PanelWidgetReading.current(api: api)
+        XCTAssertEqual(reading?.panelID, available.metadata.id)
+        let none = try await PanelWidgetReading.current(api: CurrentChartAPI(others + [archived],
+                                                                              details: [empty, monitor]))
+        XCTAssertNil(none)
+    }
+
+    private func card(_ id: String, time: TimeInterval, state: String = "running",
+                      chartless: Bool = false) throws -> PanelDetail {
+        let example = DemoSessionCards.card(id)?.example ?? "service-monitor"
+        let title = DemoSessionCards.card(id)?.title ?? id
+        let card = DemoSessionCards.Card(id: id, example: example, title: title, state: state, order: 0)
+        let detail = try DemoSessionCards.detail(card, preference: nil,
+                                                 now: Date(timeIntervalSince1970: time + 1_800_000_000))
+        guard chartless else { return detail }
+        var metadata = try object(detail.metadata)
+        var definition = try object(detail.definition)
+        definition["spec"] = ["root": "note", "elements": [
+            "note": ["type": "Text", "props": ["text": "Waiting"], "children": []]
+        ]]
+        metadata["definition"] = definition
+        let bytes = try JSONSerialization.data(withJSONObject: metadata)
+        return try JSONDecoder().decode(PanelDetail.self, from: bytes)
+    }
+
+    private func capture(_ reading: PanelWidgetReading, width: CGFloat, height: CGFloat, name: String,
+                         large: Bool = false) throws {
         let entry = PanelChartEntry(date: .now, panelID: "test", reading: reading)
-        let view = PanelChartWidgetView(entry: entry).padding(14).frame(width: width, height: height)
+        let view = PanelChartWidgetView(entry: entry, large: large).padding(14)
+            .frame(width: width, height: height)
             .foregroundStyle(.black).background(.white).environment(\.colorScheme, .light)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 3
@@ -94,5 +148,35 @@ final class PanelChartWidgetTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+
+private struct CurrentChartAPI: PanelsServing {
+    let list: [PanelMetadata]
+    let details: [String: PanelDetail]
+    let base = DemoSessionCardsAPI()
+
+    init(_ list: [PanelMetadata], details: [PanelDetail]) {
+        self.list = list
+        self.details = Dictionary(uniqueKeysWithValues: details.map { ($0.metadata.id, $0) })
+    }
+
+    func fetchPanels() async throws -> [PanelMetadata] { list }
+
+    func fetchPanel(_ id: String) async throws -> PanelDetail {
+        guard let detail = details[id] else {
+            throw HibossAPIError.requestFailed(status: 404, message: "Missing")
+        }
+        return detail
+    }
+
+    func fetchPanelState(_ id: String) async throws -> PanelRelaySnapshot {
+        try await base.fetchPanelState(id)
+    }
+
+    func updatePanelPreference(_ id: String, command: PanelPreferenceCommand) async throws
+        -> PanelPreference {
+        throw HibossAPIError.invalidResponse
     }
 }

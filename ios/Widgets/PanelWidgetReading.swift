@@ -5,6 +5,7 @@ import Foundation
 import HibossKit
 
 struct PanelWidgetReading: Sendable {
+    let panelID: String
     let title: String
     let value: String?
     let label: String?
@@ -23,6 +24,7 @@ struct PanelWidgetReading: Sendable {
         let store = PanelStore(fixture: fixture)
         store.replaceTask(snapshot.task)
         let glance = PanelGlance(fixture: fixture, state: store.state)
+        panelID = metadata.panelId
         title = metadata.title
         published = panelDate(metadata.createdAt)
         observed = panelDate(snapshot.lastObservedAt)
@@ -62,9 +64,49 @@ struct PanelWidgetReading: Sendable {
     static func load(id: String, api: any PanelsServing) async throws -> Self {
         let detail = try await api.fetchPanel(id)
         guard detail.metadata.panelId == id else { throw HibossAPIError.invalidResponse }
+        return try await load(detail: detail, api: api)
+    }
+
+    private static func load(detail: PanelDetail, api: any PanelsServing) async throws -> Self {
+        let id = detail.metadata.panelId
         let snapshot: PanelRelaySnapshot
         if let frozen = detail.metadata.finalSnapshot { snapshot = frozen }
         else { snapshot = try await api.fetchPanelState(id) }
         return try await Self(detail: detail, snapshot: snapshot)
+    }
+}
+
+extension PanelWidgetReading {
+    private static func eligible(_ metadata: PanelMetadata) -> Bool {
+        metadata.lifecycle.taskState == .running && metadata.preference.placement != .archived
+            && PanelWidgetLink.validID(metadata.id)
+    }
+
+    static func candidates(_ panels: [PanelMetadata]) -> [PanelMetadata] {
+        panels.filter(eligible).map { panel in
+            let observation = panelDate(panel.lifecycle.lastObservedAt)
+            let created = panelDate(panel.createdAt) ?? .distantPast
+            return (panel: panel, observed: observation ?? .distantPast, created: created)
+        }.sorted { lhs, rhs in
+            if lhs.observed != rhs.observed { return lhs.observed > rhs.observed }
+            if lhs.created != rhs.created { return lhs.created > rhs.created }
+            return lhs.panel.id < rhs.panel.id
+        }.map(\.panel)
+    }
+
+    static func current(api: any PanelsServing) async throws -> Self? {
+        for candidate in candidates(try await api.fetchPanels()) {
+            try Task.checkCancellation()
+            do {
+                let detail = try await api.fetchPanel(candidate.id)
+                guard detail.metadata.id == candidate.id else { throw HibossAPIError.invalidResponse }
+                guard eligible(detail.metadata) else { continue }
+                let reading = try await load(detail: detail, api: api)
+                if reading.chart != nil { return reading }
+            } catch HibossAPIError.requestFailed(let status, _) where [403, 404, 410].contains(status) {
+                continue
+            }
+        }
+        return nil
     }
 }

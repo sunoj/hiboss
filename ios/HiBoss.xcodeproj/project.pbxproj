@@ -264,6 +264,7 @@
 		80BD2E6B2A49C467941BAABD /* PreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD1D635C36A42856E834B0D5 /* PreferencesStore.swift */; };
 		82008BF5C2AF1CB191CBEB8E /* RequiredInputReconciliationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C188687E65D6B27FD2A9A96 /* RequiredInputReconciliationTests.swift */; };
 		821402937E598A10588FDCBD /* SettingsTourUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74AECCDCBF783A4C5DCDAFBC /* SettingsTourUITests.swift */; };
+		82789C61131F24072E77BCBB /* PanelWidgetLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52B9BD4B85A3A53AF4F11083 /* PanelWidgetLink.swift */; };
 		8285A0578EE66FFEE5F46114 /* HibossKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0812026A36C6DC3A7D604423 /* HibossKit */; };
 		82A1B7106B269741983309A9 /* ResolutionPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCB3BDEA56C0D86061C3AC4 /* ResolutionPush.swift */; };
 		82CA9B303AB7BE745C4F93C8 /* PushModeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2515F3E626642BE9BE8A97AA /* PushModeUITests.swift */; };
@@ -2300,6 +2301,7 @@
 				28F9B7C683B9E70D079DE1B5 /* PanelChartWidgetView.swift in Sources */,
 				2FF001CF9BAE1951C8BC215C /* PanelMetricRenderTests.swift in Sources */,
 				90DD77723A79081BB1B0851E /* PanelRetryTests.swift in Sources */,
+				82789C61131F24072E77BCBB /* PanelWidgetLink.swift in Sources */,
 				9EA6024E0248D1571DA35887 /* PanelWidgetReading.swift in Sources */,
 				CD2827C535593B6E9AFA6CFB /* ProgressFeedStoreTests.swift in Sources */,
 				CC72796F9BE212F1D15DC780 /* ProgressMediaLayoutTests.swift in Sources */,

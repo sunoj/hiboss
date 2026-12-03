@@ -127,6 +127,7 @@ targets:
       - path: Tests
       - path: Widgets/PanelChartWidgetView.swift
       - path: Widgets/PanelWidgetReading.swift
+      - path: Shared/PanelWidgetLink.swift
       - path: ../docs/fixtures/live-activity-end-state.json
         buildPhase: resources
         group: Fixtures

@@ -137,7 +137,10 @@ processed the build.
 ### Home Screen charts
 
 Add the HiBoss **Live chart** widget in the small or medium size. Edit the widget and choose a live
-card from the connected account. Tap the chart to open its detail in HiBoss.
+card from the connected account. The large **Current chart** widget automatically follows the most recently
+observed running chart in that account. It skips archived cards and cards without chart data and shows
+an empty state when none qualifies. Each refresh reevaluates the selection. Tap a chart to open its
+card in HiBoss.
 
 The widget reads the selected definition and checkpoint using the device's shared connection.
 Finished cards use their frozen snapshot. The displayed observation time comes from the checkpoint.

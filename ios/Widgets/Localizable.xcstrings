@@ -1,6 +1,126 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Current chart": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Current chart" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "当前图表" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "現在のチャート" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "현재 차트" } },
+        "th": { "stringUnit": { "state": "translated", "value": "แผนภูมิปัจจุบัน" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Gráfico actual" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "वर्तमान चार्ट" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الرسم البياني الحالي" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Gráfico atual" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Graphique actuel" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Текущий график" } }
+      }
+    },
+    "Automatically follows the most recently updated running chart.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Automatically follows the most recently updated running chart." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自动显示运行中最近更新的图表。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "実行中で最後に更新されたチャートを自動で表示します。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "실행 중인 차트 중 가장 최근에 업데이트된 차트를 자동으로 표시합니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "แสดงแผนภูมิที่กำลังทำงานและอัปเดตล่าสุดโดยอัตโนมัติ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Muestra automáticamente el gráfico activo actualizado más recientemente." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "सबसे हाल में अपडेट हुआ सक्रिय चार्ट अपने आप दिखाता है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "يعرض تلقائيًا أحدث رسم بياني نشط تم تحديثه." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Mostra automaticamente o gráfico ativo atualizado mais recentemente." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Affiche automatiquement le graphique actif mis à jour le plus récemment." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Автоматически показывает последний обновлённый активный график." } }
+      }
+    },
+    "No active charts.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No active charts." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "暂无运行中的图表。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "実行中のチャートはありません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "실행 중인 차트가 없습니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "ไม่มีแผนภูมิที่กำลังทำงาน" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No hay gráficos activos." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "कोई सक्रिय चार्ट नहीं है।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "لا توجد رسوم بيانية نشطة." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Nenhum gráfico ativo." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Aucun graphique actif." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет активных графиков." } }
+      }
+    },
+    "Couldn’t refresh the current chart.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Couldn’t refresh the current chart." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "暂时无法刷新当前图表。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "現在のチャートを更新できませんでした。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "현재 차트를 새로 고칠 수 없습니다." } },
+        "th": { "stringUnit": { "state": "translated", "value": "รีเฟรชแผนภูมิปัจจุบันไม่ได้" } },
+        "es": { "stringUnit": { "state": "translated", "value": "No se pudo actualizar el gráfico actual." } },
+        "hi": { "stringUnit": { "state": "translated", "value": "वर्तमान चार्ट रीफ़्रेश नहीं हो सका।" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "تعذر تحديث الرسم البياني الحالي." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Não foi possível atualizar o gráfico atual." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Impossible d’actualiser le graphique actuel." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не удалось обновить текущий график." } }
+      }
+    },
+    "Failed": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Failed" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "失败" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "失敗" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "실패" } },
+        "th": { "stringUnit": { "state": "translated", "value": "ล้มเหลว" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Fallido" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "विफल" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "فشل" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Falhou" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Échec" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ошибка" } }
+      }
+    },
+    "In progress": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "In progress" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "进行中" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "進行中" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "진행 중" } },
+        "th": { "stringUnit": { "state": "translated", "value": "กำลังดำเนินการ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "En curso" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "जारी है" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "قيد التنفيذ" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Em andamento" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "En cours" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В работе" } }
+      }
+    },
+    "Needs input": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Needs input" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "待处理" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "入力待ち" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "입력 필요" } },
+        "th": { "stringUnit": { "state": "translated", "value": "รอข้อมูล" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Requiere atención" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "इनपुट चाहिए" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "بانتظار الإدخال" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Aguardando resposta" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "En attente de réponse" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Требуется ответ" } }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Other" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "其他" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "その他" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "기타" } },
+        "th": { "stringUnit": { "state": "translated", "value": "อื่น ๆ" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Otros" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "अन्य" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "أخرى" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Outros" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Autres" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Прочее" } }
+      }
+    },
     "Live chart": {
       "localizations": {
         "en": {

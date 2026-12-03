@@ -26,7 +26,10 @@ final class ConnectionStore: ObservableObject {
             if let config { AccountAuthorization.shared.connect(config) }
             else { AccountAuthorization.shared.disconnect() }
             sharedDefaults?.set(config?.serverURL.absoluteString, forKey: AppConstants.Storage.serverURL)
-            if oldValue != config { WidgetCenter.shared.reloadTimelines(ofKind: PanelWidgetLink.kind) }
+            if oldValue != config {
+                WidgetCenter.shared.reloadTimelines(ofKind: PanelWidgetLink.kind)
+                WidgetCenter.shared.reloadTimelines(ofKind: PanelWidgetLink.currentKind)
+            }
         }
     }
     /// True until the first `restore()` completes, so the shell can show a neutral
