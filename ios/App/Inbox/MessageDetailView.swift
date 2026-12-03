@@ -11,6 +11,7 @@ struct MessageDetailView: View {
     let messageID: MessageID
     var showsTodayTicket = false
     var fromToday = false
+    var openedFromTranscript = false
     var openSession: ((SessionRoute) -> Void)?
     @StateObject private var facts = SessionFactsStore()
     private var replyDraft: String {
@@ -102,7 +103,9 @@ struct MessageDetailView: View {
     @ViewBuilder private func sessionLink(for message: HistoryMessage) -> some View {
         if let session = sessionRoute(for: message) {
             let label = Label("Open session", systemImage: "text.alignleft")
-            if let openSession {
+            if openedFromTranscript {
+                Button { dismiss() } label: { label }.hbButton(.secondary)
+            } else if let openSession {
                 Button { openSession(session) } label: { label }.hbButton(.secondary)
             } else {
                 NavigationLink(value: session) { label }.hbButton(.secondary)

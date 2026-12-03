@@ -60,6 +60,30 @@ final class SessionThreadsUITests: XCTestCase {
         XCTAssertEqual(question.label, title)
     }
 
+    func testOpenSessionFromTranscriptMessageReturnsToTheOriginalTranscript() {
+        let app = launch("Light")
+        let row = app.staticTexts["Release notes are ready."].firstMatch
+        app.revealSessionControl(row)
+        let back = app.navigationBars.buttons["BackButton"]
+        let hadBackButton = back.isHittable
+        row.tap()
+        let message = app.staticTexts["message-question"]
+        XCTAssertTrue(message.appears(timeout: 5))
+        let open = app.buttons["Open session"]
+        for _ in 0..<6 where !open.isHittable { app.swipeUp() }
+        XCTAssertTrue(open.isHittable)
+        open.tap()
+        let transcript = app.scrollViews["session-transcript"]
+        XCTAssertTrue(transcript.appears(timeout: 5))
+        XCTAssertTrue(message.disappears(timeout: 3))
+        XCTAssertEqual(back.isHittable, hadBackButton)
+        if hadBackButton {
+            back.tap()
+            XCTAssertTrue(transcript.disappears(timeout: 5))
+            XCTAssertFalse(message.exists)
+        }
+    }
+
     func testReactionChipsAppearOnMessageDetail() {
         let app = XCUIApplication()
         app.configureDemoLaunch(["HIBOSS_DEMO_THREADS": "1", "HIBOSS_DEMO_OPEN": "thread-followup"])

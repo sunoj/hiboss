@@ -50,7 +50,7 @@ struct SessionMessageDetailLink<Label: View>: View {
 
     var body: some View {
         NavigationLink {
-            MessageDetailView(store: store, messageID: message.id)
+            MessageDetailView(store: store, messageID: message.id, openedFromTranscript: true)
         } label: {
             label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }
