@@ -66,6 +66,7 @@ pub async fn run(args: &PanelStreamArgs, client: &HiBossClient) -> Result<(), Bo
             },
             frame = connection.reader.next() => match frame {
                 Some(Ok(Message::Close(_))) | Some(Err(_)) | None => {
+                    state.check_reconnect(args.visibility.renew_for)?;
                     let (next, snapshot) = reconnect(client, &args.panel_id, revision, &connection.epoch).await?;
                     session::write_panel_epoch(&args.panel_id, Some(&next.epoch))?;
                     state.reconnect(snapshot)?;
