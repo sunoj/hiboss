@@ -15,7 +15,7 @@ struct SessionConversationCard: Identifiable {
 
 struct SessionConversationDay: Identifiable {
     let id: Date
-    let cards: [SessionConversationCard]
+    var cards: [SessionConversationCard]
 }
 
 struct SessionReactionChip: Equatable {
@@ -49,8 +49,8 @@ struct SessionThreadLogic {
         var days: [SessionConversationDay] = []
         for card in conversation {
             let date = calendar.startOfDay(for: ISODate.parse(card.firstMessage.createdAt) ?? .distantPast)
-            if let previous = days.last, previous.id == date {
-                days[days.count - 1] = SessionConversationDay(id: date, cards: previous.cards + [card])
+            if days.last?.id == date {
+                days[days.count - 1].cards.append(card)
             } else {
                 days.append(SessionConversationDay(id: date, cards: [card]))
             }
