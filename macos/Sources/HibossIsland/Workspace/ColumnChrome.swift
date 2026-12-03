@@ -1,4 +1,4 @@
-// Styles the native workspace toolbar over session content and the sidebar divider.
+// The split divider is the only column edge. The titlebar does not paint a second one.
 // Exports: ColumnChrome and columnChrome().
 // Dependencies: AppKit and SwiftUI.
 
@@ -6,27 +6,19 @@ import AppKit
 import SwiftUI
 
 extension View {
-    func columnChrome(for destination: OverviewDestination = .today) -> some View {
-        let showsBackdrop = if case .session = destination { true } else { false }
-        return toolbarBackground(.thickMaterial, for: .windowToolbar)
-            .toolbarBackground(showsBackdrop ? .visible : .hidden, for: .windowToolbar)
-            .background(ColumnChrome(showsBackdrop: showsBackdrop))
+    /// Hides the system titlebar fill so the split's own backgrounds meet at the divider.
+    func columnChrome() -> some View {
+        toolbarBackground(.hidden, for: .windowToolbar)
+            .background(ColumnChrome())
     }
 }
 
 struct ColumnChrome: NSViewRepresentable {
-    let showsBackdrop: Bool
-
     func makeNSView(context: Context) -> ColumnChromeView { ColumnChromeView() }
-
-    func updateNSView(_ view: ColumnChromeView, context: Context) {
-        view.showsBackdrop = showsBackdrop
-        view.schedule()
-    }
+    func updateNSView(_ view: ColumnChromeView, context: Context) { view.schedule() }
 }
 
 final class ColumnChromeView: NSView {
-    var showsBackdrop = false
     private var scheduled = false
 
     override func viewDidMoveToWindow() {
@@ -53,8 +45,8 @@ final class ColumnChromeView: NSView {
         if window.titlebarSeparatorStyle != .none {
             window.titlebarSeparatorStyle = .none
         }
-        if window.titlebarAppearsTransparent == showsBackdrop {
-            window.titlebarAppearsTransparent = !showsBackdrop
+        if !window.titlebarAppearsTransparent {
+            window.titlebarAppearsTransparent = true
         }
         solidLabels(in: window)
     }

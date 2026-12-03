@@ -33,6 +33,7 @@ struct SessionView: View {
                     if flow.historyState == .idle { await flow.refreshHistory() }
                 }
                 .accessibilityIdentifier("session.workspace")
+                .overlay { SessionTitlebarBackdrop().ignoresSafeArea(edges: .top).allowsHitTesting(false) }
         } else {
             workspace
         }
@@ -88,6 +89,7 @@ struct SessionView: View {
             SessionComposer(context: context, reply: reply, onChoose: onChoose)
                 .id("\(context.id)-\(identityGeneration)")
         }
+        .overlay { SessionTitlebarBackdrop().ignoresSafeArea(edges: .top).allowsHitTesting(false) }
     }
 
     /// Narrow windows show the cards in the strip, so the inspector sheet leaves them out.

@@ -14,21 +14,44 @@ final class SessionTitlebarTests: XCTestCase {
         for scheme in [ColorScheme.light, .dark] {
             let window = try await sessionWindow(scheme)
             defer { window.close() }
-            let content = try XCTUnwrap(window.contentView)
-            let scroll = try XCTUnwrap(BoxWindowCaptureSupport.descendants(content)
-                .compactMap { $0 as? NSScrollView }
-                .max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) })
-            let height = try XCTUnwrap(scroll.documentView).frame.height
-            XCTAssertGreaterThan(height, scroll.contentSize.height + 100)
-            scroll.contentView.scroll(to: NSPoint(x: 0, y: (height - scroll.contentSize.height) / 2))
-            scroll.reflectScrolledClipView(scroll.contentView)
-            try await BoxWindowCaptureSupport.settle(window)
-            XCTAssertGreaterThan(scroll.contentView.bounds.minY, 0)
-            XCTAssertFalse(window.titlebarAppearsTransparent, "Scrolled messages need a toolbar backdrop.")
-            if #available(macOS 14.4, *), let dir = ProcessInfo.processInfo.environment["HIBOSS_TITLEBAR_SHOTS"] {
-                try await capture(window, in: dir, name: scheme == .light ? "light" : "dark")
+            for width in [1320, 900, 1526] {
+                window.setContentSize(NSSize(width: width, height: 620))
+                try await BoxWindowCaptureSupport.settle(window)
+                try await checkBackdrop(window)
+                let dir = ProcessInfo.processInfo.environment["HIBOSS_TITLEBAR_SHOTS"]
+                if #available(macOS 14.4, *), let dir {
+                    let name = (scheme == .light ? "light" : "dark") + "-\(width)"
+                    try await capture(window, in: dir, name: name)
+                }
             }
         }
+    }
+
+    private func checkBackdrop(_ window: NSWindow) async throws {
+        let content = try XCTUnwrap(window.contentView)
+        let views = BoxWindowCaptureSupport.descendants(content)
+        let scroll = try XCTUnwrap(views.compactMap { $0 as? NSScrollView }
+            .max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) })
+        let height = try XCTUnwrap(scroll.documentView).frame.height
+        XCTAssertGreaterThan(height, scroll.contentSize.height + 100)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: (height - scroll.contentSize.height) / 2))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await BoxWindowCaptureSupport.settle(window)
+        XCTAssertGreaterThan(scroll.contentView.bounds.minY, 0)
+
+        let effects = views.compactMap { ($0 as? SessionTitlebarBackdrop.BackdropView)?.frost }
+        XCTAssertEqual(effects.count, 1)
+        let frost = try XCTUnwrap(effects.first)
+        let band = frost.convert(frost.bounds, to: nil)
+        let column = scroll.convert(scroll.bounds, to: nil)
+        let pixel = 1 / window.backingScaleFactor
+        XCTAssertTrue(window.titlebarAppearsTransparent)
+        XCTAssertEqual(frost.blendingMode, .withinWindow)
+        XCTAssertGreaterThan(band.height, 20)
+        XCTAssertEqual(band.minY, window.contentLayoutRect.maxY, accuracy: pixel)
+        XCTAssertEqual(band.maxY, content.convert(content.bounds, to: nil).maxY, accuracy: pixel)
+        XCTAssertEqual(band.minX, column.minX, accuracy: pixel)
+        XCTAssertEqual(band.maxX, column.maxX, accuracy: pixel)
     }
 
     private func sessionWindow(_ scheme: ColorScheme) async throws -> NSWindow {
