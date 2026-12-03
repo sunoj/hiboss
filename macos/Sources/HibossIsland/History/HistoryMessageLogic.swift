@@ -54,9 +54,8 @@ enum HistoryMessageLogic {
     }
 
     static func scopedThreads(snapshot: OverviewSnapshot, scope: OverviewDestination) -> [MessageThread] {
-        let threads = MessageThread.fold(snapshot.history)
         let ids = Set(snapshot.messages(for: scope).map(\.id))
-        return threads.filter { ids.contains($0.id) }
+        return snapshot.threads.filter { ids.contains($0.id) }
     }
 
     static func unreadCount(in messages: [HistoryMessage]) -> Int {

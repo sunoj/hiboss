@@ -22,7 +22,7 @@ struct HistoryThreadRow: View {
     var decision: AttentionItem? = nil
     var usesV4 = false
     var sessionEntries = false
-    var mergedMessages: [HistoryMessage] = []
+    var visibleEntries: [HistoryMessage]? = nil
     var answerability: AnswerableDecisions = .loading
     /// False where the surface draws the open choices itself, such as the message sheet's footer.
     var showsChoices = true
@@ -83,7 +83,7 @@ struct HistoryThreadRow: View {
         case .metadata:
             if sessionEntries {
                 if SessionThreadLogic.hasDetails(message) { metadata }
-                SessionThreadEntries(thread: thread, merged: mergedMessages)
+                SessionThreadEntries(thread: thread, entries: visibleEntries ?? thread.entries)
             } else {
                 if !visibleReplies.isEmpty { HistoryReplies(replies: visibleReplies).equatable() }
                 metadata

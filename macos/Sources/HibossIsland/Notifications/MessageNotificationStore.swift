@@ -18,6 +18,8 @@ final class MessageNotificationStore: ObservableObject {
     /// Each agent message the feed delivers for the first time, whether or not it notifies.
     let arrivals = PassthroughSubject<HistoryMessage, Never>()
 
+    var onHistoryChange: ((HistoryMessage) -> Void)?
+
     private let center: any MessageNotificationCenter
     private let defaults: UserDefaults
     private let reconnectDelay: Duration
@@ -91,7 +93,9 @@ final class MessageNotificationStore: ObservableObject {
     }
 
     func receive(_ message: HistoryMessage) async {
-        guard !Task.isCancelled, message.direction == "agent_to_boss",
+        guard !Task.isCancelled else { return }
+        onHistoryChange?(message)
+        guard message.direction == "agent_to_boss",
               seenIDs.insert(message.id).inserted else { return }
         arrivals.send(message)
         guard isEnabled, let alert = alert(for: message) else { return }

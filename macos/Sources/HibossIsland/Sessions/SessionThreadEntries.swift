@@ -27,11 +27,12 @@ struct SessionReactionChips: View {
 
 struct SessionThreadEntries: View {
     let thread: MessageThread
-    var merged: [HistoryMessage] = []
+    let entries: [HistoryMessage]
+    var showsSender = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(thread.entries + merged) { entry in
+            ForEach(entries) { entry in
                 member(entry)
             }
         }
@@ -43,7 +44,7 @@ struct SessionThreadEntries: View {
             HStack(alignment: .firstTextBaseline) {
                 if entry.isBossHistoryMessage {
                     Text(L("Me")).font(.caption.weight(.semibold))
-                } else if entry.agentName != thread.message.agentName {
+                } else if showsSender || entry.agentName != thread.message.agentName {
                     Text(entry.historyDisplayName).font(.caption.weight(.semibold))
                 }
                 TimelineView(.periodic(from: .now, by: 60)) { tick in

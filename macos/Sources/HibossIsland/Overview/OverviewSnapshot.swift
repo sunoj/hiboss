@@ -54,6 +54,8 @@ enum OverviewDestination: Hashable {
 
 struct OverviewSnapshot {
     let history: [HistoryMessage]
+    let threads: [MessageThread]
+    let sidebarSessions: [TodaySession]
     let attention: [AttentionItem]
     let sessions: [SessionGroup]
     let now: Date
@@ -79,6 +81,8 @@ struct OverviewSnapshot {
             requiredInputs: requiredInputs.filter { !closedDecisionIDs.contains($0.id) },
             health: health,
             coverageComplete: coverageComplete, now: now, lastSeen: lastSeen)
+        threads = MessageThread.fold(self.history)
+        sidebarSessions = SidebarSessionList.ordered(today.sessionDirectory, threads: threads)
         self.attention = today.decisions
         self.answerability = AnswerableDecisions(isLoaded: requiredInputLoaded,
             openIDs: Set(today.decisions.map(\.id)), closedIDs: closedDecisionIDs)

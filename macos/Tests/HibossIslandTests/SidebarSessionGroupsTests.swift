@@ -1,47 +1,52 @@
-// Verifies the sidebar's session sections: state order, empty sections, and search.
-// Exports: SidebarSessionGroupsTests and SidebarSessionRowTests (logic only; open no windows).
-// Dependencies: XCTest, HibossKit SessionDirectory, and SidebarSessionGroup.
+// Verifies recent-message ordering, state indicators, stable identity and search.
+// Exercises the production sidebar projection against the shared session directory.
 
 import HibossKit
 import XCTest
 @testable import HibossIsland
 
 final class SidebarSessionGroupsTests: XCTestCase {
-    func testSectionsFollowNeedsYouWorkingIdleOrder() {
-        let groups = SidebarSessionGroup.groups(SessionDirectoryFixture.directory(), query: "") { $0.projectLabel }
-        XCTAssertEqual(groups.map(\.kind), [.needsYou, .working, .idle])
-        XCTAssertEqual(groups.map { $0.sessions.map(\.id) }, [["ask"], ["build"], ["old"]])
-        XCTAssertEqual(groups.map(\.title), [L("Needs you"), L("Working"), L("Idle")])
+    private func sessions(_ query: String = "") -> [TodaySession] {
+        SidebarSessionList.matching(SessionDirectoryFixture.snapshot().sidebarSessions, query: query) { $0.projectLabel }
     }
 
-    func testSearchKeepsOnlySectionsWithMatches() {
-        let groups = SidebarSessionGroup.groups(SessionDirectoryFixture.directory(), query: "  router ") { $0.projectLabel }
-        XCTAssertEqual(groups.map(\.kind), [.working])
-        XCTAssertEqual(groups.first?.sessions.map(\.id), ["build"])
-        XCTAssertTrue(SidebarSessionGroup.groups(SessionDirectoryFixture.directory(), query: "nothing") { $0.projectLabel }.isEmpty)
+    func testLatestMessageOutranksAnOlderPendingSession() {
+        XCTAssertEqual(sessions().map(\.id), ["build", "ask", "old"])
+    }
+
+    func testRecentListPreservesPendingWorkingAndIdleStates() {
+        let rows = sessions()
+        XCTAssertEqual(rows.filter(\.needsYou).map(\.id), ["ask"])
+        XCTAssertEqual(rows.filter { !$0.needsYou && $0.hasLiveWork(now: .now) }.map(\.id), ["build"])
+        XCTAssertEqual(rows.filter { !$0.hasLiveWork(now: .now) }.map(\.id), ["old"])
+    }
+
+    func testSearchTrimsQueryAndDropsMissingSessions() {
+        XCTAssertEqual(sessions("  router ").map(\.id), ["build"])
+        XCTAssertTrue(sessions("nothing").isEmpty)
     }
 
     func testSearchMatchesAgentAndBranch() {
-        let byAgent = SidebarSessionGroup.groups(SessionDirectoryFixture.directory(), query: "codex") { $0.projectLabel }
-        XCTAssertEqual(byAgent.flatMap { $0.sessions.map(\.id) }, ["old"])
-        let byBranch = SidebarSessionGroup.groups(SessionDirectoryFixture.directory(), query: "feat-retry") { $0.projectLabel }
-        XCTAssertEqual(byBranch.flatMap { $0.sessions.map(\.id) }, ["build"])
+        XCTAssertEqual(sessions("codex").map(\.id), ["old"])
+        XCTAssertEqual(sessions("feat-retry").map(\.id), ["build"])
     }
-}
 
-final class SidebarSessionRowTests: XCTestCase {
-    /// A session's row id carries no section, so a session that changes state keeps its row.
-    func testSessionRowIdDoesNotDependOnItsSection() {
-        let groups = SidebarSessionGroup.groups(SessionDirectoryFixture.directory(), query: "") { $0.projectLabel }
-        let rows = SidebarSessionRow.rows(groups)
-        XCTAssertEqual(rows.map(\.id), ["header.needsYou", "session.ask", "header.working", "session.build",
-            "header.idle", "session.old"])
-        XCTAssertTrue(SidebarSessionRow.rows([]).isEmpty)
+    func testNewMessageMovesExistingRowAcrossStatesWithoutChangingIdentity() {
+        let previous = SessionDirectoryFixture.message("old", label: "Older", age: 12000, status: nil)
+        let inbound = HistoryMessage(id: "new", body: "Ready", direction: "agent_to_boss",
+            status: "delivered", priority: "normal", replyTo: "old", createdAt: AttentionTestSupport.iso(.now))
+        let other = SessionDirectoryFixture.message("build", label: "Build", age: 20, status: "working")
+        func ids(_ history: [HistoryMessage]) -> [String] {
+            OverviewSnapshot(history: history, live: nil, now: .now).sidebarSessions.map(\.id)
+        }
+        XCTAssertEqual(ids([]), [])
+        XCTAssertEqual(ids([previous, other]), ["build", "old"])
+        XCTAssertEqual(ids([previous, other, inbound]), ["old", "build"])
     }
 }
 
 private enum SessionDirectoryFixture {
-    static func directory() -> SessionDirectory {
+    static func snapshot() -> OverviewSnapshot {
         let ask = message("ask", label: "hiboss", age: 20, status: "waiting",
             metadata: MessageMetadata(options: ["Ship", "Hold"]))
         let history = [
@@ -49,10 +54,10 @@ private enum SessionDirectoryFixture {
             message("build", label: "smart-router", age: 10, status: "working", branch: "feat-retry"),
             message("old", label: "discover-more", age: 10_000, status: nil, agent: "ming-codex"),
         ]
-        return SessionDirectory(history: history, requiredInputs: [ask], now: .now)
+        return OverviewSnapshot(history: history, live: nil, now: .now, requiredInputs: [ask])
     }
 
-    private static func message(_ session: String, label: String, age: TimeInterval, status: String?,
+    static func message(_ session: String, label: String, age: TimeInterval, status: String?,
                          branch: String = "main", agent: String = "ming-claude",
                          metadata: MessageMetadata? = nil) -> HistoryMessage {
         HistoryMessage(id: MessageID(rawValue: session), body: "Update from \(label)",

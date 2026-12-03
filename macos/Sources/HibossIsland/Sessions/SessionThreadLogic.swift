@@ -6,9 +6,11 @@ import Foundation
 import HibossKit
 
 struct SessionConversationCard: Identifiable {
-    let threads: [MessageThread]
-    var id: MessageID { threads[0].id }
-    var lastActivity: Date { threads.map(SessionThreadLogic.lastActivity).max() ?? .distantPast }
+    var threads: [MessageThread]
+    var entries: [HistoryMessage] = []
+    var isContinuation = false
+    var firstMessage: HistoryMessage { isContinuation ? entries[0] : threads[0].message }
+    var id: MessageID { firstMessage.id }
 }
 
 struct SessionConversationDay: Identifiable {
@@ -26,8 +28,11 @@ struct SessionReactionChip: Equatable {
 struct SessionThreadLogic {
     let needsYou: [MessageThread]
     let conversation: [SessionConversationCard]
+    private let calendar: Calendar
 
-    init(threads: [MessageThread], answerability: AnswerableDecisions, now: Date) {
+    init(threads: [MessageThread], answerability: AnswerableDecisions, now: Date,
+         calendar: Calendar = .autoupdatingCurrent) {
+        self.calendar = calendar
         needsYou = threads.filter {
             answerability.state(for: $0.id) == .open && $0.replies.isEmpty
                 && $0.message.canAnswerHistory(at: now)
@@ -37,27 +42,13 @@ struct SessionThreadLogic {
             return left == right ? Self.older($0, $1) : left < right
         }
         let pinned = Set(needsYou.map(\.id))
-        // Group in creation order before sorting cards by activity. A different sender or
-        // a decision breaks a run even when that decision is pinned in Needs you.
-        var cards: [SessionConversationCard] = []
-        for thread in threads.sorted(by: Self.older) {
-            if let previous = cards.last, let tail = previous.threads.last,
-               Self.canMerge(tail, thread) {
-                cards[cards.count - 1] = SessionConversationCard(threads: previous.threads + [thread])
-            } else {
-                cards.append(SessionConversationCard(threads: [thread]))
-            }
-        }
-        conversation = cards.filter { !pinned.contains($0.id) }.sorted {
-            $0.lastActivity == $1.lastActivity
-                ? $0.id.rawValue < $1.id.rawValue : $0.lastActivity > $1.lastActivity
-        }
+        conversation = Self.cards(threads: threads, pinned: pinned, calendar: calendar)
     }
 
-    func days(calendar: Calendar = .autoupdatingCurrent) -> [SessionConversationDay] {
+    func days() -> [SessionConversationDay] {
         var days: [SessionConversationDay] = []
         for card in conversation {
-            let date = calendar.startOfDay(for: card.lastActivity)
+            let date = calendar.startOfDay(for: ISODate.parse(card.firstMessage.createdAt) ?? .distantPast)
             if let previous = days.last, previous.id == date {
                 days[days.count - 1] = SessionConversationDay(id: date, cards: previous.cards + [card])
             } else {
@@ -72,14 +63,6 @@ struct SessionThreadLogic {
         guard thread.message.isDecision, !thread.replies.isEmpty else { return value }
         return AnswerableDecisions(isLoaded: value.isLoaded, openIDs: value.openIDs,
             closedIDs: value.closedIDs.union([thread.id]))
-    }
-
-    static func lastActivity(_ thread: MessageThread) -> Date {
-        ([thread.message] + thread.entries).flatMap { message in
-            [ISODate.parse(message.createdAt)] + (message.metadata?.reactions ?? []).map {
-                ISODate.parse($0.createdAt)
-            }
-        }.compactMap { $0 }.max() ?? .distantPast
     }
 
     static func reactionChips(_ message: HistoryMessage) -> [SessionReactionChip] {
@@ -108,7 +91,7 @@ struct SessionThreadLogic {
         return a == b ? left.id.rawValue < right.id.rawValue : a < b
     }
 
-    private static func canMerge(_ left: MessageThread, _ right: MessageThread) -> Bool {
+    static func canMerge(_ left: MessageThread, _ right: MessageThread) -> Bool {
         let a = left.message, b = right.message
         guard a.direction == "agent_to_boss", b.direction == a.direction,
               let agent = a.agentName, !agent.isEmpty, b.agentName == agent,

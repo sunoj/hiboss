@@ -111,6 +111,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             self?.joinRequests.reset()
             self?.reviews.enterScope(JoinReviewWindows.scope(for: config))
         }.store(in: &cancellables)
+        notifications.onHistoryChange = { [weak flow] message in
+            guard let flow, !flow.historyMessages.contains(where: { $0.id == message.id }) else { return }
+            flow.refreshHistoryInBackground()
+        }
         overview.bind(flow: flow, inputs: requiredInputs)
         AccountAuthorization.shared.observe { [weak self] _ in
             self?.notifications.disconnect()

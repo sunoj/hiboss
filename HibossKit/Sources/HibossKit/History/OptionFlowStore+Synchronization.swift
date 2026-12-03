@@ -40,7 +40,8 @@ extension OptionFlowStore {
         }
     }
 
-    func refreshHistoryInBackground(debounced: Bool = true) {
+    /// Coalesces stream invalidations into an incremental history fetch.
+    public func refreshHistoryInBackground(debounced: Bool = true) {
         guard let historySync else { return }
         historyTask = Task { await historySync.synchronize(debounced: debounced) }
     }

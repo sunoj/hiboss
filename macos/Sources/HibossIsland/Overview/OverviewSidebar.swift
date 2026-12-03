@@ -1,6 +1,6 @@
-// Native workspace navigation: destinations, sessions grouped by state, and history filters.
+// Native workspace navigation: destinations, recent conversations, and history filters.
 // Exports: OverviewSidebar with shared snapshot counts and connection recovery.
-// Dependencies: SwiftUI, HibossKit, OverviewSnapshot, SidebarSessionGroup.
+// Dependencies: SwiftUI, HibossKit, OverviewSnapshot, SidebarSessionList.
 
 import HibossKit
 import SwiftUI
@@ -90,37 +90,21 @@ struct OverviewSidebar: View {
         .accessibilityIdentifier("overview.\(category.rawValue)")
     }
 
-    /// One search field over every session, then a header row per state in the server's order.
-    /// Headers are rows, not `Section`s: see `SidebarSessionRow`.
     private var sessions: some View {
-        let groups = sessionGroups
+        let matches = SidebarSessionList.matching(snapshot.sidebarSessions, query: sessionSearch) { session in
+            inventory.first { $0.id == session.id }?.namedLabel ?? session.projectLabel
+        }
         return Section {
             SessionSearchField(text: $sessionSearch)
                 .accessibilityIdentifier("overview.sessionSearch")
                 .selectionDisabled()
-            if groups.isEmpty {
+            if matches.isEmpty {
                 Text(sessionSearch.isEmpty ? L("Your sessions will appear here.") : L("No matching sessions"))
                     .font(.callout).foregroundStyle(.secondary).selectionDisabled()
             }
-            ForEach(SidebarSessionRow.rows(groups)) { row in
-                switch row {
-                case let .header(group):
-                    Text(verbatim: group.title)
-                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        .padding(.top, 6)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("overview.sessions.\(group.id)")
-                        .selectionDisabled()
-                case let .session(session):
-                    sessionRow(session).tag(BoxSidebarSelection.workspace(.session(session.id)))
-                }
+            ForEach(matches) { session in
+                sessionRow(session).tag(BoxSidebarSelection.workspace(.session(session.id)))
             }
-        }
-    }
-
-    private var sessionGroups: [SidebarSessionGroup] {
-        SidebarSessionGroup.groups(snapshot.today.sessionDirectory, query: sessionSearch) { session in
-            inventory.first { $0.id == session.id }?.namedLabel ?? session.projectLabel
         }
     }
 

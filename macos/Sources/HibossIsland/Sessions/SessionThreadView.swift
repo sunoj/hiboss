@@ -29,6 +29,7 @@ struct SessionThreadView: View {
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
             }
+            .defaultScrollAnchor(presentation.needsYou.isEmpty ? .bottom : .top)
             .id(context.id)
             .accessibilityIdentifier("session.thread")
         }
@@ -65,7 +66,13 @@ struct SessionThreadView: View {
                 .font(.subheadline).foregroundStyle(.secondary).padding(.top, 12)
             ForEach(day.cards) { card in
                 if let root = card.threads.first {
-                    row(root, merged: card.threads.dropFirst().map(\.message), reader: reader)
+                    if card.isContinuation {
+                        SessionThreadEntries(thread: root, entries: card.entries, showsSender: true)
+                            .padding(.vertical, 12)
+                    } else {
+                        let members = card.threads.dropFirst().map(\.message) + card.entries
+                        row(root, entries: members, reader: reader)
+                    }
                     Divider()
                 }
             }
@@ -74,12 +81,12 @@ struct SessionThreadView: View {
 
     /// A pinned row and its Conversation row are different views: when a decision is answered
     /// it moves between the sections, and a shared identity kept the pinned card on screen.
-    private func row(_ thread: MessageThread, merged: [HistoryMessage] = [], pinned: Bool = false,
+    private func row(_ thread: MessageThread, entries: [HistoryMessage]? = nil, pinned: Bool = false,
                      reader: ScrollViewProxy) -> some View {
         let identity = SessionRowID(thread: thread.id, pinned: pinned)
         return HistoryThreadRow(thread: thread,
             decision: context.decisions.first { $0.id == thread.id }, usesV4: true,
-            sessionEntries: true, mergedMessages: merged,
+            sessionEntries: true, visibleEntries: entries,
             answerability: SessionThreadLogic.answerability(
                 for: thread, from: context.snapshot.answerability),
             reply: reply, isExpanded: Binding(

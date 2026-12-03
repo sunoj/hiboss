@@ -9,14 +9,31 @@ import XCTest
 final class SessionThreadLogicTests: XCTestCase {
     private let now = ISODate.parse("2026-10-15T12:00:00Z")!
 
-    func testScopedSessionDisplaysFollowupActivityBeforeNewerRoot() {
+    func testScopedSessionDisplaysFollowupAfterNewerRoot() {
         let root = message("root", minute: 0)
         let newer = message("newer", minute: 10, agent: "Other")
         let followup = message("followup", minute: 20, parent: "root")
         let snapshot = OverviewSnapshot(history: [newer, root, followup], live: nil, now: now)
         let scoped = HistoryMessageLogic.scopedThreads(snapshot: snapshot, scope: .session("session"))
         let value = SessionThreadLogic(threads: scoped, answerability: snapshot.answerability, now: now)
-        XCTAssertEqual(value.conversation.map(\.id), [root.id, newer.id])
+        XCTAssertEqual(value.conversation.map(\.id), [root.id, newer.id, followup.id])
+    }
+
+    func testInterleavedFollowupKeepsItsPositionAfterTheInterveningMessage() {
+        let root = message("root", minute: 0)
+        let middle = message("middle", minute: 10, agent: "Other")
+        let followup = message("follow", minute: 20, parent: "root")
+        let cards = presentation([followup, middle, root]).conversation
+        XCTAssertEqual(cards.map(\.id), [root.id, middle.id, followup.id])
+    }
+
+    func testSameSecondReplyChainPrecedesItsDescendantsDespiteReverseInputAndIDs() {
+        let root = message("z-root", minute: 0)
+        let answer = message("y-answer", minute: 0, parent: "z-root", boss: true)
+        let followup = message("a-follow", minute: 0, parent: "y-answer")
+        let cards = presentation([followup, answer, root]).conversation
+        XCTAssertEqual(cards.map(\.id), [root.id])
+        XCTAssertEqual(cards.first?.entries.map(\.id), [answer.id, followup.id])
     }
 
     func testCaptureHeightIncludesMergedCardOnShortDisplays() {
@@ -33,20 +50,20 @@ final class SessionThreadLogicTests: XCTestCase {
         let threads = HistoryMessageLogic.scopedThreads(snapshot: snapshot, scope: .session("thread-demo"))
         let value = SessionThreadLogic(threads: threads, answerability: snapshot.answerability, now: now)
         XCTAssertEqual(value.needsYou.map(\.id), ["open"])
-        XCTAssertEqual(value.conversation.map(\.id), ["answered", updates[0].id])
-        XCTAssertEqual(value.conversation.last?.threads.map(\.id), updates.map(\.id))
-        XCTAssertEqual(value.days().first?.cards.count, 2)
+        XCTAssertEqual(value.conversation.map(\.id), ["answered", updates[0].id, "follow"])
+        XCTAssertEqual(value.conversation[1].threads.map(\.id), updates.map(\.id))
+        XCTAssertEqual(value.days().first?.cards.count, 3)
     }
 
-    func testEntriesAndReactionsMoveThreadByLastActivity() {
+    func testEntriesKeepTheirOwnPlaceAndReactionsLeaveSendOrderIntact() {
         let root = message("root", minute: 0)
         let entry = message("follow", minute: 20, parent: "root")
         let reacted = message("reacted", minute: 5, metadata: MessageMetadata(options: [], reactions: [
             MessageReaction(emoji: "👍", actor: .boss, actorID: "boss", createdAt: stamp(30))
         ]))
         let value = presentation([root, entry, reacted])
-        XCTAssertEqual(value.conversation.map(\.id), [reacted.id, root.id])
-        XCTAssertEqual(value.conversation.last?.threads.first?.entries.map(\.id), [entry.id])
+        XCTAssertEqual(value.conversation.map(\.id), [root.id, reacted.id, entry.id])
+        XCTAssertEqual(value.conversation.last?.entries.map(\.id), [entry.id])
     }
 
     func testNeedsYouUsesDeadlineThenOldestAndRemovesAnswered() {
@@ -68,7 +85,7 @@ final class SessionThreadLogicTests: XCTestCase {
         let outside = message("outside", minute: 30)
         let value = presentation([c, outside, b, a])
         XCTAssertEqual(value.conversation.count, 2)
-        XCTAssertEqual(value.conversation.last?.threads.map(\.id), [a.id, b.id, c.id])
+        XCTAssertEqual(value.conversation.first?.threads.map(\.id), [a.id, b.id, c.id])
     }
 
     func testOtherAgentsDecisionsAndEntriesBreakMerging() {
@@ -108,7 +125,7 @@ final class SessionThreadLogicTests: XCTestCase {
             metadata: MessageMetadata(options: [], files: ["report.md"]))))
     }
 
-    func testActivityGroupsCrossDayFollowupsAndLegacyReactionsDoNotInventDates() throws {
+    func testDaysKeepOldRootsAndCrossDayRepliesOnTheirSendDates() throws {
         let legacy = try JSONDecoder().decode(MessageMetadata.self,
             from: Data(#"{"reactions":[{"emoji":"👍","boss_id":"one"}]}"#.utf8))
         let old = message("old", minute: -1500, metadata: legacy)
@@ -116,11 +133,11 @@ final class SessionThreadLogicTests: XCTestCase {
         let followup = message("follow", minute: 1, parent: "old")
         let before = presentation([old, recent])
         XCTAssertEqual(before.days().count, 2)
-        XCTAssertEqual(SessionThreadLogic.lastActivity(MessageThread(message: old)),
+        XCTAssertEqual(ISODate.parse(before.conversation.first?.firstMessage.createdAt),
                        ISODate.parse(old.createdAt))
         let after = presentation([old, recent, followup])
-        XCTAssertEqual(after.days().count, 1)
-        XCTAssertEqual(after.days().first?.cards.map(\.id), [old.id, recent.id])
+        XCTAssertEqual(after.days().count, 2)
+        XCTAssertEqual(after.days().map { $0.cards.map(\.id) }, [[old.id], [recent.id, followup.id]])
         XCTAssertFalse(SessionThreadLogic.hasDetails(message("content", minute: 0,
             metadata: MessageMetadata(options: [], content: "Visible content"))))
     }

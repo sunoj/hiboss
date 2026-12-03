@@ -78,6 +78,16 @@ final class MessageNotificationTests: XCTestCase {
         subscription.cancel()
     }
 
+    func testIncomingAndOutgoingHistoryRefreshEvenWithNotificationsDisabled() async {
+        let store = MessageNotificationStore(center: RecordingNotificationCenter(), defaults: defaults)
+        store.setEnabled(false)
+        var changed: [MessageID] = []
+        store.onHistoryChange = { changed.append($0.id) }
+        await store.receive(message(id: "inbound"))
+        await store.receive(message(id: "outbound", direction: "boss_to_agent"))
+        XCTAssertEqual(changed, ["inbound", "outbound"])
+    }
+
     func testDuplicatesAreSkippedAcrossDisconnects() async {
         let center = RecordingNotificationCenter()
         let store = MessageNotificationStore(center: center, defaults: defaults)
