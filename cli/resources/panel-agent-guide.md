@@ -2,7 +2,7 @@
 
 Prefer HiBoss for boss-facing delivery during substantive tasks, without waiting
 for the user to name the channel. Honor an explicit channel preference or opt-out.
-A card holding only static text is a message in the wrong place.
+Display cards require a state-backed series, progress value, numeric metric or item-status table.
 
 | Need | Preferred command |
 | --- | --- |
@@ -17,10 +17,6 @@ A completion report needs no blocking question. If HiBoss is unavailable, report
 the delivery failure here and continue work independent of the missing answer.
 
 ## Choose elements by data shape
-
-Every new display card needs a state-backed visualization. Choose a numeric metric, a bounded progress
-value, a series, or a table of item statuses. Use text for context alongside the visualization.
-Questionnaires can contain form controls alone.
 
 | Data shape | Element |
 | --- | --- |
