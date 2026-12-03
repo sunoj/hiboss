@@ -1,10 +1,18 @@
-// Keeps the titlebar material inside the conversation column's own view hierarchy.
+// Keeps the titlebar material inside the scrolling column's own view hierarchy.
 // AppKit supplies the native toolbar height, including changes in fullscreen.
 
 import AppKit
 import SwiftUI
 
-struct SessionTitlebarBackdrop: NSViewRepresentable {
+extension View {
+    func columnTitlebarBackdrop() -> some View {
+        overlay {
+            ColumnTitlebarBackdrop().ignoresSafeArea(edges: .top).allowsHitTesting(false)
+        }
+    }
+}
+
+struct ColumnTitlebarBackdrop: NSViewRepresentable {
     func makeNSView(context: Context) -> BackdropView { BackdropView() }
     func updateNSView(_ view: BackdropView, context: Context) { view.needsLayout = true }
 
@@ -16,7 +24,6 @@ struct SessionTitlebarBackdrop: NSViewRepresentable {
             clipsToBounds = false
             frost.material = .headerView
             frost.blendingMode = .withinWindow
-            frost.identifier = .init("session.titlebar.backdrop")
             addSubview(frost)
         }
 

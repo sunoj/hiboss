@@ -37,6 +37,7 @@ struct TodayView: View {
                 HSplitView {
                     content.frame(minWidth: 360, maxWidth: .infinity)
                     inspector.frame(minWidth: 320, idealWidth: 360, maxWidth: 480)
+                        .columnTitlebarBackdrop()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if compactDetail, selected != nil {
@@ -48,6 +49,7 @@ struct TodayView: View {
                     Divider()
                     inspector
                 }
+                .columnTitlebarBackdrop()
             } else {
                 content
             }
@@ -88,6 +90,7 @@ struct TodayView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .columnTitlebarBackdrop()
     }
 
     private var decisions: some View {

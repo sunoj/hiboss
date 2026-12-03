@@ -1,4 +1,4 @@
-// Exercises the workspace's native titlebar over a long, scrolled conversation.
+// Exercises the workspace's native titlebar over scrolled session, Today and Box columns.
 // Optional captures include only the synthetic test window in light and dark appearances.
 
 import AppKit
@@ -29,21 +29,57 @@ final class SessionTitlebarTests: XCTestCase {
         }
     }
 
-    private func checkBackdrop(_ window: NSWindow) async throws -> NSRect {
+    func testScrolledTodayKeepsItsToolbarBackdrop() async throws {
+        try await checkWorkspace(.today)
+    }
+
+    func testScrolledBoxKeepsItsToolbarBackdrop() async throws {
+        try await checkWorkspace(.box)
+    }
+
+    private func checkWorkspace(_ destination: OverviewDestination) async throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let window = try await sessionWindow(scheme, destination: destination)
+            defer { window.close() }
+            for width in [1320, 820] {
+                window.setContentSize(NSSize(width: width, height: 500))
+                try await BoxWindowCaptureSupport.settle(window)
+                let band = try await checkBackdrop(window, columns: width == 1320 ? 2 : 1)
+                XCTAssertGreaterThan(band.width, 200)
+                if #available(macOS 14.4, *),
+                   let dir = ProcessInfo.processInfo.environment["HIBOSS_TITLEBAR_SHOTS"] {
+                    let name = destination == .box ? "box" : "today"
+                    let color = scheme == .light ? "light" : "dark"
+                    let image = try await capture(window)
+                    try save(image, directory: dir, name: "\(name)-\(color)-\(width)")
+                }
+            }
+        }
+    }
+
+    private func checkBackdrop(_ window: NSWindow, columns: Int = 1) async throws -> NSRect {
         let content = try XCTUnwrap(window.contentView)
         let views = BoxWindowCaptureSupport.descendants(content)
         let scroll = try XCTUnwrap(views.compactMap { $0 as? NSScrollView }
             .max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) })
         let height = try XCTUnwrap(scroll.documentView).frame.height
         XCTAssertGreaterThan(height, scroll.contentSize.height + 100)
-        scroll.contentView.scroll(to: NSPoint(x: 0, y: (height - scroll.contentSize.height) / 2))
+        if let table = scroll.documentView as? NSTableView {
+            table.scrollRowToVisible(table.numberOfRows / 2)
+        } else {
+            let target = NSPoint(x: scroll.contentView.bounds.minX, y: (height - scroll.contentSize.height) / 2)
+            scroll.contentView.scroll(to: target)
+        }
         scroll.reflectScrolledClipView(scroll.contentView)
         try await BoxWindowCaptureSupport.settle(window)
         XCTAssertGreaterThan(scroll.contentView.bounds.minY, 0)
 
-        let effects = views.compactMap { ($0 as? SessionTitlebarBackdrop.BackdropView)?.frost }
-        XCTAssertEqual(effects.count, 1)
-        let frost = try XCTUnwrap(effects.first)
+        let effects = views.compactMap { ($0 as? ColumnTitlebarBackdrop.BackdropView)?.frost }
+        XCTAssertEqual(effects.count, columns)
+        let sorted = effects.sorted { lhs, rhs in
+            lhs.convert(lhs.bounds, to: nil).minX < rhs.convert(rhs.bounds, to: nil).minX
+        }
+        let frost = try XCTUnwrap(sorted.first)
         let band = frost.convert(frost.bounds, to: nil)
         let column = scroll.convert(scroll.bounds, to: nil)
         let pixel = 1 / window.backingScaleFactor
@@ -54,10 +90,19 @@ final class SessionTitlebarTests: XCTestCase {
         XCTAssertEqual(band.maxY, content.convert(content.bounds, to: nil).maxY, accuracy: pixel)
         XCTAssertGreaterThan(band.minX, 0, "The visible sidebar precedes the conversation.")
         XCTAssertEqual(band.maxX, column.maxX, accuracy: pixel)
+        if columns == 2 {
+            let detail = try XCTUnwrap(sorted.last)
+            let next = detail.convert(detail.bounds, to: nil)
+            XCTAssertEqual(next.minY, band.minY, accuracy: pixel)
+            XCTAssertEqual(next.height, band.height, accuracy: pixel)
+            XCTAssertEqual(next.minX, band.maxX, accuracy: 2)
+            XCTAssertEqual(next.maxX, content.convert(content.bounds, to: nil).maxX, accuracy: pixel)
+        }
         return band
     }
 
-    private func sessionWindow(_ scheme: ColorScheme) async throws -> NSWindow {
+    private func sessionWindow(_ scheme: ColorScheme, destination: OverviewDestination = .session("drawings"))
+        async throws -> NSWindow {
         _ = NSApplication.shared
         let start = Date.now
         let messages = (0..<32).map { index in
@@ -68,8 +113,12 @@ final class SessionTitlebarTests: XCTestCase {
                 createdAt: AttentionTestSupport.iso(start.addingTimeInterval(Double(index - 32))),
                 sessionId: "drawings", sessionLabel: "Architecture review")
         }
+        let items = (0..<48).map { BoxBrowserFixtures.item("item-\($0)", text: "Reference drawing \($0)") }
+        let api = ScriptedBoxBrowser(pages: [BoxPage(items: items)])
+        let decisions = destination == .today ? AttentionPreview.populated(now: start).map(\.message) : []
+        let history = decisions + messages
         let view = MainView(settings: AppSettings(), flow: OptionFlowStore(),
-            initialDestination: .session("drawings"), previewHistory: messages,
+            initialDestination: destination, previewHistory: history, boxProvider: { api },
             panelsModel: PanelsModel(demoMode: true, autoload: false)).environment(\.colorScheme, scheme)
         let controller = NSHostingController(rootView: view)
         controller.sizingOptions = []
@@ -81,6 +130,7 @@ final class SessionTitlebarTests: XCTestCase {
         window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
         window.setContentSize(NSSize(width: 1040, height: 620))
         window.center()
+        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         try await waitForCondition { window.toolbar != nil }
         try await BoxWindowCaptureSupport.settle(window)

@@ -65,7 +65,7 @@ struct BoxBrowserView: View {
         GeometryReader { geometry in
             // The window sidebar is outside this view, so the list and preview fit at their minimums.
             if geometry.size.width >= Self.columnsMinWidth {
-                BoxBrowserColumns(content: listColumn, detail: detailColumn)
+                BoxBrowserColumns(content: listColumn, detail: detailColumn.columnTitlebarBackdrop())
                     .toolbar { filters }
                     .searchable(text: $store.query, placement: .toolbar, prompt: L("Search Box"))
             } else {
@@ -119,6 +119,7 @@ struct BoxBrowserView: View {
         }
         .workspaceChrome()
         .frame(minWidth: 360, idealWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
+        .columnTitlebarBackdrop()
     }
 
     private var detailColumn: some View {
