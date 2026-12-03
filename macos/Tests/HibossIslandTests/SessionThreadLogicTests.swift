@@ -36,6 +36,22 @@ final class SessionThreadLogicTests: XCTestCase {
         XCTAssertEqual(cards.first?.entries.map(\.id), [answer.id, followup.id])
     }
 
+    func testSameSecondCycleCountsEachAncestorOnceAndStopsAtOlderParents() {
+        let root = message("root", minute: -1)
+        let olderParent = message("z-early", minute: 0, parent: "root")
+        let left = message("b-cycle", minute: 0, parent: "c-cycle")
+        let right = message("c-cycle", minute: 0, parent: "b-cycle")
+        let limb = message("a-limb", minute: 0, parent: "c-cycle")
+        let leaf = message("a-leaf", minute: 0, parent: "a-limb")
+        let members = [leaf, limb, right, left, olderParent]
+        for entries in [members, Array(members.reversed())] {
+            let thread = MessageThread(message: root, entries: entries)
+            let cards = SessionThreadLogic.cards(threads: [thread], pinned: [], calendar: .current)
+            XCTAssertEqual(cards.flatMap(\.entries).map(\.id),
+                           [olderParent.id, limb.id, left.id, right.id, leaf.id])
+        }
+    }
+
     func testCaptureHeightIncludesMergedCardOnShortDisplays() {
         let size = SessionThreadCaptureLayout.contentSize(in: CGSize(width: 1440, height: 900))
         XCTAssertEqual(size.height, 1600, "The complete session must fit without native scroll emulation")

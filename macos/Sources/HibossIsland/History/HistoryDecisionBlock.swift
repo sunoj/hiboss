@@ -139,20 +139,30 @@ struct HistoryDecisionBlock: View {
     }
 }
 
-// Keep live-text ranges stable when the composer publishes a draft or submission update.
-// The countdown still advances natively; draft changes must not restart its animation.
+// One second-resolution clock drives both labels while the decision is visible.
 private struct HistoryDecisionTiming: View {
     let option: String?
     let deadline: Date?
+    @Environment(\.surfaceIsVisible) private var isVisible
     @State private var startedAt = Date()
 
     var body: some View {
-        if let option {
-            DecisionDefaultLine(option: option, expiresAt: deadline, now: startedAt)
-        }
         if let deadline {
-            Text(timerInterval: startedAt...max(startedAt, deadline), countsDown: true)
-                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            TimelineView(.periodic(from: startedAt, by: 1).paused(!isVisible)) { tick in
+                if let option { defaultLine(option, now: tick.date) }
+                let seconds = max(0, Int(ceil(deadline.timeIntervalSince(tick.date))))
+                let time = Duration.seconds(seconds)
+                Text(time.formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond)))
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+        } else if let option {
+            defaultLine(option, now: startedAt)
         }
+    }
+
+    private func defaultLine(_ option: String, now: Date) -> some View {
+        Text(DecisionDefaultLine.text(option: option, expiresAt: deadline, now: now))
+            .font(.caption).foregroundStyle(TodayStyle.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

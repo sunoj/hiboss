@@ -15,23 +15,58 @@ extension SessionThreadLogic {
 
     private static func timeline(_ threads: [MessageThread]) -> [Item] {
         threads.flatMap { thread in
-            let members = [thread.message] + thread.entries
-            let byID = Dictionary(members.map { ($0.id.rawValue, $0) }, uniquingKeysWith: { first, _ in first })
-            return members.map { message in
-                let date = ISODate.parse(message.createdAt) ?? .distantPast
-                var parentID = message.replyTo
-                var seen: Set<String> = []
-                while let id = parentID, let parent = byID[id], (ISODate.parse(parent.createdAt) ?? .distantPast) == date,
-                      seen.insert(id).inserted {
-                    parentID = parent.replyTo
-                }
-                return Item(thread: thread, message: message, date: date, depth: seen.count)
+            let dated = ([thread.message] + thread.entries).map {
+                (message: $0, date: ISODate.parse($0.createdAt) ?? .distantPast)
+            }
+            let links = Dictionary(dated.map {
+                ($0.message.id.rawValue, Link(date: $0.date, parent: $0.message.replyTo))
+            }, uniquingKeysWith: { first, _ in first })
+            var lengths: [String: Int] = [:]
+            return dated.map { message, date in
+                let depth = ancestorCount(message.replyTo, at: date, links: links, lengths: &lengths)
+                return Item(thread: thread, message: message, date: date, depth: depth)
             }
         }.sorted {
             if $0.date != $1.date { return $0.date < $1.date }
             if $0.depth != $1.depth { return $0.depth < $1.depth }
             return $0.message.id.rawValue < $1.message.id.rawValue
         }
+    }
+
+    private struct Link {
+        let date: Date
+        let parent: String?
+    }
+
+    // Count distinct same-time ancestors, including each member of a malformed cycle once.
+    private static func ancestorCount(_ parent: String?, at date: Date, links: [String: Link],
+                                      lengths: inout [String: Int]) -> Int {
+        guard let parent, links[parent]?.date == date else { return 0 }
+        if let known = lengths[parent] { return known }
+        var path: [String] = []
+        var indices: [String: Int] = [:]
+        var next: String? = parent
+        var count = 0
+        while let id = next, let link = links[id], link.date == date {
+            if let known = lengths[id] {
+                count = known
+                break
+            }
+            if let start = indices[id] {
+                count = path.count - start
+                for member in path[start...] { lengths[member] = count }
+                path.removeSubrange(start...)
+                break
+            }
+            indices[id] = path.count
+            path.append(id)
+            next = link.parent
+        }
+        for member in path.reversed() {
+            count += 1
+            lengths[member] = count
+        }
+        return count
     }
 
     static func cards(threads: [MessageThread], pinned: Set<MessageID>,

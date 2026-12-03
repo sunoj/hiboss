@@ -85,7 +85,8 @@ struct HistoryThreadRow: View {
                 if SessionThreadLogic.hasDetails(message) { metadata }
                 SessionThreadEntries(thread: thread, entries: visibleEntries ?? thread.entries)
             } else {
-                if !visibleReplies.isEmpty { HistoryReplies(replies: visibleReplies).equatable() }
+                let replies = visibleReplies
+                if !replies.isEmpty { HistoryReplies(replies: replies).equatable() }
                 metadata
             }
         }
@@ -113,9 +114,10 @@ struct HistoryThreadRow: View {
     private var visibleReplies: [HistoryMessage] {
         switch thread.outcome(at: now) {
         case .chosen, .autoSelected:
-            thread.replies.filter { $0.id != thread.newestReply?.id }
+            let newestID = thread.newestReply?.id
+            return thread.replies.filter { $0.id != newestID }
         default:
-            thread.replies
+            return thread.replies
         }
     }
 
