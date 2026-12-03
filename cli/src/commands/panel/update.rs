@@ -5,20 +5,24 @@
 use crate::{client::HiBossClient, session};
 use clap::Args;
 use futures_util::SinkExt;
-use serde_json::{json, Value};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 use std::error::Error;
 use std::path::PathBuf;
 use tokio::io::AsyncReadExt;
-use tokio_tungstenite::tungstenite::Message;
+
 
 use super::relay_helpers::live_epoch;
-use super::transport::{connect, diff_values, merge_object, new_id, receive_frame, release, Connection, RelayFailure, Snapshot};
+use super::transport::{connect, diff_values, merge_object, observation, receive_frame, release, Connection, RelayFailure, Snapshot};
 #[cfg(test)]
 use super::transport::release_error;
 
 #[derive(Debug, Args)]
 pub struct PanelUpdateArgs {
     pub panel_id: String,
+    #[command(flatten)]
+    pub visibility: super::VisibilityArgs,
     #[arg(value_name = "JSON", conflicts_with = "file")]
     pub json: Option<String>,
     #[arg(long, value_name = "FILE", conflicts_with = "json")]
@@ -35,8 +39,9 @@ pub async fn run(args: &PanelUpdateArgs, client: &HiBossClient) -> Result<(), Bo
     session::write_panel_epoch(&args.panel_id, Some(&connection.epoch))?;
     let desired = merge_task(snapshot.task.clone(), partial)?;
     let ops = diff_values(&snapshot.task, &desired, "/task");
-    let kind = if ops.is_empty() { "state.unchanged" } else { "state.update" };
-    connection.writer.send(Message::Text(json!({"protocolVersion":2,"kind":kind,"panelId":args.panel_id,"definitionRevision":revision,"epoch":connection.epoch,"updateId":new_id(),"baseSequence":snapshot.sequence,"ops":ops}).to_string().into())).await?;
+    let frame = observation(&args.panel_id, revision, &connection.epoch, snapshot.sequence, ops,
+        args.visibility.renew_for);
+    connection.writer.send(frame).await?;
     let sequence = receive_ack(&mut connection).await?;
     release(&mut connection, &args.panel_id, revision).await?;
     session::write_panel_epoch(&args.panel_id, None)?;
@@ -72,7 +77,8 @@ async fn connect_with_recovery(client: &HiBossClient, panel_id: &str, revision: 
             let live = live_epoch(&state);
             if live.is_some() && live == recorded { return connect(client, panel_id, revision, live.as_deref()).await; }
             let exact = live.map_or_else(|| "<live-epoch>".to_owned(), |epoch| epoch);
-            Err(format!("panel lease_conflict: live epoch is {exact}; retry with `hiboss panel update {panel_id} --takeover-epoch {exact}`").into())
+            Err(format!("panel lease_conflict: inspect the live epoch, then retry the original command \
+                with --takeover-epoch {exact}").into())
         }
         Err(error) => Err(error),
     }

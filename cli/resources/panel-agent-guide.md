@@ -32,7 +32,7 @@ Live `$state` bindings reach the boss through `Metric.value`, `Text.text`, `Prog
 chart `values` and `Table.rowsBinding`; input elements bind through `$bindState` for
 questionnaires. Labels, `Status` props and table columns are literal. Series and tables use a wide wall tile.
 For session checklists, export `hiboss panel example todo`. Build `initialState.task` and later snapshots
-with `hiboss panel todo-state items.json`. Apply each snapshot with `hiboss panel update ID --file task.json`.
+with `hiboss panel todo-state items.json`. Apply each snapshot with `hiboss panel update ID --keep-deadline --file task.json`.
 Run `hiboss panel example` for names and descriptions. Set the exported panel's `taskKey` and replace
 illustrative values with observed state. The registered session supplies `sessionId`; set `targetBossId`
 when needed. Bind chart and table data to state for live updates.
@@ -127,8 +127,8 @@ hiboss panel publish test-panel.json --run-id TEST_RUN_ID
 `update` applies one partial task object and exits after the accepted sequence:
 
 ```bash
-hiboss panel update PANEL_ID '{"fraction":0.72,"rate":210,"etaSeconds":14,"rateSeries":[184,null,196,202,210]}'
-hiboss panel update PANEL_ID --file progress.json
+hiboss panel update PANEL_ID --renew-for 3600 '{"fraction":0.72,"rate":210,"etaSeconds":14,"rateSeries":[184,null,196,202,210]}'
+hiboss panel update PANEL_ID --keep-deadline --file progress.json
 ```
 
 Without JSON or `--file`, `update` reads one object from stdin. It claims a lease,
@@ -138,8 +138,15 @@ acknowledgement, releases the lease, and prints the accepted sequence.
 `stream` consumes newline-delimited partial task objects, without a `task` wrapper:
 
 ```bash
-printf '%s\n' '{"fraction":0.76,"rate":215,"etaSeconds":12,"rateSeries":[184,null,196,202,210,215]}' | hiboss panel stream PANEL_ID
+printf '%s\n' '{"fraction":0.76,"rate":215,"etaSeconds":12,"rateSeries":[184,null,196,202,210,215]}' | hiboss panel stream PANEL_ID --renew-for 3600
 ```
+
+Each update or stream requires either `--renew-for SECONDS` or `--keep-deadline`.
+The former sets the deadline from each accepted observation, including an unchanged reading.
+The latter keeps the current deadline. Publication defaults to one hour. Set
+`lifecycle.initialVisibilitySeconds` to override it. Both durations accept 1 to 86400 seconds.
+On expiry the card leaves Watching. Its task, history and requests stay available.
+An explicit renewal returns the same automatic card. Pins and manual archives take precedence.
 
 A stream renews its lease every 15 seconds and releases it after the final EOF
 acknowledgement. Repeated observations use `state.unchanged`; submit only checked
@@ -156,7 +163,7 @@ the state and use the exact command named by the error:
 
 ```bash
 hiboss panel state PANEL_ID
-hiboss panel stream PANEL_ID --takeover-epoch EXACT_EPOCH
+hiboss panel stream PANEL_ID --renew-for 3600 --takeover-epoch EXACT_EPOCH
 ```
 
 Do not fight another executor in a retry loop.

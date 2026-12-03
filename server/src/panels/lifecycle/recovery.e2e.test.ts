@@ -43,14 +43,14 @@ describe('durable lifecycle recovery', () => {
 
   it('rejects writes after lease expiry and issues a fresh server epoch', async () => {
     const id = await publish(); const producer = await connect(id); const epoch = await claim(producer);
-    producer.send({ kind: 'state.unchanged', epoch, updateId: 'before-expiry', baseSequence: 0 });
+    producer.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, updateId: 'before-expiry', baseSequence: 0 });
     await producer.next('state.ack');
     const prior = await state(id);
     await runInDurableObject(stub(), async (_instance, context) => {
       const lease = await context.storage.get<Record<string, unknown>>(`lease:${id}`);
       await context.storage.put(`lease:${id}`, { ...lease, expiresAt: Date.now() - 1 });
     });
-    producer.send({ kind: 'state.unchanged', epoch, updateId: 'expired', baseSequence: 0 });
+    producer.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, updateId: 'expired', baseSequence: 0 });
     expect(await producer.next('error')).toMatchObject({ code: 'fenced_epoch' });
     expect(await claim(producer)).not.toBe(epoch);
     expect(await state(id)).toMatchObject({ lastObservedAt: prior.lastObservedAt, observationVersion: prior.observationVersion });
@@ -60,7 +60,7 @@ describe('durable lifecycle recovery', () => {
   it('keeps an expired running panel readable without changing stored state', async () => {
     const id = await publish({ mode: 'monitor', expectedUpdateIntervalSeconds: 5 });
     const producer = await connect(id); const epoch = await claim(producer);
-    producer.send({ kind: 'state.unchanged', epoch, updateId: 'expiry-observation', baseSequence: 0 });
+    producer.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, updateId: 'expiry-observation', baseSequence: 0 });
     await producer.next('state.ack');
     const before = await runInDurableObject(stub(), async (_instance, context) => context.storage.get<Record<string, unknown>>(`snapshot:${id}`));
     await runInDurableObject(stub(), async (_instance, context) => {
@@ -92,7 +92,7 @@ describe('durable lifecycle recovery', () => {
       const claimed = await engine.execute(id, getTestAgentId(), 'producer', 'lease', { protocolVersion: 2, action: 'claim', definitionRevision: 1, requestId: 'coalesce-claim' });
       const epoch = (claimed as { epoch?: unknown }).epoch;
       if (typeof epoch !== 'string') throw new Error('Missing server epoch');
-      const update = { protocolVersion: 2, kind: 'state.unchanged', epoch, definitionRevision: 1, baseSequence: 0 };
+      const update = { protocolVersion: 2, kind: 'state.unchanged', renewForSeconds: null, epoch, definitionRevision: 1, baseSequence: 0 };
       await engine.execute(id, getTestAgentId(), 'producer', 'update', { ...update, updateId: 'one' });
       await engine.execute(id, getTestAgentId(), 'producer', 'update', { ...update, updateId: 'two' });
     });
@@ -114,7 +114,7 @@ describe('durable lifecycle recovery', () => {
       const claimed = await engine.execute(id, getTestAgentId(), 'producer', 'lease', { protocolVersion: 2, action: 'claim', definitionRevision: 1, requestId: 'failing-mirror-claim' });
       const epoch = (claimed as { epoch?: unknown }).epoch;
       if (typeof epoch !== 'string') throw new Error('Missing server epoch');
-      const result = await engine.execute(id, getTestAgentId(), 'producer', 'update', { protocolVersion: 2, kind: 'state.unchanged', epoch, definitionRevision: 1, updateId: 'failing-mirror-update', baseSequence: 0 });
+      const result = await engine.execute(id, getTestAgentId(), 'producer', 'update', { protocolVersion: 2, kind: 'state.unchanged', renewForSeconds: null, epoch, definitionRevision: 1, updateId: 'failing-mirror-update', baseSequence: 0 });
       expect(result).toMatchObject({ kind: 'state.ack', observationVersion: 1 });
     });
     expect((await state(id)).observationVersion).toBe(1);
@@ -122,7 +122,7 @@ describe('durable lifecycle recovery', () => {
 
   it('persists the exact final observation during terminal commit', async () => {
     const id = await publish(); const producer = await connect(id); const epoch = await claim(producer);
-    producer.send({ kind: 'state.unchanged', epoch, updateId: 'terminal-observation', baseSequence: 0 });
+    producer.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, updateId: 'terminal-observation', baseSequence: 0 });
     await producer.next('state.ack');
     const current = await state(id);
     const row = await env.DB.prepare('SELECT lifecycle_json FROM panels WHERE panel_id = ?').bind(id).first<{ lifecycle_json: string }>();

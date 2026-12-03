@@ -13,7 +13,7 @@ describe('v2 live relay', () => {
     const id = await publish();
     const producer = await connect(id);
     const epoch = await claim(producer);
-    producer.send({ kind: 'state.update', epoch, updateId: 'one', baseSequence: 0, ops: [{ op: 'replace', path: '/task/done', value: 9 }] });
+    producer.send({ kind: 'state.update', renewForSeconds: null, epoch, updateId: 'one', baseSequence: 0, ops: [{ op: 'replace', path: '/task/done', value: 9 }] });
     expect(await producer.next('state.ack')).toMatchObject({ sequence: 1, observationVersion: 1, task: { done: 9, items: [] } });
     producer.socket.close();
     const subscriber = await connect(id, true);
@@ -25,12 +25,13 @@ describe('v2 live relay', () => {
     const id = await publish(); const producer = await connect(id); const epoch = await claim(producer);
     const baseline = await state(id);
     expect(baseline.lastObservedAt).toBeNull();
+    expect(baseline.visibleUntil).toBeTypeOf('string');
     producer.send({ kind: 'lease.renew', epoch });
     await producer.next('state.observation');
-    expect((await state(id)).observationVersion).toBe(0);
-    producer.send({ kind: 'state.unchanged', epoch, updateId: 'observed', baseSequence: 0 });
+    expect(await state(id)).toMatchObject({ observationVersion: 0, visibleUntil: baseline.visibleUntil });
+    producer.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, updateId: 'observed', baseSequence: 0 });
     const ack = await producer.next('state.ack');
-    expect(ack).toMatchObject({ sequence: 0, observationVersion: 1 });
+    expect(ack).toMatchObject({ sequence: 0, observationVersion: 1, visibleUntil: baseline.visibleUntil });
     expect(Date.parse(ack.staleAt!) - Date.parse(ack.lastObservedAt!)).toBe(15_000);
     expect(ack).not.toHaveProperty('expiresAt');
     expect(await state(id)).not.toHaveProperty('expiresAt');
@@ -52,19 +53,21 @@ describe('v2 live relay', () => {
     expect(ended.status).toBe(404);
   });
 
-  it('keeps checkpoints free of visibility deadlines across a producer epoch change', async () => {
+  it('preserves the Watching deadline across a producer epoch change', async () => {
     const id = await publish(); const producer = await connect(id); const epoch = await claim(producer);
+    const deadline = (await state(id)).visibleUntil;
     expect(await state(id)).not.toHaveProperty('expiresAt');
     producer.send({ kind: 'lease.release', epoch });
     await producer.next('lease.release.ack');
     expect(await claim(producer)).not.toBe(epoch);
     expect(await state(id)).not.toHaveProperty('expiresAt');
+    expect((await state(id)).visibleUntil).toBe(deadline);
     producer.socket.close();
   });
 
   it('deduplicates array append and rejects invalid patches atomically', async () => {
     const id = await publish(); const producer = await connect(id); const epoch = await claim(producer);
-    const update = { kind: 'state.update', epoch, updateId: 'append', baseSequence: 0, ops: [{ op: 'add', path: '/task/items/-', value: 'a' }] };
+    const update = { kind: 'state.update', renewForSeconds: null, epoch, updateId: 'append', baseSequence: 0, ops: [{ op: 'add', path: '/task/items/-', value: 'a' }] };
     producer.send(update); const first = await producer.next('state.ack');
     const start = producer.frames.length; producer.send(update);
     expect(await producer.next('state.ack', start)).toEqual(first);
@@ -80,7 +83,7 @@ describe('v2 live relay', () => {
     second.send({ kind: 'lease.claim', requestId: 'uninvited' });
     expect(await second.next('error')).toMatchObject({ code: 'lease_conflict' });
     const replacement = await claim(second, epoch); expect(replacement).not.toBe(epoch);
-    first.send({ kind: 'state.unchanged', epoch, updateId: 'old', baseSequence: 0 });
+    first.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, updateId: 'old', baseSequence: 0 });
     expect(await first.next('error')).toMatchObject({ code: 'fenced_epoch' });
     first.socket.close(); second.socket.close();
   });
@@ -100,14 +103,14 @@ describe('v2 live relay', () => {
   it('pauses a live producer, resumes with new ownership, and freezes the completed result', async () => {
     const id = await publish(); const producer = await connect(id); const epoch = await claim(producer);
     expect((await control(id, 'pause', 1, await state(id))).status).toBe(200);
-    producer.send({ kind: 'state.unchanged', epoch, updateId: 'paused', baseSequence: 0 });
+    producer.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, updateId: 'paused', baseSequence: 0 });
     expect(await producer.next('error')).toMatchObject({ code: 'panel_paused' });
     expect((await control(id, 'resume', 2, await state(id))).status).toBe(200);
     const newEpoch = await claim(producer); expect(newEpoch).not.toBe(epoch);
     expect((await control(id, 'complete', 3, await state(id))).status).toBe(200);
     const final = await state(id);
     const start = producer.frames.length;
-    producer.send({ kind: 'state.update', epoch: newEpoch, updateId: 'late', baseSequence: 0, ops: [{ op: 'replace', path: '/task/done', value: 99 }] });
+    producer.send({ kind: 'state.update', renewForSeconds: null, epoch: newEpoch, updateId: 'late', baseSequence: 0, ops: [{ op: 'replace', path: '/task/done', value: 99 }] });
     expect(await producer.next('error', start)).toMatchObject({ code: 'panel_ended' });
     expect(await state(id)).toMatchObject({ task: final.task, epoch: final.epoch, sequence: final.sequence, observationVersion: final.observationVersion });
     producer.socket.close();

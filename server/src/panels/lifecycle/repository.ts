@@ -2,6 +2,7 @@
 // Exports record, checkpoint, preference, and publication policy helpers.
 // Dependencies: D1, definition validation, and lifecycle contracts.
 
+import { DEFAULT_VISIBILITY_SECONDS, validVisibilitySeconds, visibleUntil } from './visibility';
 import { storedReceipt } from './stored';
 import { bossCanAccessAgent } from '../access';
 import { validateAnswers, validateAnswerSchema } from '@hiboss/panel-runtime';
@@ -30,10 +31,14 @@ export async function authorize(db: D1Database, row: PanelRecord, identity: stri
   const access = await bossCanAccessAgent(db, boss, agent);
   if (!access) throw new PanelFault('not_found', 404);
 }
+export function initialVisibilityDeadline(row: PanelRecord): string {
+  const lifecycle: Lifecycle = JSON.parse(row.lifecycle_json);
+  return visibleUntil(Date.parse(row.created_at), lifecycle.initialVisibilitySeconds ?? DEFAULT_VISIBILITY_SECONDS);
+}
 export function initialCheckpoint(row: PanelRecord): Checkpoint {
   const root = JSON.parse(row.initial_state_json) as Record<string, JsonValue>;
   return { protocolVersion: 2, serverTime: Date.now(), panelId: row.panel_id, definitionRevision: row.definition_revision, epoch: null, sequence: 0,
-    task: root.task, observationVersion: 0, lastObservedAt: null, staleAt: null, leaseExpiresAt: null, persistedAt: 0 };
+    visibleUntil: initialVisibilityDeadline(row), task: root.task, observationVersion: 0, lastObservedAt: null, staleAt: null, leaseExpiresAt: null, persistedAt: 0 };
 }
 export function validateTask(row: PanelRecord, task: unknown): asserts task is JsonValue {
   const schema = validateAnswerSchema(JSON.parse(row.state_schema_json));
@@ -42,13 +47,17 @@ export function validateTask(row: PanelRecord, task: unknown): asserts task is J
 export function publicationLifecycle(value: unknown): Lifecycle {
   if (value === undefined) return defaultLifecycle();
   if (isRecord(value) && 'ttlSeconds' in value) {
-    throw new PanelFault('invalid_lifecycle', 422, 'Cards stay visible until they end; ttlSeconds was removed');
+    throw new PanelFault('invalid_lifecycle', 422, 'Use initialVisibilitySeconds to set the initial Watching deadline');
   }
-  if (!isRecord(value) || Object.keys(value).some(k => !['mode', 'expectedUpdateIntervalSeconds'].includes(k))) throw new PanelFault('invalid_lifecycle', 422);
+  if (!isRecord(value) || Object.keys(value).some(k => !['mode', 'expectedUpdateIntervalSeconds', 'initialVisibilitySeconds'].includes(k))) throw new PanelFault('invalid_lifecycle', 422);
+  const initialVisibilitySeconds = value.initialVisibilitySeconds;
+  if (initialVisibilitySeconds !== undefined && !validVisibilitySeconds(initialVisibilitySeconds)) {
+    throw new PanelFault('invalid_lifecycle', 422, 'initialVisibilitySeconds must be 1 to 86400 seconds');
+  }
   const mode = value.mode ?? 'run';
   const interval = value.expectedUpdateIntervalSeconds ?? 15;
   if (!['run', 'monitor'].includes(String(mode)) || typeof interval !== 'number' || !Number.isInteger(interval) || interval < 5 || interval > 3600) throw new PanelFault('invalid_lifecycle', 422);
-  return { ...defaultLifecycle(), mode: mode as Lifecycle['mode'], expectedUpdateIntervalSeconds: interval };
+  return { ...defaultLifecycle(), mode: mode as Lifecycle['mode'], expectedUpdateIntervalSeconds: interval, initialVisibilitySeconds };
 }
 export function parsePreference(valueJson: string | null | undefined): Preference {
   return valueJson ? JSON.parse(valueJson) as Preference : defaultPreference();

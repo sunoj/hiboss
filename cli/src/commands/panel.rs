@@ -68,6 +68,16 @@ pub enum PanelCommand {
 }
 
 #[derive(Debug, Args)]
+pub struct VisibilityArgs {
+    #[arg(long, value_name = "SECONDS", value_parser = clap::value_parser!(u32).range(1..=86_400),
+          conflicts_with = "keep_deadline", required_unless_present = "keep_deadline",
+          help = "Set the Watching deadline this many seconds after each accepted observation")]
+    renew_for: Option<u32>,
+    #[arg(long, help = "Keep the existing Watching deadline when reporting observations")]
+    keep_deadline: bool,
+}
+
+#[derive(Debug, Args)]
 pub struct PanelControlArgs {
     pub id: String,
     pub file: PathBuf,
@@ -214,6 +224,28 @@ fn stable_key(value: &Value, run_id: Option<&str>) -> String { let input = json!
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn observations_require_exactly_one_valid_visibility_choice() {
+        #[derive(clap::Parser)]
+        struct Panel {
+            #[command(subcommand)]
+            command: PanelCommand,
+        }
+        use clap::Parser;
+        for command in ["update", "stream"] {
+            let parse = |flags: &[&str]| {
+                Panel::try_parse_from(["panel", command, "id"].into_iter().chain(flags.iter().copied()))
+            };
+            for valid in [&["--keep-deadline"][..], &["--renew-for", "1"], &["--renew-for", "86400"]] {
+                assert!(parse(valid).is_ok());
+            }
+            for invalid in [&[][..], &["--renew-for", "0"], &["--renew-for", "86401"],
+                &["--renew-for", "10", "--keep-deadline"]] {
+                assert!(parse(invalid).is_err());
+            }
+        }
+    }
 
     #[test]
     fn stable_key_is_repeatable_for_same_document() { let value = json!({"title":"panel"}); assert_eq!(stable_key(&value, None), stable_key(&value, None)); }

@@ -125,7 +125,7 @@ describe('panel connection authorization', () => {
     const producer = await connect(producerTicket.ticket);
     producer.ws.send(JSON.stringify({ protocolVersion: 2, kind: 'subscribe', panelId: PANEL_A }));
     await waitForMessage();
-    producer.ws.send(JSON.stringify({ protocolVersion: 2, kind: 'state.update', panelId: PANEL_B, epoch: 'wrong-panel', baseSequence: 0, ops: [] }));
+    producer.ws.send(JSON.stringify({ protocolVersion: 2, kind: 'state.update', renewForSeconds: null, panelId: PANEL_B, epoch: 'wrong-panel', baseSequence: 0, ops: [] }));
     await waitForMessage();
     expect(producer.messages.some((message) => message.code === 'permission_denied')).toBe(true);
     subscriber.ws.close();

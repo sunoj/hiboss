@@ -5,16 +5,17 @@
 import { panelTargetAccessSql } from '../../access';
 import { bodyHash, isRecord } from '../../definition/helpers';
 import { commitControl, parseControl, prepareControl, type PendingControl } from '../../lifecycle/control';
-import { authorize, initialCheckpoint, operationReceipt, readRecord, validateTask, type PanelRecord } from '../../lifecycle/repository';
+import { authorize, initialCheckpoint, initialVisibilityDeadline, operationReceipt, readRecord, validateTask, type PanelRecord } from '../../lifecycle/repository';
 import { LEASE_MS, PanelFault, terminal, type Checkpoint, type Lifecycle } from '../../lifecycle/types';
 import { prepareDefinition } from '../../lifecycle/definition';
 import { blockingRequest, silentSession } from '../../lifecycle/settlement';
 import type { LostReason } from '../../lifecycle/types';
+import { renewalSeconds, visibleUntil } from '../../lifecycle/visibility';
 import { applyTaskPatch } from './patch';
 
 import { storedReceipt, storedCheckpoint, storedLifecycle } from '../../lifecycle/stored';
 import { revivalLease, type ProducerLease as Lease } from './revival';
-interface UpdateReceipt { id: string; hash: string; expiresAt: number; frame: Checkpoint & { kind: string }; }
+import { updateReceipts } from './update-receipts';
 export class PanelEngine {
   private queues = new Map<string, Promise<unknown>>();
   constructor(private storage: DurableObjectStorage, private db: D1Database, private broadcast: (panelId: string, frame: unknown) => Promise<void>,
@@ -43,6 +44,7 @@ export class PanelEngine {
     await this.recover(panelId);
     let current = await readRecord(this.db, panelId);
     if (!isRecord(body) || body.protocolVersion !== 2) throw new PanelFault('unsupported_protocol', 400);
+    const seconds = action === 'update' ? renewalSeconds(body.renewForSeconds) : null;
     if ((action === 'lease' && body.action === 'claim') || action === 'update') {
       const lifecycle = storedLifecycle(current.lifecycle_json);
       if (lifecycle.taskState === 'lost') {
@@ -61,7 +63,7 @@ export class PanelEngine {
       }
     }
     if (action === 'lease') return await this.lease(current, body);
-    if (action === 'update') return await this.update(current, body);
+    if (action === 'update') return await this.update(current, body, seconds);
     throw new PanelFault('invalid_command', 422);
   }
 
@@ -78,13 +80,13 @@ export class PanelEngine {
   private async snapshot(row: PanelRecord): Promise<Checkpoint> {
     if (row.final_snapshot_json) {
       const final = storedCheckpoint(row.final_snapshot_json);
-      return { ...final, serverTime: Date.now() };
+      return { ...final, visibleUntil: final.visibleUntil ?? initialVisibilityDeadline(row), serverTime: Date.now() };
     }
     const snapshot = await this.storage.get<Checkpoint>(`snapshot:${row.panel_id}`);
     if (snapshot && 'expiresAt' in snapshot) delete snapshot.expiresAt;
     const checkpoint = snapshot?.definitionRevision === row.definition_revision ? snapshot : initialCheckpoint(row);
     const lease = await this.storage.get<Lease>(`lease:${row.panel_id}`);
-    return { ...checkpoint, serverTime: Date.now(), leaseExpiresAt: lease ? new Date(lease.expiresAt).toISOString() : null };
+    return { ...checkpoint, visibleUntil: checkpoint.visibleUntil ?? initialVisibilityDeadline(row), serverTime: Date.now(), leaseExpiresAt: lease ? new Date(lease.expiresAt).toISOString() : null };
   }
 
   private requireRunning(row: PanelRecord): Lifecycle {
@@ -129,7 +131,7 @@ export class PanelEngine {
     return { kind: 'lease.ack', epoch: lease.epoch, leaseExpiresAt: new Date(lease.expiresAt).toISOString(), snapshot: baseline };
   }
 
-  private async update(row: PanelRecord, body: Record<string, unknown>): Promise<unknown> {
+  private async update(row: PanelRecord, body: Record<string, unknown>, seconds: number | null): Promise<unknown> {
     const lifecycle = this.requireRunning(row);
     const now = Date.now();
     const lease = await this.storage.get<Lease>(`lease:${row.panel_id}`);
@@ -139,14 +141,8 @@ export class PanelEngine {
     if (!lease || lease.expiresAt <= now || body.epoch !== lease.epoch) throw new PanelFault('fenced_epoch');
     if (body.definitionRevision !== row.definition_revision) throw new PanelFault('revision_conflict');
     if (typeof body.updateId !== 'string' || !body.updateId || body.updateId.length > 128) throw new PanelFault('invalid_update', 422);
-    const hash = await bodyHash(body);
-    const receipts = (await this.storage.get<UpdateReceipt[]>(`receipts:${row.panel_id}`) ?? []).filter(r => r.expiresAt > now);
-    const previous = receipts.find(r => r.id === body.updateId);
-    if (previous) {
-      if (previous.hash !== hash) throw new PanelFault('idempotency_conflict');
-      if ('expiresAt' in previous.frame) delete previous.frame.expiresAt;
-      return previous.frame;
-    }
+    const { hash, receipts, previous } = await updateReceipts(this.storage, row.panel_id, body, now);
+    if (previous) return previous.frame;
     const snapshot = await this.snapshot(row);
     if (body.baseSequence !== snapshot.sequence) throw new PanelFault('resync_required');
     if (!['state.update', 'state.unchanged'].includes(String(body.kind))) throw new PanelFault('invalid_update', 422);
@@ -154,7 +150,9 @@ export class PanelEngine {
     if (!changed && body.ops !== undefined && (!Array.isArray(body.ops) || body.ops.length)) throw new PanelFault('invalid_update', 422);
     const task = changed ? applyTaskPatch(snapshot.task, body.ops) : snapshot.task;
     validateTask(row, task);
-    const next: Checkpoint = { ...snapshot, serverTime: now, task, sequence: snapshot.sequence + (changed ? 1 : 0), observationVersion: snapshot.observationVersion + 1,
+    const next: Checkpoint = { ...snapshot, serverTime: now, task,
+      visibleUntil: seconds === null ? snapshot.visibleUntil : visibleUntil(now, seconds),
+      sequence: snapshot.sequence + (changed ? 1 : 0), observationVersion: snapshot.observationVersion + 1,
       lastObservedAt: new Date(now).toISOString(), staleAt: new Date(now + Math.max(15, 2 * lifecycle.expectedUpdateIntervalSeconds) * 1000).toISOString(), persistedAt: now };
     const frame = { ...next, kind: 'state.ack' };
     receipts.push({ id: body.updateId, hash, expiresAt: now + 600_000, frame });

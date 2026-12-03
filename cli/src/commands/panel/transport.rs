@@ -27,6 +27,8 @@ pub(crate) struct RelayFrame {
     pub(crate) task: Option<Value>,
     pub(crate) epoch: Option<String>,
     pub(crate) snapshot: Option<Snapshot>,
+    #[serde(rename = "visibleUntil")]
+    pub(crate) visible_until: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -64,6 +66,13 @@ pub(crate) async fn connect(
         claim["sessionId"] = json!(session);
     }
     if let Some(epoch) = takeover { claim["takeoverEpoch"] = json!(epoch); }
+    let baseline = receive_frame(&mut reader, "subscribe").await?;
+    if baseline.kind == "error" {
+        return Err(Box::new(RelayFailure { code: baseline.code.unwrap_or_default() }));
+    }
+    if baseline.kind != "state.snapshot" || baseline.visible_until.is_none() {
+        return Err("relay does not support Watching deadlines; update the server".into());
+    }
     writer.send(Message::Text(claim.to_string().into())).await?;
     loop {
         let frame = receive_frame(&mut reader, "handshake").await?;
@@ -150,6 +159,18 @@ pub(crate) fn same_value(old: &Value, new: &Value) -> bool {
 
 fn escape_pointer(value: &str) -> String { value.replace('~', "~0").replace('/', "~1") }
 
+pub(crate) fn observation(
+    panel: &str, revision: u64, epoch: &str, sequence: u64, ops: Vec<Value>, renew_for: Option<u32>,
+) -> Message {
+    let kind = if ops.is_empty() { "state.unchanged" } else { "state.update" };
+    let frame = json!({
+        "protocolVersion": 2, "kind": kind, "panelId": panel, "definitionRevision": revision,
+        "epoch": epoch, "updateId": new_id(), "baseSequence": sequence, "ops": ops,
+        "renewForSeconds": renew_for
+    });
+    Message::Text(frame.to_string().into())
+}
+
 pub(crate) fn new_id() -> String {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |duration| duration.as_nanos());
     format!("hiboss-relay-{}-{nanos}", std::process::id())
@@ -158,6 +179,19 @@ pub(crate) fn new_id() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn observations_send_the_visibility_choice_even_when_task_values_are_unchanged() {
+        for seconds in [None, Some(60)] {
+            for ops in [vec![], vec![json!({"op":"replace","path":"/task/done","value":2})]] {
+                let kind = if ops.is_empty() { "state.unchanged" } else { "state.update" };
+                let message = observation("panel", 1, "epoch", 2, ops, seconds);
+                let frame: Value = serde_json::from_str(message.to_text().expect("text")).expect("frame");
+                assert_eq!(frame["kind"], kind);
+                assert_eq!(frame.get("renewForSeconds"), Some(&json!(seconds)));
+            }
+        }
+    }
 
     #[test]
     fn compares_numeric_json_values_tolerantly() { assert!(same_value(&json!(1), &json!(1.0))); }

@@ -87,7 +87,7 @@ mod tests {
         assert_eq!(value["spec"]["elements"]["throughput"]["props"]["values"]["$state"], "/task/rateSeries");
         let initial = value["initialState"]["task"]["rateSeries"].as_array().expect("series").clone();
         assert!(initial.iter().any(serde_json::Value::is_null));
-        let update = guide.lines().find_map(|line| line.strip_prefix("hiboss panel update PANEL_ID '")).expect("update");
+        let update = guide.lines().find_map(|line| line.strip_prefix("hiboss panel update PANEL_ID --renew-for 3600 '")).expect("update");
         let update: serde_json::Value = serde_json::from_str(update.trim_end_matches('\'')).expect("update JSON");
         let series = update["rateSeries"].as_array().expect("updated series");
         assert_eq!(&series[..initial.len()], initial.as_slice());

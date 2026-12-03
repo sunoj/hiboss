@@ -79,7 +79,7 @@ hiboss progress list --limit 5</code></pre>
 hiboss panel example
 hiboss panel validate panel.json
 hiboss panel publish panel.json      <span class="c"># prints the panel ID</span>
-hiboss panel update &lt;panel-id&gt; '{"fraction":0.68,"rate":[184,null,196]}'
+hiboss panel update &lt;panel-id&gt; --renew-for 3600 '{"fraction":0.68,"rate":[184,null,196]}'
 hiboss panel complete &lt;panel-id&gt;</code></pre>
         <p>Two rules keep panels honest: a gap in a series is <code>null</code>, never zero, and a percentage needs a real total. Complete or fail the panel before ending the session. An open panel can be marked lost when its session ends or after 24 hours without contact.</p>
         <p>For an intake with two or more fields, attach a questionnaire to the panel with <code>hiboss request publish</code> and read the answers with <code>hiboss request wait</code>. See <code>hiboss request --help</code>.</p>

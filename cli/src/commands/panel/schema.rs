@@ -150,10 +150,13 @@ pub(super) fn validate_lifecycle(value: &Value) -> Result<(), ValidationError> {
     let policy = object(value, "/lifecycle", "Lifecycle")?;
     if policy.contains_key("ttlSeconds") {
         return Err(error("invalid_lifecycle", "/lifecycle/ttlSeconds",
-            "Cards stay visible until they end; ttlSeconds was removed"));
+            "Use initialVisibilitySeconds to set the initial Watching deadline"));
     }
-    if policy.keys().any(|key| !["mode", "expectedUpdateIntervalSeconds"].contains(&key.as_str())) {
+    if policy.keys().any(|key| !["mode", "expectedUpdateIntervalSeconds", "initialVisibilitySeconds"].contains(&key.as_str())) {
         return Err(error("invalid_spec", "/lifecycle", "unsupported lifecycle property"));
+    }
+    if policy.get("initialVisibilitySeconds").is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=86_400).contains(&n))) {
+        return Err(error("invalid_spec", "/lifecycle/initialVisibilitySeconds", "must be an integer from 1 to 86400"));
     }
     if policy.get("mode").is_some_and(|value| ![Some("run"), Some("monitor")].contains(&value.as_str())) {
         return Err(error("invalid_spec", "/lifecycle/mode", "must be run or monitor"));

@@ -61,7 +61,7 @@ async function afterChange(token: string, change: () => Promise<void>) {
     const patch = async (value: number) => {
       const start = survivor.frames.length;
       const acked = producer.frames.length;
-      producer.send({ kind: 'state.update', epoch, updateId: crypto.randomUUID(), baseSequence: value,
+      producer.send({ kind: 'state.update', renewForSeconds: null, epoch, updateId: crypto.randomUUID(), baseSequence: value,
         ops: [{ op: 'replace', path: '/task/done', value: value + 1 }] });
       await producer.next('state.ack', acked);
       await survivor.next('state.patch', start);
@@ -120,7 +120,7 @@ it('LP-1 a target boss that loses its grant gets no further frames and is closed
   try {
     expect(revoke.status).toBe(200);
     const start = producer.frames.length;
-    producer.send({ kind: 'state.update', epoch, updateId: crypto.randomUUID(), baseSequence: 0,
+    producer.send({ kind: 'state.update', renewForSeconds: null, epoch, updateId: crypto.randomUUID(), baseSequence: 0,
       ops: [{ op: 'replace', path: '/task/done', value: 1 }] });
     await producer.next('error', start);
     subscriber.subscribe();

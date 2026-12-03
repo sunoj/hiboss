@@ -75,7 +75,7 @@ it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
   const id = await publish();
   const original = await connect(id);
   const epoch = await claim(original);
-  original.send({ kind: 'state.update', epoch, baseSequence: 0, updateId: 'first',
+  original.send({ kind: 'state.update', renewForSeconds: null, epoch, baseSequence: 0, updateId: 'first',
     ops: [{ op: 'replace', path: '/task/done', value: 1 }] });
   await original.next('state.ack');
   original.socket.close();
@@ -92,7 +92,7 @@ it.each(['claim', 'update'])('revives lost work on owner %s', async action => {
       await producer.next('lease.ack');
     }
     else {
-      const update = { kind: 'state.update', epoch: null, baseSequence: 1, updateId: 'recover', sessionId,
+      const update = { kind: 'state.update', renewForSeconds: null, epoch: null, baseSequence: 1, updateId: 'recover', sessionId,
         ops: [{ op: 'replace', path: '/task/done', value: 4 }] };
       const before = producer.frames.length;
       producer.send(update);
@@ -129,7 +129,7 @@ it('checks observations and blocking input before settling a silent running pane
   expect((await create(blocked)).status).toBe(201);
   const producer = await connect(observed);
   const epoch = await claim(producer);
-  producer.send({ kind: 'state.unchanged', epoch, baseSequence: 0, updateId: 'fresh' });
+  producer.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, baseSequence: 0, updateId: 'fresh' });
   await producer.next('state.ack');
   producer.send({ kind: 'lease.release', epoch });
   await producer.next('lease.release.ack');
@@ -148,7 +148,7 @@ it('keeps settlement internal and preserves the frozen checkpoint and operation 
   const producer = await connect(id);
   try {
     const epoch = await claim(producer);
-    producer.send({ kind: 'state.update', epoch, baseSequence: 0, updateId: 'before-loss',
+    producer.send({ kind: 'state.update', renewForSeconds: null, epoch, baseSequence: 0, updateId: 'before-loss',
       ops: [{ op: 'replace', path: '/task/done', value: 3 }] });
     await producer.next('state.ack');
     for (const path of ['/__settle', `/api/panels/${id}/__settle`]) {
@@ -159,7 +159,7 @@ it('keeps settlement internal and preserves the frozen checkpoint and operation 
     await ended();
     expect(await producer.next('panel.changed')).toMatchObject({ metadataVersion: 2 });
     expect(await state(id)).toMatchObject({ epoch, sequence: 1, task: { done: 3 }, leaseExpiresAt: null });
-    producer.send({ kind: 'state.update', epoch, baseSequence: 1, updateId: 'fenced',
+    producer.send({ kind: 'state.update', renewForSeconds: null, epoch, baseSequence: 1, updateId: 'fenced',
       ops: [{ op: 'replace', path: '/task/done', value: 0 }] });
     expect(await producer.next('error')).toMatchObject({ code: 'fenced_epoch' });
     const operation = await env.DB.prepare(`SELECT o.idempotency_key, b.delivered_at FROM panel_operations o
@@ -176,7 +176,7 @@ it.each([['fail', 'failed'], ['cancel', 'cancelled']])('allows a late %s', async
   expect(await lifecycle(id)).toMatchObject({ taskState, lostReason: 'session_ended' });
 });
 
-it('projects legacy metadata, frozen snapshots and receipts without exposing visibility deadlines', async () => {
+it('projects legacy metadata, frozen snapshots and receipts without exposing obsolete expiry fields', async () => {
   const id = await publish();
   await ended();
   await env.DB.prepare(`UPDATE panels SET lifecycle_json = json_set(lifecycle_json,

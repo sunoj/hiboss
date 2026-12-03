@@ -112,11 +112,11 @@ it('keeps data updates, unchanged observations, and lease renewals off the wall'
   try {
     await expect.poll(() => boss.frames.length).toBe(2);
     const epoch = await claim(producer);
-    producer.send({ kind: 'state.update', epoch, updateId: 'wall-data', baseSequence: 0,
+    producer.send({ kind: 'state.update', renewForSeconds: null, epoch, updateId: 'wall-data', baseSequence: 0,
       ops: [{ op: 'replace', path: '/task/done', value: 9 }] });
     expect(await producer.next('state.ack')).toMatchObject({ sequence: 1, observationVersion: 1 });
     const observed = producer.frames.length;
-    producer.send({ kind: 'state.unchanged', epoch, updateId: 'wall-observation', baseSequence: 1 });
+    producer.send({ kind: 'state.unchanged', renewForSeconds: null, epoch, updateId: 'wall-observation', baseSequence: 1 });
     expect(await producer.next('state.ack', observed)).toMatchObject({ sequence: 1, observationVersion: 2 });
     const renewed = producer.frames.length;
     producer.send({ kind: 'lease.renew', epoch });

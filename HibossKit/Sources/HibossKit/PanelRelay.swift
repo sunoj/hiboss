@@ -15,13 +15,15 @@ public struct PanelRelaySnapshot: Codable, Equatable, Sendable {
     public let persistedAt: Int64
     public let observationVersion: Int
     public let lastObservedAt: String?
+    public let visibleUntil: String?
     public let staleAt: String?
     public let leaseExpiresAt: String?
 
     public init(panelID: String, definitionRevision: Int, epoch: String?, sequence: Int, task: PanelValue,
                 persistedAt: Int64 = 0, observationVersion: Int = 0, lastObservedAt: String? = nil,
-                staleAt: String? = nil, leaseExpiresAt: String? = nil,
+                staleAt: String? = nil, leaseExpiresAt: String? = nil, visibleUntil: String? = nil,
                 serverTime: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) {
+        self.visibleUntil = visibleUntil
         self.serverTime = serverTime
         protocolVersion = 2
         self.panelID = panelID; self.definitionRevision = definitionRevision; self.epoch = epoch
@@ -31,7 +33,7 @@ public struct PanelRelaySnapshot: Codable, Equatable, Sendable {
     }
     enum CodingKeys: String, CodingKey {
         case serverTime, protocolVersion, panelID = "panelId", definitionRevision, epoch, sequence, task, persistedAt
-        case observationVersion, lastObservedAt, staleAt, leaseExpiresAt
+        case observationVersion, lastObservedAt, staleAt, leaseExpiresAt, visibleUntil
     }
 }
 public struct PanelRelayPatch: Decodable, Equatable, Sendable {
