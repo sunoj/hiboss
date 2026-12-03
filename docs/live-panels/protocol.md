@@ -14,6 +14,17 @@ series and completion. Summary paths and component bindings refer to the produce
 Catalog 1 defines the original 18 components. Catalog 2 adds ranked choice and item review.
 [Catalog definitions](../../panel-runtime/src/catalog.ts) · [Authoring examples](authoring-examples.md)
 
+### Visualization on display cards
+
+Each new or replacement display definition must include a visualization backed by declared task state.
+Use a reachable line or bar series, a numeric metric, a progress value with a valid range, or a table
+with an updating status column. A numeric array at `summary.series` also supplies a chart.
+A numeric metric uses a zero-based scale in its own units. A questionnaire uses its own form contract.
+
+Native compact cards retain the chart in the session strip and the wider column. When a historical
+card has no business readings, its observation timeline labels the recorded publication and latest
+observation times. A card with only a publication time shows that single event.
+
 ## State and updates
 
 | Operation | Payload and result |

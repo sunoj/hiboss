@@ -33,6 +33,10 @@ public enum PanelMiniChart: Equatable, Sendable {
     case progress(Double, label: String)
     /// One status per table row, in row order.
     case rows([PanelRowStatus])
+    /// A single observed quantity on a signed scale, with its unit.
+    case measurement(Double, label: String, unit: String?)
+    /// The known event times for a card without observed business values.
+    case timeline(published: Date?, observed: Date?)
 }
 
 public struct PanelGlance: Equatable, Sendable {
@@ -55,13 +59,23 @@ public struct PanelGlance: Equatable, Sendable {
             // A strip of only unrecognised words would read as "nothing done"; the caption says more.
             chart = .rows(rows)
         } else {
-            chart = nil
+            chart = Self.measurement(elements, state: state)
         }
         headline = content.metrics.first.map { metric in
             [metric.displayValue(in: state), metric.unit].compactMap { $0 }.joined(separator: " ")
         }
         headlineLabel = content.metrics.first?.label
         caption = content.stage ?? Self.firstText(elements, state: state)
+    }
+
+    static func measurement(_ elements: [PanelElement], state: PanelValue) -> PanelMiniChart? {
+        for element in elements where element.type == "Metric" {
+            let props = resolvedWebLeafDefinition(element.props, state: state)
+            if let value = props["value"]?.number, value.isFinite {
+                return .measurement(value, label: props["label"]?.string ?? kitL("Metric"), unit: props["unit"]?.string)
+            }
+        }
+        return nil
     }
 
     /// Row statuses from the first table that has a status column.

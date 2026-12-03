@@ -30,10 +30,11 @@ public struct SessionCardContent: Equatable, Sendable {
     public let hasUnreadResult: Bool
     /// The failure or loss explanation shown beside Acknowledge.
     public let outcome: String?
+    let fallbackChart: PanelMiniChart?
 
     public init(id: String, title: String, digest: SessionCardDigest, pill: SessionCardPill,
                 state: PanelTaskState, needs: SessionCardNeeds? = nil, needsAcknowledgement: Bool = false,
-                hasUnreadResult: Bool = false, outcome: String? = nil) {
+                hasUnreadResult: Bool = false, outcome: String? = nil, fallbackChart: PanelMiniChart? = nil) {
         self.id = id
         self.title = title
         self.digest = digest
@@ -43,18 +44,30 @@ public struct SessionCardContent: Equatable, Sendable {
         self.needsAcknowledgement = needsAcknowledgement
         self.hasUnreadResult = hasUnreadResult
         self.outcome = outcome
+        self.fallbackChart = fallbackChart
     }
 
     @MainActor
-    public init(tile: PanelTile, needs: SessionCardNeeds?, freshness: PanelFreshnessPhrase, now: Date) {
+    public init(tile: PanelTile, needs: SessionCardNeeds?, freshness: PanelFreshnessPhrase, now: Date,
+                timeline: PanelMiniChart? = nil) {
         let lifecycle = tile.lifecycle
+        let digest = SessionCardDigest(fixture: tile.fixture, state: tile.store.state)
+        let fallback: PanelMiniChart?
+        switch digest {
+        case .monitor, .series:
+            let elements = PanelDashboardContent.orderedElements(in: tile.fixture.spec)
+            fallback = PanelGlance.measurement(elements, state: tile.store.state) ?? timeline
+        default:
+            fallback = timeline
+        }
         self.init(
             id: tile.id, title: tile.metadata?.title ?? tile.fixture.title,
-            digest: SessionCardDigest(fixture: tile.fixture, state: tile.store.state),
+            digest: digest,
             pill: SessionCardPill(phrase: freshness, lifecycle: lifecycle, now: now),
             state: lifecycle.taskState, needs: needs, needsAcknowledgement: tile.needsAcknowledgement,
             hasUnreadResult: tile.hasUnreadResult,
-            outcome: lifecycle.result?.message ?? (lifecycle.taskState == .lost ? kitL("Ended without a result") : nil))
+            outcome: lifecycle.result?.message ?? (lifecycle.taskState == .lost ? kitL("Ended without a result") : nil),
+            fallbackChart: fallback)
     }
 
     public var shape: PanelCardShape { digest.shape }

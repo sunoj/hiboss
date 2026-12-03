@@ -11,6 +11,7 @@ struct SessionCardBody: View {
     let attention: Bool
     let palette: SessionCardPalette
     let scale: CGFloat
+    let fallback: PanelMiniChart?
     let onAction: (SessionCardAction) -> Void
 
     var body: some View {
@@ -30,7 +31,7 @@ struct SessionCardBody: View {
         }
     }
 
-    private var parts: CardParts { CardParts(palette: palette, scale: scale) }
+    private var parts: CardParts { CardParts(palette: palette, scale: scale, fallback: fallback) }
 }
 
 /// Shared building blocks, all scaled by the card's text-size factor.
@@ -38,6 +39,7 @@ struct SessionCardBody: View {
 struct CardParts {
     let palette: SessionCardPalette
     let scale: CGFloat
+    var fallback: PanelMiniChart? = nil
     var rowHeight: CGFloat { 15 * scale }
     var noteHeight: CGFloat { 13 * scale }
     var spacing: CGFloat { 4 * scale }
@@ -107,11 +109,13 @@ struct CardParts {
             .frame(height: 14 * scale, alignment: .leading)
     }
 
-    func chart(_ series: CardSeriesReading?, height: CGFloat) -> some View {
+    func chart(_ series: CardSeriesReading?, height: CGFloat, fallbackIfEmpty: Bool = true) -> some View {
         Group {
             if let series, series.values.contains(where: { $0 != nil }) {
                 PanelMiniChartView(chart: .series(series.values, isBar: series.isBar), tint: palette.live,
                                    palette: palette.rows)
+            } else if fallbackIfEmpty, let fallback {
+                PanelMiniChartView(chart: fallback, tint: palette.live, palette: palette.rows)
             } else {
                 Rectangle().fill(palette.hairline).frame(height: 1).frame(maxHeight: .infinity, alignment: .bottom)
             }

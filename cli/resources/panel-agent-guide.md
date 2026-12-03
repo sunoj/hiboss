@@ -18,6 +18,10 @@ the delivery failure here and continue work independent of the missing answer.
 
 ## Choose elements by data shape
 
+Every new display card needs a state-backed visualization. Choose a numeric metric, a bounded progress
+value, a series, or a table of item statuses. Use text for context alongside the visualization.
+Questionnaires can contain form controls alone.
+
 | Data shape | Element |
 | --- | --- |
 | A count with a real denominator | `Progress`: bind `value` to a 0..1 fraction, or use `min`/`max` for the count range |

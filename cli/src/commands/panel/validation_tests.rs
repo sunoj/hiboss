@@ -44,11 +44,13 @@ use super::*;
     #[test]
     fn accepts_nested_binding_inside_grid_child() {
         let mut value = publication();
+        value["stateSchema"]["properties"]["task"]["properties"]["status"] = serde_json::json!({"type":"string"});
+        value["initialState"]["task"]["status"] = serde_json::json!("Done");
         value["spec"] = serde_json::json!({"root": "grid", "elements": {
             "grid": {"type": "Grid", "props": {"columns": 1}, "children": ["table"]},
             "table": {"type": "Table", "props": {
-                "label": "Tests", "columns": [{"key": "done", "label": "Done"}],
-                "rows": [{"done": {"$state": "/task/done"}}]
+                "label": "Tests", "columns": [{"id": "status", "label": "Status"}],
+                "rows": [{"status": {"$state": "/task/status"}}]
             }, "children": []}
         }});
         assert_eq!(validate_publication(&value), Ok(()));

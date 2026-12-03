@@ -86,6 +86,15 @@ describe('panel publication and reads', () => {
     expect(stored?.count).toBe(0);
   });
 
+  it('rejects a reachable text card with an unused chart elsewhere in the definition', async () => {
+    const spec = { root: 'text', elements: {
+      text: { type: 'Text', props: { text: { $state: '/task/completed' } }, children: [] },
+      metric: { type: 'Metric', props: { label: 'Completed', value: { $state: '/task/completed' } }, children: [] },
+    } };
+    expect(await testJson(422, publish('panel-needs-visualization', panelBody({ spec }))))
+      .toMatchObject({ error: { code: 'invalid_spec', path: '/spec/elements' } });
+  });
+
   it('publishes and reads its own immutable definition', async () => {
     const receipt = await testJson(201, publish('panel-own-read')) as { panelId: string };
     expect(receipt).toMatchObject({ definitionRevision: 1, metadataVersion: 1, catalogVersion: 1 });

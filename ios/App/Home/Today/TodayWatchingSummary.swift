@@ -44,6 +44,7 @@ struct TodayWatchingSummary: View {
     private func cards(_ tiles: [PanelTile]) -> some View {
         ForEach(tiles.prefix(Self.limit)) { tile in
             TodayWatchingTile(tile: tile, store: tile.store,
+                              timeline: model.observationTimeline(for: tile),
                               freshness: { displayedPanelFreshness(tile, model: model) },
                               clock: { model.serverNow(for: tile.id) }) { model.open(tile.id) }
         }
@@ -53,6 +54,7 @@ struct TodayWatchingSummary: View {
 struct TodayWatchingTile: View {
     let tile: PanelTile
     @ObservedObject var store: PanelStore
+    var timeline: PanelMiniChart? = nil
     let freshness: () -> PanelFreshnessPhrase
     let clock: () -> Date
     let open: () -> Void
@@ -64,12 +66,13 @@ struct TodayWatchingTile: View {
                 Text(verbatim: tile.fixture.title).font(.hbSmall.weight(.semibold))
                     .foregroundStyle(Theme.ink).lineLimit(1)
                 value(glance)
-                if let chart = glance.chart {
+                if let chart = glance.chart ?? timeline {
                     TodayWatchingChart(chart: chart, tint: tint)
                     if case let .rows(rows) = chart {
                         TodayRowsLegend(rows: rows).font(.caption).foregroundStyle(Theme.ink2)
                     }
-                } else if let caption = glance.caption ?? (glance.headline == nil ? tile.sourceLabel : nil) {
+                }
+                if glance.chart == nil, let caption = glance.caption ?? (glance.headline == nil ? tile.sourceLabel : nil) {
                     Text(verbatim: caption).font(.caption).foregroundStyle(Theme.ink2).lineLimit(3)
                 }
                 Spacer(minLength: 0)

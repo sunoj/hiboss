@@ -31,11 +31,11 @@ public struct SessionCardFace: View {
         VStack(alignment: .leading, spacing: 0) {
             top
             SessionCardBody(digest: content.digest, density: density, attention: content.hasAttention,
-                            palette: palette, scale: scale, onAction: onAction)
+                            palette: palette, scale: scale, fallback: content.fallbackChart, onAction: onAction)
                 .padding(.horizontal, 12 * scale)
                 .padding(.top, 6 * scale)
                 .saturation(content.state == .lost ? 0 : content.state == .paused ? 0.3 : 1)
-                .opacity(content.pill.tone == .stale ? 0.6 : 1)
+                .opacity(content.pill.tone == .stale ? 0.8 : 1)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)

@@ -40,7 +40,13 @@ function caseDocuments(): readonly [string, Publication][] {
   asRecord(asRecord(task).properties).series = { type: 'array', items: { type: 'number' } };
   asRecord(asRecord(invalidInitialSeriesItem.initialState).task).series = [12, null, 18];
 
+  const textOnly = clonePublication();
+  const spec = asRecord(textOnly.spec);
+  asRecord(spec.elements).caption = { type: 'Text', props: { text: { $state: '/task/series' } }, children: [] };
+  spec.root = 'caption';
+
   return [
+    ['bound text with an unreachable chart', textOnly],
     ['bad chart binding', badChartBinding],
     ['unknown child', unknownChild],
     ['null in a number-only series', invalidInitialSeriesItem],

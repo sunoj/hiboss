@@ -23,6 +23,17 @@ final class SessionCardsModelTests: XCTestCase {
             agentName: nil, sessionLabel: nil, definitionRevision: 1, order: order, metadata: metadata)
     }
 
+    func testTimelineContainsOnlyPublishedAndObservedEvents() throws {
+        let panels = PanelsModel(demoMode: false, autoload: false)
+        panels.clockTask?.cancel()
+        let card = try tile("events", .running, session: "session", order: 1)
+        let published = try XCTUnwrap(panelDate(card.metadata?.createdAt))
+        XCTAssertEqual(panels.observationTimeline(for: card), .timeline(published: published, observed: nil))
+        let observation = published.addingTimeInterval(120)
+        panels.lastUpdated[card.id] = observation
+        XCTAssertEqual(panels.observationTimeline(for: card), .timeline(published: published, observed: observation))
+    }
+
     func testSessionScopeNeedsAndFinishedCardsKeepTheirSlot() throws {
         let panels = PanelsModel(demoMode: false, autoload: false)
         panels.clockTask?.cancel()

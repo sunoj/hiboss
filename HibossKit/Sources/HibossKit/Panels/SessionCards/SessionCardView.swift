@@ -27,7 +27,8 @@ public struct SessionCardView: View {
         TimelineView(.periodic(from: .now, by: 1).paused(!isVisible)) { _ in
             SessionCardFace(
                 content: SessionCardContent(tile: tile, needs: model.needs(for: tile),
-                                            freshness: model.freshness(for: tile), now: model.now(for: tile)),
+                                            freshness: model.freshness(for: tile), now: model.now(for: tile),
+                                            timeline: model.panels.observationTimeline(for: tile)),
                 density: density, palette: palette, onAction: onAction)
         }
     }

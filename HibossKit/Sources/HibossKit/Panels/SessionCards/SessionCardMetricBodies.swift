@@ -14,9 +14,12 @@ struct ProgressCardBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: parts.spacing) {
             parts.summary(percent, detail, strip: density == .strip)
-            bar
+            if progress.fraction != nil { bar }
+            else { parts.chart(progress.series, height: 26) }
             if !attention {
-                if density == .column { parts.chart(progress.series, height: 26) }
+                if density == .column, progress.fraction != nil, progress.series != nil {
+                    parts.chart(progress.series, height: 26, fallbackIfEmpty: false)
+                }
                 parts.caption(caption)
             }
         }
@@ -81,8 +84,10 @@ struct MonitorCardBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: parts.spacing) {
             // An open question replaces the stage line (design §5).
-            if !attention { stage }
-            if density == .column {
+            if !attention, monitor.stage != nil { stage }
+            if monitor.metrics.isEmpty {
+                parts.chart(monitor.series, height: 26)
+            } else if density == .column {
                 metrics
                 parts.chart(monitor.series, height: 26)
                 if !attention { parts.caption(caption) }
@@ -139,15 +144,16 @@ struct OtherCardBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: parts.spacing) {
-            parts.summary(other.headline ?? "—", other.headlineLabel ?? "", strip: density == .strip)
-            if !attention {
-                Text(verbatim: other.caption ?? "").font(parts.font(12)).foregroundStyle(parts.palette.secondary)
-                    .lineLimit(1).frame(height: 16 * parts.scale)
-                if let chart = other.chart, density == .column {
-                    PanelMiniChartView(chart: chart, tint: parts.palette.live, palette: parts.palette.rows)
-                        .frame(height: 26 * parts.scale, alignment: .bottom)
-                        .accessibilityHidden(true)
-                }
+            if let headline = other.headline, headline != "—", !attention {
+                parts.summary(headline, other.headlineLabel ?? "", strip: density == .strip)
+            }
+            if let chart = other.chart ?? parts.fallback {
+                PanelMiniChartView(chart: chart, tint: parts.palette.live, palette: parts.palette.rows)
+                    .frame(height: 26 * parts.scale)
+            }
+            if let caption = other.caption, !attention {
+                Text(verbatim: caption).font(parts.font(12)).foregroundStyle(parts.palette.secondary)
+                    .lineLimit(density == .column || other.headline == nil ? 2 : 1)
             }
         }
     }

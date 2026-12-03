@@ -107,12 +107,24 @@ extension PanelsModel {
         if complete { StartupLog.record("panel coverage complete", count: tiles.count) }
     }
 
+    public func observationTimeline(for tile: PanelTile) -> PanelMiniChart? {
+        let published = panelDate(tile.metadata?.createdAt)
+        let observed = lastObservation(for: tile)
+        guard published != nil || observed != nil else { return nil }
+        return .timeline(published: published, observed: observed)
+    }
+
+    private func lastObservation(for tile: PanelTile) -> Date? {
+        let checkpoint = tile.metadata?.finalSnapshot ?? relayStates[tile.id]?.checkpoint
+        let recorded = panelDate(tile.lifecycle.lastObservedAt)
+        let received = panelDate(checkpoint?.lastObservedAt)
+        return [recorded, received].compactMap { $0 }.max() ?? lastUpdated[tile.id]
+    }
+
     public func freshness(for tile: PanelTile, at reference: Date? = nil) -> PanelFreshnessPhrase {
         let checkpoint = tile.metadata?.finalSnapshot ?? relayStates[tile.id]?.checkpoint
         let published = panelDate(tile.metadata?.createdAt)
-        let recorded = panelDate(tile.lifecycle.lastObservedAt)
-        let received = panelDate(checkpoint?.lastObservedAt)
-        let observed = [recorded, received].compactMap { $0 }.max() ?? lastUpdated[tile.id]
+        let observed = lastObservation(for: tile)
         let state = tile.lifecycle.taskState
         if wallHasConnected && !isWallConnected {
             if let date = observed ?? published { return .asOf(date) }

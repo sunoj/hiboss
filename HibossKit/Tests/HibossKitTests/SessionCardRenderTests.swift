@@ -35,6 +35,25 @@ final class SessionCardRenderTests: XCTestCase {
         }
     }
 
+    func testRendersCompactObservationTimelineAndProgress() throws {
+        try XCTSkipUnless(directory != nil, "set HIBOSS_RENDER_DIR to write session-card renders")
+        let published = try XCTUnwrap(panelDate("2026-12-03T03:20:00Z"))
+        let observed = published.addingTimeInterval(17 * 60)
+        let palette = SessionCardPalette.standard(for: .light)
+        let pill = SessionCardPill(text: "as of " + observed.formatted(date: .omitted, time: .shortened),
+                                   tone: .stale)
+        let other = OtherDigest(headline: nil, headlineLabel: nil, caption: "Offline cache validation", chart: nil)
+        let historical = SessionCardContent(id: "observations", title: "Release verification", digest: .other(other),
+            pill: pill, state: .running, fallbackChart: .timeline(published: published, observed: observed))
+        let checklist = try Fx.catalog("todo.json")
+        let task = Fx.checklist(done: 7, inProgress: 0, blocked: 0, pending: 0)
+        let face = VStack(spacing: 10) {
+            SessionCardFace(content: historical, density: .strip, palette: palette) { _ in }
+            SessionCardFace(content: Fx.content(checklist, state: task), density: .strip, palette: palette) { _ in }
+        }
+        try render(face, name: "compact-observation-and-checklist", width: 320, scheme: .light)
+    }
+
     func testRendersStatesAndContainers() throws {
         try XCTSkipUnless(directory != nil, "set HIBOSS_RENDER_DIR to write session-card renders")
         let tests = try Fx.catalog("e2e-test-run.json")

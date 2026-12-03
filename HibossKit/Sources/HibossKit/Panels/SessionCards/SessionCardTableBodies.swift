@@ -49,7 +49,7 @@ struct ChecklistCardBody: View {
                 parts.itemRow(glyph: glyph(item.status), color: color(item.status), title: item.title,
                               note: noted.contains(item.index) ? item.note : nil)
             }
-            if shown.isEmpty { parts.emptyRow }
+            if shown.isEmpty, list.total == 0 { parts.emptyRow }
         }
         .frame(height: CGFloat(slots) * parts.rowHeight + CGFloat(noteBudget) * parts.noteHeight, alignment: .top)
         .clipped()

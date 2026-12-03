@@ -9,6 +9,7 @@ import SwiftUI
 struct TodayWatchingTile: View {
     let tile: PanelTile
     @ObservedObject var store: PanelStore
+    var timeline: PanelMiniChart? = nil
     let freshness: () -> PanelFreshnessPhrase
     let clock: () -> Date
     let open: () -> Void
@@ -44,7 +45,7 @@ struct TodayWatchingTile: View {
     /// The chart beside the value when the card is wide enough for both, else under it at full
     /// width, so a narrow window never squeezes the value out.
     @ViewBuilder private func valueRow(_ glance: PanelGlance) -> some View {
-        if let chart = glance.chart {
+        if let chart = glance.chart ?? timeline {
             let drawn = PanelMiniChartView(chart: chart, tint: tint, palette: Self.palette)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: 16) {

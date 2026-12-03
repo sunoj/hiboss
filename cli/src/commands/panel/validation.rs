@@ -4,6 +4,8 @@
 
 #[path = "schema.rs"]
 mod schema;
+#[path = "visualization.rs"]
+mod visualization;
 pub(super) use schema::validate_value;
 use schema::*;
 
@@ -70,10 +72,10 @@ pub fn validate_publication(value: &Value) -> Result<(), ValidationError> {
         }
     }
     let spec = object_value(object, "spec", "")?;
-    validate_spec(spec, schema, version)
+    validate_spec(spec, schema, version, value.pointer("/summary/series"))
 }
 
-fn validate_spec(value: &Value, schema: &Value, version: u8) -> Result<(), ValidationError> {
+fn validate_spec(value: &Value, schema: &Value, version: u8, series: Option<&Value>) -> Result<(), ValidationError> {
     let spec = object(value, "/spec", "Panel spec")?;
     let root = non_empty_string(spec, "root", "/spec")?;
     let elements = object_value(spec, "elements", "/spec")?;
@@ -88,10 +90,7 @@ fn validate_spec(value: &Value, schema: &Value, version: u8) -> Result<(), Valid
         validate_element(id, element, &paths, schema, version)?;
     }
     visit_element(root, elements, &mut visiting, &mut done, 1)?;
-    if !elements.values().filter_map(|element| element.get("props")).any(has_live_state_binding) {
-        return Err(error("invalid_spec", "/spec/elements", "no live state is bound; a card with only static content is a message — use hiboss send"));
-    }
-    Ok(())
+    visualization::validate(elements, &done, schema, series)
 }
 
 fn has_live_state_binding(value: &Value) -> bool {

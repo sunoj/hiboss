@@ -55,9 +55,8 @@ public struct PanelDashboardContent {
         }
         metrics = Array(headlines.prefix(3))
         progress = Self.progress(in: elements, state: state)
-        let display = fixture.wallDisplayDefinition.map { resolvedWebLeafDefinition($0, state: state) }
-        table = display?["type"]?.string == "Table" ? display : nil
-        series = Self.series(fixture: fixture, display: display, state: state)
+        table = elements.first { $0.type == "Table" }.map { resolvedWebLeafDefinition($0.props, state: state) }
+        series = Self.series(fixture: fixture, elements: elements, state: state)
         fields = elements.filter { Self.inputTypes.contains($0.type) }.map { $0.props["label"]?.string ?? $0.type }
         stage = fixture.summary?.stage ?? elements.first(where: { $0.type == "Status" })?.props["message"]?.string
     }
@@ -85,19 +84,20 @@ public struct PanelDashboardContent {
     }
 
     private static func series(
-        fixture: PanelFixture, display: [String: PanelValue]?, state: PanelValue
+        fixture: PanelFixture, elements: [PanelElement], state: PanelValue
     ) -> PanelDashboardSeries? {
+        var candidates: [PanelDashboardSeries] = []
         if let path = fixture.summary?.seriesPath {
             let values = panelValue(at: path, in: state)?.array ?? []
-            return PanelDashboardSeries(label: kitL("Trend"), unit: nil, values: values.map(\.number), isBar: false)
+            candidates.append(PanelDashboardSeries(label: kitL("Trend"), unit: nil,
+                                                   values: values.map(\.number), isBar: false))
         }
-        guard let display, ["LineChart", "BarChart"].contains(display["type"]?.string) else { return nil }
-        return PanelDashboardSeries(
-            label: display["label"]?.string ?? kitL("Trend"), unit: display["unit"]?.string,
-            values: (display["values"]?.array ?? []).map { value in
-                guard let number = value.number, number.isFinite else { return nil }
-                return number
-            }, isBar: display["type"]?.string == "BarChart"
-        )
+        for element in elements where ["LineChart", "BarChart"].contains(element.type) {
+            let props = resolvedWebLeafDefinition(element.props, state: state)
+            candidates.append(PanelDashboardSeries(label: props["label"]?.string ?? kitL("Trend"),
+                unit: props["unit"]?.string, values: (props["values"]?.array ?? []).map(\.number),
+                isBar: element.type == "BarChart"))
+        }
+        return candidates.first { $0.values.contains { $0?.isFinite == true } } ?? candidates.first
     }
 }

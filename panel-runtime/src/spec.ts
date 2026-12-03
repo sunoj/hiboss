@@ -4,6 +4,7 @@
 
 import { isRecord, schemaAtPath, schemaPaths } from './schema-paths.js';
 import { validatePanelSummary } from './summary.js';
+import { hasVisualization } from './visualization.js';
 import { validateChecklist } from './checklist.js';
 import { z } from 'zod';
 import {
@@ -229,5 +230,11 @@ export function validatePanelPublication(value: unknown): ValidationResult<Panel
   }
   const catalogVersion = (CATALOG_VERSIONS as readonly unknown[]).includes(value.catalogVersion)
     ? value.catalogVersion as CatalogVersion : 1;
-  return validatePanelSpec(value.spec, { stateSchema: value.stateSchema, pathPrefix: '/spec', catalogVersion });
+  const parsed = validatePanelSpec(value.spec, { stateSchema: value.stateSchema, pathPrefix: '/spec', catalogVersion });
+  if (!parsed.ok) return parsed;
+  if (!hasVisualization(parsed.value, value.stateSchema, summary.value?.series)) {
+    return failure('invalid_spec', '/spec/elements',
+      'Display cards require a state-backed series, progress, numeric metric or status table');
+  }
+  return parsed;
 }

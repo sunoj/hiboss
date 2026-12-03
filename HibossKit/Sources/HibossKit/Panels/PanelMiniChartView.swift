@@ -44,6 +44,10 @@ public struct PanelMiniChartView: View {
 
     public var body: some View {
         switch chart {
+        case let .measurement(value, label, unit):
+            PanelMeasurementChart(value: value, label: label, unit: unit, tint: tint)
+        case let .timeline(published, observed):
+            PanelObservationTimeline(published: published, observed: observed, tint: tint)
         case let .rows(rows):
             RowStrip(rows: rows, palette: palette).frame(height: 10)
         case let .series(values, isBar):
