@@ -14,6 +14,7 @@ struct MainView: View {
     @ObservedObject var requiredInputs: RequiredInputStore
     @StateObject private var overviewStore = OverviewStore()
     @StateObject private var sessionReads: SessionReadStore
+    @AppStorage(SessionPins.storageKey) private var sessionPins = SessionPins()
     private let sessionWindowIsKey: Binding<Bool>?
     @StateObject var panels: PanelsModel
     @StateObject var box: BoxBrowserStore
@@ -175,7 +176,7 @@ struct MainView: View {
                 overview(snapshot).navigationTitle(L("Overview"))
             } else {
                 destinationContent(snapshot)
-                    .navigationTitle(snapshot.title(for: destination))
+                    .navigationTitle(snapshot.title(for: destination, pins: sessionPins[pinScope]))
             }
         }
         .toolbar(removing: .sidebarToggle)
@@ -193,6 +194,11 @@ struct MainView: View {
         }
     }
 
+    private var pinScope: String {
+        if previewHistory != nil { return "demo" }
+        return settings.activeClientConfig.map { SessionReadAccount(config: $0).storageKey } ?? "disconnected"
+    }
+
     private func overview(_ snapshot: OverviewSnapshot) -> some View {
         OverviewSidebar(snapshot: snapshot, selection: destination,
             historyState: previewHistory == nil ? flow.historyState : .loaded,
@@ -200,6 +206,8 @@ struct MainView: View {
             hasLoadedHistory: previewHistory != nil || flow.historyLoadedAt != nil,
             watchingCount: panels.needsLookCount,
             unreadSessionIDs: sessionReads.unreadSessionIDs(in: snapshot),
+            pinnedSessions: sessionPins[pinScope],
+            onTogglePin: { sessionPins.toggle($0, in: pinScope) },
             onSelect: {
                 destination = $0
                 showsCompactOverview = false
@@ -249,7 +257,8 @@ struct MainView: View {
 
     private func sessionSurface(id: String, snapshot: OverviewSnapshot) -> some View {
         SessionView(context: SessionContext(id: id, snapshot: snapshot,
-            inventory: previewSessions ?? flow.projectSessions), flow: flow, reply: reply,
+            inventory: previewSessions ?? flow.projectSessions,
+            pin: sessionPins[pinScope].first { $0.id == id }), flow: flow, reply: reply,
             panels: panels, box: sessionBox, media: boxMedia, isPreview: previewHistory != nil,
             onChoose: answer,
             onBox: { project in

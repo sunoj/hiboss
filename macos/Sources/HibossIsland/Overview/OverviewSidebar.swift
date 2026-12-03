@@ -14,6 +14,8 @@ struct OverviewSidebar: View {
     var hasLoadedHistory = false
     var watchingCount = 0
     var unreadSessionIDs: Set<String> = []
+    var pinnedSessions: [PinnedSession] = []
+    var onTogglePin: (PinnedSession) -> Void = { _ in }
     let onSelect: (OverviewDestination) -> Void
     let onRefresh: () -> Void
     var boxScope: BoxBrowserScope = .all
@@ -91,21 +93,52 @@ struct OverviewSidebar: View {
     }
 
     private var sessions: some View {
-        let matches = SidebarSessionList.matching(snapshot.sidebarSessions, query: sessionSearch) { session in
-            inventory.first { $0.id == session.id }?.namedLabel ?? session.projectLabel
+        let facts = Dictionary(inventory.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let rows = SidebarSessionRow.rows(snapshot.sidebarSessions, pins: pinnedSessions, query: sessionSearch) {
+            facts[$0.id]?.namedLabel ?? $0.projectLabel
         }
         return Section {
             SessionSearchField(text: $sessionSearch)
                 .accessibilityIdentifier("overview.sessionSearch")
                 .selectionDisabled()
-            if matches.isEmpty {
+            if rows.isEmpty {
                 Text(sessionSearch.isEmpty ? L("Your sessions will appear here.") : L("No matching sessions"))
                     .font(.callout).foregroundStyle(.secondary).selectionDisabled()
             }
-            ForEach(matches) { session in
-                sessionRow(session).tag(BoxSidebarSelection.workspace(.session(session.id)))
+            ForEach(rows) { row in
+                switch row {
+                case .pinnedHeader:
+                    Text(L("Pinned"))
+                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        .padding(.top, 6)
+                        .accessibilityAddTraits(.isHeader)
+                        .layoutProbe("sidebar.group.pinned")
+                        .accessibilityIdentifier("overview.sessions.pinned")
+                        .selectionDisabled()
+                case let .session(entry, pinned):
+                    pinnableRow(entry, pinned: pinned)
+                        .tag(BoxSidebarSelection.workspace(.session(entry.id)))
+                }
             }
         }
+    }
+
+    private func pinnableRow(_ entry: SidebarSessionEntry, pinned: Bool) -> some View {
+        let action = pinned ? L("Unpin session") : L("Pin session")
+        return Group {
+            if let session = entry.summary {
+                sessionRow(session)
+            } else {
+                Label(entry.pin.label, systemImage: "pin.fill")
+            }
+        }
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button { onTogglePin(entry.pin) } label: {
+                Label(action, systemImage: pinned ? "pin.slash" : "pin")
+            }
+        }
+        .accessibilityAction(named: Text(verbatim: action)) { onTogglePin(entry.pin) }
     }
 
     var countsAvailable: Bool { hasLoadedHistory || historyState == .loaded || !snapshot.history.isEmpty }

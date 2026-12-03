@@ -81,6 +81,33 @@ final class SessionUnreadWindowTests: XCTestCase {
         }
     }
 
+    func testPinnedSectionMovesSelectedSessionWithoutLosingItsThread() async throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let fixture = makeFixture()
+            defer { fixture.defaults.removePersistentDomain(forName: fixture.name) }
+            let window = try await show(fixture, scheme: scheme)
+            defer { window.close() }
+            try await select("unread", fixture: fixture, window: window)
+            try await waitForCondition { fixture.reads.lastRead["unread"] != nil }
+            let anchor = try XCTUnwrap(fixture.probe.anchors["sidebar.session.unread"])
+            let table = try XCTUnwrap(BoxWindowCaptureSupport.descendants(try XCTUnwrap(window.contentView))
+                .compactMap { $0 as? NSTableView }.first { anchor.isDescendant(of: $0) })
+            let pref = AppStorage(wrappedValue: SessionPins(), SessionPins.storageKey, store: fixture.defaults)
+            let pin = PinnedSession(id: "unread", label: "unread", branch: nil)
+            pref.wrappedValue.toggle(pin, in: account.storageKey)
+            try await waitForCondition { self.visible("sidebar.group.pinned", fixture.probe) }
+            let current = try XCTUnwrap(fixture.probe.anchors["sidebar.session.unread"])
+            let center = NSPoint(x: current.bounds.midX, y: current.bounds.midY)
+            XCTAssertEqual(table.row(at: current.convert(center, to: table)), table.selectedRow)
+            if let dir = ProcessInfo.processInfo.environment["HIBOSS_PIN_SNAPSHOTS"] {
+                try await SettingsWindowCapture.write(window, directory: dir,
+                    name: scheme == .light ? "session-pinned-light" : "session-pinned-dark")
+            }
+            pref.wrappedValue.toggle(pin, in: account.storageKey)
+            try await waitForCondition { !self.visible("sidebar.group.pinned", fixture.probe) }
+        }
+    }
+
     func testAccountSwitchUsesFreshBaselineAndRestoresOriginalSessionReads() async throws {
         let fixture = makeFixture()
         defer { fixture.defaults.removePersistentDomain(forName: fixture.name) }
@@ -138,6 +165,7 @@ final class SessionUnreadWindowTests: XCTestCase {
                 overviewStore: fixture.overview, previewHistory: nil, panelsModel: panels,
                 sessionReadStore: fixture.reads, sessionWindowIsKey: isKey)
         }
+            .defaultAppStorage(fixture.defaults)
             .environment(\.colorScheme, scheme).environment(\.layoutProbe, fixture.probe))
         host.sizingOptions = []
         let screen = try XCTUnwrap(NSScreen.main).visibleFrame

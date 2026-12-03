@@ -2,12 +2,17 @@
 // Exercises the production sidebar projection against the shared session directory.
 
 import HibossKit
+import SwiftUI
 import XCTest
 @testable import HibossIsland
 
 final class SidebarSessionGroupsTests: XCTestCase {
     private func sessions(_ query: String = "") -> [TodaySession] {
-        SidebarSessionList.matching(SessionDirectoryFixture.snapshot().sidebarSessions, query: query) { $0.projectLabel }
+        let recent = SessionDirectoryFixture.snapshot().sidebarSessions
+        return SidebarSessionRow.rows(recent, pins: [], query: query) { $0.projectLabel }.compactMap {
+            guard case let .session(entry, _) = $0 else { return nil }
+            return entry.summary
+        }
     }
 
     func testLatestMessageOutranksAnOlderPendingSession() {
@@ -24,6 +29,44 @@ final class SidebarSessionGroupsTests: XCTestCase {
     func testSearchTrimsQueryAndDropsMissingSessions() {
         XCTAssertEqual(sessions("  router ").map(\.id), ["build"])
         XCTAssertTrue(sessions("nothing").isEmpty)
+    }
+
+    func testPinMovesOneLiveRowAndKeepsSavedRowsSearchable() {
+        let recent = SessionDirectoryFixture.snapshot().sidebarSessions
+        let saved = PinnedSession(id: "archived", label: "Archived project", branch: "old-branch")
+        let pin = PinnedSession(id: "ask", label: "Previous name", branch: nil)
+        func rows(_ query: String, _ pins: [PinnedSession]) -> [SidebarSessionRow] {
+            SidebarSessionRow.rows(recent, pins: pins, query: query) { $0.projectLabel }
+        }
+        let pinned = rows("", [saved, pin])
+        XCTAssertEqual(pinned.map(\.id), ["header.pinned", "session.archived", "session.ask",
+                                         "session.build", "session.old"])
+        let ask = SidebarSessionEntry(pin: PinnedSession(id: "ask", label: "hiboss", branch: "main"),
+                                      summary: recent.first { $0.id == "ask" })
+        XCTAssertEqual(rows("hiboss", [pin]), [.pinnedHeader, .session(ask, pinned: true)])
+        XCTAssertEqual(rows("old-branch", [saved]), [.pinnedHeader,
+            .session(SidebarSessionEntry(pin: saved, summary: nil), pinned: true)])
+        XCTAssertEqual(rows("", [saved]).map(\.id), ["header.pinned", "session.archived", "session.build",
+                                                    "session.ask", "session.old"])
+    }
+
+    func testPinsReopenInPinOrderAndUnpinOnlyInTheActiveAccount() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func open() -> AppStorage<SessionPins> {
+            AppStorage(wrappedValue: SessionPins(), SessionPins.storageKey, store: defaults)
+        }
+        let first = PinnedSession(id: "old", label: "First", branch: nil)
+        let second = PinnedSession(id: "build", label: "Second", branch: "feature")
+        let storage = open()
+        storage.wrappedValue.toggle(first, in: "A")
+        storage.wrappedValue.toggle(second, in: "A")
+        storage.wrappedValue.toggle(first, in: "B")
+        XCTAssertEqual(open().wrappedValue["A"], [second, first])
+        storage.wrappedValue.toggle(first, in: "A")
+        XCTAssertEqual(open().wrappedValue["A"], [second])
+        XCTAssertEqual(open().wrappedValue["B"], [first])
     }
 
     func testSearchMatchesAgentAndBranch() {

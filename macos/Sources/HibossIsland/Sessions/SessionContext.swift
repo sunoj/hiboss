@@ -11,7 +11,10 @@ struct SessionContext {
     let inventory: [ProjectSession]
     let decisions: [AttentionItem]
 
-    init(id: String, snapshot: OverviewSnapshot, inventory: [ProjectSession]) {
+    let pin: PinnedSession?
+
+    init(id: String, snapshot: OverviewSnapshot, inventory: [ProjectSession], pin: PinnedSession? = nil) {
+        self.pin = pin
         self.id = id
         self.snapshot = snapshot
         self.inventory = inventory
@@ -26,11 +29,11 @@ struct SessionContext {
         return (directory.needsYou + directory.working + directory.idle).first { $0.id == id }
     }
     var project: String? { facts?.projectRef?.slug ?? facts?.projectSlug }
-    var title: String { facts?.namedLabel ?? summary?.projectLabel ?? L("Session") }
+    var title: String { facts?.namedLabel ?? summary?.projectLabel ?? pin?.label ?? L("Session") }
     var avatarProject: ProjectIdentity {
         facts?.avatarProject ?? ProjectIdentity(id: id, slug: title, displayName: title)
     }
-    var branch: String? { facts?.branch ?? summary?.branch }
+    var branch: String? { facts?.branch ?? summary?.branch ?? pin?.branch }
     var newestAgentMessage: HistoryMessage? {
         replyTargets.max {
             (HistoryTimestamp.date(from: $0.createdAt) ?? .distantPast)

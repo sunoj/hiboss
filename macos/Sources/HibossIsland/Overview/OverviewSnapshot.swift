@@ -130,10 +130,11 @@ struct OverviewSnapshot {
         return category.group == nil || item.group == category.group
     }
 
-    func title(for destination: OverviewDestination) -> String {
+    func title(for destination: OverviewDestination, pins: [PinnedSession] = []) -> String {
         switch destination {
         case let .category(category): category.title
-        case let .session(id): sessions.first { $0.id == id }?.label ?? L("Session")
+        case let .session(id): sessions.first { $0.id == id }?.label ?? pins.first { $0.id == id }?.label
+            ?? L("Session")
         case .today: L("Today")
         case .box: L("Box")
         case .progress: L("Progress")

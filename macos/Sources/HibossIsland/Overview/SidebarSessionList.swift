@@ -20,15 +20,4 @@ enum SidebarSessionList {
             return left == right ? $0.id < $1.id : left > right
         }
     }
-
-    static func matching(_ sessions: [TodaySession], query: String,
-                         label: (TodaySession) -> String) -> [TodaySession] {
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return sessions }
-        return sessions.filter {
-            label($0).localizedStandardContains(query)
-                || ($0.agentName?.localizedStandardContains(query) ?? false)
-                || ($0.branch?.localizedStandardContains(query) ?? false)
-        }
-    }
 }
