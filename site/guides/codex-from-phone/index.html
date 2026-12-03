@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- include document-meta -->
+  <title>Codex remote control from your phone: the ChatGPT mobile app, CLI notifications and HiBoss — HiBoss</title>
+  <meta name="description" content="Ways to remote control OpenAI Codex from your phone: Codex in the ChatGPT mobile app, CLI notifications, and HiBoss for questions with choices.">
+  <link rel="canonical" href="https://hiboss.org/guides/codex-from-phone/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/codex-from-phone/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/codex-from-phone/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/codex-from-phone/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Codex remote control from your phone">
+  <meta property="og:description" content="Ways to remote control OpenAI Codex from your phone: Codex in the ChatGPT mobile app, CLI notifications, and HiBoss for questions with choices.">
+  <meta property="og:url" content="https://hiboss.org/guides/codex-from-phone/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Codex remote control from your phone","description":"Ways to remote control OpenAI Codex from your phone: Codex in the ChatGPT mobile app, CLI notifications, and HiBoss for questions with choices.","inLanguage":"en","url":"https://hiboss.org/guides/codex-from-phone/","mainEntityOfPage":"https://hiboss.org/guides/codex-from-phone/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-02","dateModified":"2026-12-02"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#official">Codex in the ChatGPT mobile app</a></li>
+          <li><a href="#notify">Notifications from the Codex CLI</a></li>
+          <li><a href="#hiboss">HiBoss: Codex asks, you tap</a></li>
+          <li><a href="#limits">What HiBoss does not do</a></li>
+          <li><a href="#choose">Which one to use</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Guide</p>
+        <h1>Codex remote control from your phone</h1>
+        <p class="lead">Codex can run in the cloud or on your own computer, and OpenAI's ChatGPT app can follow both. For a Codex CLI session that needs one decision from you, HiBoss sends that question to your iPhone and Mac. This page covers each route.</p>
+
+        <h2 id="official">Codex in the ChatGPT mobile app</h2>
+        <p>The official way to remote control Codex is the ChatGPT mobile app. OpenAI describes two kinds of task: Codex runs tasks in the cloud or on a connected computer.</p>
+        <ul>
+          <li><strong>Cloud tasks.</strong> Each task has its own workspace and can keep working while your computer is asleep. You start and follow them from the web, the mobile app or the desktop app.</li>
+          <li><strong>A connected computer.</strong> In the ChatGPT desktop app on a Mac or PC, open Settings, then Connections, then <em>Control this Mac or PC</em>, and scan the QR code with your phone signed in to the same account. Keep the computer awake and online.</li>
+        </ul>
+        <p>Setup for a connected computer starts in the desktop app. If you work in the Codex CLI in a terminal, the two options below apply.</p>
+        <h2 id="notify">Notifications from the Codex CLI</h2>
+        <p>The CLI can run a program when a turn completes. In <code>~/.codex/config.toml</code>:</p>
+        <pre><code>notify = [&quot;python3&quot;, &quot;/path/to/notify.py&quot;]</code></pre>
+        <p>Codex passes one JSON argument that includes the event type and the last assistant message. The only event today is <code>agent-turn-complete</code>, so your script learns that a turn ended. The terminal UI has its own setting, <code>tui.notifications</code>, which can also signal <code>approval-requested</code>.</p>
+        <p>As with a Claude Code hook, this tells you something happened. It does not let you answer.</p>
+        <h2 id="hiboss">HiBoss: Codex asks, you tap</h2>
+        <p>With HiBoss, Codex runs a command when it needs you:</p>
+        <pre><code>hiboss ask &quot;Run the migration on staging?&quot; \
+  --option &quot;Run&quot; --option &quot;Wait&quot; --default &quot;Wait&quot;</code></pre>
+        <p>The question shows on your iPhone, on the Lock Screen and at the top of your Mac. Your answer returns to the Codex session and it continues.</p>
+        <ul>
+          <li><code>hiboss send</code> delivers results and blockers; progress posts and live panels stay quiet.</li>
+          <li>Codex and Claude Code sessions share one inbox, each with its project, branch and machine.</li>
+          <li>A timeout default is reported as automatic, so the agent cannot mistake it for approval.</li>
+          <li>The server runs in your own Cloudflare account. HiBoss is open source under the MIT License.</li>
+        </ul>
+        <p>To set it up:</p>
+        <ol>
+          <li>Deploy the server to your own Cloudflare account with <code>npm run setup</code>. The <a href="/docs/self-host/">self-host guide</a> covers every step.</li>
+          <li>Install the CLI on the machine where your agents run: <code>curl -fsSL https://hiboss.org/install.sh | sh</code></li>
+          <li>Run <code>hiboss setup --server &lt;your-server-url&gt;</code> and pair the <a href="/download/">iPhone or Mac app</a> with the QR code it prints.</li>
+          <li>Setup installs guidance and hooks for the agents it detects, so Claude Code and Codex know when to use <code>hiboss ask</code> and <code>hiboss send</code>. If you add an agent later, run <code>hiboss setup agents</code> and <code>hiboss setup hooks --global</code>.</li>
+        </ol>
+        <h2 id="limits">What HiBoss does not do</h2>
+        <ul>
+          <li>You run the server. There is no hosted HiBoss account, so the first setup takes longer than installing an app.</li>
+          <li>HiBoss does not forward the agent's built-in permission prompts. It carries what the agent sends with <code>hiboss ask</code> and <code>hiboss send</code>.</li>
+          <li>It is not a remote terminal. You can follow a session and reply to it, but you do not type into the agent's terminal or approve its tool calls.</li>
+          <li>The iPhone app is in TestFlight beta. The Mac app is a notarized download.</li>
+        </ul>
+        <h2 id="choose">Which one to use</h2>
+        <ul>
+          <li>The task can run without your machine: a Codex cloud task.</li>
+          <li>You want the whole local session on your phone: connect the computer in the ChatGPT app.</li>
+          <li>You want the CLI to work alone and reach you only for a decision, alongside your other agents: HiBoss.</li>
+        </ul>
+        <p>HiBoss does not remote control Codex. It carries the decisions Codex brings you. For Claude Code, see <a href="/guides/claude-code-from-phone/">Answer Claude Code from your phone</a>.</p>
+
+        <h2 id="more">More guides</h2>
+        <ul>
+          <li><a href="/guides/claude-code-notifications/">Claude Code notifications on iPhone and Mac</a></li>
+          <li><a href="/guides/claude-code-from-phone/">Answer Claude Code from your phone</a></li>
+          <li><a href="/guides/">All guides</a></li>
+        </ul>
+        <p class="doc-meta">Updated December 2, 2026.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

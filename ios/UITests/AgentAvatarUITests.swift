@@ -19,10 +19,7 @@ final class AgentAvatarUITests: XCTestCase {
         let avatar = CGRect(x: name.frame.minX - 52, y: name.frame.minY, width: 40, height: 40)
         XCTAssertGreaterThan(try tealPixelCount(app.screenshot().image, in: avatar), 100,
                              "the registered patterned image must replace the neutral initials circle")
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "registered-agent-avatar-ios"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: "registered-agent-avatar-ios")
     }
 
     private func tealPixelCount(_ image: UIImage, in rect: CGRect) throws -> Int {

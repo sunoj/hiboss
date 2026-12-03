@@ -72,6 +72,11 @@ export function initLocale(): void {
 	i18n.init();
 }
 
+export function selfHostGuideUrl(): string {
+	const prefix = getLocale() === 'zh-CN' ? '/zh' : '';
+	return `https://hiboss.org${prefix}/docs/self-host/`;
+}
+
 export function getLocale(): Locale {
 	return i18n.locale;
 }

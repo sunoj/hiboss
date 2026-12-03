@@ -8,9 +8,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { seedDatabase, authHeaders, getTestAgentId } from '../test-helpers';
 import { logAudit } from '../audit';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 
 describe('logAudit', () => {
   it('writes an audit entry to D1', async () => {

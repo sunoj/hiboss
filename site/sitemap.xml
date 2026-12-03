@@ -30,6 +30,46 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/docs/self-host/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/docs/self-host/"/>
   </url>
+  <url>
+    <loc>https://hiboss.org/guides/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/zh/guides/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/guides/claude-code-notifications/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-notifications/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-notifications/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/zh/guides/claude-code-notifications/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-notifications/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-notifications/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/guides/claude-code-from-phone/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-from-phone/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-from-phone/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/zh/guides/claude-code-from-phone/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-from-phone/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-from-phone/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/guides/codex-from-phone/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/codex-from-phone/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/codex-from-phone/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/zh/guides/codex-from-phone/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/codex-from-phone/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/codex-from-phone/"/>
+  </url>
   <url><loc>https://hiboss.org/docs/agents/</loc></url>
   <url><loc>https://hiboss.org/changelog/</loc></url>
   <url><loc>https://hiboss.org/privacy/</loc></url>

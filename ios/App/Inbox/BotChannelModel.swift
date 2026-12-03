@@ -111,7 +111,6 @@ final class BotChannelModel: ObservableObject {
         }
     }
 
-    func dismissNotifyError() { notifyError = nil }
 }
 
 extension BotChannelPalette {

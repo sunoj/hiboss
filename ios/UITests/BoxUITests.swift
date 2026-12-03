@@ -137,10 +137,7 @@ final class BoxUITests: XCTestCase {
     }
 
     private func screenshot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: name)
     }
 }
 

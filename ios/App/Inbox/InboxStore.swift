@@ -110,7 +110,6 @@ final class InboxStore: ObservableObject {
         todaySnapshot(now: .now).decisions.filter { !$0.options.isEmpty }.map(\.message)
     }
 
-    var pendingCount: Int { pending.count }
 
     /// True once a backing API is attached (i.e. `start` has run). Deep-linked
     /// detail views poll this to avoid declaring a message missing during the

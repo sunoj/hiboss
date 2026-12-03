@@ -1,5 +1,6 @@
 // Worker API tests for client minting, legacy compatibility, and cascade revocation.
 // Covers real D1 persistence and bearer authentication; depends on cloudflare:test.
+import { testJson } from '../test-request';
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, expect, it } from 'vitest';
 import { seedBossToken, seedDatabase } from '../test-helpers';
@@ -29,9 +30,8 @@ async function mint(token = ROOT, kind = 'web'): Promise<Grant> {
 it('exchanges a legacy bearer for an independent client token without invalidating it', async () => {
   const grant = await mint();
   expect(grant.client).toMatchObject({ kind: 'web', label: 'Test browser', is_current: false });
-  const list = await SELF.fetch(url, { headers: headers(grant.token) });
-  expect(list.status).toBe(200);
-  const data = await list.json() as { clients: BossClient[] };
+  const data = await testJson(200,
+    SELF.fetch(url, { headers: headers(grant.token) })) as { clients: BossClient[] };
   expect(data.clients.find(client => client.id === grant.client.id)?.is_current).toBe(true);
   const token = await env.DB.prepare('SELECT client_id FROM boss_tokens WHERE token_hash = ?')
     .bind(await hashApiKey(grant.token)).first<{ client_id: string }>();

@@ -4,13 +4,7 @@
 
 import XCTest
 
-final class PushModeUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-    }
+final class PushModeUITests: AppUITestCase {
 
     private func openNotifications(mode: String) {
         app.configureDemoLaunch(["HIBOSS_DEMO_PUSH_MODE": mode])
@@ -31,10 +25,7 @@ final class PushModeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Enable Notifications"].exists)
         XCTAssertFalse(app.buttons["Open Settings to Enable"].exists)
         XCTAssertFalse(app.staticTexts["Enable notifications above to receive phone alerts."].exists)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "en-push-mode-none"
-        shot.lifetime = .keepAlways
-        add(shot)
+        retainScreenshot(app.screenshot(), named: "en-push-mode-none")
     }
 
     func testRelayModeSaysLiveActivitiesNeedTheAppOpen() {

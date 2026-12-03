@@ -34,10 +34,7 @@ final class MessageAttachmentUITests: XCTestCase {
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
         }
         for row in rows { XCTAssertTrue(row.exists) }
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "markdown-multiline-\(appearance)-\(sizeCategory)"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        retainScreenshot(app.screenshot(), named: "markdown-multiline-\(appearance)-\(sizeCategory)")
         XCTAssertGreaterThan(rows[0].frame.height, 44)
         XCTAssertGreaterThanOrEqual(rows[1].frame.minY, rows[0].frame.maxY + 8)
         XCTAssertGreaterThanOrEqual(rows[2].frame.minY, rows[1].frame.maxY + 8)
@@ -56,10 +53,7 @@ final class MessageAttachmentUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Alpha"].exists)
         XCTAssertTrue(app.staticTexts["345"].exists)
         XCTAssertTrue(app.staticTexts["swift test"].exists)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "markdown-preview-\(appearance)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: "markdown-preview-\(appearance)")
         app.buttons["Close"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["message-attachment-file"].appears(timeout: 5))
     }
@@ -91,10 +85,7 @@ final class MessageAttachmentUITests: XCTestCase {
         XCTAssertTrue(loading.disappears(timeout: 15))
         XCTAssertFalse(app.buttons["message-attachment-retry"].exists)
         XCTAssertGreaterThan(thumbnail.frame.height, 44)
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "en-message-detail-attachment"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        retainScreenshot(app.screenshot(), named: "en-message-detail-attachment")
         assertViewer(app.buttons["message-attachment-open"])
         XCTAssertTrue(app.staticTexts["message-question"].exists)
     }
@@ -143,10 +134,7 @@ final class MessageAttachmentUITests: XCTestCase {
         let attachment = app.buttons["message-attachment-open"]
         XCTAssertTrue(attachment.appears(timeout: 10))
         XCTAssertEqual(app.buttons.matching(identifier: "message-attachment-open").count, 1)
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "today-decision-detail-attachment"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        retainScreenshot(app.screenshot(), named: "today-decision-detail-attachment")
         assertViewer(attachment)
         XCTAssertTrue(question.isHittable)
         app.navigationBars.buttons["BackButton"].tap()

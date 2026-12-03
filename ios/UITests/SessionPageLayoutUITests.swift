@@ -227,10 +227,7 @@ final class SessionPageLayoutUITests: XCTestCase {
     }
 
     private func capture(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "session-page-\(name)"
-        shot.lifetime = .keepAlways
-        add(shot)
+        retainScreenshot(app.screenshot(), named: "session-page-\(name)")
         let frames = ["screen": app.frame,
                       "navigation": app.navigationBars.firstMatch.frame,
                       "facts": frame(app.descendants(matching: .any)["session-facts"]),

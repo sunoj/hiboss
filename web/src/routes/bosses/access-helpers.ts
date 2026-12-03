@@ -40,17 +40,4 @@ export function roleLabel(role: BossRole | string): string {
 	}
 }
 
-/** CSS tone class key for role badges — maps to semantic vars in markup. */
-export type RoleTone = 'admin' | 'manager' | 'viewer' | 'unknown';
-
-export function roleTone(role: BossRole | string): RoleTone {
-	if (role === 'admin' || role === 'manager' || role === 'viewer') return role;
-	return 'unknown';
-}
-
-export function shortId(id: string, max = 8): string {
-	if (id.length <= max) return id;
-	return id.slice(0, max);
-}
-
 export const BOSS_ROLES: BossRole[] = ['admin', 'manager', 'viewer'];

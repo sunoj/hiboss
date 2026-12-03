@@ -5,7 +5,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatRelativeTime, i18n, t } from './index';
+import { formatRelativeTime, i18n, selfHostGuideUrl, t } from './index';
 
 afterEach(() => {
 	i18n.setLocale('en', false);
@@ -18,6 +18,14 @@ describe('console locale state', () => {
 		expect(i18n.locale).toBe('zh-CN');
 		expect(document.documentElement.lang).toBe('zh-CN');
 		expect(t('common.refresh')).toBe('刷新');
+	});
+
+	it.each([
+		['zh-CN', '/zh/docs/self-host/'], ['en', '/docs/self-host/'],
+		['ja', '/docs/self-host/'], ['ko', '/docs/self-host/']
+	] as const)('links the %s console to its available self-host guide', (locale, path) => {
+		i18n.setLocale(locale, false);
+		expect(selfHostGuideUrl()).toBe('https://hiboss.org' + path);
 	});
 
 	it('uses locale-aware plural messages and relative time', () => {

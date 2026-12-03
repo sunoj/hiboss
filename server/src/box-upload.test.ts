@@ -1,5 +1,6 @@
 // Verifies declared-size rejection before multipart parsing and direct R2 File storage.
 // Uses bounded request streams and real Box persistence with Workers D1 and R2.
+import { testJson } from './test-request';
 import { env } from 'cloudflare:test';
 import { Hono } from 'hono';
 import { beforeAll, expect, it, vi } from 'vitest';
@@ -77,9 +78,8 @@ it('stores a File in R2 without calling its arrayBuffer method', async () => {
     }, undefined);
     return c.json(row);
   });
-  const response = await app.fetch(new Request('https://test.local/', { method: 'POST' }), env);
-  expect(response.status).toBe(200);
-  const row = await response.json() as BoxRow;
+  const row = await testJson(200,
+    app.fetch(new Request('https://test.local/', { method: 'POST' }), env)) as BoxRow;
   expect(buffer).not.toHaveBeenCalled();
   expect(row.media_bytes).toBe(12);
   const stored = await env.ATTACHMENTS.get(row.media_key!);

@@ -6,9 +6,7 @@ import './notify-tests/boss';
 import { afterEach, beforeAll, vi } from 'vitest';
 import { seedDatabase } from './test-helpers';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 
 afterEach(() => {
   vi.unstubAllGlobals();

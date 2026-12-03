@@ -6,7 +6,7 @@ import type { MessageRow } from '../types';
 import { getTestAgentId, seedDatabase } from '../test-helpers';
 import { expireWithoutDefault } from './message-options';
 import { persistDeliveryFailure } from './delivery';
-import { removeMessageReaction, storeMessageReaction } from './message-reactions';
+import { storeMessageReaction } from './message-reactions';
 
 beforeAll(seedDatabase);
 
@@ -42,8 +42,12 @@ it.each(cases)('normalizes stored metadata %j across expiry and delivery bookkee
   expect((await read(failed.id)).metadata).toEqual({ ...expected, delivery_error: 'provider failed' });
   const reacted = await insert('normalize-reaction', raw);
   expect(await storeMessageReaction(env, reacted.id, 'agent', 'new', '✅')).toBe(true);
-  await removeMessageReaction(env, reacted.id, 'agent', 'new', '✅');
+  expect(await storeMessageReaction(env, reacted.id, 'agent', 'new', '✅')).toBe(false);
   expect((await read(reacted.id)).metadata).toEqual({
-    ...expected, reactions: expected === object ? [reaction] : [],
+    ...expected,
+    reactions: [
+      ...(raw === JSON.stringify(object) ? [reaction] : []),
+      { emoji: '✅', actor: 'agent', actor_id: 'new', created_at: expect.any(String) },
+    ],
   });
 });

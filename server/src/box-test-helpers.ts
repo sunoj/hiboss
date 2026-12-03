@@ -1,11 +1,7 @@
-// Seeds the Box migration and identities for real HTTP/D1/R2 tests.
+// Seeds Box identities for real HTTP/D1/R2 tests.
 // Exports typed requests and upload helpers; shares the existing auth fixtures.
 import { env, SELF } from 'cloudflare:test';
 import { expect } from 'vitest';
-import migration from '../migrations/0050_box_items.sql?raw';
-import collectionMigration from '../migrations/0056_box_collections.sql?raw';
-import agentMigration from '../migrations/0052_box_item_agent.sql?raw';
-import thumbnailMigration from '../migrations/0062_box_thumbnails.sql?raw';
 import { authHeaders, getTestAgentId, seedBossToken, seedDatabase } from './test-helpers';
 import type { BoxItem } from './box/types';
 
@@ -22,15 +18,6 @@ export async function applySql(sql: string): Promise<void> {
 
 export async function seedBox(): Promise<void> {
   await seedDatabase();
-  const statements = migration.match(/CREATE TRIGGER[\s\S]*?END;|CREATE[\s\S]*?;/g) ?? [];
-  await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
-  const agentStatements = agentMigration.replace(/^--.*$/gm, '').split(';')
-    .map(sql => sql.trim()).filter(Boolean);
-  await env.DB.batch(agentStatements.map(sql => env.DB.prepare(sql)));
-  const collectionStatements = collectionMigration.replace(/^--.*$/gm, '').split(';')
-    .map(sql => sql.trim()).filter(Boolean);
-  await env.DB.batch(collectionStatements.map(sql => env.DB.prepare(sql)));
-  await applySql(thumbnailMigration);
   await seedBossToken('Box Owner', 'viewer', OWNER, OWNER);
   await seedBossToken('Box Other', 'manager', OTHER, OTHER);
   await seedBossToken('Box Admin', 'admin', ADMIN, ADMIN);

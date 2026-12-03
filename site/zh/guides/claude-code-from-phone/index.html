@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <!-- include document-meta -->
+  <title>用手机回复 Claude Code：Remote Control 与自托管方案 — HiBoss</title>
+  <meta name="description" content="Remote Control 把 Claude Code 会话搬到 Claude 应用里；HiBoss 只把智能体的问题和结果发到你的 iPhone 和 Mac。两者有什么不同。">
+  <link rel="canonical" href="https://hiboss.org/zh/guides/claude-code-from-phone/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-from-phone/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-from-phone/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/claude-code-from-phone/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="用手机回复 Claude Code">
+  <meta property="og:description" content="Remote Control 把 Claude Code 会话搬到 Claude 应用里；HiBoss 只把智能体的问题和结果发到你的 iPhone 和 Mac。两者有什么不同。">
+  <meta property="og:url" content="https://hiboss.org/zh/guides/claude-code-from-phone/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"用手机回复 Claude Code","description":"Remote Control 把 Claude Code 会话搬到 Claude 应用里；HiBoss 只把智能体的问题和结果发到你的 iPhone 和 Mac。两者有什么不同。","inLanguage":"zh-Hans","url":"https://hiboss.org/zh/guides/claude-code-from-phone/","mainEntityOfPage":"https://hiboss.org/zh/guides/claude-code-from-phone/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-02","dateModified":"2026-12-02"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="本页内容">
+        <p>本页内容</p>
+        <ol>
+          <li><a href="#remote-control">Remote Control：把会话放到手机上</a></li>
+          <li><a href="#hiboss">HiBoss：只送需要你的内容</a></li>
+          <li><a href="#compare">对比</a></li>
+          <li><a href="#setup">为 Claude Code 设置 HiBoss</a></li>
+          <li><a href="#limits">HiBoss 不做的事</a></li>
+          <li><a href="#choose">怎么选</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">指南</p>
+        <h1>用手机回复 Claude Code</h1>
+        <p class="lead">离开终端时，有两种方式让 Claude Code 继续往前走。Remote Control 是 Claude Code 自带的功能，把会话放进 Claude 应用。HiBoss 只把问题和结果发给你，运行在你自己的服务器上。本文对比这两种方式。</p>
+
+        <h2 id="remote-control">Remote Control：把会话放到手机上</h2>
+        <p>Remote Control 把 claude.ai/code 或 iOS、Android 上的 Claude 应用，连接到你机器上运行的 Claude Code 会话。有三种启动方式：</p>
+        <pre><code>claude remote-control        # 服务器模式
+claude --remote-control      # 新会话并开启 Remote Control
+/remote-control              # 在已运行的会话里</code></pre>
+        <p>然后在 Claude 应用的会话列表里打开它，或扫描二维码。你可以在手机上阅读对话、输入新指令、处理权限确认。</p>
+        <ul>
+          <li>会话在本地运行。电脑要保持开机，<code>claude</code> 进程要一直运行。</li>
+          <li>需要 Pro、Max、Team、Enterprise 这类 Claude 订阅。不支持 API key，也不支持 Amazon Bedrock 和 Google Cloud。</li>
+          <li>推送通知是 <code>/config</code> 里的两个开关，不能按事件单独配置。</li>
+        </ul>
+        <h2 id="hiboss">HiBoss：只送需要你的内容</h2>
+        <p>HiBoss 不把终端搬到手机上，只把需要你的内容送到面前。智能体需要决定时运行 <code>hiboss ask</code>，有结果时运行 <code>hiboss send</code>。它们会出现在你的 iPhone、Mac 屏幕顶部和网页控制台。</p>
+        <pre><code>hiboss ask &quot;Which layout?&quot; \
+  --option &quot;A&quot; --option-image &quot;A=./a.png&quot; \
+  --option &quot;B&quot; --option-image &quot;B=./b.png&quot;</code></pre>
+        <ul>
+          <li>选项可以带图片和说明。在卡片上对比后点一个，或者用自己的话回复。</li>
+          <li>问题可以指定默认选项和期限，你不在时工作也能继续。智能体会被告知这个答案是自动选择的。</li>
+          <li>Claude Code、Codex 和任何能执行命令的智能体用法相同，与智能体用什么方式登录无关。</li>
+          <li>多个会话、多台机器的问题进同一个收件箱，各自带着项目和分支。</li>
+        </ul>
+        <h2 id="compare">对比</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col"></th><th scope="col">Remote Control</th><th scope="col">HiBoss</th></tr></thead>
+            <tbody>
+              <tr><td>你看到什么</td><td>和终端里一样的实时会话</td><td>问题、结果、进展、实时面板和各会话的对话</td></tr>
+              <tr><td>你能做什么</td><td>输入指令、批准、阅读</td><td>选择、回复、留言</td></tr>
+              <tr><td>智能体</td><td>Claude Code</td><td>Claude Code、Codex 等</td></tr>
+              <tr><td>账号</td><td>Claude 订阅</td><td>不需要。服务器部署在你自己的 Cloudflare 账号</td></tr>
+              <tr><td>消息经过哪里</td><td>Anthropic 的服务器</td><td>你的服务器。iPhone 推送经过端到端加密的中继</td></tr>
+              <tr><td>应用</td><td>iOS、Android 版 Claude 和网页</td><td>iPhone、Mac 版 HiBoss 和网页控制台</td></tr>
+              <tr><td>设置</td><td>一条命令</td><td>部署服务器，配对应用</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="setup">为 Claude Code 设置 HiBoss</h2>
+        <ol>
+          <li>用 <code>npm run setup</code> 把服务器部署到你自己的 Cloudflare 账号。<a href="/zh/docs/self-host/">自托管指南</a>有完整步骤。</li>
+          <li>在运行智能体的机器上安装命令行：<code>curl -fsSL https://hiboss.org/install.sh | sh</code></li>
+          <li>运行 <code>hiboss setup --server &lt;你的服务器地址&gt;</code>，用它打印的二维码配对 <a href="/zh/download/">iPhone 或 Mac 应用</a>。</li>
+          <li>setup 会为检测到的智能体安装使用说明和钩子，Claude Code 和 Codex 因此知道什么时候用 <code>hiboss ask</code> 和 <code>hiboss send</code>。之后再添加智能体时，运行 <code>hiboss setup agents</code> 和 <code>hiboss setup hooks --global</code>。</li>
+        </ol>
+        <p><a href="/docs/agents/" hreflang="en">智能体指南（英文）</a>列出了各个命令，以及智能体该在什么时候用哪一个。</p>
+        <h2 id="limits">HiBoss 不做的事</h2>
+        <ul>
+          <li>服务器要自己部署。HiBoss 没有托管账号，第一次设置比装一个应用花的时间长。</li>
+          <li>HiBoss 不转发智能体自带的权限确认。它传递的是智能体用 <code>hiboss ask</code> 和 <code>hiboss send</code> 发出的内容。</li>
+          <li>它不是远程终端。你可以查看会话并回复，但不能在智能体的终端里输入，也不能批准它的工具调用。</li>
+          <li>iPhone 应用目前是 TestFlight 测试版。Mac 应用是经过公证的安装包。</li>
+        </ul>
+        <h2 id="choose">怎么选</h2>
+        <p>想在手机上继续操作同一个会话（看输出、输入指令、批准工具调用），用 Remote Control。</p>
+        <p>想让智能体自己工作几个小时，只在真正需要决定时打断你，或者同时跑多个智能体，用 HiBoss。</p>
+        <p>很多人两个一起用。另见<a href="/zh/guides/claude-code-notifications/">在 iPhone 和 Mac 上接收 Claude Code 通知</a>。</p>
+
+        <h2 id="more">更多指南</h2>
+        <ul>
+          <li><a href="/zh/guides/claude-code-notifications/">在 iPhone 和 Mac 上接收 Claude Code 通知</a></li>
+          <li><a href="/zh/guides/codex-from-phone/">用手机远程控制和回复 Codex</a></li>
+          <li><a href="/zh/guides/">全部指南</a></li>
+        </ul>
+        <p class="doc-meta">更新于 2026 年 12 月 2 日。</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

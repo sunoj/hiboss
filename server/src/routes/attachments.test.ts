@@ -7,9 +7,7 @@ import { env, SELF } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { seedDatabase, authHeaders, getTestAgentId } from '../test-helpers';
 
-beforeAll(async () => {
-  await seedDatabase();
-});
+beforeAll(seedDatabase);
 
 describe('POST /api/attachments/upload', () => {
   it('refuses note objects on public GET and HEAD even when they exist', async () => {

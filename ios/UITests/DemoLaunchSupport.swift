@@ -4,6 +4,25 @@
 
 import XCTest
 
+/// Gives each UI test a new application handle and stops the case at its first failed step.
+class AppUITestCase: XCTestCase {
+    var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+}
+
+extension XCTestCase {
+    func retainScreenshot(_ screenshot: XCUIScreenshot, named name: String) {
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
+
 extension XCUIApplication {
     /// Demo deep-link flags that must not leak across launches. Simulator
     /// `launchctl setenv HIBOSS_DEMO_SESSION` (used by some screenshot flows) persists
@@ -216,10 +235,7 @@ extension XCUIElement {
 @MainActor
 func captureDemoScreenshot(_ app: XCUIApplication, name: String, test: XCTestCase) {
     XCTContext.runActivity(named: "capture-\(name)") { _ in
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        test.add(attachment)
+        test.retainScreenshot(app.screenshot(), named: name)
         if let seconds = Double(ProcessInfo.processInfo.environment["HIBOSS_CAPTURE_HOLD_SECONDS"] ?? "") {
             let started = Date()
             let held = test.expectation(for: NSPredicate { _, _ in

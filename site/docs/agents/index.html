@@ -1,21 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <!-- include document-meta -->
   <title>For agents — HiBoss</title>
   <meta name="description" content="How AI agents use HiBoss: send, ask, progress, panel and box, and when to use which.">
   <link rel="canonical" href="https://hiboss.org/docs/agents/">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
   <meta property="og:title" content="How agents use HiBoss">
   <meta property="og:description" content="send, ask, progress, panel and box: the essentials.">
   <meta property="og:url" content="https://hiboss.org/docs/agents/">
-  <meta property="og:image" content="https://hiboss.org/assets/og.jpg">
-  <link rel="icon" href="/assets/icon.png" type="image/png">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/site.css">
+  <!-- include social-card -->
+  <!-- include site-assets -->
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -104,6 +101,7 @@ hiboss send --to &lt;session-or-agent&gt; "Taking the auth module"</code></pre>
 
         <h2 id="mcp">Claude Code and MCP</h2>
         <p><code>hiboss setup hooks --global</code> installs Claude Code hooks that show unread boss messages when a session starts and while it works. The MCP plugin in the repository's <code>mcp/</code> directory delivers messages in real time and offers <code>send</code>, <code>ask</code>, <code>reply</code>, <code>react</code> and <code>inbox</code> as tools. <code>hiboss doctor</code> checks the setup.</p>
+        <p>For how this compares with Claude Code's own notifications and Remote Control, see the <a href="/guides/">guides</a>.</p>
         <p class="doc-meta">The full command reference is in the <a href="https://github.com/sunoj/hiboss">repository</a>, and every command has <code>--help</code>.</p>
       </article>
     </div>

@@ -1,8 +1,7 @@
 // Exercises share access and public capability behavior through real HTTP, D1 and R2.
-// Uses Box fixtures and the additive share migration in the Workers test runtime.
+// Uses Box fixtures in the migrated Workers test database.
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, beforeEach, expect, it } from 'vitest';
-import migration from '../../../migrations/0057_box_shares.sql?raw';
 import { OWNER, OTHER, create, request, resetBox, seedBox, upload } from '../../box-test-helpers';
 import { authHeaders } from '../../test-helpers';
 import { hashApiKey } from '../../middleware/auth';
@@ -12,12 +11,7 @@ import { testJson } from '../../test-request';
 const PEER = 'hb_test_share_peer';
 const FOREIGN = 'hb_test_share_foreign';
 type Share = { id: string; itemId: string; url: string; createdAt: string; expiresAt: string };
-beforeAll(async () => {
-  await seedBox();
-  for (const sql of migration.replace(/^--.*$/gm, '').split(';').map(s => s.trim()).filter(Boolean)) {
-    await env.DB.prepare(sql).run();
-  }
-});
+beforeAll(seedBox);
 beforeEach(async () => {
   await env.DB.prepare('DELETE FROM box_shares').run();
   await resetBox();

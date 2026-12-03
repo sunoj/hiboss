@@ -29,10 +29,7 @@ final class SessionsV4UITests: XCTestCase {
         XCTAssertTrue(bubble.appears(timeout: 10))
         XCTAssertTrue(bubble.staticTexts["No longer open"].exists)
         XCTAssertFalse(bubble.buttons["Provide"].exists)
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "retired-thread"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        retainScreenshot(app.screenshot(), named: "retired-thread")
     }
 
     func testCheckingDetailAndComposerWaitForRequiredInputs() {
@@ -290,10 +287,7 @@ final class SessionsV4UITests: XCTestCase {
 
     private func shot(_ app: XCUIApplication, _ name: String) {
         XCTAssertTrue(app.staticTexts["Refreshing. Showing earlier results."].disappears(timeout: 5))
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "v4-b-\(name)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: "v4-b-\(name)")
     }
 
 }

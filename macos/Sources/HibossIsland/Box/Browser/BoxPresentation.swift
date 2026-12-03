@@ -18,15 +18,6 @@ enum BoxDateSection: Int, CaseIterable, Identifiable {
         }
     }
 
-    static func section(for timestamp: String, now: Date, calendar: Calendar = .current) -> Self {
-        guard let date = ISODate.parse(timestamp) else { return .earlier }
-        if calendar.isDate(date, inSameDayAs: now) { return .today }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
-           calendar.isDate(date, inSameDayAs: yesterday) { return .yesterday }
-        if calendar.dateInterval(of: .weekOfYear, for: now)?.contains(date) == true { return .thisWeek }
-        return .earlier
-    }
-
     static func grouped(
         _ items: [BoxItem], now: Date, calendar: Calendar = .current
     ) -> [Self: [BoxItem]] {

@@ -133,9 +133,6 @@ final class SettingsTourUITests: XCTestCase {
     }
 
     private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "\(prefix)-\(name)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(app.screenshot(), named: "\(prefix)-\(name)")
     }
 }

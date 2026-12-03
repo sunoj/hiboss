@@ -18,7 +18,6 @@ enum Theme {
     static let paper = Color("Ground")
     static let surface = Color("Surface")
     static let surface2 = Color(.tertiarySystemFill)
-    static let surface3 = Color(.systemFill)
 
     // Separators
     static let line = Color("Hairline")
@@ -29,7 +28,6 @@ enum Theme {
     static let link = Color(.link)
     static let unread = Color(uiColor: .systemBlue)
     static let onAccent = Color(uiColor: .systemBackground)
-    static let mediaBackground = Color(.systemBackground)
 
     static let primaryAction = Color("Ink")
     static let live = Color("Live")
@@ -57,15 +55,4 @@ enum PriorityColor {
     static let low = Color(.systemGray2)
     static let criticalText = Color.red
     static let highText = Color.orange
-}
-
-extension UIColor {
-    convenience init(rgb: UInt32) {
-        self.init(
-            red: Double((rgb >> 16) & 0xFF) / 255,
-            green: Double((rgb >> 8) & 0xFF) / 255,
-            blue: Double(rgb & 0xFF) / 255,
-            alpha: 1
-        )
-    }
 }

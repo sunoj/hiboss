@@ -5,7 +5,10 @@ from pathlib import Path, PurePosixPath
 import sys
 
 SOURCE = Path(__file__).resolve().parent
-PAIRED = {'/': '/zh/', '/download/': '/zh/download/', '/docs/self-host/': '/zh/docs/self-host/'}
+GUIDES = ('/guides/', '/guides/claude-code-notifications/', '/guides/claude-code-from-phone/',
+          '/guides/codex-from-phone/')
+PAIRED = {'/': '/zh/', '/download/': '/zh/download/', '/docs/self-host/': '/zh/docs/self-host/',
+          **{url: '/zh' + url for url in GUIDES}}
 HEADER_ACTIVE = {'/download/', '/docs/self-host/', '/docs/agents/', '/changelog/',
                  '/zh/download/', '/zh/docs/self-host/'}
 
@@ -13,13 +16,14 @@ HEADER_ACTIVE = {'/download/', '/docs/self-host/', '/docs/agents/', '/changelog/
 def fragment(kind: str, url: str) -> str:
     chinese = url.startswith('/zh/')
     language = 'zh' if chinese else 'en'
-    source = (SOURCE / 'partials' / f'{kind}-{language}.html').read_text(encoding='utf-8')
+    name = f'{kind}-{language}' if kind in ('header', 'footer', 'island') else kind
+    source = (SOURCE / 'partials' / f'{name}.html').read_text(encoding='utf-8')
     source = source.split('-->\n', 1)[1].removesuffix('\n')
     if kind == 'header':
         counterpart = url.removeprefix('/zh') if chinese else PAIRED.get(url, '/zh/')
         source = source.replace('{{language}}', counterpart)
-    active = HEADER_ACTIVE if kind == 'header' else {'/privacy/', '/support/'}
-    if url in active:
+    if ((kind == 'header' and url in HEADER_ACTIVE)
+            or (kind == 'footer' and url in {'/privacy/', '/support/', '/guides/', '/zh/guides/'})):
         source = source.replace(f'href="{url}"', f'href="{url}" aria-current="page"')
     return source
 
@@ -30,9 +34,12 @@ def render_page(relative: str) -> str:
         raise ValueError('expected a relative HTML page path')
     source = (SOURCE / path).read_text(encoding='utf-8')
     url = '/' + str(path).removesuffix('index.html')
-    for kind in ['header', 'footer', 'island']:
-        if kind == 'island' and url not in ('/', '/zh/'):
-            continue
+    kinds = ['document-meta', 'site-assets', 'header', 'footer']
+    if url != '/404.html':
+        kinds.append('social-card')
+    if url in ('/', '/zh/'):
+        kinds.append('island')
+    for kind in kinds:
         marker = f'  <!-- include {kind} -->'
         if source.count(marker) != 1:
             raise ValueError(f'expected one {kind} include in {relative}')

@@ -1,6 +1,5 @@
-// MessageMeta density tests: selected names type/priority and adds channel/files.
-// Exports: MessageMetaTests covering the shared catalog.
-// Dependencies: XCTest, HiBoss app target, HibossKit.
+// Message identity and localized metadata displayed by the detail card.
+// Covers wire values and fallbacks from older clients.
 
 import HibossKit
 import XCTest
@@ -38,11 +37,7 @@ final class MessageMetaTests: XCTestCase {
                      "cli": "CLI", "web": "Web", "api": "API", "telegram": "Telegram",
                      "discord": "Discord", "custom_source": "Custom_Source"]
         for (raw, expected) in names {
-            let message = HistoryMessage(id: "platform", body: "hello", direction: "agent_to_boss",
-                                         status: "delivered", priority: "normal", channel: raw,
-                                         createdAt: "")
-            XCTAssertEqual(MessageMeta.items(for: message, density: .detail)
-                .first { $0.id == "channel" }?.value, expected)
+            XCTAssertEqual(AnswerSource.label(raw), expected)
         }
     }
 
@@ -59,29 +54,16 @@ final class MessageMetaTests: XCTestCase {
         }
     }
 
-    func testSelectedAlwaysNamesTypeAndPriority() {
-        let ids = MessageMeta.items(for: Self.text, density: .selected).map(\.id)
-        XCTAssertEqual(ids, ["type", "priority"])
+    func testMessageTypeFallsBackForMissingAndUnknownWireValues() {
+        XCTAssertEqual(MessageMeta.typeGlyph(nil).icon, "text.bubble")
+        XCTAssertEqual(MessageMeta.typeGlyph("FUTURE_KIND").label, "Future Kind")
+        XCTAssertEqual(MessageMeta.typeGlyph("TASK_UPDATE").label, String(localized: "Update"))
     }
 
-    func testSelectedAddsChannelAndFiles() {
-        let items = MessageMeta.items(for: Self.ask, density: .selected)
-        XCTAssertEqual(items.map(\.id), ["type", "priority", "mode", "channel", "files"])
-        XCTAssertEqual(items.first { $0.id == "files" }?.value, String(localized: "\(2) files"))
-        XCTAssertEqual(MessageMeta.typeGlyph("task_update").label, String(localized: "Update"))
+    func testDetailAttributesAcceptMixedCaseAndPreserveNewWireValues() {
+        XCTAssertEqual(MessageMeta.localizedPriorityName("CRITICAL"), String(localized: "Critical"))
+        XCTAssertEqual(MessageMeta.localizedModeName("BLOCKING"), String(localized: "Blocking"))
+        XCTAssertEqual(MessageMeta.localizedStatusName("REPLIED"), String(localized: "Replied"))
+        XCTAssertEqual(MessageMeta.localizedStatusName("archived"), "Archived")
     }
-
-    private static let text = HistoryMessage(
-        id: "t", body: "hello", direction: "agent_to_boss",
-        status: "delivered", priority: "normal",
-        createdAt: "2026-08-14T10:00:00Z"
-    )
-
-    private static let ask = HistoryMessage(
-        id: "a", body: "Ship?", direction: "agent_to_boss",
-        status: "delivered", priority: "critical",
-        channel: "discord", mode: "blocking", type: "approval_request",
-        metadata: MessageMetadata(options: ["Approve"], files: ["a.swift", "b.swift"]),
-        createdAt: "2026-08-14T10:00:00Z"
-    )
 }

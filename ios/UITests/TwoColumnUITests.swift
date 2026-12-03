@@ -272,10 +272,7 @@ final class TwoColumnUITests: XCTestCase {
 
     /// The screen, not the app: an app screenshot in landscape comes back turned and cropped.
     private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(XCUIScreen.main.screenshot(), named: name)
     }
 
     func testCaptureTwoColumnScreens() {

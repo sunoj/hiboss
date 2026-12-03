@@ -4,13 +4,7 @@
 
 import XCTest
 
-final class MediaViewerUITests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-    }
+final class MediaViewerUITests: AppUITestCase {
 
     private func launch(_ route: [String: String], language: String = "en", appearance: String = "Light") {
         app.configureDemoLaunch(route)
@@ -151,19 +145,23 @@ final class MediaViewerUITests: XCTestCase {
         assertMediaPinchZoom(app)
     }
 
-    func testTodayDecisionMarkdownImageOpensWithoutOpeningDetail() {
+    func testDecisionMediaReturnsToTheTicketOrDetailThatOpenedIt() {
         launch(["HIBOSS_DEMO_OPTION_MEDIA": "pending", "HIBOSS_DEMO_MARKDOWN_IMAGES": "1"])
-        // The focus card clamps its details; the full Markdown, images included, is one tap away.
-        let details = app.buttons["today-focus-details"].firstMatch
-        if details.appears(timeout: 10) { details.tap() }
-        let image = app.buttons["markdown-media-open"]
+        let ticket = app.buttons["home-message-media-decision"]
+        openOption("Coastal view")
+        assertMediaPinchZoom(app)
+        app.buttons["media-viewer-close"].tap()
+        XCTAssertTrue(ticket.isHittable)
+        XCTAssertFalse(app.staticTexts["message-question"].exists)
+
+        ticket.tap()
+        let image = app.buttons["markdown-media-open"].firstMatch
         XCTAssertTrue(image.appears(timeout: 10))
         image.tap()
         XCTAssertTrue(app.buttons["media-viewer-close"].appears(timeout: 5))
         assertMediaPinchZoom(app)
         app.buttons["media-viewer-close"].tap()
-        XCTAssertTrue(app.buttons["home-message-media-decision"].isHittable)
-        XCTAssertFalse(app.staticTexts["message-question"].exists)
+        XCTAssertTrue(app.staticTexts["message-question"].exists)
     }
 
     func testProgressPagingKeepsPostSetAndStartsAtTappedItem() {
@@ -265,10 +263,7 @@ final class MediaViewerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["media-viewer-close"].disappears(timeout: 3))
         scroll.tap()
         XCTAssertTrue(app.buttons["media-viewer-close"].appears(timeout: 3))
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        retainScreenshot(XCUIScreen.main.screenshot(), named: name)
     }
 
     func testBoxDownloadCompletionKeepsSelectionAndZoomedPansDoNotPage() {

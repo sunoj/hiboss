@@ -12,10 +12,12 @@ source_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 output_dir=$1
 
 files=(
-  index.html 404.html install.sh robots.txt sitemap.xml
+  index.html 404.html robots.txt sitemap.xml llms.txt
   download/index.html changelog/index.html privacy/index.html support/index.html
   docs/self-host/index.html docs/agents/index.html
   zh/index.html zh/download/index.html zh/docs/self-host/index.html
+  guides/index.html guides/claude-code-notifications/index.html guides/claude-code-from-phone/index.html guides/codex-from-phone/index.html
+  zh/guides/index.html zh/guides/claude-code-notifications/index.html zh/guides/claude-code-from-phone/index.html zh/guides/codex-from-phone/index.html
   updates/macos/appcast.xml
   assets/site.css assets/island-demo.css assets/island-demo.js assets/promo-video.js
   assets/home.css assets/home.js assets/fonts/schibsted-grotesk.woff2 assets/fonts/OFL.txt
@@ -35,4 +37,5 @@ for file in "${files[@]}"; do
     cp -- "$source_dir/$file" "$output_dir/$file"
   fi
 done
+cp -- "$source_dir/../scripts/install.sh" "$output_dir/install.sh"
 echo "$output_dir"

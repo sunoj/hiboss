@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <!-- include document-meta -->
+  <title>在 iPhone 和 Mac 上接收 Claude Code 通知 — HiBoss</title>
+  <meta name="description" content="Claude Code 需要你或者做完时，有三种方式收到通知：Notification 钩子、Remote Control 推送和 HiBoss。本文说明每种方式发什么、什么时候发。">
+  <link rel="canonical" href="https://hiboss.org/zh/guides/claude-code-notifications/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-notifications/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-notifications/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/claude-code-notifications/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="在 iPhone 和 Mac 上接收 Claude Code 通知">
+  <meta property="og:description" content="Claude Code 需要你或者做完时，有三种方式收到通知：Notification 钩子、Remote Control 推送和 HiBoss。本文说明每种方式发什么、什么时候发。">
+  <meta property="og:url" content="https://hiboss.org/zh/guides/claude-code-notifications/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"在 iPhone 和 Mac 上接收 Claude Code 通知","description":"Claude Code 需要你或者做完时，有三种方式收到通知：Notification 钩子、Remote Control 推送和 HiBoss。本文说明每种方式发什么、什么时候发。","inLanguage":"zh-Hans","url":"https://hiboss.org/zh/guides/claude-code-notifications/","mainEntityOfPage":"https://hiboss.org/zh/guides/claude-code-notifications/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-02","dateModified":"2026-12-02"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="本页内容">
+        <p>本页内容</p>
+        <ol>
+          <li><a href="#compare">三种方式</a></li>
+          <li><a href="#hook">1. Notification 钩子</a></li>
+          <li><a href="#remote-control">2. Remote Control 推送</a></li>
+          <li><a href="#hiboss">3. HiBoss：问题和选项一起送到</a></li>
+          <li><a href="#limits">HiBoss 不做的事</a></li>
+          <li><a href="#choose">怎么选</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">指南</p>
+        <h1>在 iPhone 和 Mac 上接收 Claude Code 通知</h1>
+        <p class="lead">Claude Code 可能在等一个你不知道它需要的回答，一等就是很久。有三种方式能让你知道：电脑上的钩子、Claude 应用的推送，以及 HiBoss。它们发来的内容不一样，选哪个取决于你收到通知后想做什么。</p>
+
+        <h2 id="compare">三种方式</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col"></th><th scope="col">Notification 钩子</th><th scope="col">Remote Control 推送</th><th scope="col">HiBoss</th></tr></thead>
+            <tbody>
+              <tr><td>通知出现在哪里</td><td>运行 Claude Code 的电脑，或你调用的推送服务</td><td>iOS 和 Android 上的 Claude 应用</td><td>iPhone、锁屏、Mac、网页控制台</td></tr>
+              <tr><td>告诉你什么</td><td>Claude 在等待</td><td>任务完成，或 Claude 需要你做决定</td><td>问题本身和可选项</td></tr>
+              <tr><td>能否在通知里回答</td><td>不能</td><td>在 Claude 应用里打开会话</td><td>能，点一个选项</td></tr>
+              <tr><td>支持的智能体</td><td>Claude Code</td><td>使用 Claude 订阅的 Claude Code</td><td>Claude Code、Codex，以及其他能执行命令的智能体</td></tr>
+              <tr><td>设置</td><td>几行 JSON</td><td>两个开关</td><td>自己的服务器</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="hook">1. Notification 钩子</h2>
+        <p>Claude Code 发出通知时会执行你指定的命令。<code>Notification</code> 事件在 Claude 等待输入或权限时触发。下面是 Claude Code 文档里的例子，会在 macOS 上弹出横幅。把它放进 <code>~/.claude/settings.json</code>：</p>
+        <pre><code>{
+  &quot;hooks&quot;: {
+    &quot;Notification&quot;: [
+      {
+        &quot;matcher&quot;: &quot;&quot;,
+        &quot;hooks&quot;: [
+          {
+            &quot;type&quot;: &quot;command&quot;,
+            &quot;command&quot;: &quot;osascript -e 'display notification \&quot;Claude Code needs your attention\&quot; with title \&quot;Claude Code\&quot;'&quot;
+          }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+        <p>有两个细节决定它好不好用：</p>
+        <ul>
+          <li><code>permission_prompt</code> 通知在权限确认等待约 6 秒后触发。<code>idle_prompt</code> 在 Claude 回复结束约 60 秒、你还没有输入时触发。</li>
+          <li><code>Stop</code> 钩子在 Claude 每次回复结束时都会触发，不只是任务完成时。长会话里每次 <code>Stop</code> 都响一声会很吵。</li>
+        </ul>
+        <p>想让通知到手机上，可以让钩子调用推送服务，而不是 <code>osascript</code>。以 ntfy 为例：</p>
+        <pre><code>curl -d &quot;Claude Code needs you&quot; ntfy.sh/&lt;一个足够长的随机主题&gt;</code></pre>
+        <p>它的局限是：通知只说 Claude 在等，不说在等什么。你还是得回到终端去回答。</p>
+        <h2 id="remote-control">2. Remote Control 推送</h2>
+        <p>Remote Control 把 iOS 和 Android 上的 Claude 应用，或 claude.ai/code，连接到你机器上运行的 Claude Code 会话。在会话里输入 <code>/remote-control</code>，或用 <code>claude --remote-control</code> 启动。手机上的 Claude 应用登录同一账号后，打开 <code>/config</code>，开启 <strong>Push when Claude decides</strong> 或 <strong>Push when actions required</strong>。后者覆盖权限确认和提问。</p>
+        <p>如果你用 Claude 订阅来跑 Claude Code，这是最短的路径。它需要 Pro、Max、Team、Enterprise 这类 Claude 订阅；不支持 API key、Amazon Bedrock 和 Google Cloud。电脑要保持开机，<code>claude</code> 进程要一直运行。推送不能按事件单独配置。</p>
+        <p>更详细的对比见<a href="/zh/guides/claude-code-from-phone/">用手机回复 Claude Code</a>。</p>
+        <h2 id="hiboss">3. HiBoss：问题和选项一起送到</h2>
+        <p>HiBoss 工作在另一个层面。它不监视 Claude Code 的提示，而是由智能体自己判断需要你，然后执行一条命令：</p>
+        <pre><code>hiboss ask &quot;Ship v2.4 to production now?&quot; \
+  --option &quot;Ship&quot; --option &quot;Hold&quot; --default &quot;Hold&quot;</code></pre>
+        <p>问题会出现在 iPhone 上、锁屏的实时活动里，以及 Mac 屏幕顶部。你点一个选项，智能体带着这个答案继续。如果你没有及时回答，智能体收到的默认选项会标明是自动选择，不会被当成你的回复。</p>
+        <ul>
+          <li>结果和阻塞通过 <code>hiboss send</code> 送达，按优先级提醒。</li>
+          <li>进展动态和实时面板不发通知，想看的时候再看。</li>
+          <li>多台机器上的多个智能体汇到一处，每个问题都带着项目、分支和会话。</li>
+          <li>所有内容留在你自己 Cloudflare 账号里的服务器上。HiBoss 以 MIT 许可开源。</li>
+        </ul>
+        <p>设置步骤：</p>
+        <ol>
+          <li>用 <code>npm run setup</code> 把服务器部署到你自己的 Cloudflare 账号。<a href="/zh/docs/self-host/">自托管指南</a>有完整步骤。</li>
+          <li>在运行智能体的机器上安装命令行：<code>curl -fsSL https://hiboss.org/install.sh | sh</code></li>
+          <li>运行 <code>hiboss setup --server &lt;你的服务器地址&gt;</code>，用它打印的二维码配对 <a href="/zh/download/">iPhone 或 Mac 应用</a>。</li>
+          <li>setup 会为检测到的智能体安装使用说明和钩子，Claude Code 和 Codex 因此知道什么时候用 <code>hiboss ask</code> 和 <code>hiboss send</code>。之后再添加智能体时，运行 <code>hiboss setup agents</code> 和 <code>hiboss setup hooks --global</code>。</li>
+        </ol>
+        <h2 id="limits">HiBoss 不做的事</h2>
+        <ul>
+          <li>服务器要自己部署。HiBoss 没有托管账号，第一次设置比装一个应用花的时间长。</li>
+          <li>HiBoss 不转发智能体自带的权限确认。它传递的是智能体用 <code>hiboss ask</code> 和 <code>hiboss send</code> 发出的内容。</li>
+          <li>它不是远程终端。你可以查看会话并回复，但不能在智能体的终端里输入，也不能批准它的工具调用。</li>
+          <li>iPhone 应用目前是 TestFlight 测试版。Mac 应用是经过公证的安装包。</li>
+        </ul>
+        <h2 id="choose">怎么选</h2>
+        <ul>
+          <li>人就在电脑旁边，只想要一个提醒：用 Notification 钩子。</li>
+          <li>用 Claude 订阅跑 Claude Code，想在手机上看到整个会话：用 Remote Control。</li>
+          <li>任务很长、同时跑多个智能体，或者不只用 Claude Code，并且想点一下就回答：用 HiBoss。</li>
+        </ul>
+        <p>它们可以一起用。Remote Control 处理权限确认；HiBoss 传递智能体主动带给你的决定和结果。</p>
+
+        <h2 id="more">更多指南</h2>
+        <ul>
+          <li><a href="/zh/guides/claude-code-from-phone/">用手机回复 Claude Code</a></li>
+          <li><a href="/zh/guides/codex-from-phone/">用手机远程控制和回复 Codex</a></li>
+          <li><a href="/zh/guides/">全部指南</a></li>
+        </ul>
+        <p class="doc-meta">更新于 2026 年 12 月 2 日。</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

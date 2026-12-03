@@ -8,27 +8,11 @@
 import HibossKit
 import SwiftUI
 
-/// Loads the channel's shapes once per screen.
-@MainActor
-private final class ShapesLoader: ObservableObject {
-    @Published var shapes: [TemplateShape]?
-    @Published var error: String?
-
-    func load(_ templates: ChannelTemplatesStore) async {
-        error = nil
-        do {
-            shapes = try await templates.shapes()
-        } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-        }
-    }
-}
-
 struct StartFromMessageView: View {
     @ObservedObject var templates: ChannelTemplatesStore
     let context: TrackedEventsContext
     @ObservedObject var navigator: TrackedEventsNavigator
-    @StateObject private var loader = ShapesLoader()
+    @StateObject private var loader = TemplateShapesLoader()
     @State private var selection: TemplateShape?
 
     var body: some View {
@@ -122,7 +106,7 @@ struct NothingRepeatsView: View {
     @ObservedObject var templates: ChannelTemplatesStore
     let context: TrackedEventsContext
     @ObservedObject var navigator: TrackedEventsNavigator
-    @StateObject private var loader = ShapesLoader()
+    @StateObject private var loader = TemplateShapesLoader()
 
     var body: some View {
         TrackedEventsScreen(title: L("Nothing repeats enough yet"), channel: context.channel) {

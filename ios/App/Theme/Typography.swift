@@ -5,7 +5,6 @@
 import SwiftUI
 
 extension Font {
-    static let hbLargeTitle = Font.largeTitle.weight(.bold)
     static let hbH2 = Font.title2.weight(.semibold)
     /// A title-scale heading. Grouped section headers use `.hbFootnote` instead.
     static let hbH3 = Font.title3.weight(.semibold)
@@ -17,7 +16,6 @@ extension Font {
     static let hbFootnote = Font.footnote
 
     static let hbMono = Font.system(.footnote, design: .monospaced)
-    static let hbMonoSmall = Font.system(.caption2, design: .monospaced)
     /// A verification code the boss compares digit by digit with another screen.
     static let hbCode = Font.system(.largeTitle, design: .monospaced).weight(.semibold)
 }
