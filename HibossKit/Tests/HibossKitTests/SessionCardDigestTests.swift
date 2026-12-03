@@ -69,7 +69,10 @@ final class SessionCardDigestTests: XCTestCase {
         guard case let .progress(digest) = progress else { return XCTFail("progress shape") }
         XCTAssertNil(digest.fraction)
         XCTAssertEqual(digest.metrics.map(\.value), ["—", "—", "—"])
-        let monitor = SessionCardDigest(fixture: try Fx.catalog("service-monitor.json"), state: .object([:]))
+        let fixture = try Fx.catalog("service-monitor.json")
+        let withGap = PanelValue.object(["task": .object(["latencySeries": .array([.null])])])
+        let monitor = SessionCardDigest(fixture: fixture, state: withGap)
+        XCTAssertEqual(PanelDashboardContent(fixture: fixture, state: .object([:])).series?.values, [])
         guard case let .monitor(watch) = monitor else { return XCTFail("monitor shape") }
         XCTAssertEqual(watch.metrics.map(\.value), ["—", "—", "—"])
         XCTAssertEqual(watch.series?.values.filter { $0 == nil }.count, 1, "a gap stays a gap")

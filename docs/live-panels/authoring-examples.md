@@ -20,6 +20,10 @@ none of these examples is a success rather than a mistake.
 | Continuous monitoring with no end | `service-monitor.json` | Stage, duration, observed values, and freshness; never invent completion |
 | An ordered session checklist | `todo.json` | Per-item status in a bound table, and a completed fraction over the item count |
 
+The download, service monitor and benchmark templates bind their plots to `/task/rateSeries`,
+`/task/latencySeries` and `/task/comparisonSeries` respectively. Send the new array in each chart
+update. Session cards and Home Screen widgets read the same points, including any explicit gaps.
+
 `mixed-panel.json` happens to demonstrate an interactive decision form, while
 `metric-panel.json` happens to be a smallest display-only smoke test for one scalar.
 `fixtures/questionnaires/research-intake.json` combines free text, a longer text area, multiple

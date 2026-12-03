@@ -12,14 +12,14 @@
       "best": { "type": "Metric", "props": { "label": "Best configuration", "value": { "$state": "/task/bestConfiguration" } }, "children": [] },
       "latency": { "type": "Metric", "props": { "label": "Best median latency", "value": { "$state": "/task/bestLatencyMs" }, "unit": "ms" }, "children": [] },
       "completed": { "type": "Metric", "props": { "label": "Configurations tested", "value": { "$state": "/task/completed" }, "unit": "of 4" }, "children": [] },
-      "comparison": { "type": "BarChart", "props": { "label": "Images processed per second — 1, 2, 4, and 8 workers", "values": [1320, 1485, 1710, 1642], "unit": "images/s" }, "children": [] }
+      "comparison": { "type": "BarChart", "props": { "label": "Images processed per second — 1, 2, 4, and 8 workers", "values": {"$state": "/task/comparisonSeries"}, "unit": "images/s" }, "children": [] }
     }
   },
   "stateSchema": {
     "type": "object",
-    "properties": { "task": { "type": "object", "properties": { "stage": { "type": "string" }, "bestConfiguration": { "type": "string" }, "bestLatencyMs": { "type": "number", "minimum": 0 }, "completed": { "type": "integer", "minimum": 0, "maximum": 4 } }, "required": ["stage", "bestConfiguration", "bestLatencyMs", "completed"], "additionalProperties": false } },
+    "properties": { "task": { "type": "object", "properties": { "comparisonSeries": {"type":"array","maxItems":200,"items":{"type":["number","null"]}}, "stage": { "type": "string" }, "bestConfiguration": { "type": "string" }, "bestLatencyMs": { "type": "number", "minimum": 0 }, "completed": { "type": "integer", "minimum": 0, "maximum": 4 } }, "required": ["comparisonSeries", "stage", "bestConfiguration", "bestLatencyMs", "completed"], "additionalProperties": false } },
     "required": ["task"],
     "additionalProperties": false
   },
-  "initialState": { "task": { "stage": "Sweeping worker counts for the image pipeline", "bestConfiguration": "4 workers", "bestLatencyMs": 58.4, "completed": 4 } }
+  "initialState": { "task": { "comparisonSeries": [1320, 1485, 1710, 1642], "stage": "Sweeping worker counts for the image pipeline", "bestConfiguration": "4 workers", "bestLatencyMs": 58.4, "completed": 4 } }
 }
