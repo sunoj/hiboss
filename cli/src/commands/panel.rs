@@ -96,6 +96,8 @@ pub struct PanelPublishArgs {
     pub idempotency_key: Option<String>,
     #[arg(long, help = "Execution identifier included in the default idempotency key")]
     pub run_id: Option<String>,
+    #[arg(long, value_name = "PANEL_ID", help = "Ended panel this execution replaces; defaults to the latest ended panel with the same taskKey")]
+    pub supersedes: Option<String>,
 }
 
 #[derive(Debug, Args)]
@@ -150,13 +152,13 @@ async fn run_control(args: &PanelControlArgs, client: &HiBossClient, action: &st
 }
 
 pub fn run_validate(args: &PanelFileArgs) -> Result<(), Box<dyn Error>> {
-    validate_file_with_session(&args.file)?;
+    validate_file_with_session(&args.file, None)?;
     println!("valid");
     Ok(())
 }
 
 async fn run_publish(args: &PanelPublishArgs, client: &HiBossClient) -> Result<(), Box<dyn Error>> {
-    let body = validate_file_with_session(&args.file)?;
+    let body = validate_file_with_session(&args.file, args.supersedes.as_deref())?;
     let key = args.idempotency_key.clone().unwrap_or_else(|| stable_key(&body, args.run_id.as_deref()));
     let response = client.publish_panel(&body, &key).await?;
     let panel = client.get_panel(&response.panel_id).await?;
@@ -169,13 +171,14 @@ async fn run_publish(args: &PanelPublishArgs, client: &HiBossClient) -> Result<(
     Ok(())
 }
 
-fn validate_file_with_session(path: &std::path::Path) -> Result<Value, Box<dyn Error>> {
+fn validate_file_with_session(path: &std::path::Path, supersedes: Option<&str>) -> Result<Value, Box<dyn Error>> {
     let session_id = crate::session::read_session_id();
-    validate_file_with_session_id(path, session_id.as_deref())
+    validate_file_with_session_id(path, session_id.as_deref(), supersedes)
 }
 
-fn validate_file_with_session_id(path: &std::path::Path, session_id: Option<&str>) -> Result<Value, Box<dyn Error>> {
+fn validate_file_with_session_id(path: &std::path::Path, session_id: Option<&str>, supersedes: Option<&str>) -> Result<Value, Box<dyn Error>> {
     let mut body = validation::read_file(path)?;
+    if let Some(panel_id) = supersedes { body["supersedesPanelId"] = Value::String(panel_id.to_owned()); }
     if body.get("sessionId").is_none() {
         let session_id = session_id.ok_or("sessionId is missing; run `hiboss hook session-start` or add sessionId to the publication")?;
         body["sessionId"] = Value::String(session_id.to_owned());
@@ -222,61 +225,5 @@ fn display_value(value: &Value) -> String { value.as_str().map(str::to_owned).un
 fn stable_key(value: &Value, run_id: Option<&str>) -> String { let input = json!({"document":value,"sessionId":value.get("sessionId"),"runId":run_id}); let bytes = serde_json::to_vec(&input).unwrap_or_default(); let hash = digest(&SHA256, &bytes); let hex = hash.as_ref().iter().map(|byte| format!("{byte:02x}")).collect::<String>(); format!("hiboss-panel-{hex}") }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn observations_require_exactly_one_valid_visibility_choice() {
-        #[derive(clap::Parser)]
-        struct Panel {
-            #[command(subcommand)]
-            command: PanelCommand,
-        }
-        use clap::Parser;
-        for command in ["update", "stream"] {
-            let parse = |flags: &[&str]| {
-                Panel::try_parse_from(["panel", command, "id"].into_iter().chain(flags.iter().copied()))
-            };
-            for valid in [&["--keep-deadline"][..], &["--renew-for", "1"], &["--renew-for", "86400"]] {
-                assert!(parse(valid).is_ok());
-            }
-            for invalid in [&[][..], &["--renew-for", "0"], &["--renew-for", "86401"],
-                &["--renew-for", "10", "--keep-deadline"]] {
-                assert!(parse(invalid).is_err());
-            }
-        }
-    }
-
-    #[test]
-    fn stable_key_is_repeatable_for_same_document() { let value = json!({"title":"panel"}); assert_eq!(stable_key(&value, None), stable_key(&value, None)); }
-
-    #[test]
-    fn publish_output_contains_only_resume_ids() { let response = PanelPublishResponse { panel_id: "panel_1".into(), definition_revision: 3, extra: Default::default() }; assert_eq!(publish_output(&response), json!({"panelId":"panel_1","definitionRevision":3})); }
-
-    #[test]
-    fn field_uses_first_available_alias() { assert_eq!(field(&json!({"id":"panel_1"}), &["panelId", "id"]), "panel_1"); }
-
-    #[test]
-    fn sessionless_document_uses_session_before_validation() {
-        let document = json!({
-            "protocolVersion": 2,
-            "targetBossId": "boss_1",
-            "taskKey": "task_1",
-            "title": "Panel",
-            "catalogId": "hiboss.panel",
-            "catalogVersion": 1,
-            "spec": {"root": "main", "elements": {"main": {"type": "Metric", "props": {"label": "Done", "value": {"$state": "/task/done"}}, "children": []}}},
-            "stateSchema": {"type": "object", "properties": {"task": {"type": "object", "properties": {"done": {"type": "integer"}}, "required": ["done"], "additionalProperties": false}}, "required": ["task"], "additionalProperties": false},
-            "initialState": {"task": {"done": 0}}
-        });
-        let path = std::env::temp_dir().join(format!("hiboss-panel-session-test-{}.json", std::process::id()));
-        std::fs::write(&path, serde_json::to_vec(&document).expect("document JSON")).expect("write document");
-        let validated = validate_file_with_session_id(&path, Some("session_1")).expect("session autofill");
-        assert_eq!(validated.get("sessionId").and_then(Value::as_str), Some("session_1"));
-        let validate_error = validate_file_with_session_id(&path, None).expect_err("validate should require a session");
-        let publish_error = validate_file_with_session_id(&path, None).expect_err("publish should require a session");
-        assert_eq!(validate_error.to_string(), publish_error.to_string());
-        assert!(validate_error.to_string().contains("hiboss hook session-start"));
-        std::fs::remove_file(path).expect("remove document");
-    }
-}
+#[path = "panel/publish_tests.rs"]
+mod tests;
