@@ -232,7 +232,8 @@ struct RootView: View {
     private func startConnectedServices(_ api: HibossAPI) {
         inbox.setDecisionAlertsEnabled(preferences.decisionAlerts)
         inbox.start(api: api)
-        connectedPanels.start(config: connection.config)
+        connectedPanels.start(config: connection.config,
+                              messageSigner: { [weak connection] in connection?.messageSigner })
         progress.start(api: api)
         Task { await progress.checkForUnread(force: true) }
         let shouldPrompt = !finishingPairing && !FirstRunNotificationPermission.wasDeferred

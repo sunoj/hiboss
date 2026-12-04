@@ -20,7 +20,9 @@ final class ConnectedPanelsStore: ObservableObject {
     private var hasStarted = false
     private(set) var startup: Task<Void, Never>?
 
-    func start(config: ConnectionConfig? = nil, api: (any PanelsServing)? = nil) {
+    func start(config: ConnectionConfig? = nil,
+               messageSigner: @escaping @MainActor () -> (any BossMessageSignatureProvider)? = { nil },
+               api: (any PanelsServing)? = nil) {
         guard !hasStarted || self.config != config else { return }
         startup?.cancel()
         self.config = config
@@ -28,7 +30,7 @@ final class ConnectedPanelsStore: ObservableObject {
         model = PanelsModel(api: api, configurationProvider: {
             guard let config else { throw PanelClientError.notConfigured }
             return config
-        }, autoload: false)
+        }, messageSigner: messageSigner, autoload: false)
         let model = model
         startup = Task { await model.loadIfNeeded() }
     }

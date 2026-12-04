@@ -77,7 +77,7 @@ struct MainView: View {
                 throw PanelClientError.notConfigured
             }
             return config
-        }))
+        }, messageSigner: { MacMessageSigning.current() }))
     }
 
     private var navigationContent: some View {

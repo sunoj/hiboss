@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         self.panels = panels ?? PanelsModel(configurationProvider: { [settings] in
             guard let config = settings.activeClientConfig else { throw PanelClientError.notConfigured }
             return config
-        }, autoload: false)
+        }, messageSigner: { MacMessageSigning.current() }, autoload: false)
         super.init()
         settings.$activeClientConfig.removeDuplicates().dropFirst().sink { [weak self] config in
             self?.joinRequests.reset()

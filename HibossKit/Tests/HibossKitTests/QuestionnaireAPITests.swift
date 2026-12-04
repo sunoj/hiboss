@@ -82,11 +82,26 @@ final class QuestionnaireAPITests: XCTestCase {
         XCTAssertEqual(identity, BossIdentity(id: "boss_7", role: "manager"))
     }
 
+    @MainActor
+    func testConfiguredPanelsSignQuestionnairesWithTheInjectedSigner() async throws {
+        let config = ConnectionConfig(serverURL: URL(string: "https://unit.test")!, bossToken: "unit-token")
+        let signer = StubQuestionnaireSigner()
+        let model = PanelsModel(configurationProvider: { config }, messageSigner: { signer }, demoMode: false, autoload: false)
+        let service = try await model.questionnaireService()
+        XCTAssertEqual((service as? HibossAPI)?.messageSigner?.keyID, signer.keyID)
+    }
+
     private func api() -> HibossAPI {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [QuestionnaireURLProtocol.self]
         return HibossAPI(config: ConnectionConfig(serverURL: URL(string: "https://unit.test")!, bossToken: "unit-token"), session: URLSession(configuration: config))
     }
+}
+
+private struct StubQuestionnaireSigner: BossMessageSignatureProvider {
+    let keyID = "paired-device-key"
+    let bossID = "boss"
+    func signature(for data: Data) throws -> Data { Data(repeating: 1, count: 64) }
 }
 
 private final class QuestionnaireURLProtocol: HTTPTestProtocol, @unchecked Sendable {

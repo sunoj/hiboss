@@ -32,6 +32,7 @@ public final class PanelsModel: ObservableObject {
     var authorizationRejected = false
     let api: (any PanelsServing)?
     let configurationProvider: (@MainActor () async throws -> ConnectionConfig)?
+    let messageSigner: @MainActor () -> (any BossMessageSignatureProvider)?
     var lastUpdated: [String: Date] = [:]
     @Published var isFetching = false
     var needsReconcile = false
@@ -72,11 +73,13 @@ public final class PanelsModel: ObservableObject {
     public init(
         api: (any PanelsServing)? = nil,
         configurationProvider: (@MainActor () async throws -> ConnectionConfig)? = nil,
+        messageSigner: @escaping @MainActor () -> (any BossMessageSignatureProvider)? = { nil },
         demoMode: Bool? = nil,
         autoload: Bool = true
     ) {
         self.api = api
         self.configurationProvider = configurationProvider
+        self.messageSigner = messageSigner
         isDemoMode = demoMode ?? (ProcessInfo.processInfo.environment["HIBOSS_PANELS_DEMO"] == "1")
         if isDemoMode, let fixtures = try? PanelFixtures.load() {
             self.fixtures = fixtures
@@ -153,7 +156,7 @@ public final class PanelsModel: ObservableObject {
         if let service = api as? any QuestionnaireServing { return service }
         guard let configurationProvider else { throw PanelClientError.notConfigured }
         let config = try await configurationProvider()
-        return HibossAPI(config: config, messageSigner: try KeychainMessageSignerStore().read())
+        return HibossAPI(config: config, messageSigner: messageSigner())
     }
 
     func startSimulation() {
