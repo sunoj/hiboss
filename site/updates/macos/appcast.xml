@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.7.6</title>
-      <pubDate>Fri, 04 Dec 2026 11:32:24 +0000</pubDate>
-      <sparkle:shortVersionString>1.7.6</sparkle:shortVersionString>
-      <sparkle:version>202612041829</sparkle:version>
+      <title>Version 1.7.7</title>
+      <pubDate>Fri, 04 Dec 2026 13:03:55 +0000</pubDate>
+      <sparkle:shortVersionString>1.7.7</sparkle:shortVersionString>
+      <sparkle:version>202612042001</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Bot-channel alerts can be marked handled, with Undo and Mark all handled; handled alerts leave the sidebar and the Alerts count, and a channel lists unhandled alerts below the loaded events. Action buttons keep their labels on one line and wrap instead of squeezing. Opening a message from a notification no longer times out on a slow connection. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.6/HiBoss-Island-1.7.6.zip" sparkle:edSignature="q/bbEi758UYFhkpjslG1VjLOfMEsQw66Mlz8K1WDbheL9QlWicnTW4+yJIKvCxm7ZhFQ7jBadQWL868ZnZ1vCw==" length="10280888" type="application/zip" />
+      <description><![CDATA[ When an agent retries a task, the earlier attempt shows as Superseded and leaves Today instead of staying as a failure, and the new attempt notes that the previous one failed. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.7/HiBoss-Island-1.7.7.zip" sparkle:edSignature="6C9a59lf+nFRpZFVOphZ+pvTFTkuwJOPKHbHir178voNCKZ/JYFMQ81tlqRGUuiVSyieX0mgexdsBk4glKJhDA==" length="10308655" type="application/zip" />
     </item>
   </channel>
 </rss>
