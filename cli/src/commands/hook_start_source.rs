@@ -1,5 +1,5 @@
-// Decides whether a Claude SessionStart continues an existing conversation (compaction, resume).
-// Exports continued_session and start_source; reads the hook JSON Claude Code pipes on stdin.
+// Decides whether a SessionStart continues an existing conversation (compaction, resume).
+// Exports continued_session and start_source; reads the hook JSON Claude Code or Codex pipes on stdin.
 // Dependencies: serde_json, std::io, and this runtime's session state.
 
 use crate::session;
@@ -21,7 +21,8 @@ pub(super) fn continued_session() -> Option<String> {
     session::read_state(session::SESSION).map(|id| id.trim().to_owned()).filter(|id| !id.is_empty())
 }
 
-/// Claude Code's `source` field: "startup", "resume", "clear" or "compact".
+/// The hook's `source` field: Claude Code and Codex send "startup", "resume", "clear" or "compact";
+/// Codex also sends "fork", a new conversation.
 fn start_source(stdin: &mut std::io::Stdin) -> Option<String> {
     if stdin.is_terminal() {
         return None;

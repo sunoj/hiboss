@@ -4,7 +4,7 @@
 
 use super::hook::HookEvent;
 use serde::Deserialize;
-use std::{error::Error, io::Read, process::Command};
+use std::{error::Error, io::{Read, Write}, process::{Command, Stdio}};
 
 #[derive(Deserialize)]
 struct Input {
@@ -28,14 +28,23 @@ pub(super) fn run(event: &HookEvent) -> Result<(), Box<dyn Error>> {
         HookEvent::Stop => ("stop", "Stop"),
         HookEvent::BgCheck => ("bg-check", "PostToolUse"),
     };
-    let output = Command::new(std::env::current_exe()?)
+    // SessionStart reads Codex's `source` from the same JSON, so a compaction or resume of this
+    // thread keeps its session; the other events read nothing from stdin.
+    let forwards = name == "SessionStart";
+    let mut child = Command::new(std::env::current_exe()?)
         .args(["hook", event])
         .env("HIBOSS_PROFILE", "codex")
         .env("CODEX_THREAD_ID", input.session_id)
         .env("HIBOSS_PROJECT_DIR", &input.cwd)
         .current_dir(input.cwd)
-        .stdin(std::process::Stdio::null())
-        .output()?;
+        .stdin(if forwards { Stdio::piped() } else { Stdio::null() })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin.write_all(text.as_bytes())?;
+    }
+    let output = child.wait_with_output()?;
     eprint!("{}", String::from_utf8_lossy(&output.stderr));
     if !output.status.success() {
         return Err("Codex lifecycle command failed".into());
