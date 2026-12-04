@@ -110,9 +110,9 @@ hiboss panel validate download-panel.json
 hiboss panel publish download-panel.json --run-id RUN_ID
 ```
 
-Keep the returned `panelId`. The key identifies this execution: reuse it with the
-same document on retry; use a new run ID for a new execution. Do not republish a
-new card for every progress update.
+Keep the returned `panelId`. The key identifies this execution: reuse it with the same document on retry; use a new
+run ID for a new attempt. A new attempt of the same task keeps its `taskKey`; put the commit or attempt number in the
+title or summary, not in the key. The server links the new card to the latest ended card with that `taskKey`, and the superseded card leaves the boss's current view; `--supersedes PANEL_ID` names an explicit ended predecessor. Do not republish a new card for every progress update.
 
 For a test run, start with the shorter built-in example (counts plus a `Table`):
 
@@ -224,7 +224,7 @@ deploy its default-target support before installing the matching CLI.
 Other actions are `pause`, `resume`, `fail`, and `cancel`. Failure needs a result
 with a stable `code` and `title`; cancellation needs a reason in `title`.
 Paused cards stop accepting observations until resumed and claimed again. Ended
-cards cannot reopen. A retry creates a new publication with `supersedesPanelId`.
+cards cannot reopen. A retry is a new publication with the same `taskKey`; it supersedes the ended card.
 
 Boss pin/archive/acknowledgement preferences are separate from task execution.
 Do not cancel work because the boss archived a card. Standalone catalog previews

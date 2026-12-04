@@ -38,6 +38,14 @@ the wall is not implicitly a request for authorization or a synthetic inbox mess
 A continuing task across sessions reuses its panel; a retry after a terminal outcome
 creates a new panel with `supersedesPanelId`. A lost panel can reopen under a fresh producer epoch.
 
+A retry of the same task keeps the same `taskKey`; a commit or attempt number belongs in
+the title or summary, not in the key. When a publication omits `supersedesPanelId`, the
+server sets it to the most recently created ended panel (`completed`, `failed`,
+`cancelled` or `lost`) with the same `(agentId, targetBossId, taskKey)`. A running or
+paused panel with that key is not linked. An explicit `supersedesPanelId`
+(`hiboss panel publish --supersedes PANEL_ID`) must name an ended panel of the same agent
+and boss, and takes precedence. A superseded card leaves the boss's current view.
+
 Publication is idempotent by `(agentId, Idempotency-Key)`. The same key and body
 returns the original panel; a changed body conflicts. A new execution requires a
 new key, even if its initial document matches a prior execution. The CLI must stop
@@ -241,7 +249,7 @@ outcome even after the task becomes terminal. Conflicting bodies return 409.
 
 | Surface | Additional contract |
 | --- | --- |
-| POST /api/panels | v2 lifecycle policy and optional supersedesPanelId |
+| POST /api/panels | v2 lifecycle policy; optional supersedesPanelId, otherwise the latest ended panel with the same taskKey |
 | POST /api/panels/:id/producer-lease | claim, renew, or explicit takeover |
 | POST /api/panels/:id/lifecycle | pause, resume, complete, fail, cancel |
 | PUT /api/panels/:id/definition | full revision replacement and epoch fence |
