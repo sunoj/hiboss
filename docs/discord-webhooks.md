@@ -239,7 +239,9 @@ unclassified message keeps its URL's priority tier at `all` and `alerts`, and do
 
 ### Handled alerts
 
-The sidebar row of a channel shows its latest alert until the boss marks it handled. A warning or
+The sidebar row of a channel shows its latest unhandled alert from the last 24 hours until the boss
+marks it handled; older unhandled alerts still count, and the channel lists how many sit below the
+loaded events with a **Mark all handled** button. A warning or
 critical row in the channel has a quiet **Handled** button (a folded ×N row marks every member), and
 the channel header has **Mark all handled**; a handled row keeps its place, loses its tint and offers
 **Undo**. The state is per boss and lives on the server, so marking on one device clears the alert on

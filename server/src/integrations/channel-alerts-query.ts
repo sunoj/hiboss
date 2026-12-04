@@ -13,6 +13,8 @@ export const ALERT_SQL = `CASE WHEN json_valid(m.metadata) THEN json_extract(m.m
 /** Unhandled alerts count over this window, and at most this many. */
 export const UNHANDLED_WINDOW = '-7 days';
 export const UNHANDLED_CAP = 99;
+/** Only an unhandled alert from the last day becomes latest_unhandled (the row caption); older ones still count. */
+export const LATEST_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface LatestAlert { id: string; title: string; severity: 'critical' | 'warning'; created_at: string }
 
@@ -85,15 +87,16 @@ function entryOf(session: string, watermarks: { session_id: string; handled_thro
   handled: { session_id: string; message_id: string }[], alerts: AlertRow[]): ChannelAlertEntry {
   const through = watermarks.find((row) => row.session_id === session)?.handled_through ?? null;
   const latest = alerts.find((row) => row.session_id === session) ?? null;
+  const recent = latest !== null && Date.parse(storedInstant(latest.created_at)) >= Date.now() - LATEST_WINDOW_MS;
   return {
     session_id: session,
     handled_through: through === null ? null : storedInstant(through),
     handled: handled.filter((row) => row.session_id === session).map((row) => row.message_id),
     unhandled: Math.min(latest?.total ?? 0, UNHANDLED_CAP),
-    latest_unhandled: latest && {
+    latest_unhandled: recent && latest ? {
       id: latest.id, title: latest.body, created_at: storedInstant(latest.created_at),
       severity: latest.severity === 'critical' || (latest.severity === null && latest.priority === 'critical')
         ? 'critical' : 'warning',
-    },
+    } : null,
   };
 }

@@ -32,7 +32,7 @@ struct TemplateTitlePartsView: View {
             if draft.separatorChoices.isEmpty {
                 Text("These titles have no separator to split at.").foregroundStyle(Theme.ink2)
             } else {
-                BotFlowLayout(spacing: Space.xs, lineSpacing: Space.xs) {
+                FlowLayout(spacing: Space.xs, lineSpacing: Space.xs) {
                     ForEach(draft.separatorChoices, id: \.self) { separator in
                         let selected = draft.separators.contains(separator)
                         Button { draft.toggleSeparator(separator) } label: {

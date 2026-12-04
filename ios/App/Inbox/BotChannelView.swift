@@ -128,6 +128,8 @@ struct BotChannelView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0).id(Self.top)
                     header
+                    BotEarlierAlerts(sessionID: route.id, events: timeline.events, palette: palette)
+                        .padding(.top, Space.xs)
                     BotChannelSections(sessionID: route.id, sections: timeline.sections(filter: filter.wrappedValue),
                                        layout: wide ? .wide : .compact, palette: palette, expanded: $expanded,
                                        expandedRecords: $expandedRecords)

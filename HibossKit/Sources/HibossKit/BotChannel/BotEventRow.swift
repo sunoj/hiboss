@@ -80,14 +80,15 @@ public struct BotEventRow: View {
     }
 
     /// Copy address and Explorer (VoiceOver reaches them as row actions), then the Handled control.
+    /// A narrow row wraps the actions and moves Handled to its own line instead of squeezing labels.
     private var actionLine: some View {
-        HStack(alignment: .center, spacing: 8) {
+        ActionRow(spacing: 8) {
             if showsActions {
                 BotRowActions(event: event, explorerURL: explorerURL, prominent: isAlert && !isHandled,
                               palette: palette, copies: $copies, copied: $copied)
                     .accessibilityHidden(true)
             }
-            Spacer(minLength: 0)
+        } trailing: {
             if let rowHandling { BotHandledControl(handling: rowHandling, palette: palette) }
         }
     }
@@ -119,7 +120,7 @@ public struct BotEventRow: View {
 
     @ViewBuilder private var chips: some View {
         if !event.keyFields.isEmpty || group.count > 1 {
-            BotFlowLayout {
+            FlowLayout {
                 ForEach(event.keyFields, id: \.self) { field in
                     BotChip(text: field.value, tag: field.isTag, palette: palette)
                 }

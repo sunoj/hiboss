@@ -94,7 +94,7 @@ struct TemplateFoundCard: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text("What we found").hbSectionHeader()
             titleLine
-            BotFlowLayout(spacing: 6, lineSpacing: 6) {
+            FlowLayout(spacing: 6, lineSpacing: 6) {
                 ForEach(draft.fields, id: \.self) { field in TrackedEventChip(text: field) }
             }
             Text("Seen \(template.seen) times in the last 200 messages").font(.footnote).foregroundStyle(Theme.ink2)

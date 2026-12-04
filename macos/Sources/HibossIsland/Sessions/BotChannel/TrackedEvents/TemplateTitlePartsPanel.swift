@@ -2,7 +2,7 @@
 // in the channel's own titles, then give each part of the latest title a name or leave it ignored.
 // A table shows how the last three titles split, so a wrong separator shows at once; a note says
 // a field wins over a part with the same name. Exports TemplateTitlePartsPanel.
-// Dependencies: SwiftUI, HibossKit TemplateDraft, TemplateTitle, BotFlowLayout, TrackedEventsParts.
+// Dependencies: SwiftUI, HibossKit TemplateDraft, TemplateTitle, FlowLayout, TrackedEventsParts.
 
 import HibossKit
 import SwiftUI
@@ -38,7 +38,7 @@ struct TemplateTitlePartsPanel: View {
             if draft.separatorChoices.isEmpty {
                 Text(L("These titles have no separator to split at.")).foregroundStyle(TodayStyle.secondary)
             } else {
-                BotFlowLayout(spacing: 6, lineSpacing: 6) {
+                FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach(draft.separatorChoices, id: \.self) { separator in
                         let selected = draft.separators.contains(separator)
                         Button { draft.toggleSeparator(separator) } label: {

@@ -36,6 +36,22 @@ final class ChannelAlertsTests: XCTestCase {
         XCTAssertNil(none.latestUnhandled)
     }
 
+    /// Alerts below the loaded page keep the count up; the banner offers them, and an old one is
+    /// never the sidebar caption.
+    func testEarlierUnhandledCountsAlertsOutsideTheLoadedPageAndOldOnesLeaveTheCaption() async throws {
+        let messages = [alert("old1", minutesAgo: 3 * 1440), alert("old2", minutesAgo: 2 * 1440),
+                        alert("new1", minutesAgo: 20, title: "Signer offline")]
+        let (store, _, events) = await setUp(messages)
+        let loaded = events.filter { $0.id == "new1" }
+        XCTAssertEqual(store.earlierUnhandled(sessionID: session, loaded: loaded), 2)
+        XCTAssertEqual(store.earlierUnhandled(sessionID: session, loaded: events), 0, "everything is loaded")
+        await store.mark(loaded, sessionID: session)
+        XCTAssertNil(store.latestUnhandled(sessionID: session), "a two-day-old alert is not the caption")
+        XCTAssertEqual(store.earlierUnhandled(sessionID: session, loaded: loaded), 2)
+        await store.markAll(sessionID: session)
+        XCTAssertEqual(store.earlierUnhandled(sessionID: session, loaded: loaded), 0)
+    }
+
     func testAPICallsTheHandledEndpoints() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [AlertsURLProtocol.self]

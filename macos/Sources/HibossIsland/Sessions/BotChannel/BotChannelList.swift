@@ -14,6 +14,7 @@ struct BotChannelList: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 8) {
+            BotEarlierAlerts(sessionID: model.sessionID, events: model.timeline.events, palette: palette)
             ForEach(model.sections) { section in
                 Text(SessionThreadLogic.dayTitle(section.day, now: now))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(TodayStyle.secondary)

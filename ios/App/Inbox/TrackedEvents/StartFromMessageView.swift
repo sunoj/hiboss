@@ -123,7 +123,7 @@ struct NothingRepeatsView: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("The most common shape appeared \(shape.count) times:").font(.footnote).foregroundStyle(Theme.ink2)
                 Text(verbatim: shape.titlePrefix).font(.body.weight(.semibold))
-                BotFlowLayout(spacing: 6, lineSpacing: 6) {
+                FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach(shape.labels, id: \.self) { TrackedEventChip(text: $0) }
                 }
             }

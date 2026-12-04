@@ -195,7 +195,7 @@ and belong to an integration (404 otherwise). An alert is a message whose `metad
 watermark `handled_through` to the arrival time of the channel's newest alert (it never moves back):
 every alert that arrived at or before it is handled. `handled` lists only marked ids newer than the
 watermark. `unhandled` counts unhandled alerts of the last 7 days, at most 99; `latest_unhandled` is
-the newest of them. Unmarking an alert at or below the watermark lowers the watermark to the next
+the newest of them when it arrived in the last 24 hours, otherwise null. Unmarking an alert at or below the watermark lowers the watermark to the next
 older alert and keeps the alerts in between marked one by one (those of the last 30 days). Marked rows
 are deleted 30 days after they were marked, at the boss's next write. Writes are audit-logged as
 `channel.alert.handled`, `channel.alert.handled_all` and `channel.alert.unhandled`.

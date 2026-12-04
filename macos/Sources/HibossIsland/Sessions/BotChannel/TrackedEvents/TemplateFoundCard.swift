@@ -2,7 +2,7 @@
 // of the latest title greyed, the field chips, how often it was seen, the latest example as a
 // name/value list) and What it will do (the plain sentences, read in order).
 // Exports TemplateFoundCard and TemplateSentencesCard.
-// Dependencies: SwiftUI, HibossKit TemplateDraft, TemplateSentence, BotFlowLayout, TrackedEventsParts.
+// Dependencies: SwiftUI, HibossKit TemplateDraft, TemplateSentence, FlowLayout, TrackedEventsParts.
 
 import HibossKit
 import SwiftUI
@@ -18,7 +18,7 @@ struct TemplateFoundCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("What we found")).trackedEventsSectionTitle()
             titleLine
-            BotFlowLayout(spacing: 5, lineSpacing: 5) {
+            FlowLayout(spacing: 5, lineSpacing: 5) {
                 ForEach(draft.fields, id: \.self) { TrackedEventChip(text: $0) }
             }
             if let seen {

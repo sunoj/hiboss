@@ -103,7 +103,8 @@ public actor LocalChannelAlertsService: ChannelAlertsServing {
         return ChannelAlertEntry(
             sessionID: sessionID, handledThrough: through.map(ISODate.string(from:)), handled: visible,
             unhandled: min(99, open.count),
-            latestUnhandled: open.first.map {
+            // Like the server: only an alert from the last day becomes the row caption.
+            latestUnhandled: open.first.flatMap { $0.time > Date().addingTimeInterval(-86_400) ? $0 : nil }.map {
                 ChannelLatestAlert(id: $0.id, title: $0.title, severity: $0.severity,
                                    createdAt: ISODate.string(from: $0.time))
             })

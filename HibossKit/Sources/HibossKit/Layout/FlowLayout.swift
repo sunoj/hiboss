@@ -1,9 +1,10 @@
-// Wraps chips onto as many lines as they need, so large Dynamic Type sizes never truncate them.
-// Exports BotFlowLayout (the iOS tracked-events form wraps its field chips with it too). Dependencies: SwiftUI Layout.
+// Wraps items onto as many lines as they need at their ideal widths, so chips and inline buttons
+// never shrink below their one-line size; only an item wider than a whole line is offered that line.
+// Exports FlowLayout (chips, tracked-event fields, and ActionRow's wrapped actions). Dependencies: SwiftUI Layout.
 
 import SwiftUI
 
-public struct BotFlowLayout: Layout {
+public struct FlowLayout: Layout {
     var spacing: CGFloat = 6
     var lineSpacing: CGFloat = 6
 

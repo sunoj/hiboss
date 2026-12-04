@@ -1,7 +1,7 @@
 // Pieces of BotEventRow: the description with shortened addresses, the one-tap actions, and the
 // expanded field list (one per line on iPhone, three columns on Mac and iPad) with each repeat.
 // Exports internal BotDescriptionText, BotRowActions, BotActionStyle, BotEventDetails, BotFieldValue.
-// Dependencies: SwiftUI, BotEvent, BotAddress, AddressChip, BotFlowLayout, BotChannelPalette.
+// Dependencies: SwiftUI, BotEvent, BotAddress, AddressChip, FlowLayout, BotChannelPalette.
 
 import SwiftUI
 
@@ -39,7 +39,8 @@ struct BotDescriptionText: View {
     }
 }
 
-/// "Copy address" and "Explorer"; Explorer is hidden without a URL.
+/// "Copy address" and "Explorer" as separate views, so the enclosing ActionRow lines them up or
+/// wraps them; Explorer is hidden without a URL.
 struct BotRowActions: View {
     let event: BotEvent
     let explorerURL: URL?
@@ -48,29 +49,24 @@ struct BotRowActions: View {
     @Binding var copies: Int
     @Binding var copied: Bool
     @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let stack = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        stack {
-            if let address = event.actionAddress {
-                Button {
-                    CopyableTextBlock.copy(address.value)
-                    copied = true
-                    copies += 1
-                } label: {
-                    Label(copied ? kitL("Copied") : kitL("Copy address"), systemImage: copied ? "checkmark" : "doc.on.doc")
-                }
-                .buttonStyle(BotActionStyle(fill: prominent ? palette.signal : palette.chipFill,
-                                            text: prominent ? palette.onSignal : palette.live))
-                .accessibilityIdentifier("bot-copy-address")
+        if let address = event.actionAddress {
+            Button {
+                CopyableTextBlock.copy(address.value)
+                copied = true
+                copies += 1
+            } label: {
+                Label(copied ? kitL("Copied") : kitL("Copy address"), systemImage: copied ? "checkmark" : "doc.on.doc")
             }
-            if let explorerURL {
-                Button { openURL(explorerURL) } label: { Label(kitL("Explorer"), systemImage: "safari") }
-                    .buttonStyle(BotActionStyle(fill: palette.chipFill, text: palette.live))
-                    .accessibilityIdentifier("bot-explorer")
-            }
+            .buttonStyle(BotActionStyle(fill: prominent ? palette.signal : palette.chipFill,
+                                        text: prominent ? palette.onSignal : palette.live))
+            .accessibilityIdentifier("bot-copy-address")
+        }
+        if let explorerURL {
+            Button { openURL(explorerURL) } label: { Label(kitL("Explorer"), systemImage: "safari") }
+                .buttonStyle(BotActionStyle(fill: palette.chipFill, text: palette.live))
+                .accessibilityIdentifier("bot-explorer")
         }
     }
 }
@@ -82,6 +78,7 @@ struct BotActionStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .inlineControlLabel()
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(text)
             .padding(.horizontal, 12)
@@ -165,7 +162,7 @@ struct BotFieldValue: View {
             Text(MessageMarkdown.inline(value)).font(.subheadline).textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
-            BotFlowLayout(spacing: 4) {
+            FlowLayout(spacing: 4) {
                 ForEach(Array(segments(plain, matches).enumerated()), id: \.offset) { _, segment in
                     switch segment {
                     case let .text(text): Text(verbatim: text).font(.subheadline)

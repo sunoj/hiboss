@@ -1,5 +1,5 @@
 // Exercises per-boss handled state of bot-channel alerts through the Worker: the list, marking one, marking all
-// (the watermark), unmarking, roles and visibility, the 7-day window, the cap and cross-channel ids.
+// (the watermark), unmarking, roles and visibility, the 7-day count, the 1-day latest, the cap and cross-channel ids.
 import { env, SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ALERT_SQL } from '../integrations/channel-alerts-query';
@@ -97,6 +97,15 @@ describe('GET /api/boss/channel-alerts', () => {
   it('needs a boss and shows a viewer only granted channels', async () => {
     expect((await call('/api/boss/channel-alerts')).status).toBe(403);
     expect(await list(viewer)).toEqual([]);
+  });
+
+  it('counts an alert older than a day but never offers it as the latest', async () => {
+    const quiet = await openChannel('Alerts quiet', 'low');
+    const stale = await alert(quiet, 'Executor gas balance low on BSC');
+    await env.DB.prepare(`UPDATE messages SET created_at = datetime('now', '-2 days') WHERE id = ?`).bind(stale).run();
+    expect(await entryOf(quiet)).toMatchObject({ unhandled: 1, latest_unhandled: null });
+    const fresh = await alert(quiet, 'Executor gas balance low on Arbitrum');
+    expect(await entryOf(quiet)).toMatchObject({ unhandled: 2, latest_unhandled: { id: fresh } });
   });
 
   it('counts an unstamped webhook message of high priority as an alert, never a low one', async () => {

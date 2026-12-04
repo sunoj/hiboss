@@ -98,6 +98,17 @@ extension ChannelAlertsStore {
     }
 
     /// Whether "Mark all handled" has anything to do: the server's count, or a loaded alert not handled.
+    /// Unhandled alerts the server counts (last 7 days) that are not among the loaded `events`:
+    /// they sit below the loaded page, where no row offers Handled.
+    public func earlierUnhandled(sessionID: String, loaded events: [BotEvent], now: Date = .now) -> Int {
+        guard let entry = entries[sessionID], entry.unhandled > 0 else { return 0 }
+        let window = now.addingTimeInterval(-7 * 86_400)
+        let loaded = events.filter {
+            $0.kind == .alert && $0.isMarkable && $0.time >= window && !isHandled($0, sessionID: sessionID)
+        }.count
+        return max(0, entry.unhandled - loaded)
+    }
+
     public func hasUnhandled(sessionID: String, events: [BotEvent]) -> Bool {
         hasUnhandled(sessionID: sessionID)
             || events.contains { $0.kind == .alert && $0.isMarkable && !isHandled($0, sessionID: sessionID) }

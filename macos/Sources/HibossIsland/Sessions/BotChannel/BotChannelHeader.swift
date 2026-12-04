@@ -26,12 +26,15 @@ struct BotChannelHeader: View {
                     .accessibilityAddTraits(.isHeader)
                 caption
             }
+            // The name truncates first; the controls keep their labels until it is down to this width.
+            .frame(minWidth: 140, alignment: .leading)
+            .layoutPriority(-1)
             Spacer(minLength: 12)
             if let alerts, alerts.hasUnhandled(sessionID: model.sessionID, events: model.timeline.events) {
                 Button {
                     Task { await alerts.markAll(sessionID: model.sessionID) }
                 } label: {
-                    Label(L("Mark all handled"), systemImage: "checkmark.circle")
+                    AdaptiveLabel(L("Mark all handled"), systemImage: "checkmark.circle")
                 }
                 .help(L("Mark every alert in this channel handled on all your devices"))
                 .accessibilityIdentifier("bot-channel.mark-all-handled")

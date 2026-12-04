@@ -3,7 +3,7 @@
 // identified by (toggle chips), Split by, Show in each row (checked fields in order with up/down,
 // then the unchecked ones) and a row that opens Name the parts of the title. Hints say the
 // current choice in words. Exports TemplateEditControls.
-// Dependencies: SwiftUI, HibossKit TemplateDraft, BotFlowLayout, RecordFormat, TrackedEventsParts.
+// Dependencies: SwiftUI, HibossKit TemplateDraft, FlowLayout, RecordFormat, TrackedEventsParts.
 
 import HibossKit
 import SwiftUI
@@ -83,7 +83,7 @@ struct TemplateEditControls: View {
 
     private var identitySection: some View {
         Section {
-            BotFlowLayout(spacing: 6, lineSpacing: 6) {
+            FlowLayout(spacing: 6, lineSpacing: 6) {
                 ForEach(draft.labels, id: \.self) { label in
                     let selected = draft.identity.contains(label)
                     Button { draft.toggleIdentity(label) } label: {

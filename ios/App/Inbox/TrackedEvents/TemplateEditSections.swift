@@ -2,7 +2,7 @@
 // this number (None, or a field with Unit, Decimals and a format sample), One event is identified
 // by (toggle chips), Split by, and Show in each row (checked fields in order, draggable, with
 // move up/down actions for VoiceOver). Hints describe the current choice in words.
-// Exports TemplateEditSections. Dependencies: SwiftUI, HibossKit TemplateDraft, BotFlowLayout.
+// Exports TemplateEditSections. Dependencies: SwiftUI, HibossKit TemplateDraft, FlowLayout.
 
 import HibossKit
 import SwiftUI
@@ -74,7 +74,7 @@ struct TemplateEditSections: View {
 
     private var identitySection: some View {
         Section {
-            BotFlowLayout(spacing: Space.xs, lineSpacing: Space.xs) {
+            FlowLayout(spacing: Space.xs, lineSpacing: Space.xs) {
                 ForEach(draft.labels, id: \.self) { label in
                     let selected = draft.identity.contains(label)
                     Button { draft.toggleIdentity(label) } label: {

@@ -63,6 +63,7 @@ struct BotQuietButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .inlineControlLabel()
             .font(.caption.weight(.semibold))
             .foregroundStyle(text)
             .padding(.horizontal, 10)
