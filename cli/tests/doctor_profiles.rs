@@ -35,11 +35,13 @@ fn doctor_lists_every_profile_but_missing_inactive_hooks_do_not_fail() {
     assert_eq!(install.code, 0, "{}", install.stderr);
     let out = fixture.run(&fixture.repo, &["doctor"], &[("CLAUDECODE", "1")]);
     assert_eq!(out.code, 0, "{} {}", out.stdout, out.stderr);
-    assert!(
-        out.stdout
-            .contains(&format!("Claude profile {current}: hooks installed"))
-    );
-    let inactive = fixture.root.join(".claude-m");
+    // doctor prints resolved paths; macOS temp directories sit behind the /var symlink.
+    let root = fixture.root.canonicalize().expect("root");
+    assert!(out.stdout.contains(&format!(
+        "Claude profile {}: hooks installed",
+        root.join(".claude").display()
+    )));
+    let inactive = root.join(".claude-m");
     assert!(out.stdout.contains(&format!(
         "Claude profile {}: hooks missing",
         inactive.display()
