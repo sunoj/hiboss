@@ -12,12 +12,11 @@ final class MessageDetailAPITests: XCTestCase {
         super.tearDown()
     }
 
-    func testFetchMessageTargetsOneIDWithShortTimeout() async throws {
-        XCTAssertEqual(AppConstants.API.notificationMessageTimeout, 2)
+    func testFetchMessageTargetsOneIDWithTheOrdinaryRequestTimeout() async throws {
         MessageDetailURLProtocol.handler = { request in
             XCTAssertEqual(request.httpMethod, "GET")
             XCTAssertEqual(request.url?.path, "/api/boss/messages/m1")
-            XCTAssertEqual(request.timeoutInterval, AppConstants.API.notificationMessageTimeout)
+            XCTAssertEqual(request.timeoutInterval, AppConstants.API.requestTimeout)
             return try Self.response(for: request)
         }
 

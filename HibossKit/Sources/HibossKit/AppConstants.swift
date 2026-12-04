@@ -12,7 +12,6 @@ public enum AppConstants {
         /// The keepalive is only checked after each 3 s poll, so gaps reach about 18 s and a
         /// 15 s timeout dropped every quiet stream.
         public static let streamIdleTimeout: TimeInterval = 45
-        public static let notificationMessageTimeout: TimeInterval = 2
         public static let historyLimit = 100
         public static let notificationReadinessChecks = 20
         public static let notificationReadinessDelay = Duration.milliseconds(50)
