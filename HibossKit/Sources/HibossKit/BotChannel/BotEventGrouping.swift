@@ -144,20 +144,26 @@ public struct BotDaySection: Identifiable, Equatable, Sendable {
 }
 
 public struct BotFilterCounts: Equatable, Sendable {
+    /// Unhandled alerts: the Alerts segment's count.
     public var alerts = 0
     public var status = 0
     /// Events per template id.
     public var records: [String: Int] = [:]
+    /// Alerts the boss marked handled; All still counts them.
+    public var handledAlerts = 0
 
-    public init(alerts: Int = 0, status: Int = 0, records: [String: Int] = [:]) {
+    public init(alerts: Int = 0, status: Int = 0, records: [String: Int] = [:], handledAlerts: Int = 0) {
         self.alerts = alerts
         self.status = status
         self.records = records
+        self.handledAlerts = handledAlerts
     }
 
-    public var all: Int { alerts + status + records.values.reduce(0, +) }
+    public var all: Int { alerts + handledAlerts + status + records.values.reduce(0, +) }
     /// How many of alerts, status and each template have at least one event.
-    public var categories: Int { ([alerts, status] + Array(records.values)).filter { $0 > 0 }.count }
+    public var categories: Int {
+        ([alerts + handledAlerts, status] + Array(records.values)).filter { $0 > 0 }.count
+    }
 
     public subscript(filter: BotFilter) -> Int {
         switch filter {
@@ -223,11 +229,12 @@ public enum BotEventGrouping {
         return sections
     }
 
-    /// Counts loaded events (messages), not rows.
-    public static func counts(_ events: [BotEvent]) -> BotFilterCounts {
+    /// Counts loaded events (messages), not rows; handled alerts count apart from the Alerts segment.
+    public static func counts(_ events: [BotEvent], isHandled: (BotEvent) -> Bool = { _ in false }) -> BotFilterCounts {
         var counts = BotFilterCounts()
         for event in events {
             switch event.kind {
+            case .alert where isHandled(event): counts.handledAlerts += 1
             case .alert: counts.alerts += 1
             case .record: counts.records[event.templateID ?? "", default: 0] += 1
             case .status: counts.status += 1

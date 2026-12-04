@@ -46,7 +46,9 @@ extension InboxStore {
         }
     }
 
+    /// Also reloads the handled state of bot-channel alerts: the app calls this on activation.
     func refreshHistory() {
+        channelAlerts.refresh()
         if historyRequestsInFlight == 0, !isRefreshing { requestHistorySync(forceFull: true) }
         if !requiredInputRefreshing { Task { await refreshRequiredInputs() } }
     }
@@ -65,6 +67,7 @@ extension InboxStore {
     /// Commit a fresh history snapshot and re-arm all derived state.
     private func applyHistory(_ messages: [HistoryMessage]) {
         history = messages
+        channelAlerts.noteMessages(messages)
         if loadError != nil { loadError = nil }
         if !didLoad { didLoad = true }
         historyCheckedAt = .now

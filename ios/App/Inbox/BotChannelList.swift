@@ -1,6 +1,7 @@
 // The bot-channel list body: the category filter and the day-grouped event and record rows.
 // Exports BotChannelFilterBar and BotChannelSections. Expanded state is kept by row id in the
-// screen, so a row stays open while it scrolls away and back.
+// screen, so a row stays open while it scrolls away and back. Alert rows carry the Handled control
+// from the account's ChannelAlertsStore.
 // Dependencies: SwiftUI, HibossKit bot-channel rows and grouping, Theme.
 
 import HibossKit
@@ -53,12 +54,14 @@ struct BotChannelFilterBar: View {
 }
 
 struct BotChannelSections: View {
+    let sessionID: String
     let sections: [BotDaySection]
     let layout: BotRowLayout
     let palette: BotChannelPalette
     @Binding var expanded: Set<MessageID>
     /// Record lines opened to their full message, by record id.
     @Binding var expandedRecords: Set<String>
+    @Environment(\.channelAlerts) private var alerts
 
     var body: some View {
         ForEach(sections) { section in
@@ -79,7 +82,8 @@ struct BotChannelSections: View {
     @ViewBuilder private func row(_ item: BotChannelItem) -> some View {
         switch item {
         case let .event(group):
-            BotEventRow(group: group, palette: palette, layout: layout, isExpanded: binding(item.id))
+            BotEventRow(group: group, palette: palette, layout: layout, isExpanded: binding(item.id),
+                        handling: alerts?.handling(for: group, sessionID: sessionID))
         case let .records(group):
             BotRecordsGroupRow(group: group, palette: palette, layout: layout, isExpanded: binding(item.id),
                                expandedRecords: $expandedRecords.animation(.snappy(duration: 0.2)))

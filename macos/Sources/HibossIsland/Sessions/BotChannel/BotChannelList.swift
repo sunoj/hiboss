@@ -1,5 +1,6 @@
 // Day-grouped bot-channel rows, newest first: fold groups as BotEventRow, record runs as
 // BotRecordsGroupRow. Expanded state lives in the model per row id, so it survives scrolling and updates.
+// Alert rows carry the Handled control from the account's ChannelAlertsStore.
 // Exports BotChannelList. Dependencies: SwiftUI, HibossKit bot-channel rows, BotChannelModel.
 
 import HibossKit
@@ -9,6 +10,7 @@ struct BotChannelList: View {
     @ObservedObject var model: BotChannelModel
     let palette: BotChannelPalette
     let now: Date
+    @Environment(\.channelAlerts) private var alerts
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 8) {
@@ -27,7 +29,8 @@ struct BotChannelList: View {
         let expanded = Binding(get: { model.isExpanded(item.id) }, set: { model.setExpanded(item.id, $0) })
         switch item {
         case let .event(group):
-            BotEventRow(group: group, palette: palette, layout: .wide, isExpanded: expanded)
+            BotEventRow(group: group, palette: palette, layout: .wide, isExpanded: expanded,
+                        handling: alerts?.handling(for: group, sessionID: model.sessionID))
                 .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(palette.hairline) }
         case let .records(group):
             BotRecordsGroupRow(group: group, palette: palette, layout: .wide, isExpanded: expanded,

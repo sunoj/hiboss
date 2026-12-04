@@ -25,6 +25,9 @@ public struct BotEvent: Identifiable, Equatable, Sendable {
     public let severity: BotSeverity?
     /// The sender asked not to notify; the event still shows.
     public let isSuppressed: Bool
+    /// The server counts it as an alert (stamped, or unstamped at high or critical priority), so it can
+    /// be marked handled. False for an older unstamped card the client alone reads as an alert.
+    public let isMarkable: Bool
     public let title: String
     /// When the server received the message.
     public let time: Date
@@ -56,6 +59,7 @@ public struct BotEvent: Identifiable, Equatable, Sendable {
         kind = channel.kind
         severity = channel.kind == .alert ? channel.severity : nil
         isSuppressed = channel.suppressed
+        isMarkable = ChannelAlertsStore.isAlert(message)
         let fallback = content.titleAndRest(body: message.body)
         title = cards.lazy.compactMap(\.title).first ?? fallback.title
         time = ISODate.parse(message.createdAt) ?? .distantPast

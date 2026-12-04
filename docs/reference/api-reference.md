@@ -178,6 +178,28 @@ repair a failed rebuild); changing an active template's spec, disabling or delet
 the channel's last 24 hours (at most 500 messages, first match across its active templates) and
 restamps those messages.
 
+### Handled alerts (bosses)
+Each boss marks a channel's alerts handled for itself; the state is per boss, shared by its devices, and
+display only (pushes never change). Boss auth only, any role; the channel must be visible to the boss
+and belong to an integration (404 otherwise). An alert is a message whose `metadata.channel.kind` is
+`alert`, or an unstamped webhook message of priority `high` or `critical`.
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/api/boss/channel-alerts` | `{ "channels": [Entry] }`, every visible integration channel |
+| POST | `/api/sessions/:id/alerts/handled` | `{ "message_id": id }` or `{ "all": true }` → Entry; 404 unless the id is an alert of this channel; 400 for any other body |
+| DELETE | `/api/sessions/:id/alerts/handled/:messageId` | Entry; 404 unless the id is an alert of this channel |
+
+`Entry = { session_id, handled_through: ISO|null, handled: [message id], unhandled, latest_unhandled:
+{ id, title, severity: "warning"|"critical", created_at } | null }`. `{ "all": true }` moves the
+watermark `handled_through` to the arrival time of the channel's newest alert (it never moves back):
+every alert that arrived at or before it is handled. `handled` lists only marked ids newer than the
+watermark. `unhandled` counts unhandled alerts of the last 7 days, at most 99; `latest_unhandled` is
+the newest of them. Unmarking an alert at or below the watermark lowers the watermark to the next
+older alert and keeps the alerts in between marked one by one (those of the last 30 days). Marked rows
+are deleted 30 days after they were marked, at the boss's next write. Writes are audit-logged as
+`channel.alert.handled`, `channel.alert.handled_all` and `channel.alert.unhandled`.
+
 ## Attachment Endpoints
 
 ### POST /api/attachments/upload

@@ -236,3 +236,23 @@ A pushed channel event is never below `normal`, so an alert reaches the phone ev
 capped at `low`; a URL capped at `high` keeps its sound. A suppressed message never pushes. An
 unclassified message keeps its URL's priority tier at `all` and `alerts`, and does not push at
 `off`. Every message stays in the channel's feed whatever the level.
+
+### Handled alerts
+
+The sidebar row of a channel shows its latest alert until the boss marks it handled. A warning or
+critical row in the channel has a quiet **Handled** button (a folded ×N row marks every member), and
+the channel header has **Mark all handled**; a handled row keeps its place, loses its tint and offers
+**Undo**. The state is per boss and lives on the server, so marking on one device clears the alert on
+all of them; it is display state only and never changes notifications. The Alerts filter counts
+unhandled alerts.
+
+```
+GET    /api/boss/channel-alerts                     -> { "channels": [ { "session_id", "handled_through",
+                                                        "handled", "unhandled", "latest_unhandled" } ] }
+POST   /api/sessions/{id}/alerts/handled            { "message_id": id } | { "all": true }
+DELETE /api/sessions/{id}/alerts/handled/{message}
+```
+
+Any boss role may mark its own state on a channel it can see. See the
+[API reference](reference/api-reference.md#handled-alerts-bosses) for the entry fields and the
+watermark rules.

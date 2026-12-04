@@ -31,7 +31,6 @@ CREATE TABLE integration_rate_windows;
 
 -- Messages between agents, bosses, and peer agents
 CREATE TABLE IF NOT EXISTS messages;
-
 CREATE INDEX IF NOT EXISTS idx_messages_agent;
 CREATE INDEX IF NOT EXISTS idx_messages_status;
 CREATE INDEX IF NOT EXISTS idx_messages_reply;
@@ -50,7 +49,6 @@ CREATE TRIGGER messages_updated_at BEGIN SELECT 1; END;
 
 -- Deferred app notifications blocked by boss quiet hours
 CREATE TABLE IF NOT EXISTS delivery_queue;
-
 CREATE INDEX IF NOT EXISTS idx_delivery_queue_pending;
 
 -- Agent groups
@@ -149,8 +147,6 @@ CREATE INDEX idx_session_removals_removed;
 
 -- Join requests: device onboarding
 CREATE TABLE IF NOT EXISTS join_requests;
-
-
 CREATE INDEX IF NOT EXISTS idx_join_requests_status;
 
 -- Progress feed
@@ -278,7 +274,8 @@ CREATE TABLE session_note_images;
 CREATE TABLE session_note_replies;
 CREATE INDEX idx_session_note_replies_message;
 
--- Channel templates (per-channel data that reads one kind of event), their records and hourly totals.
+-- Channel templates (per-channel data that reads one kind of event), their records and hourly totals;
+-- per-boss handled state of bot-channel alerts (rows and a "mark all" watermark) and the alert-only index.
 CREATE TABLE channel_requests;
 CREATE TABLE channel_templates;
 CREATE INDEX idx_channel_templates_session;
@@ -291,6 +288,10 @@ CREATE INDEX idx_channel_record_series_template;
 CREATE TRIGGER channel_record_count BEGIN SELECT 1; END;
 CREATE TRIGGER channel_record_admit BEGIN SELECT 1; END;
 CREATE TABLE channel_template_usage;
+CREATE TABLE channel_alerts_handled;
+CREATE INDEX idx_channel_alerts_handled_session;
+CREATE TABLE channel_alert_watermarks;
+CREATE INDEX idx_messages_channel_alerts;
 
 -- Message totals per agent and direction for page totals, kept by triggers on messages.
 CREATE TABLE message_counts;

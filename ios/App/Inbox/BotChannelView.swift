@@ -26,6 +26,7 @@ struct BotChannelView: View {
     @AppStorage private var storedFolds: String
     @AppStorage private var storedFilter: String
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.channelAlerts) private var alerts
     private static let top = "bot-channel-top"
 
     init(route: SessionRoute, messages: [HistoryMessage], jumpRequest: Int,
@@ -113,7 +114,7 @@ struct BotChannelView: View {
     private func openInfo(_ path: [TrackedEventsRoute]) { info = InfoRequest(path: path) }
 
     private func infoSheet(_ path: [TrackedEventsRoute]) -> some View {
-        ChannelInfoSheet(title: route.label, channel: model, templates: templates,
+        ChannelInfoSheet(title: route.label, sessionID: route.id, channel: model, templates: templates,
                          context: TrackedEventsContext(examples: timeline.templateExamples,
                                                        events: model.chart.eventsByTemplate, palette: palette),
                          path: path) { level in
@@ -127,7 +128,7 @@ struct BotChannelView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0).id(Self.top)
                     header
-                    BotChannelSections(sections: timeline.sections(filter: filter.wrappedValue),
+                    BotChannelSections(sessionID: route.id, sections: timeline.sections(filter: filter.wrappedValue),
                                        layout: wide ? .wide : .compact, palette: palette, expanded: $expanded,
                                        expandedRecords: $expandedRecords)
                     if stream.hasEarlier { SessionEarlierEvents(stream: stream) }
@@ -171,7 +172,8 @@ struct BotChannelView: View {
                 .padding(.bottom, Space.s)
         }
         if showsFilter {
-            BotChannelFilterBar(filters: model.filters, title: model.title, selection: filter)
+            let counts = alerts.map { store in timeline.counts { store.isHandled($0, sessionID: route.id) } }
+            BotChannelFilterBar(filters: model.filters, title: { model.title($0, counts: counts) }, selection: filter)
                 .padding(.bottom, Space.xxs)
         }
     }

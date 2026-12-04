@@ -25,6 +25,7 @@ struct OverviewSidebar: View {
     @State private var sessionSearch = ""
     @Environment(\.openWindow) private var openWindow
     @Environment(\.agentAvatars) private var agents
+    @Environment(\.channelAlerts) private var channelAlerts
 
     var body: some View {
         VStack(spacing: 0) {
@@ -174,14 +175,15 @@ struct OverviewSidebar: View {
         }?.createdDate
     }
 
-    /// Integration sessions show a bot glyph and their latest alert title.
+    /// Integration sessions show a bot glyph and, while one is unhandled, their latest unhandled alert.
+    /// Until the handled state first loads, the latest alert among the loaded messages stands in.
     private func botChannel(_ session: TodaySession, facts: ProjectSession?) -> (isBot: Bool, alert: String?) {
         let messages = snapshot.messages(for: .session(session.id))
         let agent = session.agentName ?? facts?.agentName
         guard BotChannelRoute.isIntegration(agentName: agent, messages: messages, isIntegrationAgent: { name in
             agents?.isIntegration(name: name) == true
         }) else { return (false, nil) }
-        return (true, BotChannelRoute.latestAlertTitle(messages: messages))
+        return (true, BotChannelRoute.sidebarAlert(sessionID: session.id, messages: messages, alerts: channelAlerts))
     }
 
     private func sessionRow(_ session: TodaySession) -> some View {

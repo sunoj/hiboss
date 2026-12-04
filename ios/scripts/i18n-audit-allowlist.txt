@@ -47,3 +47,6 @@ App/Box/BoxRow.swift | unlocalized-var | Text(value) | AttributedString highligh
 App/Inbox/TrackedEvents/TemplateDetailView.swift | unlocalized-var | Text(sentence.attributed) | TemplateSentence text comes from kitL
 App/Inbox/TrackedEvents/TemplateProposalView.swift | unlocalized-var | Text(sentence.attributed) | TemplateSentence text comes from kitL
 App/Inbox/TrackedEvents/TemplateProposalView.swift | unlocalized-var | Text(prefix + tail) | the sender's own title, styled
+
+# An SF Symbol drawn inline in a Text run: an image, not copy.
+App/Sessions/SessionRow.swift | unlocalized-var | Text(Image(systemName: | the alert caption's warning symbol

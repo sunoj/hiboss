@@ -100,6 +100,11 @@ export const READ_PATHS: ReadPath[] = [
   { id: 'channel-records', kind: 'endpoint', budget: 100, statementBudget: 8,
     insight: 'Session access, active templates with their last record hour, and indexed hourly rows for the 24-hour window',
     measure: () => driveRequest(get('/api/sessions/rb-webhook-session/records', boss)) },
+  // Refreshed by the apps on activation and on every new alert: the sidebar's handled state per channel.
+  { id: 'channel-alerts', kind: 'endpoint', budget: 100, statementBudget: 6,
+    insight: 'GET /api/boss/channel-alerts (integration sessions, watermarks and handled rows by boss, unhandled '
+      + 'alerts of the last 7 days via the partial idx_messages_channel_alerts)',
+    measure: () => driveRequest(get('/api/boss/channel-alerts', boss)) },
   // Opened from channel settings: the templates and their matches in the last 200 messages.
   { id: 'channel-templates', kind: 'endpoint', budget: 400, statementBudget: 8,
     insight: 'GET /api/sessions/:id/templates (templates by session + last 200 webhook messages via idx_messages_agent_page)',

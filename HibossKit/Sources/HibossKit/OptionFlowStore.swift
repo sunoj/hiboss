@@ -15,6 +15,8 @@ public final class OptionFlowStore: ObservableObject {
     @Published public internal(set) var historyLoadedAt: Date?
     @Published public internal(set) var isRefreshingHistory = false
     public let agentAvatars = AgentAvatarStore()
+    /// Handled state of bot-channel alerts, per boss; reloaded on (re)connect and on alert arrivals.
+    public let channelAlerts = ChannelAlertsStore()
     /// Per-message outcome of the last reply that did not land; cleared when one is accepted.
     @Published public private(set) var replyFeedback: [MessageID: ReplyFeedback] = [:]
 
@@ -45,6 +47,7 @@ public final class OptionFlowStore: ObservableObject {
         disconnect()
         self.api = api
         agentAvatars.connect(api: api as? any AgentsServing)
+        channelAlerts.connect(api: api as? any ChannelAlertsServing)
         connectionState = .connecting
         streamTask = Task { [weak self] in
             await self?.consumeStreams(from: api)
@@ -55,6 +58,7 @@ public final class OptionFlowStore: ObservableObject {
 
     public func disconnect() {
         agentAvatars.disconnect()
+        channelAlerts.disconnect()
         streamTask?.cancel()
         historyTask?.cancel()
         if let historySync { Task { await historySync.stop() } }
@@ -164,6 +168,7 @@ public final class OptionFlowStore: ObservableObject {
             let stream = await api.messageStream()
             connectionState = .connected
             agentAvatars.refresh()
+            channelAlerts.refresh()
             // Reconcile on every (re)connect: a resolution that happened while we
             // were between 5-minute stream cycles is otherwise never delivered.
             refreshHistoryInBackground()

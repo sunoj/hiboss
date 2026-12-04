@@ -18,6 +18,7 @@ extension InboxStore {
             let accepted = retrying ? acceptStream() : nil
             if !retrying { connectionState = .connected }
             agentAvatars.refresh()
+            channelAlerts.refresh()
             var endedCleanly = false
             do {
                 for try await event in stream {

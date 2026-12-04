@@ -98,6 +98,7 @@
 		2B139F99463DA6246C3AA161 /* ShareConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B19DD7F83AC6995C01EF590F /* ShareConnection.swift */; };
 		2B16A936396ACA77578AB532 /* BoxListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ECC13C2AAA43AAA6E3B4BCC /* BoxListView.swift */; };
 		2B27D86BDB1C09B4DB52192A /* TranscriptRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95FDE03C6F19E39C56D1A3A1 /* TranscriptRefreshTests.swift */; };
+		2B6E42189CCA492F14DA73D5 /* BotChannelAlertsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458CCD597274774A0013D2EC /* BotChannelAlertsSection.swift */; };
 		2C032DE4E8B82F7E9B1CE415 /* StableSurfaceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1648F58B31D8224EDBB7DA8E /* StableSurfaceUITests.swift */; };
 		2C60D48049D915CABC402A22 /* TodayV4UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83EAEA8CFD37E2851F1CFC47 /* TodayV4UITests.swift */; };
 		2CBC23AE28D9341C7392AFB0 /* MediaViewerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED87B7A33E7E42E4FF9682E /* MediaViewerUITests.swift */; };
@@ -191,6 +192,7 @@
 		5837D6D0FB3FB056057CDFE7 /* MessageThreadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 488A2A9A408BE0ABBBFA91CD /* MessageThreadingTests.swift */; };
 		592DE9E8DF99BA5B377F7DBD /* TodayWatchingSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 998C14F37BF8A845DBC09DEC /* TodayWatchingSummary.swift */; };
 		5982E40B392ED8D9F45A0F56 /* BoxRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E89B6587EB00400B11FDB4BD /* BoxRow.swift */; };
+		5985E7859ED1464C3B54A92B /* BotChannelHandledUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0409E8D78335E7725F7C3155 /* BotChannelHandledUITests.swift */; };
 		599084ED73511DDB3805F9E4 /* InboxAccountIsolationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A815A8BA788391FAD134DB8B /* InboxAccountIsolationTests.swift */; };
 		59AB6BBD41D555EC93194D3C /* DemoPreferencesAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B15D16E29B1A6270F86D118 /* DemoPreferencesAPI.swift */; };
 		59EC4486EB14BA43AC79AFB7 /* ProgressFeedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECA187AC3EECE30C5CD80F73 /* ProgressFeedStore.swift */; };
@@ -575,6 +577,7 @@
 		02B418F52E9CA2EBE01CE5A7 /* OnboardingLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingLayout.swift; sourceTree = "<group>"; };
 		03191B27AD071D51213D17C1 /* ConnectionDot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionDot.swift; sourceTree = "<group>"; };
 		0330352907BCE8EFED7B095C /* HomeRefreshSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeRefreshSchedule.swift; sourceTree = "<group>"; };
+		0409E8D78335E7725F7C3155 /* BotChannelHandledUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotChannelHandledUITests.swift; sourceTree = "<group>"; };
 		0450AC74550F90E899B5C209 /* NativeClientLoginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeClientLoginTests.swift; sourceTree = "<group>"; };
 		049A5D6AF53C15F67170121C /* DecisionStateUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecisionStateUITests.swift; sourceTree = "<group>"; };
 		04E38393C7F0BB67A364CC15 /* Priority.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Priority.swift; sourceTree = "<group>"; };
@@ -703,6 +706,7 @@
 		449F5737D1DEA9D470795E5C /* BrandAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = BrandAssets.xcassets; sourceTree = "<group>"; };
 		44A92BE04B5009776DB8927D /* BoxV2CaptureUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoxV2CaptureUITests.swift; sourceTree = "<group>"; };
 		454DDBEB1E1A10B24216ADDA /* ResolvedOptionList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolvedOptionList.swift; sourceTree = "<group>"; };
+		458CCD597274774A0013D2EC /* BotChannelAlertsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotChannelAlertsSection.swift; sourceTree = "<group>"; };
 		468E2C4A0F4F115A06EBED93 /* IntermediatePanelUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntermediatePanelUITests.swift; sourceTree = "<group>"; };
 		46C618B06EE26D089C50C083 /* MediaZoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaZoomView.swift; sourceTree = "<group>"; };
 		471CAA9949B66AE278EA06AF /* BossTokenMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BossTokenMigrationTests.swift; sourceTree = "<group>"; };
@@ -1397,6 +1401,7 @@
 			children = (
 				943E9189437FDAC2704D1C1F /* ActivityNavigationUITests.swift */,
 				21CE1FBE978EA646E506421A /* AgentAvatarUITests.swift */,
+				0409E8D78335E7725F7C3155 /* BotChannelHandledUITests.swift */,
 				6B6F7967B7E3A48C1459711A /* BotChannelUITests.swift */,
 				BD66D9B9E718DF45B9123EEA /* BoxCollectionsUITests.swift */,
 				AEE3D86AE911655054CCE4CF /* BoxShareLinksUITests.swift */,
@@ -1714,6 +1719,7 @@
 			children = (
 				3CF846A3BF3AE99AB523F28E /* Attachments */,
 				43FB653F06AFEEBAF6468114 /* TrackedEvents */,
+				458CCD597274774A0013D2EC /* BotChannelAlertsSection.swift */,
 				7A993C6B368644D0A499F7C2 /* BotChannelBar.swift */,
 				BAF4DAC6290F3D6783B2AB1C /* BotChannelList.swift */,
 				4C56170A9814A9E4CE506C6A /* BotChannelModel.swift */,
@@ -2411,6 +2417,7 @@
 			files = (
 				77C522C416C1D6A71B57C264 /* ActivityNavigationUITests.swift in Sources */,
 				D65570BC9E1458CA858E4BD0 /* AgentAvatarUITests.swift in Sources */,
+				5985E7859ED1464C3B54A92B /* BotChannelHandledUITests.swift in Sources */,
 				877FCEC00385F4285D8F8C5E /* BotChannelUITests.swift in Sources */,
 				88B4F78A6C19FB047F92151E /* BoxCollectionsUITests.swift in Sources */,
 				5620D43A48003584FBBB2D62 /* BoxShareLinksUITests.swift in Sources */,
@@ -2483,6 +2490,7 @@
 				9DCF14F796F33A061E05054A /* AppDelegate.swift in Sources */,
 				38B4E5E3C3C61AA905A57CEA /* AppRouter.swift in Sources */,
 				5E5B1159C3549E6DDD17F5BE /* BotAvatar.swift in Sources */,
+				2B6E42189CCA492F14DA73D5 /* BotChannelAlertsSection.swift in Sources */,
 				98127146E069C014196518B1 /* BotChannelBar.swift in Sources */,
 				807BA7B7FB77AAD95E0A2BF5 /* BotChannelList.swift in Sources */,
 				756F45D888D6DB2A2C86C35A /* BotChannelModel.swift in Sources */,

@@ -118,6 +118,7 @@ struct MainView: View {
             await answerForm(answers, summary, for: id)
         })
         .environment(\.agentAvatars, previewHistory == nil ? flow.agentAvatars : AttentionPreview.avatars)
+        .environment(\.channelAlerts, previewHistory == nil ? flow.channelAlerts : nil)
         .onChange(of: settings.activeClientConfig) {
             overviewStore.accountDidChange()
             reply.reset()

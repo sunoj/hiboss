@@ -1,6 +1,9 @@
 // One status or alert row (a ×N fold group) on the bot-channel screen, collapsed or expanded.
 // Exports BotEventRow. Warnings and criticals always show the full description and the two
 // actions; status rows show them only when expanded. Expanded state belongs to the caller.
+// With `handling`, warning and critical rows end in the quiet Handled control; a handled row loses its
+// tint but keeps its height and place. The action line sits outside the row's accessibility element,
+// so the Handled button is reachable on its own.
 // Dependencies: SwiftUI, BotFoldGroup, BotChannelPalette, BotEventSpeech, the detail and action views.
 
 import SwiftUI
@@ -9,6 +12,7 @@ public struct BotEventRow: View {
     private let group: BotFoldGroup
     private let palette: BotChannelPalette
     private let layout: BotRowLayout
+    private let handling: BotRowHandling?
     @Binding private var isExpanded: Bool
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -16,19 +20,42 @@ public struct BotEventRow: View {
     @State private var copied = false
 
     public init(group: BotFoldGroup, palette: BotChannelPalette, layout: BotRowLayout = .compact,
-                isExpanded: Binding<Bool>) {
+                isExpanded: Binding<Bool>, handling: BotRowHandling? = nil) {
         self.group = group
         self.palette = palette
         self.layout = layout
+        self.handling = handling
         _isExpanded = isExpanded
     }
 
     private var event: BotEvent { group.latest }
     private var isAlert: Bool { event.kind == .alert }
+    private var isHandled: Bool { isAlert && handling?.isHandled == true }
     private var canExpand: Bool { event.hasDetails || group.count > 1 || (!isAlert && event.actionAddress != nil) }
     private var explorerURL: URL? { event.actionAddress.flatMap(event.explorerURL(for:)) }
+    private var showsActions: Bool { (isAlert || isExpanded) && (event.actionAddress != nil || explorerURL != nil) }
+    private var rowHandling: BotRowHandling? { isAlert ? handling : nil }
 
     public var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            summary
+            if showsActions || rowHandling != nil { actionLine.padding(.leading, 24) }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(isHandled ? palette.surface : palette.soft(for: event))
+        .overlay(alignment: .leading) {
+            Rectangle().fill(isHandled ? palette.hairline : palette.edge(for: event)).frame(width: 4)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture { if canExpand { isExpanded.toggle() } }
+        .copyFeedback(copies: copies, copied: $copied)
+    }
+
+    /// Everything but the action line, read as one element.
+    private var summary: some View {
         VStack(alignment: .leading, spacing: 6) {
             header
             Group {
@@ -36,31 +63,33 @@ public struct BotEventRow: View {
                 if isAlert || isExpanded, let description = event.description {
                     BotDescriptionText(description, addresses: event.addresses, palette: palette)
                 }
-                if (isAlert || isExpanded), event.actionAddress != nil || explorerURL != nil {
-                    BotRowActions(event: event, explorerURL: explorerURL, prominent: isAlert, palette: palette,
-                                  copies: $copies, copied: $copied)
-                }
                 if isExpanded {
                     BotEventDetails(group: group, palette: palette, layout: layout)
                 }
             }
             .padding(.leading, 24)
         }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.soft(for: event))
-        .overlay(alignment: .leading) { Rectangle().fill(palette.edge(for: event)).frame(width: 4) }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .contentShape(Rectangle())
-        .onTapGesture { if canExpand { isExpanded.toggle() } }
-        .copyFeedback(copies: copies, copied: $copied)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(BotEventSpeech.label(for: group))
         .accessibilityHint(BotEventSpeech.hint(for: group) ?? "")
-        .accessibilityValue(copied ? kitL("Copied") : "")
+        .accessibilityValue([copied ? kitL("Copied") : nil, isHandled ? kitL("Handled") : nil]
+            .compactMap { $0 }.joined(separator: ", "))
         .accessibilityActions { accessibilityActions }
         .accessibilityIdentifier("bot-event-row")
+    }
+
+    /// Copy address and Explorer (VoiceOver reaches them as row actions), then the Handled control.
+    private var actionLine: some View {
+        HStack(alignment: .center, spacing: 8) {
+            if showsActions {
+                BotRowActions(event: event, explorerURL: explorerURL, prominent: isAlert && !isHandled,
+                              palette: palette, copies: $copies, copied: $copied)
+                    .accessibilityHidden(true)
+            }
+            Spacer(minLength: 0)
+            if let rowHandling { BotHandledControl(handling: rowHandling, palette: palette) }
+        }
     }
 
     private var header: some View {
@@ -69,7 +98,8 @@ public struct BotEventRow: View {
         let time = Text(verbatim: BotFormat.time(event.time)).font(.caption).monospacedDigit()
             .foregroundStyle(palette.tertiary)
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: BotFormat.glyph(for: event)).foregroundStyle(palette.tint(for: event))
+            Image(systemName: BotFormat.glyph(for: event))
+                .foregroundStyle(isHandled ? palette.tertiary : palette.tint(for: event))
                 .frame(width: 16)
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 2) { title; time }
@@ -94,11 +124,12 @@ public struct BotEventRow: View {
                     BotChip(text: field.value, tag: field.isTag, palette: palette)
                 }
                 if group.count > 1 {
+                    let tint = isHandled ? palette.tertiary : palette.tint(for: event)
                     Text(verbatim: "×\(group.count)").font(.caption.weight(.bold))
-                        .foregroundStyle(palette.tint(for: event))
+                        .foregroundStyle(tint)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(isAlert ? palette.soft(for: event) : palette.chipFill, in: Capsule())
-                        .overlay(Capsule().strokeBorder(palette.tint(for: event).opacity(0.35)))
+                        .background(isAlert && !isHandled ? palette.soft(for: event) : palette.chipFill, in: Capsule())
+                        .overlay(Capsule().strokeBorder(tint.opacity(0.35)))
                         .accessibilityIdentifier("bot-event-repeat")
                     Text(verbatim: BotFormat.span(group.timeSpan)).font(.caption).monospacedDigit()
                         .foregroundStyle(palette.tertiary)

@@ -1,4 +1,5 @@
-// Decides which sessions open the bot-channel screen, and the sidebar's latest-alert line.
+// Decides which sessions open the bot-channel screen, and the sidebar's latest-alert line (the fallback
+// until the handled state loads; then the latest unhandled alert from ChannelAlertsStore).
 // An integration is known by its agent's kind; a webhook message (`metadata.source`) is the
 // fallback for servers or caches without the kind. Exports BotChannelRoute.
 // Dependencies: Foundation, HibossKit HistoryMessage, BotEvent and MessageMarkdown.
@@ -26,10 +27,22 @@ enum BotChannelRoute {
             if let stamped = message.metadata?.channelClass, stamped.kind != .alert { continue }
             let event = BotEvent(message: message)
             guard event.kind == .alert else { continue }
-            let title = String(MessageMarkdown.inline(event.title).characters)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            return title.isEmpty ? nil : title
+            return plain(event.title)
         }
         return nil
+    }
+
+    /// The sidebar caption: the latest unhandled alert once the handled state has loaded (nil when every
+    /// alert is handled); until then the latest alert among the loaded messages.
+    @MainActor
+    static func sidebarAlert(sessionID: String, messages: [HistoryMessage], alerts: ChannelAlertsStore?) -> String? {
+        guard let alerts, alerts.hasLoaded else { return latestAlertTitle(messages: messages) }
+        return alerts.latestUnhandled(sessionID: sessionID).flatMap { plain($0.title) }
+    }
+
+    /// An alert title as plain text for one caption line; nil when nothing is left.
+    static func plain(_ title: String) -> String? {
+        let text = String(MessageMarkdown.inline(title).characters).trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
     }
 }

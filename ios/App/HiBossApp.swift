@@ -132,6 +132,7 @@ struct RootView: View {
         .environment(\.needsYouSessionIDs,
                      Set(inbox.todaySnapshot(now: .now).sessionDirectory.needsYou.map(\.id)))
         .environment(\.agentAvatars, inbox.agentAvatars)
+        .environment(\.channelAlerts, inbox.channelAlerts)
     }
 
     private var connectedRoot: some View {

@@ -69,6 +69,11 @@ public struct BotChannelTimeline: Sendable {
         if counts.categories >= 2 { showsFilter = true }
     }
 
+    /// The filter counts with the boss's handled alerts taken out of the Alerts segment.
+    public func counts(isHandled: (BotEvent) -> Bool) -> BotFilterCounts {
+        BotEventGrouping.counts(events, isHandled: isHandled)
+    }
+
     /// Whether any loaded message carries a record stamp, active template or not.
     public var hasStampedRecords: Bool { loaded.contains { $0.kind == .record } }
 

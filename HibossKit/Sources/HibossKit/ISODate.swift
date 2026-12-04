@@ -1,5 +1,5 @@
 // Memoized parsing of server timestamps (ISO 8601 or SQLite UTC) read on every render.
-// Exports: ISODate.parse — each distinct string is parsed once per process.
+// Exports: ISODate.parse — each distinct string is parsed once per process — and ISODate.string.
 // Dependencies: Foundation (date formatters parse thread-safely; NSCache is too).
 
 import Foundation
@@ -31,6 +31,9 @@ public enum ISODate {
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         return formatter
     }()
+
+    /// `2026-09-30T08:00:00.000Z`, the form the server returns.
+    public static func string(from date: Date) -> String { fractional.string(from: date) }
 
     /// Parses `2026-09-30T08:00:00Z`, with or without fractional seconds, and SQLite's
     /// `2026-09-30 08:00:00`, which the server stores in UTC.

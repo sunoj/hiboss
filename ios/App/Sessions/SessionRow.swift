@@ -1,5 +1,6 @@
 // Two-line session row: "project / branch" with its time, then status · agent; a bot channel
-// shows the bot's own avatar instead of a project tile.
+// shows the bot's own avatar instead of a project tile and, while one is unhandled, its latest
+// unhandled alert in place of the status (same line, so the row keeps its height).
 // Exports: SessionRow and TodaySession localization for Activity.
 // Dependencies: SwiftUI, HibossKit TodaySession and Theme.
 
@@ -17,6 +18,7 @@ struct SessionRow: View {
     let priority: MessagePriority?
     @Environment(\.projectSessions) private var inventory
     @Environment(\.agentAvatars) private var avatars
+    @Environment(\.channelAlerts) private var channelAlerts
 
     private var identity: ProjectSession? { inventory.first { $0.id == session.id } }
 
@@ -53,7 +55,7 @@ struct SessionRow: View {
                     // One line: the branch truncates first so the time always fits.
                     HStack(alignment: .firstTextBaseline, spacing: Space.xs) { nameLine; timeText }
                 }
-                Text(verbatim: subtitle).font(.subheadline).foregroundStyle(Theme.ink2)
+                subtitleText.font(.subheadline).foregroundStyle(Theme.ink2)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             }
         }
@@ -63,6 +65,21 @@ struct SessionRow: View {
     }
 
     private var agentName: String? { session.agentName ?? identity?.agentName }
+
+    /// A bot channel's latest unhandled alert, once the handled state has loaded.
+    private var unhandledAlert: String? {
+        guard BotAvatar.isBot(agentName, avatars: avatars), let channelAlerts, channelAlerts.hasLoaded,
+              let latest = channelAlerts.latestUnhandled(sessionID: session.id) else { return nil }
+        let title = String(MessageMarkdown.inline(latest.title).characters)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty ? nil : title
+    }
+
+    private var subtitleText: Text {
+        guard let alert = unhandledAlert else { return Text(verbatim: subtitle) }
+        let warning = Text(Image(systemName: "exclamationmark.triangle.fill")) + Text(verbatim: " " + alert)
+        return warning.foregroundColor(Theme.warn) + Text(verbatim: agentName.map { " · " + $0 } ?? "")
+    }
 
     /// The project tile (a bot channel: the bot's own avatar) with the session's state as a corner badge.
     private var avatar: some View {

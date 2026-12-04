@@ -103,6 +103,9 @@ final class BotChannelRenderTests: XCTestCase {
         guard case let .records(invoices) = records.first(where: { $0.kind == .record }) else {
             return XCTFail("no records row")
         }
+        guard let alert = rows.compactMap({ if case let .event(group) = $0, group.latest.kind == .alert { group } else { nil } }).first
+        else { return XCTFail("no alert row") }
+        try renderHandled(alert, palette: palette, layout: layout, width: width, scheme: scheme)
         let views: [(String, AnyView)] = [
             ("records-line-expanded", AnyView(BotRecordsGroupRow(group: invoices, palette: palette, layout: layout,
                                                                  isExpanded: .constant(false),
@@ -117,18 +120,33 @@ final class BotChannelRenderTests: XCTestCase {
         }
     }
 
-    private func render(_ view: AnyView, name: String, width: CGFloat, scheme: ColorScheme) throws {
+    /// An alert row before and after "Handled": the same height, so nothing below it moves.
+    private func renderHandled(_ alert: BotFoldGroup, palette: BotChannelPalette, layout: BotRowLayout,
+                               width: CGFloat, scheme: ColorScheme) throws {
+        var heights: [Int] = []
+        for handled in [false, true] {
+            let row = BotEventRow(group: alert, palette: palette, layout: layout, isExpanded: .constant(false),
+                                  handling: BotRowHandling(isHandled: handled, onMark: {}, onUndo: {}))
+            let name = "alert-\(handled ? "handled" : "unhandled")-\(Int(width))-\(scheme == .dark ? "dark" : "light")"
+            heights.append(try render(AnyView(row), name: name, width: width, scheme: scheme))
+        }
+        XCTAssertEqual(heights[0], heights[1], "marking an alert handled keeps the row's height")
+    }
+
+    @discardableResult
+    private func render(_ view: AnyView, name: String, width: CGFloat, scheme: ColorScheme) throws -> Int {
         let ground = scheme == .dark ? Color(red: 0.055, green: 0.059, blue: 0.071) : Color(red: 0.949, green: 0.953, blue: 0.961)
         let content = view.padding(16).frame(width: width).background(ground).environment(\.colorScheme, scheme)
         let renderer = ImageRenderer(content: content)
         renderer.scale = 2
         let image = try XCTUnwrap(renderer.cgImage, name)
         XCTAssertGreaterThan(image.height, 40, name)
-        guard let directory else { return }
+        guard let directory else { return image.height }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("\(name).png")
         let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, nil)
         XCTAssertTrue(CGImageDestinationFinalize(destination), name)
+        return image.height
     }
 }

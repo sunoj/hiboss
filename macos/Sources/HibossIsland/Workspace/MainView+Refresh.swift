@@ -20,6 +20,7 @@ extension MainView {
         }
         if case .session = destination, sessionBox.project != nil { Task { await sessionBox.refresh() } }
         requiredInputs.refresh()
+        flow.channelAlerts.refresh()
         Task { await flow.refreshHistory() }
         if destination == .today { Task { await panels.load() } }
     }

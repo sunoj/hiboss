@@ -1,4 +1,4 @@
-// The bot channel's info sheet, opened by (i): Notify (the same setting as the bottom bar), then
+// The bot channel's info sheet, opened by (i): Mark all handled, Notify (the same setting as the bottom bar), then
 // Tracked events (active, suggested, off) with "Suggest from recent messages" and "Write one by
 // hand" for admins and managers; viewers see the list read-only. Every tracked-event screen is
 // pushed on this sheet's stack. Exports ChannelInfoSheet.
@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ChannelInfoSheet: View {
     let title: String
+    let sessionID: String
     @ObservedObject var channel: BotChannelModel
     @ObservedObject var templates: ChannelTemplatesStore
     let context: TrackedEventsContext
@@ -17,9 +18,11 @@ struct ChannelInfoSheet: View {
     @State private var suggestError: String?
     @Environment(\.dismiss) private var dismiss
 
-    init(title: String, channel: BotChannelModel, templates: ChannelTemplatesStore, context: TrackedEventsContext,
-         path: [TrackedEventsRoute] = [], onNotify: @escaping @MainActor @Sendable (ChannelNotifyLevel) -> Void) {
+    init(title: String, sessionID: String, channel: BotChannelModel, templates: ChannelTemplatesStore,
+         context: TrackedEventsContext, path: [TrackedEventsRoute] = [],
+         onNotify: @escaping @MainActor @Sendable (ChannelNotifyLevel) -> Void) {
         self.title = title
+        self.sessionID = sessionID
         self.channel = channel
         self.templates = templates
         self.context = context
@@ -30,6 +33,7 @@ struct ChannelInfoSheet: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                BotChannelAlertsSection(sessionID: sessionID, events: channel.timeline.events)
                 notifySection
                 trackedSection
                 if templates.canConfirm { actionsSection }

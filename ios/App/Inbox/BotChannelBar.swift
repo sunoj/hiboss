@@ -1,6 +1,6 @@
 // The bottom bar of a bot channel, in place of a composer: "Notify: Alerts only ⌄ · Bots can't
-// read replies". The menu reads and writes the boss's per-channel level; a failed change reverts
-// and shows an inline error. Exports BotChannelBar. Dependencies: SwiftUI, BotChannelModel, Theme.
+// read replies". The menu reads and writes the boss's per-channel level; a failed change (or a refused
+// Handled mark) reverts and shows an inline error. Exports BotChannelBar. Dependencies: SwiftUI, BotChannelModel, Theme.
 
 import HibossKit
 import SwiftUI
@@ -9,12 +9,13 @@ struct BotChannelBar: View {
     @ObservedObject var model: BotChannelModel
     let onSelect: (ChannelNotifyLevel) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.channelAlerts) private var alerts
 
     private var level: ChannelNotifyLevel { model.notify ?? .default }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            if let error = model.notifyError {
+            if let error = model.notifyError ?? alerts?.writeError {
                 Text(verbatim: error).font(.footnote).foregroundStyle(Theme.negative)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("bot-notify-error")

@@ -31,6 +31,7 @@ extension OptionFlowStore {
             }
             if let messages {
                 self.historyMessages = messages
+                self.channelAlerts.noteMessages(messages)
                 self.reconcileActiveAgainstHistory()
             }
             let state: HistoryState = error.map { .failed($0.localizedDescription) } ?? .loaded

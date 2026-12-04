@@ -62,6 +62,16 @@ async function seedWebhook(): Promise<void> {
       version: 1, name: 'Deploys', match: { titlePrefix: 'Deploy finished', fields: ['service', 'build'] },
       title: null, identity: ['service', 'build'], series: 'service',
       value: { field: 'duration', unit: 's', decimals: 1 }, columns: ['service', 'build', 'duration'] })),
+    // A day of alerts, one handled and the rest below a watermark, as a boss who triages them leaves them.
+    env.DB.prepare(`WITH RECURSIVE n(x) AS (VALUES(0) UNION ALL SELECT x + 1 FROM n WHERE x < 11)
+      INSERT INTO messages (id, agent_id, direction, mode, channel, body, status, session_id, metadata, created_at)
+      SELECT 'rb-alert-' || x, 'rb-webhook', 'agent_to_boss', 'async', 'api', 'Gas balance low', 'sent',
+        'rb-webhook-session', '{"source":"webhook","channel":{"kind":"alert","severity":"warning","suppressed":false}}',
+        datetime('now', '-' || (x * 2) || ' hours') FROM n`),
+    env.DB.prepare(`INSERT INTO channel_alerts_handled (boss_id, session_id, message_id)
+      VALUES (?, 'rb-webhook-session', 'rb-alert-1')`).bind(BOSS_ID),
+    env.DB.prepare(`INSERT INTO channel_alert_watermarks (boss_id, session_id, handled_through)
+      VALUES (?, 'rb-webhook-session', datetime('now', '-12 hours'))`).bind(BOSS_ID),
   ]);
 }
 

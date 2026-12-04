@@ -56,6 +56,8 @@ final class InboxStore: ObservableObject {
 
     var api: (any BossServing)?
     let agentAvatars = AgentAvatarStore()
+    /// Handled state of bot-channel alerts, per boss; reloaded on (re)connect, activation and alert arrivals.
+    let channelAlerts = ChannelAlertsStore()
     let reconnectDelay: Duration
     private var streamTask: Task<Void, Never>?
     var historyTask: Task<Void, Never>?
@@ -135,6 +137,7 @@ final class InboxStore: ObservableObject {
         self.api = api
         Self.current = self
         agentAvatars.connect(api: api as? any AgentsServing)
+        channelAlerts.connect(api: api as? any ChannelAlertsServing)
         connectionState = .connecting
         streamTask = Task { [weak self] in await self?.consume(api) }
         startRequiredInputs(api)
@@ -170,6 +173,7 @@ final class InboxStore: ObservableObject {
 
     func stop() {
         agentAvatars.disconnect()
+        channelAlerts.disconnect()
         streamTask?.cancel()
         historyTask?.cancel()
         if let historySync { Task { await historySync.stop() } }

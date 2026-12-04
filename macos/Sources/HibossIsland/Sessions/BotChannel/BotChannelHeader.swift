@@ -1,7 +1,7 @@
-// The bot channel's fixed header: bot glyph, channel name, a one-line caption, the quiet hint chip
-// for a waiting suggestion, the Tracked events popup and the Notify popup. The chip sits in the
-// spacer's room, so it appears and hides without moving the popups. A failed notify load or write
-// replaces the caption in place, so nothing below moves.
+// The bot channel's fixed header: bot glyph, channel name, a one-line caption, "Mark all handled" while
+// any alert is unhandled, the quiet hint chip for a waiting suggestion, the Tracked events popup and the
+// Notify popup. The button and the chip sit in the spacer's room, so they appear and hide without moving
+// the popups. A failed notify or handled write replaces the caption in place, so nothing below moves.
 // Exports BotChannelHeader, BotAvatar and BotGlyph.
 // Dependencies: SwiftUI, HibossKit, BotChannelModel, ChannelTemplatesStore, TrackedEvents controls, TodayStyle.
 
@@ -14,6 +14,7 @@ struct BotChannelHeader: View {
     @ObservedObject var model: BotChannelModel
     @ObservedObject var templates: ChannelTemplatesStore
     let onTrackedEvents: (TrackedEventsRequest) -> Void
+    @Environment(\.channelAlerts) private var alerts
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -26,6 +27,15 @@ struct BotChannelHeader: View {
                 caption
             }
             Spacer(minLength: 12)
+            if let alerts, alerts.hasUnhandled(sessionID: model.sessionID, events: model.timeline.events) {
+                Button {
+                    Task { await alerts.markAll(sessionID: model.sessionID) }
+                } label: {
+                    Label(L("Mark all handled"), systemImage: "checkmark.circle")
+                }
+                .help(L("Mark every alert in this channel handled on all your devices"))
+                .accessibilityIdentifier("bot-channel.mark-all-handled")
+            }
             if let first = templates.waiting.first {
                 TrackedEventsHintChip(waiting: templates.waiting,
                                       onReview: { onTrackedEvents(TrackedEventsRequest(path: [.template(first.id)])) },
@@ -46,7 +56,7 @@ struct BotChannelHeader: View {
     }
 
     @ViewBuilder private var caption: some View {
-        if let error = model.notify.error {
+        if let error = model.notify.error ?? alerts?.writeError {
             Label(error, systemImage: "exclamationmark.triangle.fill")
                 .font(.caption).foregroundStyle(TodayStyle.signal).lineLimit(1)
                 .accessibilityIdentifier("bot-channel.notify-error")

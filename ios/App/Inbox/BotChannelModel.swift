@@ -36,9 +36,10 @@ final class BotChannelModel: ObservableObject {
 
     var filters: [BotFilter] { timeline.filters(charts: chart.visibleCharts) }
 
-    /// The segment title: a template's name, else the category word.
-    func title(_ filter: BotFilter) -> String {
-        let count = timeline.counts[filter]
+    /// The segment title: a template's name, else the category word. `counts` leaves handled alerts
+    /// out of Alerts; without it every loaded event counts.
+    func title(_ filter: BotFilter, counts: BotFilterCounts? = nil) -> String {
+        let count = (counts ?? timeline.counts)[filter]
         switch filter {
         case .all: return String(localized: "All \(count)")
         case .alerts: return String(localized: "Alerts \(count)")

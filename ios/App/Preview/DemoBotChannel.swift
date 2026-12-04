@@ -3,7 +3,8 @@
 // `billing` (billing-bot, Invoices in $), `counts` (deploy-bot with only Failed deploys active, so
 // its Deploy finished messages read as status), `quiet` (Deploys quiet for 3 days) and `alerts`
 // (uptime-watch, no templates). `HIBOSS_DEMO_BOT_NOTIFY_FAILS=1` makes changing the notify level
-// fail. All values are synthetic (0x5EED…). Exports DemoBotChannel and the demo APIs.
+// fail. Handled alerts live in memory (LocalChannelAlertsService). All values are synthetic (0x5EED…).
+// Exports DemoBotChannel and the demo APIs.
 // Dependencies: Foundation, HibossKit, DemoBotMessages.
 
 import Foundation
@@ -147,5 +148,29 @@ extension DemoBossAPI: RecordChartServing, ChannelNotifyServing {
         }
         DemoNotifyLevel.shared.value = level
         return level
+    }
+}
+
+/// The demo's handled state: in memory, from the variant's alerts.
+private enum DemoChannelAlerts {
+    static let service = LocalChannelAlertsService(messages: DemoBotChannel.appending(to: []),
+                                                   channels: [DemoBotChannel.sessionID])
+}
+
+extension DemoBossAPI: ChannelAlertsServing {
+    func channelAlerts() async throws -> [ChannelAlertEntry] {
+        try await DemoChannelAlerts.service.channelAlerts()
+    }
+
+    func markChannelAlertHandled(_ messageID: MessageID, sessionID: String) async throws -> ChannelAlertEntry {
+        try await DemoChannelAlerts.service.markChannelAlertHandled(messageID, sessionID: sessionID)
+    }
+
+    func markAllChannelAlertsHandled(sessionID: String) async throws -> ChannelAlertEntry {
+        try await DemoChannelAlerts.service.markAllChannelAlertsHandled(sessionID: sessionID)
+    }
+
+    func unmarkChannelAlertHandled(_ messageID: MessageID, sessionID: String) async throws -> ChannelAlertEntry {
+        try await DemoChannelAlerts.service.unmarkChannelAlertHandled(messageID, sessionID: sessionID)
     }
 }
