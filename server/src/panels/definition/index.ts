@@ -5,6 +5,7 @@
 import { bossCanAccessAgent, bossPanelScope, defaultBossId, resolvedBosses } from '../access';
 import { parsePreference, publicationLifecycle } from '../lifecycle/repository';
 import { notifyWall } from '../relay/wall';
+import { resolvePredecessor } from './predecessor';
 import { faultResponse, type Lifecycle } from '../lifecycle/types';
 import { Hono } from 'hono';
 import { dualAuth, getAgentId, getBossId, isBossAuth } from '../../middleware/auth';
@@ -104,16 +105,14 @@ routes.post('/', async (c) => {
   const sessionId = stringField(payload, 'sessionId');
   if (sessionId === null) return errorResponse(c, 400, 'invalid_spec', 'sessionId is required', '/sessionId');
   if (!await hasPublicationScope(c, agentId, targetBossId, sessionId)) return errorResponse(c, 404, 'not_found', 'Publication target was not found');
-  if (payload.supersedesPanelId !== undefined) {
-    if (typeof payload.supersedesPanelId !== 'string') return errorResponse(c, 422, 'invalid_spec', 'Invalid predecessor');
-    const predecessor = await visiblePanel(c, payload.supersedesPanelId);
-    if (!predecessor || predecessor.target_boss_id !== targetBossId || !['completed', 'failed', 'cancelled', 'lost'].includes(JSON.parse(predecessor.lifecycle_json).taskState)) return errorResponse(c, 422, 'invalid_spec', 'Predecessor must be an ended panel for the same boss');
-  }
-  return persistPublication(c, payload, agentId, idempotencyKey, hash, targetBossId, sessionId, lifecycle);
+  const predecessor = await resolvePredecessor(c.env.DB,
+    { agentId, targetBossId, taskKey: stringField(payload, 'taskKey') as string }, payload.supersedesPanelId);
+  if (!predecessor.ok) return errorResponse(c, 422, 'invalid_spec', predecessor.message);
+  return persistPublication(c, payload, agentId, idempotencyKey, hash, targetBossId, sessionId, lifecycle, predecessor.panelId);
 });
 
 async function persistPublication(c: PanelContext, payload: PanelRequest, agentId: string, idempotencyKey: string,
-  hash: string, targetBossId: string, sessionId: string, lifecycle: Lifecycle): Promise<Response> {
+  hash: string, targetBossId: string, sessionId: string, lifecycle: Lifecycle, supersedesPanelId: string | null): Promise<Response> {
   const now = new Date().toISOString();
   const panelId = `panel_${crypto.randomUUID()}`;
   const metadata = {
@@ -133,7 +132,7 @@ async function persistPublication(c: PanelContext, payload: PanelRequest, agentI
   try {
     await c.env.DB.batch([
       c.env.DB.prepare('INSERT INTO panels (panel_id, agent_id, target_boss_id, task_key, session_id, title, catalog_id, catalog_version, definition_revision, metadata_version, summary_json, idempotency_key, request_hash, created_at, lifecycle_json, supersedes_panel_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(panelId, agentId, targetBossId, metadata.taskKey, sessionId, metadata.title, metadata.catalogId, metadata.catalogVersion, 1, 1, JSON.stringify(metadata.summary), idempotencyKey, hash, now, JSON.stringify(lifecycle), payload.supersedesPanelId ?? null),
+        .bind(panelId, agentId, targetBossId, metadata.taskKey, sessionId, metadata.title, metadata.catalogId, metadata.catalogVersion, 1, 1, JSON.stringify(metadata.summary), idempotencyKey, hash, now, JSON.stringify(lifecycle), supersedesPanelId),
       c.env.DB.prepare('INSERT INTO panel_definitions (panel_id, definition_revision, protocol_version, catalog_id, catalog_version, spec_json, state_schema_json, initial_state_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(panelId, 1, 2, metadata.catalogId, metadata.catalogVersion, JSON.stringify(payload.spec), JSON.stringify(payload.stateSchema), JSON.stringify(payload.initialState), now),
     ]);
@@ -183,14 +182,6 @@ routes.get('/', async (c) => {
   const last = page.at(-1);
   return c.json({ panels: page.map(row => ({ ...metadataFromRow(row), preference: parsePreference(row.preference_json) })), nextCursor: results.length > limit && last ? encodeCursor({ createdAt: last.created_at, panelId: last.panel_id }) : null });
 });
-
-async function visiblePanel(c: PanelContext, panelId: string): Promise<PanelMetadataRow | null> {
-  const scope = isBossAuth(c) ? bossPanelScope(c) : { sql: '', binds: [] };
-  if (isBossAuth(c)) return c.env.DB.prepare(`SELECT p.panel_id, p.agent_id, k.name AS agent_name, p.target_boss_id, p.task_key, p.session_id, s.label AS session_label, p.title, p.catalog_id, p.catalog_version, p.definition_revision, p.metadata_version, p.summary_json, p.request_hash, p.created_at, p.lifecycle_json, p.final_snapshot_json, p.supersedes_panel_id FROM panels p JOIN api_keys k ON k.id = p.agent_id LEFT JOIN sessions s ON s.id = p.session_id WHERE p.panel_id = ? AND ${scope.sql}`)
-    .bind(panelId, ...scope.binds).first<PanelMetadataRow>();
-  return c.env.DB.prepare('SELECT p.panel_id, p.agent_id, k.name AS agent_name, p.target_boss_id, p.task_key, p.session_id, s.label AS session_label, p.title, p.catalog_id, p.catalog_version, p.definition_revision, p.metadata_version, p.summary_json, p.request_hash, p.created_at, p.lifecycle_json, p.final_snapshot_json, p.supersedes_panel_id FROM panels p JOIN api_keys k ON k.id = p.agent_id LEFT JOIN sessions s ON s.id = p.session_id WHERE p.panel_id = ? AND p.agent_id = ?')
-    .bind(panelId, getAgentId(c)).first<PanelMetadataRow>();
-}
 
 type PanelDetailRow = PanelMetadataRow & { preference_json: string | null; def_protocol_version: number | null;
   def_catalog_id: string; def_catalog_version: number; spec_json: string; state_schema_json: string;

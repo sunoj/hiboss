@@ -179,6 +179,37 @@ describe('panel publication and reads', () => {
     expect(count?.count).toBe(1);
   });
 
+  it('links a retry of the same task key to the latest ended execution', async () => {
+    const first = await publishIn('supersede-first', 'failed', '2026-10-01T00:00:01.000Z');
+    const second = await publishIn('supersede-second', 'cancelled', '2026-10-01T00:00:02.000Z');
+    const retry = await testJson(201, publish('supersede-retry')) as { panelId: string };
+    expect(await readPanel(retry.panelId)).toMatchObject({ supersedesPanelId: second });
+    expect(await readPanel(second)).toMatchObject({ supersedesPanelId: first });
+    expect(await testJson(201, publish('supersede-retry'))).toMatchObject({ panelId: retry.panelId });
+  });
+
+  it('does not link a running execution of the same task key', async () => {
+    await publishIn('supersede-running', 'running', '2026-10-01T00:00:01.000Z');
+    const next = await testJson(201, publish('supersede-after-running')) as { panelId: string };
+    expect(await readPanel(next.panelId)).toMatchObject({ supersedesPanelId: null });
+  });
+
+  it('does not link an ended execution of a different task key', async () => {
+    await publishIn('supersede-other-key', 'failed', '2026-10-01T00:00:01.000Z');
+    const next = await testJson(201, publish('supersede-new-key', panelBody({ taskKey: 'another-task' }))) as { panelId: string };
+    expect(await readPanel(next.panelId)).toMatchObject({ supersedesPanelId: null });
+  });
+
+  it('keeps an explicit predecessor over the automatic link', async () => {
+    const explicit = await publishIn('supersede-explicit', 'completed', '2026-10-01T00:00:01.000Z', 'explicit-task');
+    const latest = await publishIn('supersede-latest', 'failed', '2026-10-01T00:00:02.000Z');
+    const next = await testJson(201, publish('supersede-chosen', panelBody({ supersedesPanelId: explicit }))) as { panelId: string };
+    expect(await readPanel(next.panelId)).toMatchObject({ supersedesPanelId: explicit });
+    expect(await readPanel(latest)).toMatchObject({ supersedesPanelId: null });
+    expect(await testJson(422, publish('supersede-running-explicit', panelBody({ supersedesPanelId: next.panelId }))))
+      .toMatchObject({ error: { code: 'invalid_spec', message: 'Predecessor must be an ended panel for the same boss' } });
+  });
+
   it('hides another agent panel with a non-disclosing 404', async () => {
     const receipt = await testJson(201, publish('panel-visibility')) as { panelId: string };
     expect(await readPanel(receipt.panelId, agentHeaders(OTHER_AGENT_KEY), 404))
@@ -248,6 +279,14 @@ describe('panel publication and reads', () => {
     }
   });
 });
+
+async function publishIn(key: string, taskState: string, createdAt: string, taskKey?: string): Promise<string> {
+  const body = taskKey === undefined ? panelBody() : panelBody({ taskKey });
+  const { panelId } = await testJson(201, publish(key, body)) as { panelId: string };
+  await env.DB.prepare(`UPDATE panels SET lifecycle_json = json_set(lifecycle_json, '$.taskState', ?),
+    created_at = ? WHERE panel_id = ?`).bind(taskState, createdAt, panelId).run();
+  return panelId;
+}
 
 function readPanel(id: string, headers = authHeaders(), status = 200): Promise<unknown> {
   return testJson(status, SELF.fetch(`https://test.local/api/panels/${id}`, { headers }));
