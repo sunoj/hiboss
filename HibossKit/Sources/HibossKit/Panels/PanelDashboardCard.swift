@@ -42,7 +42,8 @@ public struct PanelDashboardCard: View {
                         .font(.callout.weight(.semibold)).foregroundStyle(.orange)
                 }
                 PanelTilePreview(tile: tile).equatable()
-                    .saturation(tile.lifecycle.taskState == .lost ? 0 : 1)
+                    .saturation(tile.lifecycle.taskState == .lost || tile.isSuperseded ? 0 : 1)
+                if tile.followsFailedAttempt { PanelPreviousAttemptCaption() }
                 footer
             }
             .padding(18)

@@ -15,6 +15,8 @@ public enum PanelWall {
         // Archive hides any card (docs/macos-design-v5.2.md); a blocked agent is still announced
         // through its questionnaire's own push and the menu bar's blocking count.
         if preference.placement == .archived { return .archived }
+        // A replaced attempt is history; a pin still keeps it on the wall.
+        if tile.isSuperseded && preference.placement != .pinned { return .ended }
         let state = tile.lifecycle.taskState
         if !state.isEnded && pendingRequests > 0 { return .now(.needsInput) }
         if preference.placement != .pinned, state.isEnded, let version = tile.metadata?.metadataVersion {

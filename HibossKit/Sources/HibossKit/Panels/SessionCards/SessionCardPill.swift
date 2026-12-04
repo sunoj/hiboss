@@ -46,6 +46,8 @@ public struct SessionCardPill: Equatable, Sendable {
         case .quiet, .asOf: .stale
         case .waitingForFirstUpdate: .waiting
         case .paused: .paused
+        // A replaced attempt reads like a cancelled one: neutral glyph, secondary text.
+        case .superseded: .cancelled
         case let .ended(state, _):
             switch state {
             case .lost: .lost

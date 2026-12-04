@@ -22,7 +22,12 @@ public final class PanelsModel: ObservableObject {
     public let fixtures: PanelFixtureSet?
     public let isDemoMode: Bool
     public let webModel = PanelWebModel()
-    @Published public internal(set) var tiles: [PanelTile] = []
+    /// Every assignment links retried attempts (PanelAttempts), so each tile knows if it was superseded.
+    public internal(set) var tiles: [PanelTile] {
+        get { attemptTiles }
+        set { attemptTiles = PanelAttempts.stamp(newValue) }
+    }
+    @Published private var attemptTiles: [PanelTile] = []
     @Published public internal(set) var selectedTileID: String?
     public internal(set) var now = Date()
     @Published public internal(set) var loadState: PanelsLoadState = .idle

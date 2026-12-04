@@ -121,9 +121,10 @@ public struct PanelOutcomeView: View {
     let tile: PanelTile
     public init(tile: PanelTile) { self.tile = tile }
     public var body: some View {
+        if tile.followsFailedAttempt { PanelPreviousAttemptCaption() }
         if let result = tile.lifecycle.result {
             VStack(alignment: .leading, spacing: 6) {
-                Label(result.title, systemImage: tile.lifecycle.taskState.symbol).font(.headline)
+                Label(result.title, systemImage: tile.statusSymbol).font(.headline)
                 if let message = result.message {
                     Text(verbatim: message).font(.callout).foregroundStyle(.secondary)
                 }
@@ -132,5 +133,13 @@ public struct PanelOutcomeView: View {
                 }
             }
         }
+    }
+}
+
+/// A quiet note on a retry whose previous attempt failed; that attempt is in Ended.
+public struct PanelPreviousAttemptCaption: View {
+    public init() {}
+    public var body: some View {
+        Text(kitL("Previous attempt failed")).font(.caption).foregroundStyle(.secondary)
     }
 }

@@ -9,7 +9,7 @@ extension PanelFreshnessPhrase {
     var isPending: Bool {
         switch self {
         case .waitingForFirstUpdate, .quiet, .asOf: true
-        case .updated, .paused, .ended: false
+        case .updated, .paused, .ended, .superseded: false
         }
     }
 }

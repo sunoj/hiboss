@@ -18,6 +18,10 @@ public struct PanelTile: Identifiable {
     public let sessionLabel: String?
     public let definitionRevision: Int?
     public let order: Int
+    /// Ended and replaced by a later attempt of the same task (PanelAttempts); it is history, not news.
+    public internal(set) var isSuperseded = false
+    /// The attempt this one replaced ended as failed.
+    public internal(set) var followsFailedAttempt = false
 
     public init(
         id: String,
@@ -44,13 +48,18 @@ public struct PanelTile: Identifiable {
     }
 
     var hasUnreadResult: Bool {
-        guard lifecycle.taskState.isEnded else { return false }
+        guard lifecycle.taskState.isEnded, !isSuperseded else { return false }
         if lifecycle.taskState.requiresAcknowledgement { return needsAcknowledgement }
         return preference.seenTerminalVersion != metadata?.metadataVersion
     }
 
     public var needsAcknowledgement: Bool {
-        lifecycle.taskState.requiresAcknowledgement && preference.acknowledgedTerminalVersion != metadata?.metadataVersion
+        !isSuperseded && lifecycle.taskState.requiresAcknowledgement && preference.acknowledgedTerminalVersion != metadata?.metadataVersion
+    }
+
+    /// The terminal status glyph: a superseded attempt is neutral, never an error.
+    public var statusSymbol: String {
+        isSuperseded ? PanelFreshnessPhrase.supersededSymbol : lifecycle.taskState.symbol
     }
 
     public var sourceLabel: String {

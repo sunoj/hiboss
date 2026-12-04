@@ -13,13 +13,17 @@ public struct SessionEarlierRow: Equatable, Identifiable, Sendable {
     /// "Completed · 10:20" or the result title.
     public let outcome: String
     public let hasUnreadResult: Bool
+    /// A later attempt replaced this card: its glyph is neutral, whatever its state.
+    public let isSuperseded: Bool
 
-    public init(id: String, title: String, state: PanelTaskState, outcome: String, hasUnreadResult: Bool) {
+    public init(id: String, title: String, state: PanelTaskState, outcome: String, hasUnreadResult: Bool,
+                isSuperseded: Bool = false) {
         self.id = id
         self.title = title
         self.state = state
         self.outcome = outcome
         self.hasUnreadResult = hasUnreadResult
+        self.isSuperseded = isSuperseded
     }
 
     @MainActor
@@ -28,7 +32,7 @@ public struct SessionEarlierRow: Equatable, Identifiable, Sendable {
         let result = tile.lifecycle.result?.title
         self.init(id: tile.id, title: tile.metadata?.title ?? tile.fixture.title, state: tile.lifecycle.taskState,
                   outcome: [result, stamp].compactMap { $0 }.joined(separator: " · "),
-                  hasUnreadResult: tile.hasUnreadResult)
+                  hasUnreadResult: tile.hasUnreadResult, isSuperseded: tile.isSuperseded)
     }
 }
 
@@ -69,8 +73,9 @@ public struct SessionEarlierCardsList: View {
 
     private func rowView(_ row: SessionEarlierRow) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: glyph(row.state)).font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(color(row.state)).frame(width: 18)
+            Image(systemName: row.isSuperseded ? PanelFreshnessPhrase.supersededSymbol : glyph(row.state))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(row.isSuperseded ? palette.tertiary : color(row.state)).frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: row.title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(palette.ink)
                 Text(verbatim: row.outcome).font(.system(size: 11.5)).foregroundStyle(palette.secondary)

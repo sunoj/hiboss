@@ -8,9 +8,12 @@ extension PanelsModel {
     public var visibleTiles: [PanelTile] { tiles(in: section) }
 
     public var nowTiles: [PanelTile] { tiles(in: .now) }
-    /// Today's panels: the wall's Now without lost ones. A lost panel is clean-up, not work in
-    /// progress; it waits in Watching for acknowledgement and never crowds Today.
-    public var todayTiles: [PanelTile] { nowTiles.filter { $0.lifecycle.taskState != .lost } }
+    /// Today's panels: the wall's Now without lost or superseded ones. A lost panel is clean-up, not
+    /// work in progress; it waits in Watching for acknowledgement and never crowds Today. A pinned
+    /// superseded attempt stays on the wall only.
+    public var todayTiles: [PanelTile] {
+        nowTiles.filter { $0.lifecycle.taskState != .lost && !$0.isSuperseded }
+    }
     /// Panels that want the boss: open input or a failure to acknowledge. Lost panels are not counted.
     public var needsLookCount: Int {
         nowTiles.filter { tile in
@@ -130,6 +133,7 @@ extension PanelsModel {
             if let date = observed ?? published { return .asOf(date) }
         }
         if state.isEnded {
+            if tile.isSuperseded { return .superseded(tile.lifecycle.endingDate) }
             let noContact = state == .lost && tile.lifecycle.lostReason == "no_contact"
             return .ended(state, noContact ? observed ?? published : tile.lifecycle.endingDate)
         }
