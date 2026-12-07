@@ -33,7 +33,7 @@ export async function askRoles(key: string, labels: string[]): Promise<Roles> {
   const questions = Object.fromEntries(Object.entries(QUESTIONS).map(([role, question]) =>
     [role, { type: 'choice', criteria: criteria(question.absent), instructions: question.instructions }]));
   const response = await fetch(PROPOSAL_ENDPOINT, {
-    method: 'POST', signal: AbortSignal.timeout(8000), redirect: 'error',
+    method: 'POST', signal: AbortSignal.timeout(8000), redirect: 'manual',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'jev-latest', state: { fields: labels }, questions }),
   });

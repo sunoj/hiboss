@@ -166,8 +166,19 @@ belongs to an integration. Writes need role admin or manager (viewer: 403). See
 | PUT | `/templates/:tid` | `{ "spec"?, "status"?: "active"\|"disabled"\|"proposed", "if_updated_at"? }` → Template; 409 beyond 8 active; with `status: "active"`, 409 `{reason: "changed"}` unless `if_updated_at` equals the row's `updated_at`: echo the template's `updated_at` string verbatim (it is compared as text, not parsed as a date) |
 | DELETE | `/templates/:tid` | 204; its records go with it |
 | GET | `/templates/shapes` | `{ "shapes": [{ titlePrefix, labels, count, example: { title, fields } }] }` (last 200 messages, ≤ 10, count desc) |
-| POST | `/templates/propose` | 201 Template (`proposed`, source `ai`); 404 `{reason: "nothing_repeats"}`, 503 `{reason: "unavailable"}`, 429 `{reason: "daily_limit"}` |
+| POST | `/templates/propose` | 201 Template (`proposed`, source `ai`). Failures are listed below. |
 | GET | `/records` | `{ "charts": [Chart] }`, active templates in creation order |
+
+Proposal failures return a JSON `reason`.
+
+| HTTP | Reason | Meaning |
+|---|---|---|
+| 404 | `nothing_repeats` | No eligible repeating shape |
+| 409 | `proposal_in_progress` | Another lookup is in progress for the channel |
+| 409 | `too_many_templates` | The channel reached its template limit |
+| 429 | `daily_limit` | The channel reached its daily proposal limit |
+| 502 | `provider_unavailable` | The provider lookup failed. The request can be retried. |
+| 503 | `unavailable` | The Worker has no Typesafe key configured |
 
 `Template = { id, name, status, source: "ai"|"boss"|"agent", spec, created_at, updated_at, seen }`, where
 `seen` counts matching embeds in the last 200 messages. `Chart = { template_id, name, unit, decimals,

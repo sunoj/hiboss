@@ -1,6 +1,6 @@
 // POST /api/sessions/:id/templates/propose: picks the channel's most frequent untemplated shape and
 // asks Typesafe which of its labels play the template roles. Exports proposeForChannel.
-// Outcomes follow the API contract: 404 nothing_repeats, 503 unavailable, 429 daily_limit.
+// Missing configuration, a busy channel and a failed provider lookup have distinct responses.
 import type { Env } from '../types';
 import { recentMessages, type ChannelRef } from '../records/history';
 import { storedSpec } from '../records/ingest';
@@ -14,26 +14,27 @@ import type { TemplateSpec } from '../records/spec';
 const SHAPE_WINDOW = 200;
 
 type Refusal = { status: 404; reason: 'nothing_repeats' } | { status: 503; reason: 'unavailable' }
-  | { status: 429; reason: 'daily_limit' } | { status: 409; reason: 'too_many_templates' };
+  | { status: 429; reason: 'daily_limit' }
+  | { status: 409; reason: 'too_many_templates' | 'proposal_in_progress' }
+  | { status: 502; reason: 'provider_unavailable' };
 export type ProposeResult = Refusal | { row: TemplateRow; seen: number };
 
-const UNAVAILABLE: Refusal = { status: 503, reason: 'unavailable' };
-
 async function lookup(env: Env, session: string, labels: string[]): Promise<Roles | Refusal> {
-  if (!env.TYPESAFE_API_KEY) return UNAVAILABLE;
+  if (!env.TYPESAFE_API_KEY) return { status: 503, reason: 'unavailable' };
   if (!labels.length) return { amount: null, identity: null, category: null };
   const slot = await takeProposalSlot(env.DB, session);
   if (slot === 'limit') return { status: 429, reason: 'daily_limit' };
   // Another proposal for this channel is in flight; its answer arrives within the lease.
-  if (slot === 'busy') return UNAVAILABLE;
+  if (slot === 'busy') return { status: 409, reason: 'proposal_in_progress' };
+  let roles: Roles;
   try {
-    const roles = await askRoles(env.TYPESAFE_API_KEY, labels);
-    await releaseProposalSlot(env.DB, session, slot, false);
-    return roles;
+    roles = await askRoles(env.TYPESAFE_API_KEY, labels);
   } catch {
     await releaseProposalSlot(env.DB, session, slot, true);
-    return UNAVAILABLE;
+    return { status: 502, reason: 'provider_unavailable' };
   }
+  await releaseProposalSlot(env.DB, session, slot, false);
+  return roles;
 }
 
 /**

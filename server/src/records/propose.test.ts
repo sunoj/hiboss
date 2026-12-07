@@ -4,7 +4,7 @@ import { env } from 'cloudflare:test';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { getTestAgentId } from '../test-helpers';
 import { proposeForChannel } from '../routes/channel-template-propose';
-import { createChannel, post, seedTemplateFixtures } from './test-channel';
+import { createChannel, deploy, post, seedTemplateFixtures } from './test-channel';
 import type { StoredMessage } from './history';
 import { askRoles, buildProposal, DAILY_PROPOSALS, releaseProposalSlot, takeProposalSlot } from './propose';
 import { groupShapes, titlePrefixOf } from './shapes';
@@ -29,8 +29,10 @@ describe('titlePrefixOf', () => {
 
 describe('askRoles', () => {
   it('sends labels only and keeps answers of high confidence', async () => {
-    const api = vi.fn(async (_url: string, init: RequestInit) => {
-      const body = String(init.body);
+    const api = vi.fn(async (url: string, init: RequestInit) => {
+      const request = new Request(url, init);
+      expect(request.redirect).toBe('manual');
+      const body = await request.text();
       for (const value of ['INV-1', '1.25', 'pro-test', 'Invoice paid']) expect(body).not.toContain(value);
       expect(JSON.parse(body).state).toEqual({ fields: ['amount', 'invoice', 'plan'] });
       return Response.json({ answers: { amount: { choice: 'field_0', confidence: 0.99 },
@@ -75,6 +77,35 @@ describe('proposal slots', () => {
 });
 
 describe('proposeForChannel', () => {
+  it('allows retry after a redirect or an in-flight proposal without consuming the quota', async () => {
+    const channel = await createChannel('proposal retry');
+    for (const build of ['one', 'two', 'three']) {
+      await post(channel, { embeds: [deploy('service', build, '1 s')] });
+    }
+    const ref = { session: channel.session_id, agent: channel.agent_id };
+    const worker = { ...env, TYPESAFE_API_KEY: 'fixture' };
+    const api = vi.fn(async (url: string, init: RequestInit) => {
+      const request = new Request(url, init);
+      expect(request.redirect).toBe('manual');
+      return Response.redirect('https://redirect.example', 307);
+    });
+    vi.stubGlobal('fetch', api);
+    const slot = await takeProposalSlot(env.DB, ref.session);
+    if (typeof slot !== 'number') throw new Error('Expected a free proposal slot');
+    expect(await proposeForChannel(worker, ref)).toEqual({ status: 409, reason: 'proposal_in_progress' });
+    expect(api).not.toHaveBeenCalled();
+    await releaseProposalSlot(env.DB, ref.session, slot, true);
+    expect(await proposeForChannel(worker, ref)).toEqual({ status: 502, reason: 'provider_unavailable' });
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(await env.DB.prepare('SELECT calls, next_attempt FROM channel_template_usage WHERE session_id = ?')
+      .bind(ref.session).first()).toEqual({ calls: 0, next_attempt: 0 });
+    const none = { choice: 'none', confidence: 1 };
+    api.mockImplementationOnce(async () => Response.json({
+      answers: { amount: none, identity: none, category: none },
+    }));
+    expect(await proposeForChannel(worker, ref)).toHaveProperty('row.status', 'proposed');
+  });
+
   it('proposes the largest untemplated shape as an ai template, then finds nothing left', async () => {
     const channel = await createChannel('billing-bot propose');
     for (const index of [1, 2, 3]) {
