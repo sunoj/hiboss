@@ -109,19 +109,25 @@ struct OverviewSidebar: View {
             ForEach(rows) { row in
                 switch row {
                 case .pinnedHeader:
-                    Text(L("Pinned"))
-                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        .padding(.top, 6)
-                        .accessibilityAddTraits(.isHeader)
-                        .layoutProbe("sidebar.group.pinned")
-                        .accessibilityIdentifier("overview.sessions.pinned")
-                        .selectionDisabled()
+                    groupHeader(L("Pinned"), id: "pinned")
+                case .recentHeader:
+                    groupHeader(L("Recent"), id: "recent")
                 case let .session(entry, pinned):
                     pinnableRow(entry, pinned: pinned)
                         .tag(BoxSidebarSelection.workspace(.session(entry.id)))
                 }
             }
         }
+    }
+
+    private func groupHeader(_ title: String, id: String) -> some View {
+        Text(title)
+            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            .padding(.top, 6)
+            .accessibilityAddTraits(.isHeader)
+            .layoutProbe("sidebar.group.\(id)")
+            .accessibilityIdentifier("overview.sessions.\(id)")
+            .selectionDisabled()
     }
 
     private func pinnableRow(_ entry: SidebarSessionEntry, pinned: Bool) -> some View {

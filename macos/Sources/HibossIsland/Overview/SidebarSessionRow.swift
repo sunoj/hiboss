@@ -17,11 +17,14 @@ struct SidebarSessionEntry: Identifiable, Equatable {
 
 enum SidebarSessionRow: Identifiable, Equatable {
     case pinnedHeader
+    /// Heads the unpinned rows, so they do not read as part of the pinned group.
+    case recentHeader
     case session(SidebarSessionEntry, pinned: Bool)
 
     var id: String {
         switch self {
         case .pinnedHeader: "header.pinned"
+        case .recentHeader: "header.recent"
         case let .session(entry, _): "session.\(entry.id)"
         }
     }
@@ -45,6 +48,7 @@ enum SidebarSessionRow: Identifiable, Equatable {
             let entry = livePins[pin.id] ?? SidebarSessionEntry(pin: pin, summary: nil)
             return search.isEmpty || entry.matches(search) ? .session(entry, pinned: true) : nil
         }
-        return pinned.isEmpty ? rows : [.pinnedHeader] + pinned + rows
+        guard !pinned.isEmpty else { return rows }
+        return [.pinnedHeader] + pinned + (rows.isEmpty ? [] : [.recentHeader] + rows)
     }
 }

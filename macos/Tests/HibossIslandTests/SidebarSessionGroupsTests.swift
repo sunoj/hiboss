@@ -39,15 +39,16 @@ final class SidebarSessionGroupsTests: XCTestCase {
             SidebarSessionRow.rows(recent, pins: pins, query: query) { $0.projectLabel }
         }
         let pinned = rows("", [saved, pin])
+        // The recent rows get their own header, or they read as part of the pinned group.
         XCTAssertEqual(pinned.map(\.id), ["header.pinned", "session.archived", "session.ask",
-                                         "session.build", "session.old"])
+                                         "header.recent", "session.build", "session.old"])
         let ask = SidebarSessionEntry(pin: PinnedSession(id: "ask", label: "hiboss", branch: "main"),
                                       summary: recent.first { $0.id == "ask" })
         XCTAssertEqual(rows("hiboss", [pin]), [.pinnedHeader, .session(ask, pinned: true)])
         XCTAssertEqual(rows("old-branch", [saved]), [.pinnedHeader,
             .session(SidebarSessionEntry(pin: saved, summary: nil), pinned: true)])
-        XCTAssertEqual(rows("", [saved]).map(\.id), ["header.pinned", "session.archived", "session.build",
-                                                    "session.ask", "session.old"])
+        XCTAssertEqual(rows("", [saved]).map(\.id), ["header.pinned", "session.archived", "header.recent",
+                                                    "session.build", "session.ask", "session.old"])
     }
 
     func testPinsReopenInPinOrderAndUnpinOnlyInTheActiveAccount() throws {
