@@ -87,6 +87,26 @@ final class SidebarSessionGroupsTests: XCTestCase {
         XCTAssertEqual(ids([previous, other]), ["build", "old"])
         XCTAssertEqual(ids([previous, other, inbound]), ["old", "build"])
     }
+
+    /// Pinned and Recent headers in the real sidebar, light and dark, for review.
+    @MainActor func testRenderPinnedAndRecentForReview() async throws {
+        guard let directory = ProcessInfo.processInfo.environment["HIBOSS_RENDER_DIR"] else {
+            throw XCTSkip("Set HIBOSS_RENDER_DIR to render the sidebar for review")
+        }
+        let pin = PinnedSession(id: "ask", label: "hiboss", branch: "main")
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            let sidebar = OverviewSidebar(snapshot: SessionDirectoryFixture.snapshot(), selection: .today,
+                historyState: .loaded, connectionState: .connected, pinnedSessions: [pin],
+                onSelect: { _ in }, onRefresh: {})
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 280, height: 560), styleMask: [.titled],
+                                  backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: appearance)
+            window.contentViewController = NSHostingController(rootView: sidebar.frame(width: 280, height: 560))
+            try await SettingsWindowCapture.write(window, directory: directory, name: "sidebar-pinned-recent-\(name)")
+            window.close()
+        }
+    }
 }
 
 private enum SessionDirectoryFixture {
