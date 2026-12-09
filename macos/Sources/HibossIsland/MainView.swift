@@ -102,6 +102,11 @@ struct MainView: View {
             destination = next
             showsCompactOverview = false
         }
+        // Only Watching shows the selection. One left behind would make reopening the same
+        // panel (Today's "Answer…", a notification) a no-op that never navigates.
+        .onChange(of: destination) { _, next in
+            if next != .watching { panels.closeDetail() }
+        }
         .sheet(item: $notificationNavigation.target) { target in
             NotificationMessageDetail(messageID: target.id, settings: settings, reply: reply,
                 overview: overviewStore,

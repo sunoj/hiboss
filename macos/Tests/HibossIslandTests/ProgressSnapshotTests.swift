@@ -89,6 +89,27 @@ final class ProgressSnapshotTests: XCTestCase {
     }
 
     func testPanelSelectionFromProgressOpensWatching() async throws {
+        let (window, panels, tile) = try await mountProgressWindow()
+        defer { window.close() }
+        panels.open(tile.id)
+        try await waitForCondition { window.title == L("Watching") }
+        XCTAssertEqual(panels.selectedTileID, tile.id)
+    }
+
+    /// Today's "Answer…" reopens a panel opened earlier: leaving Watching must not leave a
+    /// selection behind, or the repeated open changes nothing and the window stays put.
+    func testReopeningPanelAfterLeavingWatchingOpensWatchingAgain() async throws {
+        let (window, panels, tile) = try await mountProgressWindow()
+        defer { window.close() }
+        panels.open(tile.id)
+        try await waitForCondition { window.title == L("Watching") }
+        try await selectSidebarRow(titled: L("Progress"), in: window)
+        panels.open(tile.id)
+        try await waitForCondition { window.title == L("Watching") }
+        XCTAssertEqual(panels.selectedTileID, tile.id)
+    }
+
+    private func mountProgressWindow() async throws -> (NSWindow, PanelsModel, PanelTile) {
         let panels = PanelsModel(demoMode: true, autoload: false)
         let api = ScriptedProgressAPI()
         let host = NSHostingView(rootView: MainView(settings: AppSettings(), flow: OptionFlowStore(),
@@ -96,12 +117,22 @@ final class ProgressSnapshotTests: XCTestCase {
             panelsModel: panels))
         host.sizingOptions = []
         let window = try await makeWindow(host, scheme: .light)
-        defer { window.close() }
         try await waitForCondition { !api.reads.isEmpty }
-        let tile = try XCTUnwrap(panels.tiles.first)
-        panels.open(tile.id)
-        try await waitForCondition { window.title == L("Watching") }
-        XCTAssertEqual(panels.selectedTileID, tile.id)
+        return (window, panels, try XCTUnwrap(panels.tiles.first))
+    }
+
+    /// Selects the first sidebar row that makes the window show `title`; section headers
+    /// occupy rows too, so the index is found rather than assumed.
+    private func selectSidebarRow(titled title: String, in window: NSWindow) async throws {
+        let table = try XCTUnwrap(BoxWindowCaptureSupport.descendants(try XCTUnwrap(window.contentView))
+            .compactMap { $0 as? NSTableView }.first)
+        for row in 0..<min(table.numberOfRows, 6) {
+            table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+            for _ in 0..<50 where window.title != title { try await Task.sleep(for: .milliseconds(10)) }
+            if window.title == title { return }
+        }
+        XCTFail("No sidebar row shows \(title); the window shows \(window.title)")
+        throw CancellationError()
     }
 
     private func makeWindow(_ host: NSView, scheme: ColorScheme) async throws -> NSWindow {
