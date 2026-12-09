@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.7.8</title>
-      <pubDate>Wed, 09 Dec 2026 06:49:53 +0000</pubDate>
-      <sparkle:shortVersionString>1.7.8</sparkle:shortVersionString>
-      <sparkle:version>202612091346</sparkle:version>
+      <title>Version 1.7.9</title>
+      <pubDate>Wed, 09 Dec 2026 07:12:06 +0000</pubDate>
+      <sparkle:shortVersionString>1.7.9</sparkle:shortVersionString>
+      <sparkle:version>202612091409</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Answer… on a form waiting in Today opens its panel again after the panel was opened earlier; it previously did nothing. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.8/HiBoss-Island-1.7.8.zip" sparkle:edSignature="PmRYCwoAso3O4gajuZpi/PSIzPhQ00wsLmZkwArJ2u5I7vy22903BQrzfHkY+m79tcnOlJ/ujC7QPqjTz3CGDA==" length="10309596" type="application/zip" />
+      <description><![CDATA[ With a session pinned, the sidebar heads the other sessions with Recent, so they no longer look pinned. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.9/HiBoss-Island-1.7.9.zip" sparkle:edSignature="vwatKp3TETiYpd4kCU/x6ojW/pMl9+3Rv4VabPj3sWPfD4dJE4pELXm8jhVQqqbabQvqfoD73SxMAPIRVEoLBg==" length="10310942" type="application/zip" />
     </item>
   </channel>
 </rss>
