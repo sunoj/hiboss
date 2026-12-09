@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.7.7</title>
-      <pubDate>Fri, 04 Dec 2026 13:03:55 +0000</pubDate>
-      <sparkle:shortVersionString>1.7.7</sparkle:shortVersionString>
-      <sparkle:version>202612042001</sparkle:version>
+      <title>Version 1.7.8</title>
+      <pubDate>Wed, 09 Dec 2026 06:49:53 +0000</pubDate>
+      <sparkle:shortVersionString>1.7.8</sparkle:shortVersionString>
+      <sparkle:version>202612091346</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ When an agent retries a task, the earlier attempt shows as Superseded and leaves Today instead of staying as a failure, and the new attempt notes that the previous one failed. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.7/HiBoss-Island-1.7.7.zip" sparkle:edSignature="6C9a59lf+nFRpZFVOphZ+pvTFTkuwJOPKHbHir178voNCKZ/JYFMQ81tlqRGUuiVSyieX0mgexdsBk4glKJhDA==" length="10308655" type="application/zip" />
+      <description><![CDATA[ Answer… on a form waiting in Today opens its panel again after the panel was opened earlier; it previously did nothing. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.8/HiBoss-Island-1.7.8.zip" sparkle:edSignature="PmRYCwoAso3O4gajuZpi/PSIzPhQ00wsLmZkwArJ2u5I7vy22903BQrzfHkY+m79tcnOlJ/ujC7QPqjTz3CGDA==" length="10309596" type="application/zip" />
     </item>
   </channel>
 </rss>
