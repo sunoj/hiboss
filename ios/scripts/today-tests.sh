@@ -6,6 +6,12 @@ set -euo pipefail
 OUT=$1
 shift
 cd "$(dirname "$0")/.."
+# shellcheck source=ios/scripts/focused-tests.sh
+source scripts/focused-tests.sh
+# Preserve the explicit full-suite invocation that excludes the interactive tour.
+if [[ $# != 1 || $1 != -skip-testing:HiBossUITests/UXTourUITests ]]; then
+  require_test_selection "$@"
+fi
 # shellcheck source=ios/scripts/simulator.sh
 source scripts/simulator.sh
 simulator_command "iPhone 17"

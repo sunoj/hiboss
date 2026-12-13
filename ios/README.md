@@ -112,6 +112,22 @@ pushes via APNs when the operator sets `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_AUTH
 (`HIBOSS_OPTIONS` / `HIBOSS_MESSAGE`). Real delivery requires a device and a signing
 team; the simulator can exercise the UI via `xcrun simctl push`.
 
+## Focused tests
+
+The Box, media, attachment, Settings, share and Today test scripts require a unit target
+or a specific test class or method. For example, from `ios/`, run the Settings navigation
+tests alone with a fresh output path.
+
+```bash
+scripts/settings-tests.sh "$OUT/settings" "iPhone 17" \
+  -only-testing:HiBossUITests/SettingsNavigationUITests
+```
+
+Add `-only-testing:HiBossTests` to include the unit suite. A missing selection fails before
+starting Xcode. The Today script also accepts `-skip-testing:HiBossUITests/UXTourUITests` alone
+for a full run without the interactive tour. Scripts using the simulator helper lease a device
+from simbox when available. Otherwise they select a shutdown device and release it on exit.
+
 ## TestFlight build
 
 Raise `CURRENT_PROJECT_VERSION` in `project.yml`, run `xcodegen`, and run

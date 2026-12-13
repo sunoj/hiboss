@@ -126,6 +126,11 @@ echo "$TOKEN"
 
 ## Verify
 
-Build with `swift build --package-path macos` and test with
-`swift test --package-path macos`. See `macos/scripts/verify-tier.sh` for
-component-scoped verification.
+From the repository root, run `macos/scripts/verify-tier.sh` to preview the tests for the
+current diff. Use `--files <paths...>` to preview a specific change. Add `--run --log <path>`
+to execute the plan. Review warnings about unmatched sources before relying on the result.
+
+Window tests can wake the display, raise windows, and capture the screen. The runner reuses
+matching results without opening a window. A fresh window run exits with status 75 unless
+`HIBOSS_WINDOW_DESKTOP=1` is set on a dedicated test desktop. This is an explicit opt-in,
+not automatic desktop isolation. Calling `swift test` directly bypasses the runner.

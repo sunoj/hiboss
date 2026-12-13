@@ -26,9 +26,17 @@ expect() { # expect <exit> <runs> <label> -- command...
     checks=$((checks + 1))
 }
 
+unset HIBOSS_WINDOW_DESKTOP
 export HIBOSS_WINDOW_BUDGET=3
+expect 75 0 'fresh run requires a dedicated desktop' -- true
+grep -q HIBOSS_WINDOW_DESKTOP "$temp/out" || { echo 'FAIL missing desktop guidance'; exit 1; }
+[ ! -s "$temp/state/ledger.tsv" ] || { echo 'FAIL blocked run consumed budget'; exit 1; }
+checks=$((checks + 2))
+HIBOSS_WINDOW_RERUN=retry HIBOSS_WINDOW_OVER_BUDGET=override expect 75 0 'no implicit opt-in' -- true
+HIBOSS_WINDOW_DESKTOP=0 expect 75 0 'invalid opt-in' -- true
+export HIBOSS_WINDOW_DESKTOP=1
 expect 0 1 'first pass runs' -- true
-expect 0 1 'identical pass is reused' -- true
+HIBOSS_WINDOW_DESKTOP=0 expect 0 1 'identical pass is reused' -- true
 expect 1 2 'new command runs and fails' -- false
 expect 75 2 'identical failure is refused' -- false
 HIBOSS_WINDOW_RERUN='flaky check' expect 1 3 'named rerun runs' -- false

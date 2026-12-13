@@ -8,6 +8,11 @@ SIM=$2
 ACTION=$3
 shift 3
 cd "$(dirname "$0")/.."
+# shellcheck source=ios/scripts/focused-tests.sh
+source scripts/focused-tests.sh
+if [[ $ACTION == test || $ACTION == test-without-building ]]; then
+  require_test_selection "$@"
+fi
 COMMAND=(xcodebuild "$ACTION" -project HiBoss.xcodeproj -scheme HiBoss -configuration Debug
   -destination "platform=iOS Simulator,id=$SIM"
   -derivedDataPath /private/tmp/hiboss-box-provenance-dd CODE_SIGNING_ALLOWED=NO)

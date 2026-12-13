@@ -4,30 +4,47 @@
 # Dependencies: macOS awk, grep, sort, git, and the caller's root/temp paths.
 
 swift_symbols() {
-    awk -v mode="$1" '
-        { sub(/\/\/.*$/, ""); text = text "\n" $0 }
-        END {
-            pattern = "(struct|class|enum|actor|protocol|extension)[[:space:]]+[A-Za-z_][A-Za-z_0-9]*"
+    local mode=$1
+    shift
+    awk -v mode="$mode" '
+        function emit() {
+            # The preceding newline also covers a declaration at the start of the file.
+            # Never parse the end of backingScaleFactor as an actor declaration.
+            pattern = "[^[:alnum:]_](struct|class|enum|actor|protocol|extension)"
+            pattern = pattern "[[:space:]]+[A-Za-z_][A-Za-z_0-9]*"
             while (match(text, pattern)) {
-                declaration = substr(text, RSTART)
-                token = substr(text, RSTART, RLENGTH)
+                declaration = substr(text, RSTART + 1)
+                token = substr(text, RSTART + 1, RLENGTH - 1)
                 split(token, words, /[[:space:]]+/)
                 name = words[2]
+                prefix = substr(text, 1, RSTART)
                 text = substr(text, RSTART + RLENGTH)
+                if (mode == "helpers" && words[1] != "extension" &&
+                    prefix ~ /(^|[[:space:]])(fileprivate|private)[[:space:]]+(final[[:space:]]+)?$/) continue
                 if (name ~ /^(func|var|let|subscript)$/) continue
                 sub(/\{.*/, "", declaration)
-                if (mode == "types") print name
+                if (mode == "types" || mode == "helpers") print name
                 if (mode == "classes" && words[1] == "class" &&
                     declaration ~ /:[[:space:]]*(XCTest\.)?XCTestCase([^A-Za-z_0-9]|$)/) print name
                 if (mode == "view" && declaration ~ /:/ &&
                     declaration ~ /([^A-Za-z_0-9]|^)View([^A-Za-z_0-9]|$)/) print name
             }
         }
-    ' "$2" | LC_ALL=C sort -u
+        FNR == 1 { emit(); text = "" }
+        { sub(/\/\/.*$/, ""); text = text "\n" $0 }
+        END { emit() }
+    ' "$@" | LC_ALL=C sort -u
 }
 
-references() {
-    [ -s "$1" ] && grep -F -w -q -f "$1" "$2"
+# Batch the file search. Empty matches are normal. A failed read must stop planning.
+matching_files() {
+    local file status=0
+    local -a paths=()
+    while IFS= read -r file; do paths+=("$file"); done < "$1"
+    [ "${#paths[@]}" -gt 0 ] || return 0
+    shift
+    LC_ALL=C grep -l "$@" "${paths[@]}" || status=$?
+    [ "$status" -le 1 ] || return "$status"
 }
 
 source_content() {
@@ -43,36 +60,32 @@ source_content() {
 }
 
 discover_windows() {
-    local file previous
+    local file
+    local -a batch
     local markers='NSWindow|NSPanel|NSHostingView|NSHostingController|orderFront|makeKeyAndOrderFront'
-    # Compositor capture and the production Island controller also create real windows.
     markers="$markers|screencapture|IslandPanelController"
     : > "$temp/window-files"
-    : > "$temp/window-symbols"
-    while IFS= read -r file; do
-        if grep -E -q "$markers" "$file"; then
-            printf '%s\n' "$file" >> "$temp/window-files"
-            swift_symbols types "$file" >> "$temp/window-symbols"
-        fi
-    done < "$temp/mac-tests"
-    # Follow named capture helpers, including wrappers around other helpers.
-    while :; do
-        previous=$(wc -l < "$temp/window-files")
+    matching_files "$temp/mac-tests" -E "$markers" > "$temp/new-windows"
+    # Follow each newly discovered helper once, including wrappers around other helpers.
+    while [ -s "$temp/new-windows" ]; do
+        batch=()
         while IFS= read -r file; do
-            if ! grep -F -x -q "$file" "$temp/window-files" &&
-                references "$temp/window-symbols" "$file"; then
-                printf '%s\n' "$file" >> "$temp/window-files"
-                swift_symbols types "$file" >> "$temp/window-symbols"
-            fi
-        done < "$temp/mac-tests"
-        [ "$previous" -ne "$(wc -l < "$temp/window-files")" ] || break
+            batch+=("$file")
+        done < "$temp/new-windows"
+        swift_symbols helpers "${batch[@]}" > "$temp/window-symbols"
+        cat "$temp/new-windows" >> "$temp/window-files"
+        [ -s "$temp/window-symbols" ] || break
+        LC_ALL=C sort -u -o "$temp/window-files" "$temp/window-files"
+        LC_ALL=C comm -23 "$temp/mac-tests" "$temp/window-files" > "$temp/unclassified"
+        matching_files "$temp/unclassified" -F -w -f "$temp/window-symbols" > "$temp/new-windows"
     done
 }
 
 select_classes() {
     local file classes destination
+    [ -s "$temp/names" ] || return 0
+    matching_files "$temp/$1-tests" -F -w -f "$temp/names" > "$temp/matches"
     while IFS= read -r file; do
-        references "$temp/names" "$file" || continue
         classes=$(swift_symbols classes "$file")
         [ -n "$classes" ] || continue
         matched=true
@@ -83,7 +96,7 @@ select_classes() {
             destination="$temp/windows"
         fi
         printf '%s\n' "$classes" >> "$destination"
-    done < "$temp/$1-tests"
+    done < "$temp/matches"
 }
 
 discover_source() {

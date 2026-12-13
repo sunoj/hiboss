@@ -6,6 +6,9 @@ set -euo pipefail
 OUT=$1
 shift
 cd "$(dirname "$0")/.."
+# shellcheck source=ios/scripts/focused-tests.sh
+source scripts/focused-tests.sh
+require_test_selection "$@"
 # shellcheck source=ios/scripts/simulator.sh
 source scripts/simulator.sh
 simulator_command "iPhone 18 Pro"

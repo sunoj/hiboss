@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs one window-test command under the machine-wide lock, reusing evidence and capping runs.
-# Exports: CLI `window-run.sh swift test --filter ...`; exit 75 when reuse or budget refuses.
+# Set HIBOSS_WINDOW_DESKTOP=1 on a dedicated test desktop. A blocked run exits 75.
 # Dependencies: git, lockf, caffeinate, shasum; shared ledger in /private/tmp/hiboss-window-tests.
 set -euo pipefail
 
@@ -53,6 +53,12 @@ if [ -z "${HIBOSS_WINDOW_RERUN:-}" ]; then
     fi
     [ -z "$failed" ] || refuse "these exact sources already failed; read $(cut -f5 <<<"$failed").
 Rerun only a known flaky test, with HIBOSS_WINDOW_RERUN=<reason>."
+fi
+
+# A cached result is safe everywhere. Neither a retry nor a budget override grants desktop access.
+if [ "${HIBOSS_WINDOW_DESKTOP:-}" != 1 ]; then
+    refuse 'this test opens real windows and wakes the display.
+Use a dedicated test desktop with HIBOSS_WINDOW_DESKTOP=1. No window tests ran.'
 fi
 
 since=$(($(date +%s) - hours * 3600))

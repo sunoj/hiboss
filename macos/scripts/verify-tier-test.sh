@@ -55,6 +55,22 @@ check_docs_and_strings() {
 }
 
 check_focused_classes() {
+    plan Sources/HibossIsland/OptionMessageDetails.swift \
+        Tests/HibossIslandTests/OptionMessageDetailsTests.swift
+    contains 'logic classes: OptionMessageDetailsTests, TodayDecisionFocusTests'
+    contains 'window classes: none'
+    excludes 'window-run.sh'
+    plan Tests/HibossIslandTests/SettingsLogicTests.swift
+    contains 'logic classes: SettingsLogicTests'
+    contains 'window classes: none'
+    excludes 'swift build'
+    plan Tests/HibossIslandTests/SessionTitlebarTests.swift
+    contains 'window classes: SessionTitlebarTests'
+    contains 'scripts/window-run.sh'
+    plan Tests/HibossIslandTests/RequiredInputRefreshTests.swift
+    contains 'window classes: RequiredInputRefreshTests'
+    contains 'scripts/window-run.sh'
+
     plan Sources/HibossIsland/Formatting/SharedTimestamp.swift
     contains 'tier: M1'
     contains 'logic classes: SharedFormattingTests'

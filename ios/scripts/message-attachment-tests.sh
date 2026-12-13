@@ -7,6 +7,11 @@ OUT=$1
 ACTION=$2
 shift 2
 cd "$(dirname "$0")/.."
+# shellcheck source=ios/scripts/focused-tests.sh
+source scripts/focused-tests.sh
+if [[ $ACTION == test || $ACTION == test-without-building ]]; then
+  require_test_selection "$@"
+fi
 COMMAND=(xcodebuild "$ACTION" -project HiBoss.xcodeproj -scheme HiBoss -configuration Debug
   -destination 'platform=iOS Simulator,name=HiBoss-Message-Attachments'
   -derivedDataPath /private/tmp/hiboss-message-attachments-dd
