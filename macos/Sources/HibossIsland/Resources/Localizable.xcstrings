@@ -1,6 +1,216 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Your agents ask. You decide.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your agents ask. You decide."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体提问，由你决定。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントの質問に答えましょう。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트가 묻고 직접 결정합니다."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เอเจนต์ถาม คุณตัดสินใจ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus agentes preguntan. Tú decides."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एजेंट पूछते हैं। फ़ैसला आपका है।"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وكلاؤك يسألون وأنت تقرّر."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus agentes perguntam. Você decide."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos agents demandent. Vous décidez."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Агенты спрашивают. Вы решаете."
+          }
+        }
+      }
+    },
+    "The draft is ready. Send it for review?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft is ready. Send it for review?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初稿已写好，发给同事审阅吗？"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下書きができました。レビューに送りますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "초안이 준비됐습니다. 검토를 요청할까요?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ร่างพร้อมแล้ว ส่งให้ตรวจสอบเลยไหม"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El borrador está listo. ¿Lo envío a revisión?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ड्राफ़्ट तैयार है। समीक्षा के लिए भेजें?"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسودة جاهزة. هل أرسلها للمراجعة؟"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O rascunho está pronto. Enviar para revisão?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le brouillon est prêt. L’envoyer pour relecture ?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Черновик готов. Отправить на проверку?"
+          }
+        }
+      }
+    },
+    "Try a sample question": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a sample question"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试答一个示例问题"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルの質問に答える"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예시 질문에 답해 보기"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลองตอบคำถามตัวอย่าง"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba una pregunta de ejemplo"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक नमूना सवाल आज़माएँ"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جرّب سؤالًا نموذجيًا"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimente uma pergunta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayer une question type"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробуйте ответить на пример вопроса"
+          }
+        }
+      }
+    },
     "Mark all handled": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Mark all handled"}}, "ar": {"stringUnit": {"state": "translated", "value": "وضع علامة على الكل كمُعالَج"}}, "es": {"stringUnit": {"state": "translated", "value": "Marcar todo como atendido"}}, "fr": {"stringUnit": {"state": "translated", "value": "Tout marquer comme traité"}}, "hi": {"stringUnit": {"state": "translated", "value": "सभी को निपटाया गया चिह्नित करें"}}, "ja": {"stringUnit": {"state": "translated", "value": "すべて対応済みにする"}}, "ko": {"stringUnit": {"state": "translated", "value": "모두 처리됨으로 표시"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Marcar tudo como tratado"}}, "ru": {"stringUnit": {"state": "translated", "value": "Отметить все как обработанные"}}, "th": {"stringUnit": {"state": "translated", "value": "ทำเครื่องหมายทั้งหมดว่าจัดการแล้ว"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "全部标记为已处理"}}}},
     "Mark every alert in this channel handled on all your devices": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Mark every alert in this channel handled on all your devices"}}, "ar": {"stringUnit": {"state": "translated", "value": "وضع علامة على كل تنبيهات هذه القناة كمُعالَجة على جميع أجهزتك"}}, "es": {"stringUnit": {"state": "translated", "value": "Marcar todas las alertas de este canal como atendidas en todos tus dispositivos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Marquer toutes les alertes de ce canal comme traitées sur tous vos appareils"}}, "hi": {"stringUnit": {"state": "translated", "value": "इस चैनल के सभी अलर्ट को आपके सभी डिवाइस पर निपटाया गया चिह्नित करें"}}, "ja": {"stringUnit": {"state": "translated", "value": "このチャンネルのすべてのアラートをすべてのデバイスで対応済みにする"}}, "ko": {"stringUnit": {"state": "translated", "value": "모든 기기에서 이 채널의 모든 알림을 처리됨으로 표시"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Marcar todos os alertas deste canal como tratados em todos os seus dispositivos"}}, "ru": {"stringUnit": {"state": "translated", "value": "Отметить все оповещения этого канала как обработанные на всех ваших устройствах"}}, "th": {"stringUnit": {"state": "translated", "value": "ทำเครื่องหมายการแจ้งเตือนทั้งหมดในช่องนี้ว่าจัดการแล้วในทุกอุปกรณ์ของคุณ"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "在你的所有设备上将此频道的所有警报标记为已处理"}}}},
     "Pinned": {"localizations": {"zh-Hans": {"stringUnit": {"state": "translated", "value": "已置顶"}}, "ja": {"stringUnit": {"state": "translated", "value": "ピン留め済み"}}, "ko": {"stringUnit": {"state": "translated", "value": "고정됨"}}, "th": {"stringUnit": {"state": "translated", "value": "ปักหมุดแล้ว"}}, "es": {"stringUnit": {"state": "translated", "value": "Fijadas"}}, "hi": {"stringUnit": {"state": "translated", "value": "पिन किए गए"}}, "ar": {"stringUnit": {"state": "translated", "value": "مثبتة"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Fixadas"}}, "fr": {"stringUnit": {"state": "translated", "value": "Épinglées"}}, "ru": {"stringUnit": {"state": "translated", "value": "Закреплённые"}}, "en": {"stringUnit": {"state": "translated", "value": "Pinned"}}}},

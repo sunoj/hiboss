@@ -14,6 +14,25 @@ final class FirstRunUITests: XCTestCase {
         return app
     }()
 
+    func testSampleCanBeAnsweredAndRetriedWithoutStartingADemoOrPairing() {
+        launchSignedOut()
+        let approve = app.buttons["sample-approve"]
+        XCTAssertTrue(approve.appears(timeout: 5))
+        XCTAssertTrue(app.staticTexts["connect-pairing-help"].exists)
+        retainScreenshot(XCUIScreen.main.screenshot(), named: "welcome-sample")
+        approve.tap()
+        let again = app.buttons["sample-again"]
+        XCTAssertTrue(again.appears(timeout: 5))
+        XCTAssertFalse(approve.exists)
+        assertNoDemoContent()
+        again.tap()
+        app.buttons["sample-defer"].tap()
+        XCTAssertTrue(again.appears(timeout: 5))
+        app.buttons["connect-enter-code"].tap()
+        XCTAssertTrue(app.textFields["pairing-server-field"].appears(timeout: 5))
+        XCTAssertFalse(app.staticTexts["connect-pairing-pending"].exists)
+    }
+
     func testWelcomeAdaptsItsActionsToWindowWidth() {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }

@@ -29,24 +29,16 @@ struct SettingsNotAppliedNotice: View {
 struct SettingsFooterStatus: View {
     let text: String
     let isActive: Bool
-    let error: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label {
-                Text(text)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } icon: {
-                Image(systemName: isActive ? "circle.fill" : "circle")
-                    .font(.caption)
-                    .foregroundStyle(isActive ? DesignTokens.live : Color(nsColor: .tertiaryLabelColor))
-            }
-            Text(verbatim: error ?? " ")
+        Label {
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        } icon: {
+            Image(systemName: isActive ? "circle.fill" : "circle")
                 .font(.caption)
-                .foregroundStyle(.red)
-                .lineLimit(2, reservesSpace: true)
-                .accessibilityHidden(error == nil)
+                .foregroundStyle(isActive ? DesignTokens.live : Color(nsColor: .secondaryLabelColor))
         }
     }
 }

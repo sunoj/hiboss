@@ -1,15 +1,11 @@
-// The Settings window's chrome: a centred pane title over six evenly spaced pane choices (v5.1).
-// The system toolbar boxes every item, so six touching boxes read as one crowded strip; the header is
-// drawn in the content under a transparent title bar instead, and the window keeps its real title for
-// the Window menu and accessibility. The hosting view observes attachment so reopened windows match.
-// Exports: SettingsWindowChrome (window setup), SettingsHeader and SettingsPaneBar.
+// Fixed Settings window with a persistent sidebar and a native title for the Window menu.
+// The hosting view observes window attachment so reopened windows match.
 
 import AppKit
 import SwiftUI
 
 struct SettingsWindowChrome: NSViewRepresentable {
-    /// 560 pt of pane content under the 88 pt header that the title bar and toolbar used to hold.
-    static let size = NSSize(width: 680, height: 648)
+    static let size = NSSize(width: 836, height: 648)
     let pane: SettingsPane
 
     func makeNSView(context: Context) -> SettingsWindowChromeHost { SettingsWindowChromeHost() }
@@ -50,38 +46,42 @@ final class SettingsWindowChromeHost: NSView {
     }
 }
 
-/// The pane title on the title-bar row, the pane choices under it, and a hairline.
-struct SettingsHeader: View {
+struct SettingsSidebar: View {
     @Binding var selection: SettingsPane
+    let pending: Int
+    let host: String?
+    let status: SettingsConnectionStatus
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(verbatim: selection.title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 28)
-                .accessibilityHidden(true)
-            SettingsPaneBar(selection: selection) { selection = $0 }
-            Divider()
-        }
-        .background(.bar)
-    }
-}
-
-/// The six pane choices, centred under the title.
-struct SettingsPaneBar: View {
-    let selection: SettingsPane
-    let choose: (SettingsPane) -> Void
-
-    var body: some View {
-        HStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(L("Settings"))
+                .font(.title2.bold())
+                .padding(.leading, 10)
+                .padding(.bottom, 12)
             ForEach(SettingsPane.allCases) { pane in
-                SettingsPaneButton(pane: pane, isSelected: pane == selection) { choose(pane) }
+                if pane == .advanced { Divider().padding(8) }
+                SettingsPaneButton(pane: pane, isSelected: selection == pane, pending: pending) {
+                    selection = pane
+                }
             }
+            Spacer()
+            Divider()
+            VStack(alignment: .leading, spacing: 5) {
+                if let host {
+                    Text(verbatim: host)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                        .help(Text(verbatim: host))
+                }
+                SettingsFooterStatus(text: status.title, isActive: status.isLive)
+            }
+            .padding(10)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 2)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 12)
+        .padding(.top, 44)
+        .padding(.bottom, 10)
+        .frame(width: 204)
+        .background(.bar)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings-pane-bar")
     }

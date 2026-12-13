@@ -20,11 +20,21 @@ final class FirstRunWindowTests: XCTestCase {
         let directory = ProcessInfo.processInfo.environment["HIBOSS_FIRST_RUN_SHOTS"]
         for scheme in [ColorScheme.light, .dark] {
             let probe = LayoutProbe()
-            let window = try await show(settings: settings, scheme: scheme, probe: probe)
+            let router = PairingLinkRouter(activate: {})
+            let window = try await show(settings: settings, scheme: scheme, probe: probe, router: router)
             defer { window.close() }
             let name = scheme == .light ? "light" : "dark"
             if let directory { try BoxWindowCaptureSupport.capture(window, directory: directory, name: "first-run-\(name)") }
             XCTAssertNotNil(probe.anchors["firstRun.otherWays"])
+            try click(try XCTUnwrap(probe.anchors["firstRun.otherWays"]), in: window)
+            XCTAssertNotNil(router.tokenRequest)
+            XCTAssertNil(router.request)
+            try click(try XCTUnwrap(probe.anchors["firstRun.approve"]), in: window)
+            try await waitForCondition(timeout: .seconds(5)) { probe.anchors["firstRun.answer"] != nil }
+            XCTAssertNil(window.attachedSheet)
+            XCTAssertTrue(settings.needsSignIn)
+            try click(try XCTUnwrap(probe.anchors["firstRun.again"]), in: window)
+            try await waitForCondition(timeout: .seconds(5)) { probe.anchors["firstRun.approve"] != nil }
             try click(try XCTUnwrap(probe.anchors["firstRun.pairWithCode"]), in: window)
             try await waitForCondition(timeout: .seconds(5)) { window.attachedSheet != nil }
             let sheet = try XCTUnwrap(window.attachedSheet)
@@ -45,11 +55,13 @@ final class FirstRunWindowTests: XCTestCase {
         }
     }
 
-    private func show(settings: AppSettings, scheme: ColorScheme, probe: LayoutProbe) async throws -> NSWindow {
+    private func show(settings: AppSettings, scheme: ColorScheme, probe: LayoutProbe,
+                      router: PairingLinkRouter) async throws -> NSWindow {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.regular)
         let host = NSHostingView(rootView: MainView(settings: settings, flow: OptionFlowStore(),
             previewHistory: nil, panelsModel: PanelsModel(demoMode: false, autoload: false))
+            .environment(\.firstRunRouter, router)
             .environment(\.colorScheme, scheme).environment(\.layoutProbe, probe))
         host.sizingOptions = []
         let screen = try XCTUnwrap(NSScreen.main).visibleFrame

@@ -38,3 +38,49 @@ struct ConnectAlternatives: View {
         .buttonStyle(.borderless)
     }
 }
+
+/// The preview records only a local choice. Neither branch has a connection or a send action.
+struct SampleDecision: View {
+    @State private var answer: LocalizedStringResource?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Label("Try a sample question", systemImage: "bubble.left.and.bubble.right.fill")
+                .font(.hbFootnote.weight(.medium))
+                .foregroundStyle(Theme.ink2)
+            Text("The draft is ready. Send it for review?").font(.hbBodyStrong)
+            if let answer {
+                HStack {
+                    Label {
+                        Text(verbatim: String(localized: answer))
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill")
+                    }
+                    .foregroundStyle(Theme.positive)
+                    .accessibilityIdentifier("sample-answer")
+                    Spacer()
+                    Button("Try again") { self.answer = nil }
+                        .accessibilityIdentifier("sample-again")
+                }
+                .frame(minHeight: ControlMetric.minTap)
+            } else {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+                layout {
+                    Button { answer = "Approve" } label: {
+                        Text("Approve").frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
+                    }
+                    .accessibilityIdentifier("sample-approve")
+                    Button { answer = "Not now" } label: {
+                        Text("Not now").frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
+                    }
+                    .accessibilityIdentifier("sample-defer")
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+        .font(.hbSmall)
+        .hbCard()
+    }
+}

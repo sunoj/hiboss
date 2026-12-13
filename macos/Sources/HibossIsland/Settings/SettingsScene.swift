@@ -14,7 +14,7 @@ struct SettingsScene: View {
     @ObservedObject var launchAtLogin: LaunchAtLoginController
     @ObservedObject var pairingLinks: PairingLinkRouter
     let requiredInputs: RequiredInputStore
-    let joinRequests: JoinRequestsModel
+    @ObservedObject var joinRequests: JoinRequestsModel
     let review: (String) -> Void
     let soundPlayer: any SoundPlaying
 
@@ -51,31 +51,49 @@ struct SettingsScene: View {
     }
 
     var body: some View {
-        detailPane
-            .navigationTitle(selection.title)
-            .safeAreaInset(edge: .top, spacing: 0) { SettingsHeader(selection: $selection) }
-            .ignoresSafeArea(.container, edges: .top)
-            .background(SettingsWindowChrome(pane: selection))
-            .onChange(of: selection) { _, pane in
-                UserDefaults.standard.set(pane.rawValue, forKey: SettingsPane.preferenceKey)
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+        HStack(spacing: 0) {
+            SettingsSidebar(selection: $selection, pending: joinRequests.pendingCount,
+                            host: settings.activeClientConfig?.serverURL.host(),
+                            status: SettingsConnectionStatus(flow.connectionState))
+            Divider()
+            VStack(spacing: 0) {
+                Text(verbatim: selection.title)
+                    .font(.title2.bold())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 44)
+                    .padding(.bottom, 10)
+                    .accessibilityAddTraits(.isHeader)
+                detailPane
                 if selection == .connection || selection == .notifications { footer }
             }
-            .frame(width: SettingsWindowChrome.size.width, height: SettingsWindowChrome.size.height)
-            .task { await loadPreferencesIfConfigured() }
-            .onChange(of: pairingLinks.request?.id, initial: true) { _, id in
-                if id != nil { selection = .devices }
+        }
+        .navigationTitle(selection.title)
+        .ignoresSafeArea(.container, edges: .top)
+        .background(SettingsWindowChrome(pane: selection))
+        .onChange(of: selection) { _, pane in
+            UserDefaults.standard.set(pane.rawValue, forKey: SettingsPane.preferenceKey)
+        }
+        .onChange(of: pairingLinks.tokenRequest, initial: true) { _, id in
+            guard id != nil else { return }
+            selection = .connection
+            pairingLinks.tokenRequest = nil
+        }
+        .frame(width: SettingsWindowChrome.size.width, height: SettingsWindowChrome.size.height)
+        .task { await loadPreferencesIfConfigured() }
+        .onChange(of: pairingLinks.request?.id, initial: true) { _, id in
+            if id != nil { selection = .devices }
+        }
+        .onChange(of: pairingLinks.devicesRequest, initial: true) { _, id in
+            if id != nil {
+                selection = .devices
+                pairingLinks.devicesRequest = nil
             }
-            .onChange(of: pairingLinks.devicesRequest, initial: true) { _, id in
-                if id != nil {
-                    selection = .devices
-                    pairingLinks.devicesRequest = nil
-                }
-            }
-            .sheet(item: $pairingLinks.request) { request in
-                SignInThisMacSheet(settings: settings, method: .link, initialLink: request.link, onSignedIn: didPair)
-            }
+        }
+        .sheet(item: $pairingLinks.request) { request in
+            SignInThisMacSheet(settings: settings, method: .link,
+                               initialLink: request.link, onSignedIn: didPair)
+        }
     }
 
     @ViewBuilder
@@ -109,9 +127,13 @@ struct SettingsScene: View {
     }
 
     private var footer: some View {
-        let status = SettingsConnectionStatus(flow.connectionState)
-        return HStack(spacing: 16) {
-            SettingsFooterStatus(text: status.title, isActive: status.isLive, error: footerError)
+        HStack(spacing: 16) {
+            if isConnecting {
+                ProgressView().controlSize(.small)
+                Text(L("Checking connection...")).foregroundStyle(.secondary)
+            } else if let error = footerError {
+                Text(verbatim: error).font(.callout).foregroundStyle(.red).textSelection(.enabled)
+            }
             Spacer()
             Button(L("Save & Connect"), action: connect)
                 .buttonStyle(.borderedProminent)
@@ -171,7 +193,7 @@ struct SettingsScene: View {
             return
         }
         isConnecting = true
-        statusMessage = L("Checking connection...")
+        statusMessage = ""
         defer { isConnecting = false }
         switch await settings.connect() {
         case let .failure(error):
@@ -179,7 +201,6 @@ struct SettingsScene: View {
         case let .success(config):
             reconnectStreams(config)
             await preferencesStore.save()
-            statusMessage = preferencesStore.state == .loaded ? "" : statusMessage
         }
     }
 }

@@ -18,6 +18,7 @@ struct HibossIslandApp: App {
                 overviewStore: appDelegate.overview, requiredInputs: appDelegate.requiredInputs,
                 panelsModel: appDelegate.panels, identity: appDelegate.identity,
                 onPaired: appDelegate.didPair)
+            .environment(\.firstRunRouter, appDelegate.pairingLinks)
         }
         .defaultSize(width: 1320, height: 820)
         .commands {

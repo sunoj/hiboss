@@ -6,72 +6,82 @@ import HibossKit
 import SwiftUI
 
 struct ConnectionSettingsPane: View {
+    static let serverFieldID = "settings.connection.server"
     @ObservedObject var settings: AppSettings
     @ObservedObject var flow: OptionFlowStore
     let isConnecting: Bool
     let reconnect: () -> Void
     var onPairWithCode: (() -> Void)? = nil
 
+    @State private var editingCredentials = false
+
     var body: some View {
         Form {
+            if settings.activeClientConfig != nil { currentAccount }
             Section {
-                LabeledContent(L("Status")) {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Label {
-                            Text(status.title)
-                        } icon: {
-                            Image(systemName: status.isLive ? "circle.fill" : "circle")
-                                .foregroundStyle(status.isLive ? DesignTokens.live : Color(nsColor: .tertiaryLabelColor))
-                        }
-                        if let detail = status.detail {
-                            Text(detail)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.trailing)
-                                .textSelection(.enabled)
-                        }
+                if settings.activeClientConfig == nil {
+                    credentialFields
+                } else {
+                    DisclosureGroup(isExpanded: $editingCredentials) {
+                        credentialFields
+                    } label: {
+                        Label(L("Use a Boss Token"), systemImage: "key")
                     }
                 }
-                LabeledContent(L("Endpoint")) {
-                    Text(endpoint)
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
-                // What agent machines pin; empty until the Mac pairs with a code.
-                signingKey
-                HStack(spacing: 12) {
-                    Button(L("Reconnect"), action: reconnect)
-                        .disabled(isConnecting)
-                    if let onPairWithCode {
-                        Button(L("Pair with Code…"), action: onPairWithCode)
-                            .disabled(isConnecting)
-                    }
-                }
-            } header: {
-                Text(L("Connection"))
-            }
-
-            Section {
-                TextField(L("Server URL"), text: $settings.serverAddress)
-                    .font(.system(.body, design: .monospaced))
-                SecureField(L("Boss Token"), text: $settings.bossToken)
-                TextField(L("Device label"), text: $settings.deviceLabel)
-            } header: {
-                Text(L("Use a Boss Token"))
             } footer: {
-                Text(L("Token is stored locally in Keychain."))
-                    .foregroundStyle(.secondary)
+                if settings.activeClientConfig == nil || editingCredentials {
+                    Text(L("Token is stored locally in Keychain."))
+                        .foregroundStyle(.secondary)
+                }
                 if let notice = settings.clientExchangeNotice {
                     Label(notice, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.secondary)
                 }
             }
             .disabled(isConnecting)
-
+            if let onPairWithCode {
+                Section {
+                    Button(action: onPairWithCode) {
+                        Label(L("Pair with Code…"), systemImage: "link")
+                    }
+                    .disabled(isConnecting)
+                } footer: {
+                    Text(L(
+                        "On a signed-in iPhone or Mac, open Settings › Devices and copy its pairing link."
+                    ))
+                }
+            }
         }
         .formStyle(.grouped)
         .onSubmit(reconnect)
+    }
+
+    private var credentialFields: some View {
+        Group {
+            TextField(L("Server URL"), text: $settings.serverAddress)
+                .font(.system(.body, design: .monospaced))
+                .layoutProbe(Self.serverFieldID)
+            SecureField(L("Boss Token"), text: $settings.bossToken)
+            TextField(L("Device label"), text: $settings.deviceLabel)
+        }
+    }
+
+    private var currentAccount: some View {
+        Section {
+            LabeledContent(L("Endpoint")) {
+                Text(verbatim: settings.activeClientConfig?.serverURL.host() ?? L("not configured"))
+                    .textSelection(.enabled)
+            }
+            if let detail = status.detail {
+                Label(detail, systemImage: "exclamationmark.circle")
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+            signingKey
+            if !status.isLive {
+                Button(L("Reconnect"), action: reconnect).disabled(isConnecting)
+            }
+        }
     }
 
     private var signingKey: some View {
@@ -92,12 +102,5 @@ struct ConnectionSettingsPane: View {
 
     private var status: SettingsConnectionStatus {
         SettingsConnectionStatus(flow.connectionState)
-    }
-
-    private var endpoint: String {
-        guard case let .success(config) = settings.connectionConfig() else {
-            return L("not configured")
-        }
-        return config.serverURL.host ?? config.serverURL.absoluteString
     }
 }

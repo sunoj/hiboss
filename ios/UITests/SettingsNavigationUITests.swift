@@ -101,6 +101,18 @@ final class SettingsNavigationUITests: AppUITestCase {
         }
     }
 
+    func testRootShowsConnectionAndDeviceTasksWithoutOpeningSubpages() {
+        launch()
+        let connection = app.buttons["settings-connection"]
+        let devices = app.buttons["settings-devices"]
+        XCTAssertTrue(connection.appears(timeout: 5))
+        XCTAssertTrue(devices.label.contains("Pair another device"), devices.label)
+        XCTAssertLessThan(connection.frame.maxY, devices.frame.minY)
+        XCTAssertTrue(app.buttons["settings-notifications"].isHittable)
+        XCTAssertTrue(app.buttons["settings-about"].isHittable)
+        shot("settings-overview")
+    }
+
     func testRootHasFiveRowsAndSignOutWithinReach() {
         launch()
         XCTAssertEqual(app.cells.count, 5)

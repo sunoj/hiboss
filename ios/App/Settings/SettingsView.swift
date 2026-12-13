@@ -78,7 +78,8 @@ struct SettingsView: View {
 
     private func pageButton<Label: View>(_ page: SettingsDestination,
                                           @ViewBuilder label: () -> Label) -> some View {
-        Button { selectedPage = page } label: {
+        let selected = listWidth != nil && (selectedPage ?? .connection) == page
+        return Button { selectedPage = page } label: {
             HStack {
                 label()
                 if listWidth == nil {
@@ -88,33 +89,18 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .foregroundStyle(Theme.ink)
-        .accessibilityAddTraits(listWidth != nil && (selectedPage ?? .connection) == page ? .isSelected : [])
+        .listRowBackground(selected ? Theme.accent.opacity(0.12) : Color(.secondarySystemGroupedBackground))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var settingsList: some View {
         Form {
+            Section { connectionLink }
             Section {
-                connectionLink
                 devicesLink
                 notificationsLink
+                aboutLink
             }
-            Section {
-                pageButton(.about) {
-                    SettingsSummaryRow(title: "About", icon: "info.circle") {
-                        HStack(spacing: Space.xs) {
-                            if proLicense.isPro {
-                                ProIconBadge(isLit: true, compact: true)
-                            }
-                            let info = Bundle.main.infoDictionary
-                            let version = info?["CFBundleShortVersionString"] as? String ?? "—"
-                            let build = info?["CFBundleVersion"] as? String ?? "—"
-                            Text(verbatim: "\(version) (\(build))")
-                        }
-                    }
-                }
-                .accessibilityIdentifier("settings-about")
-            }
-
             if let exitDemo {
                 Section {
                     Button("Exit demo", role: .destructive, action: exitDemo)
@@ -170,21 +156,54 @@ struct SettingsView: View {
         connection.config?.serverURL.host() ?? (isDemoMode ? DemoDevices.serverURL.host() : nil)
     }
 
-    private var connectionLink: some View {
-        pageButton(.connection) {
-            SettingsSummaryRow(title: "Connection", icon: "dot.radiowaves.left.and.right",
-                               detail: serverHost ?? String(localized: "Sign in to connect")) {
-                let status = SettingsConnectionStatus(state: connectionState,
-                                                      configured: connection.isConfigured || isDemoMode)
-                Text(verbatim: status.title).foregroundStyle(status.color)
+    private var aboutLink: some View {
+        pageButton(.about) {
+            SettingsSummaryRow(title: "About", icon: "info.circle.fill", tint: .gray) {
+                HStack(spacing: Space.xs) {
+                    if proLicense.isPro {
+                        ProIconBadge(isLit: true, compact: true)
+                    }
+                    let info = Bundle.main.infoDictionary
+                    let version = info?["CFBundleShortVersionString"] as? String ?? "—"
+                    let build = info?["CFBundleVersion"] as? String ?? "—"
+                    Text(verbatim: "\(version) (\(build))")
+                }
             }
+        }
+        .accessibilityIdentifier("settings-about")
+    }
+
+    private var connectionLink: some View {
+        let status = SettingsConnectionStatus(state: connectionState,
+                                              configured: connection.isConfigured || isDemoMode)
+        return pageButton(.connection) {
+            HStack(spacing: Space.s) {
+                HiBossBrandIcon(size: 52).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text("Connection").font(.hbBodyStrong)
+                    Text(verbatim: serverHost ?? String(localized: "Sign in to connect"))
+                        .font(.hbSmall)
+                        .foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Label {
+                        Text(verbatim: status.title)
+                    } icon: {
+                        Image(systemName: status.symbol)
+                    }
+                    .font(.hbFootnote.weight(.medium))
+                    .foregroundStyle(status.color)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, Space.xs)
         }
         .accessibilityIdentifier("settings-connection")
     }
 
     private var devicesLink: some View {
         pageButton(.devices) {
-            SettingsSummaryRow(title: "Devices", icon: "laptopcomputer.and.iphone") {
+            SettingsSummaryRow(title: "Devices", icon: "laptopcomputer.and.iphone", tint: .blue,
+                               detail: String(localized: "Pair another device")) {
                 if joinRequests.pendingCount > 0 {
                     Text("\(joinRequests.pendingCount) pending").foregroundStyle(Theme.warn)
                 } else if let deviceCount {
@@ -203,8 +222,10 @@ struct SettingsView: View {
 
     private var notificationsLink: some View {
         pageButton(.notifications) {
-            SettingsSummaryRow(title: "Notifications", icon: "bell", detail: quietHoursSummary) {
+            SettingsSummaryRow(title: "Notifications", icon: "bell.fill", tint: .red,
+                               detail: quietHoursSummary ?? String(localized: "Alert on decisions")) {
                 Text(verbatim: prefs.isDirty ? String(localized: "Unsaved changes") : push.label)
+                    .foregroundStyle(prefs.isDirty || push.status == .denied ? Theme.warn : Theme.ink2)
             }
         }
         .accessibilityIdentifier("settings-notifications")
@@ -221,23 +242,44 @@ private enum SettingsDestination: Hashable { case connection, devices, notificat
 private struct SettingsSummaryRow<Value: View>: View {
     let title: LocalizedStringResource
     let icon: String
+    let tint: Color
     var detail: String?
     @ViewBuilder let value: Value
 
     var body: some View {
-        HStack(spacing: Space.xs) {
+        HStack(spacing: Space.s) {
             Image(systemName: icon)
-                .foregroundStyle(Theme.ink2)
-                .frame(width: AvatarSize.inline)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: AvatarSize.compact, height: AvatarSize.compact)
+                .background(tint.gradient, in: RoundedRectangle(cornerRadius: Radius.small))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(verbatim: String(localized: title))
-                if let detail {
-                    Text(verbatim: detail).font(.caption).foregroundStyle(Theme.ink2)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    summary.fixedSize()
+                    Spacer(minLength: Space.xs)
+                    accessory.fixedSize()
                 }
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    summary
+                    accessory
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer(minLength: Space.xs)
-            value.font(.subheadline).foregroundStyle(Theme.ink2)
         }
+        .padding(.vertical, Space.xxs)
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(verbatim: String(localized: title))
+            if let detail {
+                Text(verbatim: detail).font(.hbCaption).foregroundStyle(Theme.ink2)
+            }
+        }
+    }
+
+    private var accessory: some View {
+        value.font(.hbSmall).foregroundStyle(Theme.ink2)
     }
 }

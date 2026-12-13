@@ -17,6 +17,7 @@ struct ConnectView: View {
     @ObservedObject private var links = PairingLinkInbox.shared
     @FocusState var focus: Field?
     @State private var listWidth: CGFloat?
+    @Environment(\.verticalSizeClass) private var heightClass
     @Environment(\.openURL) private var openURL
 
     enum Field { case server, token, deviceLabel }
@@ -60,22 +61,55 @@ struct ConnectView: View {
     }
 
     private var welcomeContent: some View {
-        PairingStep {
-            HiBossBrandIcon(size: 60)
-            Text(verbatim: "HiBoss").font(.hbH2)
-            Text("Your agents ask, you decide. Pair this iPhone with your HiBoss server to start.")
-                .font(.hbSmall).foregroundStyle(Theme.ink2)
-            if let error = onboarding.error { errorMessage(error) }
-        } actions: {
-            scanButton
-            enterCodeButton
-            Button("Use a Boss Token instead") {
-                onboarding.showBossToken()
+        PairingStep(separatesActions: false) {
+            HStack(spacing: Space.s) {
+                HiBossBrandIcon(size: heightClass == .compact ? 40 : 56)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(verbatim: "HiBoss").font(.title.bold())
+                    Text("Your agents ask. You decide.").font(.hbSmall).foregroundStyle(Theme.ink2)
+                }
             }
-            .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
-            .accessibilityIdentifier("connect-use-boss-token")
+            if heightClass != .compact {
+                SampleDecision()
+                    .padding(.vertical, Space.s)
+            }
+        } actions: {
+            Text("Pair this iPhone").font(.hbH3)
+            Text("On a signed-in device, open Settings › Devices to get a pairing code.")
+                .font(.hbSmall).foregroundStyle(Theme.ink2)
+                .accessibilityIdentifier("connect-pairing-help")
+            if let error = onboarding.error { errorMessage(error) }
+            scanButton
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.m) { manualMethods }.fixedSize()
+                VStack(spacing: Space.xxs) { manualMethods }
+            }
+            .font(.hbSmall)
+            .frame(maxWidth: .infinity)
+            Divider()
             ConnectAlternatives(onExploreDemo: DemoSession.shared.enter)
+            if heightClass == .compact { SampleDecision() }
         }
+    }
+
+    @ViewBuilder
+    private var manualMethods: some View {
+        Button {
+            onboarding.error = nil
+            codePrefill = nil
+            showingCodeEntry = true
+        } label: {
+            Label("Enter the code", systemImage: "keyboard")
+                .frame(minHeight: ControlMetric.minTap)
+        }
+        .accessibilityIdentifier("connect-enter-code")
+        Button {
+            onboarding.showBossToken()
+        } label: {
+            Label("Use a Boss Token instead", systemImage: "key")
+                .frame(minHeight: ControlMetric.minTap)
+        }
+        .accessibilityIdentifier("connect-use-boss-token")
     }
 
     private var bossTokenContent: some View {
@@ -87,7 +121,7 @@ struct ConnectView: View {
                 Label("Back", systemImage: "chevron.backward")
             }
             .disabled(onboarding.connecting)
-            Text("Connect to HiBoss").font(.hbH2)
+            Label("Use a Boss Token instead", systemImage: "key").font(.hbH2)
             credentialFields
             if let error = onboarding.error { errorMessage(error) }
             connectButton
@@ -132,7 +166,7 @@ struct ConnectView: View {
         field: Field, secure: Bool
     ) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            Text(verbatim: title).hbLabel().foregroundStyle(Theme.ink4)
+            Text(verbatim: title).hbLabel().foregroundStyle(Theme.ink2)
             Group {
                 if secure {
                     SecureField(placeholder, text: text)
@@ -191,33 +225,6 @@ struct ConnectView: View {
         }
         .buttonStyle(FirstRunActionStyle())
         .accessibilityIdentifier("connect-scan-code")
-    }
-
-    private var enterCodeButton: some View {
-        secondaryButton {
-            codePrefill = nil
-            showingCodeEntry = true
-        } label: {
-            Label("Enter the code", systemImage: "keyboard")
-        }
-        .accessibilityIdentifier("connect-enter-code")
-    }
-
-    private func secondaryButton(
-        action: @escaping () -> Void, @ViewBuilder label: () -> some View
-    ) -> some View {
-        Button {
-            focus = nil
-            onboarding.error = nil
-            action()
-        } label: {
-            label()
-                .font(.hbBodyStrong)
-                .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap)
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .disabled(onboarding.connecting)
     }
 
     private func connect() {
