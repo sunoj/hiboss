@@ -23,6 +23,38 @@ final class SettingsLogicTests: XCTestCase {
         XCTAssertEqual(AboutSettingsPane.projectURL?.absoluteString, "https://hiboss.org")
     }
 
+    func testPairingLinkRouterHandlesProActivationLink() throws {
+        var didShowSettings = false
+        let router = PairingLinkRouter(activate: {})
+        router.install { didShowSettings = true }
+
+        let url = try XCTUnwrap(URL(string: "hiboss://activate?key=HIBOSS-PRO-abc.def"))
+        XCTAssertTrue(router.receive(url))
+        XCTAssertEqual(router.activationRequest?.key, "HIBOSS-PRO-abc.def")
+        XCTAssertTrue(didShowSettings)
+    }
+
+    func testProLicenseSectionReflectsProStateAndCatalogPricing() {
+        final class MemoryLicenseStorage: TokenRemoving, @unchecked Sendable {
+            var value: String?
+            func read() throws -> String? { value }
+            func write(_ token: String) throws { value = token }
+            func delete() throws { value = nil }
+        }
+        let store = ProLicenseStore(storage: MemoryLicenseStorage(), publicKeyProvider: { nil })
+        let section = ProLicenseSection(
+            proLicense: store,
+            api: nil,
+            activationRequest: .constant(nil),
+            openCheckout: {}
+        )
+        let badge = MacProIconBadge(isLit: store.isPro)
+        XCTAssertFalse(badge.isLit)
+        XCTAssertFalse(section.proLicense.isPro)
+        XCTAssertEqual(ProLicenseCatalog.regularPriceUSD, "$3.99")
+        XCTAssertEqual(ProLicenseCatalog.salePriceUSD, "$1.99")
+    }
+
     func testSettingsPanesAppearInDesignOrder() {
         XCTAssertEqual(SettingsPane.allCases.map(\.title), [
             L("General"),

@@ -1,4 +1,4 @@
-// Routes a clicked hiboss://pair link to the Sign In This Mac sheet, in paste-a-link mode.
+// Open pairing or license activation links for confirmation in Settings.
 // Exports: PairingLinkRouter, PairingSheetRequest, and the pure PairWithCodeForm state.
 // Dependencies: AppKit activation, Foundation, and HibossKit's PairingPayload parser.
 
@@ -12,10 +12,16 @@ struct PairingSheetRequest: Identifiable, Equatable {
     let link: String
 }
 
+struct LicenseActivationRequest: Identifiable, Equatable {
+    let id = UUID()
+    let key: String
+}
+
 /// Holds the pending redeem request and opens Settings by scene id. It never redeems:
 /// the sheet does that only after the boss clicks a confirm button naming the server host.
 @MainActor
 final class PairingLinkRouter: ObservableObject {
+    @Published var activationRequest: LicenseActivationRequest?
     @Published var tokenRequest: UUID?
     @Published var devicesRequest: UUID?
     @Published var request: PairingSheetRequest?
@@ -35,9 +41,14 @@ final class PairingLinkRouter: ObservableObject {
         Task { opener() }
     }
 
-    /// Accepts only `hiboss://pair…`; any other URL is left for someone else.
+    /// Accepts pairing and license activation links; any other URL is left for someone else.
     @discardableResult
     func receive(_ url: URL) -> Bool {
+        if let key = ProLicenseKeyVerifier.parseActivationLink(url) {
+            activationRequest = LicenseActivationRequest(key: key)
+            showSettings()
+            return true
+        }
         guard url.scheme?.lowercased() == "hiboss", url.host()?.lowercased() == "pair" else { return false }
         present(link: url.absoluteString)
         return true

@@ -34,6 +34,7 @@ struct HibossIslandApp: App {
                 notifications: appDelegate.notifications,
                 requiredInputs: appDelegate.requiredInputs,
                 updater: appDelegate.updater.state,
+                proLicense: appDelegate.proLicense,
                 launchAtLogin: appDelegate.launchAtLogin,
                 pairingLinks: appDelegate.pairingLinks,
                 joinRequests: appDelegate.joinRequests, review: appDelegate.openReview
@@ -72,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     let preferencesStore: BossPreferencesStore
     let flow = OptionFlowStore()
     let updater = SparkleUpdater()
+    let proLicense = ProLicenseStore()
     let launchAtLogin = LaunchAtLoginController()
     let notificationCenter = SystemMessageNotificationCenter()
     let notificationNavigation = MessageNotificationNavigation()
@@ -187,6 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         flow.connect(api: api)
         notifications.connect(api: api)
         Task { await preferencesStore.load() }
+        Task { await proLicense.sync(api: api) }
     }
 
     private func observePresentationPreferences() {
@@ -263,6 +266,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             flow.connect(api: api)
             notifications.connect(api: api)
             await preferencesStore.load()
+            await proLicense.sync(api: api)
         }
     }
 

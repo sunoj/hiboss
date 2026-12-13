@@ -10,6 +10,7 @@ struct SettingsScene: View {
     @ObservedObject var flow: OptionFlowStore
     @ObservedObject var preferencesStore: BossPreferencesStore
     @ObservedObject var notifications: MessageNotificationStore
+    @ObservedObject var proLicense: ProLicenseStore
     @ObservedObject var updater: UpdaterState
     @ObservedObject var launchAtLogin: LaunchAtLoginController
     @ObservedObject var pairingLinks: PairingLinkRouter
@@ -29,6 +30,7 @@ struct SettingsScene: View {
         notifications: MessageNotificationStore,
         requiredInputs: RequiredInputStore = RequiredInputStore(),
         updater: UpdaterState = UpdaterState(),
+        proLicense: ProLicenseStore = ProLicenseStore(),
         launchAtLogin: LaunchAtLoginController = LaunchAtLoginController(),
         pairingLinks: PairingLinkRouter = PairingLinkRouter(),
         soundPlayer: any SoundPlaying = SystemSoundPlayer(),
@@ -44,6 +46,7 @@ struct SettingsScene: View {
         self.flow = flow
         self.preferencesStore = preferencesStore
         self.notifications = notifications
+        self.proLicense = proLicense
         self.updater = updater
         self.launchAtLogin = launchAtLogin
         self.pairingLinks = pairingLinks
@@ -84,6 +87,9 @@ struct SettingsScene: View {
         .onChange(of: pairingLinks.request?.id, initial: true) { _, id in
             if id != nil { selection = .devices }
         }
+        .onChange(of: pairingLinks.activationRequest?.id, initial: true) { _, id in
+            if id != nil { selection = .about }
+        }
         .onChange(of: pairingLinks.devicesRequest, initial: true) { _, id in
             if id != nil {
                 selection = .devices
@@ -122,7 +128,12 @@ struct SettingsScene: View {
                 preferencesStore: preferencesStore
             )
         case .about:
-            AboutSettingsPane(updater: updater)
+            AboutSettingsPane(
+                updater: updater,
+                proLicense: proLicense,
+                api: settings.activeClientConfig.map { MacMessageSigning.api($0) },
+                activationRequest: $pairingLinks.activationRequest
+            )
         }
     }
 
@@ -172,6 +183,7 @@ struct SettingsScene: View {
         requiredInputs.connect(api)
         flow.connect(api: api)
         notifications.connect(api: api)
+        Task { await proLicense.sync(api: api) }
     }
 
     /// A paired or signed-in device starts from the server's preferences, not local defaults.
