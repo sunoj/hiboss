@@ -4,6 +4,7 @@
 
 pub(crate) mod api;
 mod bootstrap;
+mod integrations;
 mod pending;
 mod persistence;
 mod poll;
@@ -43,7 +44,11 @@ pub async fn run(args: &SetupArgs) -> Result<(), Box<dyn Error>> {
     };
     println!("Approved. Saved credentials for every requested profile.");
     pin_boss_keys().await;
-    install_profiles(&plan)?;
+    if integrations::confirm_install(args, &plan)? {
+        install_profiles(&plan)?;
+    } else {
+        integrations::print_skipped_notice(&plan);
+    }
     print_ready_summary(&plan);
     Ok(())
 }

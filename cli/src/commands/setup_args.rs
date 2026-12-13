@@ -20,8 +20,14 @@ pub struct SetupArgs {
     pub bootstrap_secret: Option<String>,
     #[arg(long, help = "Name of the first boss")]
     pub boss_name: Option<String>,
-    #[arg(long, help = "Accept the proposed runtime profiles")]
+    #[arg(long, help = "Accept the proposed runtime profiles and integrations")]
     pub yes: bool,
+    #[arg(
+        long,
+        visible_alias = "skip-integrations",
+        help = "Skip installing runtime hooks and global agent instructions (CLAUDE.md, AGENTS.md, GEMINI.md)"
+    )]
+    pub no_hooks: bool,
     #[arg(long, help = "Verify each configured profile against the server")]
     pub check: bool,
     #[arg(long, help = "Discard a pending join request without polling")]

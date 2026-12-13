@@ -132,9 +132,11 @@ sends this machine's join request and waits for approval.
 
 Setup writes the machine's profiles to `~/Library/Application Support/hiboss/config.json`
 on macOS or `${XDG_CONFIG_HOME:-~/.config}/hiboss/config.json` on Linux (or `$HIBOSS_CONFIG`),
-and automatically installs hooks and agent instructions for any detected runtimes
-(`claude`, `codex`, `gemini`). If setup stops before approval, run `hiboss setup` again to
-resume; `hiboss setup --abandon` discards the request.
+and asks before installing hooks and global agent instructions for detected runtimes
+(`claude`, `codex`, `gemini`). Pass `--no-hooks` (alias `--skip-integrations`) or answer `n`
+at the prompt to keep your agent config files untouched (note: agents may not consistently
+use HiBoss automatically without hooks and instructions). If setup stops before approval, run
+`hiboss setup` again to resume; `hiboss setup --abandon` discards the request.
 
 ### 5. Verify and test
 

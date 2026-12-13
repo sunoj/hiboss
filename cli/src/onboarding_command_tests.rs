@@ -22,6 +22,7 @@ fn bare_setup_parses_grouped_onboarding_flags_without_a_subcommand() {
         "--bootstrap-secret",
         "synthetic-bootstrap",
         "--yes",
+        "--no-hooks",
         "--check",
     ])
     .expect("onboarding flags parse");
@@ -37,7 +38,14 @@ fn bare_setup_parses_grouped_onboarding_flags_without_a_subcommand() {
         args.bootstrap_secret.as_deref(),
         Some("synthetic-bootstrap")
     );
-    assert!(args.yes && args.check);
+    assert!(args.yes && args.no_hooks && args.check);
+
+    let alias_cli = Cli::try_parse_from(["hiboss", "setup", "--skip-integrations"])
+        .expect("--skip-integrations alias parses");
+    let Commands::Setup(alias_args) = alias_cli.command else {
+        panic!("setup command expected");
+    };
+    assert!(alias_args.no_hooks);
 }
 
 #[test]

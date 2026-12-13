@@ -102,6 +102,61 @@ fn grouped_setup_installs_guidance_in_runtime_config_directories() {
 }
 
 #[test]
+fn grouped_setup_with_no_hooks_leaves_runtime_configs_untouched_and_warns() {
+    let sandbox = Sandbox::new();
+    let server = join_server("approved");
+    let claude = sandbox.home.join("custom-claude");
+    let codex = sandbox.home.join("custom-codex");
+    let gemini = sandbox.home.join(".gemini");
+    for (directory, name) in [
+        (&claude, "CLAUDE.md"),
+        (&codex, "AGENTS.md"),
+        (&gemini, "GEMINI.md"),
+    ] {
+        fs::create_dir_all(directory).expect("runtime directory");
+        fs::write(directory.join(name), "# User custom instructions\n").expect("initial file");
+    }
+    let mut args = profile_arguments(&server.url, &["claude", "codex", "gemini"]);
+    args.push("--no-hooks");
+    let output = sandbox.run_input(
+        &args,
+        "",
+        &[
+            ("NO_PROXY", "127.0.0.1"),
+            ("CLAUDE_CONFIG_DIR", claude.to_str().expect("path")),
+            ("CODEX_HOME", codex.to_str().expect("path")),
+        ],
+    );
+    assert_eq!(output.code, 0, "{}", output.stderr);
+    for (directory, name) in [
+        (&claude, "CLAUDE.md"),
+        (&codex, "AGENTS.md"),
+        (&gemini, "GEMINI.md"),
+    ] {
+        assert_eq!(
+            fs::read_to_string(directory.join(name)).expect("untouched file"),
+            "# User custom instructions\n"
+        );
+    }
+    assert!(!claude.join("settings.json").exists());
+    assert!(!codex.join("hooks.json").exists());
+    assert!(
+        !sandbox
+            .home
+            .join(".config/hiboss/panel-agent-guide.md")
+            .exists()
+    );
+    assert!(output.stdout.contains("Skipped installing runtime hooks"));
+    assert!(
+        output
+            .stdout
+            .contains("agents may not consistently use HiBoss automatically")
+    );
+    assert!(output.stdout.contains("hiboss setup hooks --global"));
+    assert_private_config(&sandbox);
+}
+
+#[test]
 fn global_hook_refresh_and_removal_preserve_unrelated_settings_and_guidance() {
     let sandbox = Sandbox::new();
     let directory = sandbox.home.join("claude-override");

@@ -4,6 +4,7 @@
 ```bash
 hiboss setup --server https://hiboss-server.<user>.workers.dev --invite <invite>  # approve the printed code
 hiboss setup --profile claude --profile codex --label laptop  # one grouped approval
+hiboss setup --no-hooks             # enroll credentials only; skip hooks and CLAUDE.md/AGENTS.md edits
 hiboss setup --check                # GET /api/agents/me for each configured profile
 hiboss device invite                # mint an Add a machine invite using the active profile
 hiboss setup hooks                  # configure Claude Code hooks (project)
