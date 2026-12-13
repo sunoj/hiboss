@@ -47,9 +47,12 @@ enum HistoryMessageLogic {
     static func filteredThreads(
         _ threads: [MessageThread], segment: HistorySegment, searchText: String
     ) -> [MessageThread] {
-        threads.filter { thread in
-            segment.includes(thread.message)
-                && ([thread.message] + thread.replies).contains { $0.matchesHistorySearch(searchText) }
+        let terms = HistoryMessage.searchTerms(searchText)
+        if terms.isEmpty && segment == .all { return threads }
+        return threads.filter { thread in
+            guard segment.includes(thread.message) else { return false }
+            return terms.isEmpty || thread.message.matchesHistorySearch(terms)
+                || thread.replies.contains { $0.matchesHistorySearch(terms) }
         }
     }
 
@@ -221,10 +224,14 @@ extension HistoryMessage {
     }
 
     func matchesHistorySearch(_ searchText: String) -> Bool {
-        let terms = searchText
-            .lowercased()
-            .split(whereSeparator: \.isWhitespace)
-            .map(String.init)
+        matchesHistorySearch(Self.searchTerms(searchText))
+    }
+
+    fileprivate static func searchTerms(_ text: String) -> [String] {
+        text.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
+    }
+
+    fileprivate func matchesHistorySearch(_ terms: [String]) -> Bool {
         guard !terms.isEmpty else { return true }
         let haystack = searchableHistoryText.lowercased()
         return terms.allSatisfy { haystack.contains($0) }

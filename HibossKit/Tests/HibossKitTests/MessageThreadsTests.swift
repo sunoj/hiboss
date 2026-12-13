@@ -3,7 +3,7 @@
 // Dependencies: XCTest, Foundation and HibossKit.
 
 import Foundation
-import HibossKit
+@testable import HibossKit
 import XCTest
 
 final class MessageThreadsTests: XCTestCase {
@@ -147,6 +147,42 @@ final class MessageThreadsTests: XCTestCase {
         XCTAssertEqual(threads[1].entries, [boss, direct, followUp])
         XCTAssertEqual(threads[1].replies, [boss])
         XCTAssertEqual(threads[1].outcome, .chosen(option: "Ship", source: "telegram"))
+    }
+
+    func testLongReplyChainVisitsEachLinkOnlyOnce() {
+        let count = 512
+        let replies = (1...count).map { i in
+            reply(String(i), body: "Next", parent: i == 1 ? "q" : String(i - 1))
+        }
+        let history = Array(replies.reversed()) + [question()]
+        let loaded = Dictionary(uniqueKeysWithValues: history.map { ($0.id.rawValue, $0) })
+        var reads = 0
+        let roots = MessageThread.rootIDs(history) { id in
+            reads += 1
+            return loaded[id]
+        }
+        XCTAssertEqual(roots, Array(repeating: "q", count: history.count))
+        XCTAssertLessThanOrEqual(reads, history.count * 2)
+        XCTAssertEqual(MessageThread.fold(history).first?.replies, Array(replies.reversed()))
+    }
+
+    func testCycleAndItsIncomingBranchesStayStandaloneInEitherOrder() {
+        let history = [reply("left", body: "A", parent: "right"), reply("right", body: "B", parent: "left"),
+                       reply("child", body: "C", parent: "left"), reply("next", body: "D", parent: "child")]
+        for rows in [history, Array(history.reversed())] {
+            let threads = MessageThread.fold(rows)
+            XCTAssertEqual(threads.map(\.message), rows)
+            XCTAssertTrue(threads.allSatisfy { $0.entries.isEmpty })
+        }
+    }
+
+    func testDuplicateRowsKeepTheirOwnParentWhileChildrenUseTheFirstOccurrence() {
+        let first = reply("duplicate", body: "first")
+        let last = reply("duplicate", body: "second", parent: nil)
+        let child = reply("child", body: "third", parent: "duplicate")
+        let threads = MessageThread.fold([first, last, question(), child])
+        XCTAssertEqual(threads.map(\.id), ["duplicate", "q"])
+        XCTAssertEqual(threads.last?.replies, [first, child])
     }
 
     private func question(options: [String] = ["Ship", "Hold"], status: String = "delivered",

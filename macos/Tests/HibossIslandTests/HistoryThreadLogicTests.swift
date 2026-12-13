@@ -7,6 +7,25 @@ import XCTest
 @testable import HibossIsland
 
 final class HistoryThreadLogicTests: XCTestCase {
+    func testEmptySearchReusesTheExistingThreadBuffer() {
+        let threads = MessageThread.fold([message("question"), message("answer", parent: "question")])
+        let result = HistoryMessageLogic.filteredThreads(threads, segment: .all, searchText: " \n\t ")
+        threads.withUnsafeBufferPointer { original in
+            result.withUnsafeBufferPointer { filtered in
+                XCTAssertEqual(filtered.baseAddress, original.baseAddress)
+            }
+        }
+    }
+
+    func testSearchTermsStayWithinOneThreadMember() {
+        let history = [message("question", body: "Schedule"),
+                       message("answer", body: "Investigate first", parent: "question")]
+        let split = HistoryMessageLogic.filtered(history, segment: .all, searchText: "Schedule first")
+        XCTAssertTrue(split.isEmpty)
+        let reply = HistoryMessageLogic.filtered(history, segment: .all, searchText: " FIRST\nInvestigate ")
+        XCTAssertEqual(reply.map(\.id), ["question"])
+    }
+
     func testReplyOnlySearchKeepsTheParentAndNeverCreatesAnOrphan() {
         let history = [message("question", body: "Choose a plan"),
                        message("answer", body: "Investigate first", parent: "question")]
