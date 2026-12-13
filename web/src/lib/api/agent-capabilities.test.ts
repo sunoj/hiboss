@@ -8,18 +8,22 @@ const legacy: AgentResponse = {
 	id: 'fixture', name: 'Builder', role: 'builder', last_used_at: null, created_at: '2026-09-12T00:00:00Z'
 };
 
+const index = (row: AgentResponse) => new Map([[row.id, row]]);
+
 describe('agent capability fields', () => {
 	it('uses legacy integration metadata when kind is absent', () => {
-		expect(isIntegrationMessage({ agent_id: legacy.id, metadata: { source: 'webhook' } }, [legacy])).toBe(true);
-		expect(isIntegrationMessage({ agent_id: legacy.id, metadata: null }, [legacy])).toBe(false);
+		expect(isIntegrationMessage(
+			{ agent_id: legacy.id, metadata: { source: 'webhook' } }, index(legacy))).toBe(true);
+		expect(isIntegrationMessage({ agent_id: legacy.id, metadata: null }, index(legacy))).toBe(false);
 		expect(canSetAgentAdmin(legacy, 'admin')).toBe(false);
 	});
 
 	it('uses explicit kind and only exposes the switch to admins when supported', () => {
-		expect(isIntegrationMessage({ agent_id: legacy.id, metadata: null }, [{ ...legacy, kind: 'integration' }]))
+		expect(isIntegrationMessage({ agent_id: legacy.id, metadata: null },
+			index({ ...legacy, kind: 'integration' })))
 			.toBe(true);
 		expect(isIntegrationMessage({ agent_id: legacy.id, metadata: { integration: true } },
-			[{ ...legacy, kind: 'agent' }])).toBe(false);
+			index({ ...legacy, kind: 'agent' }))).toBe(false);
 		const agent = { ...legacy, admin: false };
 		expect(canSetAgentAdmin(agent, 'admin')).toBe(true);
 		expect(canSetAgentAdmin(agent, 'manager')).toBe(false);

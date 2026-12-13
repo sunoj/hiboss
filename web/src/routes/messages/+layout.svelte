@@ -47,7 +47,7 @@
 			if (chip === 'needs' && inputs.settled.has(message.id)) return false;
 			if (chip === 'fromAgents' && message.direction !== 'agent_to_boss') return false;
 			if (chip === 'fromMe' && message.direction !== 'boss_to_agent') return false;
-			if (chip === 'integrations' && !isIntegrationMessage(message, agentDirectory.rows)) {
+			if (chip === 'integrations' && !isIntegrationMessage(message, agentDirectory.byId)) {
 				return false;
 			}
 			const search = filters.search.trim().toLocaleLowerCase();

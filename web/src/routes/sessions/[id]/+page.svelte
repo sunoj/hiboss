@@ -41,9 +41,8 @@
 	let generation = 0;
 	let refreshPending = false;
 	const id = $derived(page.params.id ?? '');
-	const integration = $derived(agentDirectory.rows.some(({ id, kind }) =>
-		id === session?.agent_id && kind === 'integration')
-		|| messages.some((message) => isIntegrationMessage(message, agentDirectory.rows)));
+	const integration = $derived(agentDirectory.byId.get(session?.agent_id ?? '')?.kind === 'integration'
+		|| messages.some((message) => isIntegrationMessage(message, agentDirectory.byId)));
 	let capabilitiesReady = $state(false);
 	const target = $derived(!integration && session?.status !== 'completed'
 		? messages.findLast((message) => message.direction === 'agent_to_boss' && !isDecision(message)) : undefined);

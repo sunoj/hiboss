@@ -7,9 +7,13 @@ import { isDecision } from '$lib/decisions/decision';
 export function mergeTranscript(
 	existing: MessageResponse[], incoming: MessageResponse[]
 ): MessageResponse[] {
-	const unique = new Map(existing.map((message) => [message.id, message]));
+	const unique = new Map<string, MessageResponse>();
+	for (const message of existing) unique.set(message.id, message);
 	for (const message of incoming) unique.set(message.id, message);
-	return [...unique.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+	if (unique.size < 2) return [...unique.values()];
+	const dated = Array.from(unique.values(), message => ({ message, time: Date.parse(message.created_at) }));
+	dated.sort((a, b) => a.time - b.time);
+	return dated.map(({ message }) => message);
 }
 
 export function linkDecisionReplies(messages: MessageResponse[]): MessageResponse[] {

@@ -4,9 +4,9 @@
 import type { AgentResponse, MessageResponse } from './types';
 
 export function isIntegrationMessage(
-	message: Pick<MessageResponse, 'agent_id' | 'metadata'>, agents: AgentResponse[]
+	message: Pick<MessageResponse, 'agent_id' | 'metadata'>, agents: ReadonlyMap<string, AgentResponse>
 ): boolean {
-	const kind = agents.find(({ id }) => id === message.agent_id)?.kind;
+	const kind = agents.get(message.agent_id)?.kind;
 	if (kind !== undefined) return kind === 'integration';
 	const metadata = message.metadata;
 	return metadata?.integration === true || metadata?.source === 'webhook'

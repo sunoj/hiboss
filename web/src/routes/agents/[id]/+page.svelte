@@ -9,7 +9,7 @@
 	import { apiErrorMessage } from '$lib/api/types';
 	import AgentDrawer from '../AgentDrawer.svelte';
 
-	const agent = $derived(agentDirectory.rows.find((row) => row.id === page.params.id));
+	const agent = $derived(agentDirectory.byId.get(page.params.id ?? ''));
 	let error = $state('');
 
 	async function load() {

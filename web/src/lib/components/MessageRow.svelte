@@ -24,7 +24,7 @@
 		<time class="time" datetime={message.created_at} title={formatDateTime(message.created_at)}>{when}</time>
 	</div>
 	<p class="body">{truncateBody(message.body, 160)}</p>
-	{#if isIntegrationMessage(message, agentDirectory.rows)}
+	{#if isIntegrationMessage(message, agentDirectory.byId)}
 		<span class="badge">{t('console.integration')}</span>
 	{:else if message.direction === 'agent_to_agent'}
 		<span class="badge">{t('console.peer')}</span>

@@ -25,7 +25,7 @@
 	const from = $derived(page.url.searchParams.get('from'));
 	const back = $derived(from === 'today' ? '/' : from === 'session' && message?.session_id
 		? '/sessions/' + encodeURIComponent(message.session_id) : '/messages');
-	const integration = $derived(message ? isIntegrationMessage(message, agentDirectory.rows) : false);
+	const integration = $derived(message ? isIntegrationMessage(message, agentDirectory.byId) : false);
 	const gallery = $derived(message ? imageAttachments([message, ...earlier]) : []);
 	let capabilitiesReady = $state(false);
 

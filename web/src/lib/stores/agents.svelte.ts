@@ -6,6 +6,13 @@ import type { AgentResponse } from '$lib/api/types';
 
 class AgentDirectory {
 	rows = $state<AgentResponse[]>([]);
+	readonly byId: ReadonlyMap<string, AgentResponse> = $derived.by(() => {
+		const index = new Map<string, AgentResponse>();
+		for (const agent of this.rows) {
+			if (!index.has(agent.id)) index.set(agent.id, agent);
+		}
+		return index;
+	});
 	loaded = $state(false);
 	private client: BossApiClient | null = null;
 	private pending: Promise<void> | null = null;

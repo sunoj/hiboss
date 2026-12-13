@@ -101,7 +101,7 @@
 		<h2>{t('console.delivered')} <a class="more" href="/messages">{t('console.allMessages')}</a></h2>
 		<div class="rows">
 			{#each delivered as message (message.id)}
-				{@const integration = isIntegrationMessage(message, agentDirectory.rows)}
+				{@const integration = isIntegrationMessage(message, agentDirectory.byId)}
 				<ConsoleRow href={'/messages/' + encodeURIComponent(message.id) + '?from=today'} title={message.body}
 					subtitle={[message.session_label, message.agent_name, integration && t('console.integration')]
 						.filter(Boolean).join(' · ')}
