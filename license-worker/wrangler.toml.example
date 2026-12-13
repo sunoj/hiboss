@@ -1,0 +1,23 @@
+# HiBoss Pro license Worker (Stripe Checkout + Webhooks + Ed25519 key issuer).
+# Copy to wrangler.toml and fill in placeholders; keep secrets out of git.
+name = "hiboss-license"
+main = "src/index.ts"
+compatibility_date = "2025-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hiboss-licenses"
+database_id = "<your-d1-database-id>"
+migrations_dir = "migrations"
+
+[vars]
+PUBLIC_ORIGIN = "https://license.hiboss.org"
+# Optional: set to a Stripe Price ID (e.g. price_...) for the $1.99 launch price.
+# When omitted, checkout creates inline line item pricing for $1.99 USD (regular $3.99).
+STRIPE_PRICE_ID = ""
+
+# Secrets (configure via `wrangler secret put <NAME>`, NEVER commit):
+#   STRIPE_API_KEY               Restricted API key (rk_...) with Checkout Sessions write access
+#   STRIPE_WEBHOOK_SECRET        Webhook signing secret (whsec_...) for /v1/webhooks/stripe
+#   LICENSE_SIGNING_PRIVATE_KEY  Base64-encoded PKCS#8 Ed25519 private key from `npm run keygen`

@@ -1,0 +1,22 @@
+{
+  "name": "hiboss-license-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler d1 migrations apply hiboss-licenses --remote && wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "keygen": "node scripts/keygen.mjs",
+    "test": "node --test test/*.node-test.mjs"
+  },
+  "dependencies": {
+    "hono": "^4.0.0",
+    "stripe": "^23.2.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.0.0",
+    "typescript": "^5.7.0",
+    "wrangler": "^4.0.0"
+  }
+}
