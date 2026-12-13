@@ -12,7 +12,7 @@ import { askTimeoutSeconds, waitForReply } from './ask-wait.js';
 import { loadAgentSigner, signAction, signSend } from './agent-signer.js';
 import { enumField, fail, field, formatAskResult, formatReplyBody, formatMessageList, formatSessionList, latestReply as latestReplyFromList, ok, tool } from './tool-helpers.js';
 import { assuranceLabel, verifyMessage, verifyMessages, type VerifiableMessage } from './message-security.js';
-import { parseEvents } from './sse-events.js';
+import { makeParser } from './sse-events.js';
 import { loadConfig, type Config } from './config.js';
 
 type Message = VerifiableMessage & { priority?: string; type?: string | null; agent_name?: string | null; agent_id?: string; status?: string; replies?: Message[] };
@@ -192,17 +192,13 @@ async function streamMessages(controller: AbortController): Promise<void> {
   if (!response.ok || !response.body) throw new Error(`SSE connect failed: ${response.status}`);
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
-  let buffer = '';
-  let event = '';
-  let data = '';
+  const push = makeParser(async (raw) => {
+    await forwardMessage(mcp, JSON.parse(raw) as Message);
+  });
   while (!mustState().stopping) {
     const chunk = await reader.read();
     if (chunk.done) break;
-    buffer += decoder.decode(chunk.value, { stream: true });
-    ({ buffer, event, data } = await parseEvents(buffer, event, data, async (raw) => {
-      const msg = JSON.parse(raw) as Message;
-      await forwardMessage(mcp, msg);
-    }));
+    await push(decoder.decode(chunk.value, { stream: true }));
   }
 }
 

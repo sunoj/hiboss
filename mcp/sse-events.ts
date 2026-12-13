@@ -1,29 +1,37 @@
-// Parses incremental server-sent event buffers for the MCP transport loop.
-// Exports parseEvents while preserving partial event and data state.
-// Depends only on async message callbacks.
+// Parses incremental server-sent event chunks for a single MCP connection.
+// Only explicit message events are forwarded, with backpressure from the receiver.
 
-export interface EventParserState {
-  readonly buffer: string;
-  readonly event: string;
-  readonly data: string;
-}
+export function makeParser(onMessage: (raw: string) => Promise<void>) {
+  const fragments: string[] = [];
+  const data: string[] = [];
+  let event = '';
 
-export async function parseEvents(
-  buffer: string,
-  event: string,
-  data: string,
-  onMessage: (raw: string) => Promise<void>,
-): Promise<EventParserState> {
-  const lines = buffer.split('\n');
-  buffer = lines.pop() ?? '';
-  for (const line of lines) {
-    if (line.startsWith('event:')) event = line.slice(6).trim();
-    else if (line.startsWith('data:')) data += line.slice(5).trim();
-    else if (line === '') {
-      if (event === 'message' && data) await onMessage(data);
-      event = '';
-      data = '';
+  return async (chunk: string): Promise<void> => {
+    let start = 0;
+    while (start < chunk.length) {
+      const end = chunk.indexOf('\n', start);
+      if (end === -1) {
+        fragments.push(chunk.slice(start));
+        return;
+      }
+      let line = chunk.slice(start, end);
+      start = end + 1;
+      // A split line is assembled once, regardless of how many packets it spans.
+      if (fragments.length) {
+        fragments.push(line);
+        line = fragments.join('');
+        fragments.length = 0;
+      }
+      if (line.endsWith('\r')) line = line.slice(0, -1);
+      if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('data:')) {
+        data.push(line.slice(line[5] === ' ' ? 6 : 5));
+      } else if (line === '') {
+        const raw = event === 'message' ? data.join('\n') : '';
+        event = '';
+        data.length = 0;
+        if (raw) await onMessage(raw);
+      }
     }
-  }
-  return { buffer, event, data };
+  };
 }
