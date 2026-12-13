@@ -63,16 +63,26 @@ A hot client-polled endpoint or a new cron step gets a read path the same way. R
 | `sessions-delta` | endpoint, ≤ 8 statements | — | 62 / 62 | 100 |
 | `interaction-requests` | endpoint | — | 14 / 14 | 100 |
 | `cron-every-5-min` | cron | — | 9 / 9 | 100 |
-| `cron-hourly` | cron, exempt | — | 8,038 / 16,043 | ceiling 25,000 |
+| `boss-session-notes` | endpoint, ≤ 10 statements | — | 289 / 289 | 300 |
+| `agent-session-notes` | endpoint, ≤ 8 statements | — | 264 / 264 | 300 |
+| `panel-requests` | endpoint, ≤ 8 statements | — | 28 / 28 | 120 |
+| `cron-hourly` | cron | — | 83 / 49 | 150 |
 
 The active-panel measurement includes eleven active panels at N. The scheduled settlement driver
 ends eight silent panels before the 2N reading, leaving three active panels. Both measurements
 used five statements per request.
 
 The N measurements run first, so the N connect and the first polls also read the live rows that
-the fixture inserted moments earlier. `cron-hourly` adds the abandoned-ask sweep. It runs 24 times
-a day and visits every open `agent_to_boss` row without a deadline; its ask predicate is JSON,
-so no plain index narrows it.
+the fixture inserted moments earlier. The hourly sweep uses the partial index from migration 0083.
+Its predicate matches the open, deadline-free asks in `abandoned-asks.ts`. The range on
+`julianday(created_at)` handles both SQLite and ISO timestamps. The table reports the higher
+of two consecutive calls per history size. The second call at each size read 19 rows.
+
+For 50 notes, ordered image metadata is projected from the note image primary key. With
+authorization and replies included, the boss endpoint issues nine statements and the agent
+endpoint issues six. For 11 questionnaires on one panel, the joined list issues five statements
+including access checks. The statement caps protect against per-item calls independently of
+the number of rows read.
 
 ### Repeat sites and what the scan detects
 
