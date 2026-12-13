@@ -93,7 +93,8 @@ export async function verifyLicenseKey(
   );
   if (!ok) return null;
   try {
-    const decoded = JSON.parse(new TextDecoder().decode(fromBase64Flexible(payloadSegment))) as LicensePayload;
+    const bytes = fromBase64Flexible(payloadSegment);
+    const decoded = JSON.parse(new TextDecoder().decode(bytes)) as LicensePayload;
     if (decoded.v !== 1 || decoded.plan !== 'pro_lifetime' || !decoded.id || !decoded.issued_at) {
       return null;
     }

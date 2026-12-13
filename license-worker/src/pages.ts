@@ -12,6 +12,80 @@ export const CSP_HEADER = [
   "form-action 'none'",
 ].join('; ');
 
+const pageStyles = `
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 48px 20px;
+      display: flex;
+      justify-content: center;
+    }
+    main {
+      max-width: 560px;
+      width: 100%;
+      border: 1px solid rgba(128,128,128,.25);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: .06em;
+      background: linear-gradient(135deg,#f59e0b,#f97316);
+      color: #fff;
+    }
+    h1 {
+      margin: 14px 0 8px;
+      font-size: 24px;
+    }
+    p {
+      line-height: 1.5;
+      opacity: .82;
+    }
+    pre {
+      overflow-x: auto;
+      padding: 14px;
+      border-radius: 10px;
+      background: rgba(128,128,128,.12);
+      font-size: 12px;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+    .actions:not([hidden]) {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      border: 0;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg,#f59e0b,#f97316);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: rgba(128,128,128,.16);
+      color: inherit;
+    }
+  </style>`;
+
 function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, '&amp;')
@@ -29,19 +103,7 @@ export function renderSuccessPage(sessionId: string): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>HiBoss Pro — License Key</title>
-  <style>
-    :root { color-scheme: light dark; }
-    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; padding: 48px 20px; display: flex; justify-content: center; }
-    main { max-width: 560px; width: 100%; border: 1px solid rgba(128,128,128,.25); border-radius: 16px; padding: 28px; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; letter-spacing: .06em; background: linear-gradient(135deg,#f59e0b,#f97316); color: #fff; }
-    h1 { margin: 14px 0 8px; font-size: 24px; }
-    p { line-height: 1.5; opacity: .82; }
-    pre { overflow-x: auto; padding: 14px; border-radius: 10px; background: rgba(128,128,128,.12); font-size: 12px; word-break: break-all; white-space: pre-wrap; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; cursor: pointer; border: 0; }
-    .btn-primary { background: linear-gradient(135deg,#f59e0b,#f97316); color: #fff; }
-    .btn-secondary { background: rgba(128,128,128,.16); color: inherit; }
-  </style>
+${pageStyles}
 </head>
 <body>
   <main>
@@ -54,7 +116,13 @@ export function renderSuccessPage(sessionId: string): string {
       <button class="btn btn-secondary" id="copy-btn" type="button">Copy License Key</button>
     </div>
   </main>
-  <script>
+${deliveryScript(safeId)}
+</body>
+</html>`;
+}
+
+function deliveryScript(safeId: string): string {
+  return `<script>
     const sessionId = ${JSON.stringify(safeId)};
     const statusEl = document.getElementById('status');
     const keyEl = document.getElementById('key');
@@ -70,7 +138,8 @@ export function renderSuccessPage(sessionId: string): string {
         if (res.ok) {
           const data = await res.json();
           if (data.status === 'fulfilled' && data.license_key) {
-            statusEl.textContent = 'Your HiBoss Pro lifetime license key is ready. Activate it in HiBoss Island on Mac — once connected to your HiBoss server, your iPhone syncs automatically.';
+            statusEl.textContent = 'Your lifetime license is ready. Activate it on your Mac. ' +
+              'Connect your iPhone to the same HiBoss server to sync it.';
             keyEl.textContent = data.license_key;
             keyEl.hidden = false;
             activateEl.href = 'hiboss://activate?key=' + encodeURIComponent(data.license_key);
@@ -82,7 +151,7 @@ export function renderSuccessPage(sessionId: string): string {
             return;
           }
           if (data.status === 'failed') {
-            statusEl.textContent = 'Your payment did not complete. Please return to HiBoss Island to try again.';
+            statusEl.textContent = 'Payment did not complete. Return to HiBoss Island to try again.';
             return;
           }
         }
@@ -90,13 +159,11 @@ export function renderSuccessPage(sessionId: string): string {
       if (attempts < 20) {
         setTimeout(poll, 1500);
       } else {
-        statusEl.textContent = 'Payment is still confirming. Refresh this page in a moment to retrieve your license key.';
+        statusEl.textContent = 'Payment is still confirming. Refresh this page to check again.';
       }
     }
     poll();
-  </script>
-</body>
-</html>`;
+  </script>`;
 }
 
 export function renderCancelledPage(): string {
@@ -106,11 +173,7 @@ export function renderCancelledPage(): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>HiBoss Pro — Checkout Cancelled</title>
-  <style>
-    :root { color-scheme: light dark; }
-    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; padding: 48px 20px; display: flex; justify-content: center; }
-    main { max-width: 480px; width: 100%; border: 1px solid rgba(128,128,128,.25); border-radius: 16px; padding: 28px; }
-  </style>
+${pageStyles}
 </head>
 <body>
   <main>

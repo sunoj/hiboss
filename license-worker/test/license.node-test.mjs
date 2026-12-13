@@ -120,8 +120,11 @@ test('Stripe fulfillment gates on payment_status and handles async payment event
     pkcs8,
   );
   assert.equal(replay.license?.license_key, paid.license.license_key);
+});
 
-  // Failed async payment marks failed.
+test('failed async payments mark the checkout failed', async () => {
+  const { pkcs8 } = await createEd25519Pair();
+  const db = makeTestD1();
   const failed = await processStripeEvent(
     {
       id: 'evt_4',
@@ -168,4 +171,12 @@ test('concurrent deliveries share one key and late failures cannot replace it', 
   const lateFailure = { ...event, type: 'checkout.session.async_payment_failed' };
   await processStripeEvent(lateFailure, db, pkcs8);
   assert.ok(db.get(session.id).license_key === a.license.license_key);
+});
+
+test('checkout page keeps activation and copy controls hidden while awaiting a key', async () => {
+  const { renderSuccessPage } = await import('../src/pages.ts');
+  const page = renderSuccessPage('cs_fixture');
+  assert.match(page, /id="actions" hidden/);
+  assert.doesNotMatch(page, /\.actions\s*\{[^}]*display:\s*flex/);
+  assert.match(page, /actionsEl\.hidden = false/);
 });
