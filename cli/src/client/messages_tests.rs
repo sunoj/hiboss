@@ -73,3 +73,44 @@ async fn wait_for_delivery_returns_after_queue_is_left() {
         .expect("delivery state");
     assert_eq!(status, "delivered");
 }
+
+#[tokio::test]
+async fn poll_reuses_the_message_connection() {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    use tokio::net::TcpListener;
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = async {
+        let (socket, _) = listener.accept().await.unwrap();
+        let mut reader = BufReader::new(socket);
+        for expected in ["GET /api/messages/m ", "POST /api/messages/m/poll?timeout=5 "] {
+            let mut line = String::new();
+            tokio::select! {
+                result = reader.read_line(&mut line) => { result.unwrap(); }
+                _ = listener.accept() => panic!("poll opened another connection"),
+            }
+            assert!(line.starts_with(expected), "{line}");
+            loop {
+                line.clear();
+                assert_ne!(reader.read_line(&mut line).await.unwrap(), 0);
+                if line == "\r\n" {
+                    break;
+                }
+            }
+            let body = r#"{"id":"m","status":"delivered"}"#;
+            let response = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            reader.get_mut().write_all(response.as_bytes()).await.unwrap();
+        }
+    };
+    let client = super::HiBossClient::new(&format!("http://{address}"), "test-key");
+    let calls = async {
+        assert_eq!(client.get_message("m").await.unwrap().id, "m");
+        assert_eq!(client.poll_reply("m", 5).await.unwrap().id, "m");
+    };
+    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        tokio::join!(server, calls);
+    })
+    .await
+    .unwrap();
+}

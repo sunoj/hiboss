@@ -86,7 +86,6 @@ pub struct HiBossClient {
     base_url: String,
     api_key: String,
     http: Client,
-    poll_http: Client,
 }
 impl HiBossClient {
     client_endpoints! {
@@ -103,11 +102,6 @@ impl HiBossClient {
             http: Client::builder()
                 .connect_timeout(Duration::from_secs(10))
                 .timeout(Duration::from_secs(30))
-                .build()
-                .expect("failed to build HTTP client"),
-            poll_http: Client::builder()
-                .connect_timeout(Duration::from_secs(10))
-                .timeout(Duration::from_secs(120))
                 .build()
                 .expect("failed to build HTTP client"),
         }

@@ -173,9 +173,7 @@ impl HiBossClient {
     pub async fn poll_reply(&self, id: &str, timeout: u32) -> Result<PollResponse, Box<dyn Error>> {
         let poll_timeout = u64::from(timeout).saturating_add(30).max(120);
         let resp = self
-            .poll_http
-            .post(format!("{}/api/messages/{}/poll", self.base_url, id))
-            .bearer_auth(&self.api_key)
+            .request(Method::POST, &format!("/api/messages/{id}/poll"))
             .query(&[("timeout", timeout.to_string())])
             .timeout(Duration::from_secs(poll_timeout))
             .send()
