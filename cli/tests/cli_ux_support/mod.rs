@@ -91,7 +91,7 @@ impl Sandbox {
         Self::outcome(child.wait_with_output().expect("hiboss output"))
     }
 
-    fn execute(&self, args: &[&str], extra: &[(&str, &str)]) -> Outcome {
+    pub(super) fn execute(&self, args: &[&str], extra: &[(&str, &str)]) -> Outcome {
         let output = self
             .command(args, extra)
             .stdin(Stdio::null())

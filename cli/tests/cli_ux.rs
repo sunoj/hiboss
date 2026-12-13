@@ -206,3 +206,21 @@ fn config_commands_work_without_a_config_file() {
     let out = sandbox.run(&["config", "get", "server"]);
     assert_eq!(out.stdout.trim(), "https://hiboss.invalid");
 }
+
+#[test]
+fn local_commands_do_not_start_tokio_workers() {
+    let sandbox = Sandbox::new();
+    sandbox.write_config(r#"{"server":"https://hiboss.invalid","key":"synthetic-test-key"}"#);
+    // Tokio rejects zero workers when it builds a multi-thread runtime.
+    let env = [("TOKIO_WORKER_THREADS", "0")];
+    for args in [
+        &["--version"][..],
+        &["--help"],
+        &["panel", "guide"],
+        &["whoami"],
+        &["hook", "post-tool-use"],
+    ] {
+        let out = sandbox.execute(args, &env);
+        assert_eq!(out.code, 0, "{args:?}: {}", out.stderr);
+    }
+}

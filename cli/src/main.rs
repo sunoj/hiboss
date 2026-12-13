@@ -84,9 +84,8 @@ enum Commands {
     Note(SubcommandArgs<hiboss::commands::note::NoteCommand>),
 }
 
-#[tokio::main]
-async fn main() {
-    if let Err(err) = run().await {
+fn main() {
+    if let Err(err) = run() {
         let msg = err.to_string();
         if err.is::<DispatchedAsk>() {
             eprintln!("{msg}");
@@ -119,19 +118,30 @@ async fn main() {
     }
 }
 
-async fn run() -> Result<(), Box<dyn Error>> {
+fn run() -> Result<(), Box<dyn Error>> {
     let matches = help::grouped_root_command(Cli::command()).get_matches();
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|err| err.exit());
-    if run_offline(&cli.command).await? {
+    if run_offline(&cli.command)? {
         return Ok(());
     }
-    let mut config = config::load_config()?;
-    if run_local(&cli.command, &mut config).await? {
+    let config = config::load_config()?;
+    if let Commands::Whoami(args) = &cli.command {
+        return whoami::run(args, &config);
+    }
+    drive(run_async(&cli.command, config))
+}
+
+fn drive(task: impl Future<Output = Result<(), Box<dyn Error>>>) -> Result<(), Box<dyn Error>> {
+    tokio::runtime::Runtime::new()?.block_on(task)
+}
+
+async fn run_async(command: &Commands, mut config: config::Config) -> Result<(), Box<dyn Error>> {
+    if run_local(command, &mut config).await? {
         return Ok(());
     }
     let credential = config::resolve_credentials(&config)?;
     let client = client::HiBossClient::new(&credential.server, &credential.key);
-    run_remote(&cli.command, &config, &client).await
+    run_remote(command, &config, &client).await
 }
 
 async fn run_remote(
@@ -174,11 +184,11 @@ async fn run_remote(
 }
 
 /// Commands that do not require parseable configuration in the top-level dispatcher.
-async fn run_offline(command: &Commands) -> Result<bool, Box<dyn Error>> {
+fn run_offline(command: &Commands) -> Result<bool, Box<dyn Error>> {
     match command {
         Commands::Ask(_) if RuntimeIdentity::detect().is_dispatched() => return Err(DispatchedAsk.into()),
-        Commands::Hook(args) => hook::run(args).await?,
-        Commands::Setup(args) if args.command.is_none() => onboarding::run(args).await?,
+        Commands::Hook(args) => hook::run_inline(args).unwrap_or_else(|| drive(hook::run(args)))?,
+        Commands::Setup(args) if args.command.is_none() => drive(onboarding::run(args))?,
         Commands::Setup(args) => setup::run(args)?,
         Commands::Panel(args) => match &args.command {
             panel::PanelCommand::Guide => {
@@ -206,7 +216,6 @@ async fn run_local(
     match command {
         Commands::Config(command) => config_cmd::run(&command.command, config).await?,
         Commands::Doctor(args) => doctor::run(args, config).await?,
-        Commands::Whoami(args) => whoami::run(args, config)?,
         Commands::Daemon(args) => daemon::run(args).await?,
         _ => return Ok(false),
     }

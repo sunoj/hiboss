@@ -1,5 +1,5 @@
 // Purpose: Provide the Claude Code hook orchestration for hiboss CLI events.
-// Exports: HookArgs, HookEvent, run().
+// Exports: HookArgs, HookEvent, run_inline(), run().
 // Dependencies: clap, crate::client, crate::config, crate::session, std::fs, std::process, std::time.
 
 use crate::session;
@@ -35,13 +35,26 @@ pub enum HookEvent {
     Stop,
 }
 
-pub async fn run(args: &HookArgs) -> Result<(), Box<dyn Error>> {
+/// Dispatch local hooks before starting any async workers in the CLI process.
+pub fn run_inline(args: &HookArgs) -> Option<Result<(), Box<dyn Error>>> {
     if args.codex_input {
-        return super::codex_hook::run(&args.event);
+        return Some(super::codex_hook::run(&args.event));
+    }
+    if matches!(args.event, HookEvent::PostToolUse) {
+        // Hook failures must never interrupt the calling tool.
+        let _ = run_post_tool_use();
+        return Some(Ok(()));
+    }
+    None
+}
+
+pub async fn run(args: &HookArgs) -> Result<(), Box<dyn Error>> {
+    if let Some(result) = run_inline(args) {
+        return result;
     }
     let _ = match &args.event {
         HookEvent::SessionStart => super::hook_start::run().await,
-        HookEvent::PostToolUse => run_post_tool_use(),
+        HookEvent::PostToolUse => unreachable!("handled inline"),
         HookEvent::BgCheck => run_bg_check().await,
         // A dispatched agent reports to its dispatcher; Stop never waits on the boss.
         HookEvent::Stop if crate::runtime::RuntimeIdentity::detect().is_dispatched() => {
