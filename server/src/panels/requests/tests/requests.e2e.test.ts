@@ -25,6 +25,22 @@ describe('durable questionnaires', () => {
     expect((await SELF.fetch(`${base}/interaction-requests/${requestId}/submissions/${id}/ack`, { method: 'POST', headers: authHeaders() })).status).toBe(200);
     expect(await (await read(requestId)).json()).toMatchObject({ submission: { delivery: 'delivered' } });
   });
+  it('lists the current revision and receipt without exposing storage columns', async () => {
+    const { panelId, requestId } = await publish();
+    const url = `${base}/panels/${panelId}/requests`;
+    const list = async () => {
+      const result = await SELF.fetch(url, { headers: bossHeaders });
+      expect(result.status).toBe(200);
+      return result.json();
+    };
+    expect(await list()).toEqual({ needsInput: true, requests: [await (await read(requestId)).json()] });
+    const id = crypto.randomUUID();
+    expect((await submit(requestId, { count: 5 }, id)).status).toBe(201);
+    expect(await list()).toEqual({ needsInput: false, requests: [await (await read(requestId)).json()] });
+    const ack = `${base}/interaction-requests/${requestId}/submissions/${id}/ack`;
+    expect((await SELF.fetch(ack, { method: 'POST', headers: authHeaders() })).status).toBe(200);
+    expect(await list()).toEqual({ needsInput: false, requests: [await (await read(requestId)).json()] });
+  });
   it('validates required, typed and unexpected answers without resolving the request', async () => {
     const { requestId } = await publish();
     for (const answers of [{}, { count: '4' }, { count: 11 }, { count: 4, hidden: true }]) expect((await submit(requestId, answers)).status).toBe(422);

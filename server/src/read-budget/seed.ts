@@ -43,6 +43,7 @@ export async function seedLiveState(): Promise<void> {
   await env.DB.prepare("UPDATE panels SET session_id = 'rb-session-0' WHERE panel_id LIKE 'rb-silent-%'").run();
   await env.DB.prepare("UPDATE sessions SET last_seen_at = datetime('now', '-2 days') WHERE id = 'rb-session-0'").run();
   await seedPanels('rb-live', 3, hourAgo, 'running', 'open');
+  await seedLists();
   await seedWebhook();
 }
 
@@ -128,4 +129,21 @@ async function seedPanels(prefix: string, count: number, createdAt: string, task
   await env.DB.prepare(`INSERT INTO interaction_revisions (request_id, revision, definition_json)
     SELECT request_id, 1, '{"title":"Intake"}' FROM interaction_requests WHERE request_id LIKE ? || '-p-%'`)
     .bind(prefix).run();
+}
+
+// Keep list sizes fixed while the rest of the history doubles.
+async function seedLists(): Promise<void> {
+  await env.DB.prepare(`WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x + 1 FROM n WHERE x < 50)
+    INSERT INTO session_notes (id, session_id, agent_id, boss_id, body)
+    SELECT 'rb-note-' || x, ?, ?, ?, 'Note' FROM n`).bind(STREAM_SESSION, AGENTS[0], BOSS_ID).run();
+  await env.DB.prepare(`INSERT INTO session_note_images (note_id, idx, content_type, bytes, r2_key)
+    SELECT id, 0, 'image/png', 42, id FROM session_notes WHERE id LIKE 'rb-note-%0'`).run();
+  await env.DB.prepare(`WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x + 1 FROM n WHERE x < 10)
+    INSERT INTO interaction_requests (request_id, panel_id, revision, state, blocking,
+      idempotency_key, request_hash, created_at)
+    SELECT 'rb-list-' || x, 'rb-live-p-0', 1, 'withdrawn', 0, 'list-' || x, 'h', datetime('now')
+    FROM n`).run();
+  await env.DB.prepare(`INSERT INTO interaction_revisions (request_id, revision, definition_json)
+    SELECT request_id, 1, '{"title":"Earlier"}' FROM interaction_requests WHERE request_id LIKE 'rb-list-%'`)
+    .run();
 }

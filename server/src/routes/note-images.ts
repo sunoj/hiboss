@@ -60,11 +60,14 @@ Promise<{ body: string; images: UploadImage[] }> {
   return { body: text, images };
 }
 
-export async function withImages<T extends { id: string }>(env: Env, note: T):
-Promise<T & { images: NoteImage[] }> {
-  const images = await env.DB.prepare(`SELECT idx AS "index", content_type, bytes
-    FROM session_note_images WHERE note_id = ? ORDER BY idx`).bind(note.id).all<NoteImage>();
-  return { ...note, images: images.results };
+// The primary key on (note_id, idx) serves each ordered slice, capped at four images.
+export const NOTE_IMAGES = `(SELECT json_group_array(
+  json_object('index', idx, 'content_type', content_type, 'bytes', bytes))
+  FROM (SELECT idx, content_type, bytes FROM session_note_images WHERE note_id = n.id ORDER BY idx)
+) AS images_json`;
+
+export function withImages<T extends { images_json: string }>({ images_json, ...note }: T) {
+  return { ...note, images: JSON.parse(images_json) as NoteImage[] };
 }
 
 export async function noteImage(c: Context<{ Bindings: Env }>): Promise<Response> {

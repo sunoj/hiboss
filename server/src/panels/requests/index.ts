@@ -10,11 +10,12 @@ import { isRecord, type PanelContext } from '../definition/helpers';
 import { authorize, readRecord } from '../lifecycle/repository';
 import { faultResponse, PanelFault } from '../lifecycle/types';
 import { publishRequest, replaceRequest, withdrawRequest } from './mutations';
-import { requestResponse, requestRow, requireTargetBoss, submissionResponse, submissionRow } from './repository';
+import {
+  listRequests, requestResponse, requestRow, requireTargetBoss, submissionResponse, submissionRow,
+} from './repository';
 import { submitAnswer } from './submissions';
 import { notifyRequestWall } from './signals';
 import { pendingRequests } from './discovery';
-import type { RequestRow } from './types';
 import { parseQuestionnaire, parseSubmission } from './validation';
 
 export const panelRequestsRouter = new Hono<{ Bindings: Env }>();
@@ -61,10 +62,7 @@ panelRequestsRouter.post('/:id/requests', route(async c => {
 panelRequestsRouter.get('/:id/requests', route(async c => {
   const panelId = c.req.param('id')!;
   await authorize(c.env.DB, await readRecord(c.env.DB, panelId), identity(c), role(c));
-  const rows = await c.env.DB.prepare('SELECT * FROM interaction_requests WHERE panel_id = ? ORDER BY created_at, request_id').bind(panelId).all<RequestRow>();
-  const requests = await Promise.all(rows.results.map(row => requestResponse(c.env.DB, row)));
-  const needsInput = rows.results.some(row => row.blocking === 1 && row.state === 'open' && (!row.expires_at || Date.parse(row.expires_at) > Date.now()));
-  return c.json({ requests, needsInput });
+  return c.json(await listRequests(c.env.DB, panelId));
 }));
 interactionRequestsRouter.get('/:id', route(async c => {
   const row = await requestRow(c.env.DB, c.req.param('id')!, identity(c), role(c));

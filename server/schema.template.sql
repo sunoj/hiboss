@@ -295,6 +295,7 @@ CREATE TABLE channel_alerts_handled;
 CREATE INDEX idx_channel_alerts_handled_session;
 CREATE TABLE channel_alert_watermarks;
 CREATE INDEX idx_messages_channel_alerts;
+CREATE INDEX idx_messages_stale_asks;
 
 -- Message totals per agent and direction for page totals, kept by triggers on messages.
 CREATE TABLE message_counts;

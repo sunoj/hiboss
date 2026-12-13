@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seedDatabase } from '../test-helpers';
 import type { Measurement } from './drive';
 import { READ_PATHS, type ReadPath } from './read-paths';
-import { REPEAT_SITES } from './repeat-sites';
+import { REFRESH_SITES, REPEAT_SITES } from './repeat-sites';
 import { BOSS_TOKEN, seedHistoryLayer, seedLiveState } from './seed';
 
 // Rows a path may add when the history doubles: index depth and fixture noise, never a scan.
@@ -79,6 +79,7 @@ describe('read-budget gate', () => {
   it('meters every registered repeat site through a read path', () => {
     const ids = new Set(READ_PATHS.map((path) => path.id));
     for (const site of REPEAT_SITES) for (const path of site.paths) expect(ids.has(path), `${site.id} → ${path}`).toBe(true);
+    for (const [site, id] of Object.entries(REFRESH_SITES)) expect(ids.has(id), site).toBe(true);
     const metered = new Set(REPEAT_SITES.flatMap((site) => site.paths));
     for (const path of READ_PATHS.filter((entry) => entry.kind === 'loop')) expect(metered.has(path.id), path.id).toBe(true);
   });

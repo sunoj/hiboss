@@ -3,7 +3,7 @@
 import { Hono, type MiddlewareHandler } from 'hono';
 import type { Env } from '../types';
 import { apiAuth, getAgentId } from '../middleware/auth';
-import { noteImage, withImages } from './note-images';
+import { NOTE_IMAGES, noteImage, withImages } from './note-images';
 import { withReplies } from './note-replies';
 
 export interface Note {
@@ -15,10 +15,12 @@ export interface Note {
   status: 'pending' | 'read';
   created_at: string;
   read_at: string | null;
+  images_json: string;
 }
 export const NOTE_SELECT = `SELECT n.id, n.session_id, n.agent_id,
   COALESCE(b.name, 'Deleted boss') AS boss_name,
-  n.body, n.status, n.created_at, n.read_at FROM session_notes n LEFT JOIN bosses b ON b.id = n.boss_id`;
+  n.body, n.status, n.created_at, n.read_at, ${NOTE_IMAGES}
+  FROM session_notes n LEFT JOIN bosses b ON b.id = n.boss_id`;
 
 const routes = new Hono<{ Bindings: Env }>();
 routes.use('/:id/notes', apiAuth);
@@ -38,7 +40,7 @@ routes.get('/:id/notes', async (c) => {
     ${status === 'pending' ? "AND n.status = 'pending'" : ''} ORDER BY n.created_at, n.rowid`)
     .bind(c.req.param('id'), getAgentId(c)).all<Note>();
   const notes = await withReplies(c.env, rows.results);
-  return c.json({ notes: await Promise.all(notes.map(note => withImages(c.env, note))) });
+  return c.json({ notes: notes.map(withImages) });
 });
 routes.post('/:id/notes/read', async (c) => {
   const payload = await c.req.json<{ ids?: unknown }>().catch(() => null);

@@ -38,7 +38,7 @@ export async function createNote(c: Context<{ Bindings: Env }>, agent: string): 
   const key = c.req.header('Idempotency-Key');
   if (key !== undefined) {
     const original = await retry(c.env, boss, session, key);
-    if (original) return c.json(await withImages(c.env, (await withReplies(c.env, [original]))[0]), 200);
+    if (original) return c.json(withImages((await withReplies(c.env, [original]))[0]), 200);
   }
   const { body, images } = await notePayload(c);
   const id = crypto.randomUUID();
@@ -55,7 +55,7 @@ export async function createNote(c: Context<{ Bindings: Env }>, agent: string): 
       : await retry(c.env, boss, session, key);
     retained = note?.id === id;
     if (!note) throw new Error('created note not found');
-    return c.json(await withImages(c.env, (await withReplies(c.env, [note]))[0]), retained ? 201 : 200);
+    return c.json(withImages((await withReplies(c.env, [note]))[0]), retained ? 201 : 200);
   } finally {
     if (!retained) await Promise.allSettled(keys.map(key => c.env.ATTACHMENTS.delete(key)));
   }

@@ -26,3 +26,11 @@ export const REPEAT_SITES: RepeatSiteEntry[] = [
   { id: 'panels/relay/runtime/engine.ts#PanelEngine.persist', kind: 'alarm', paths: [], unmetered: PANEL_ALARM },
   { id: 'panels/relay/runtime/engine.ts#PanelEngine.finish', kind: 'alarm', paths: [], unmetered: PANEL_ALARM },
 ];
+
+// Client refreshes and the scheduler have no Worker timer for the static loop scanner to detect.
+export const REFRESH_SITES = {
+  'routes/session-notes.ts': 'agent-session-notes',
+  'routes/boss-session-notes.ts': 'boss-session-notes',
+  'panels/requests/index.ts': 'panel-requests',
+  'abandoned-asks.ts#expireStaleAsks': 'cron-hourly',
+} as const;
