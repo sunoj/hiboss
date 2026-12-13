@@ -96,8 +96,25 @@ it('does not consume a pairing code or issue a token for an archived boss', asyn
 function publish(key: string, targetBossId?: string): Promise<Response> {
   return SELF.fetch('https://test.local/api/panels', { method: 'POST', headers: { ...authHeaders(), 'Idempotency-Key': key }, body: JSON.stringify({
     protocolVersion: 2, targetBossId, sessionId: 'archive-session', taskKey: key, title: 'Archive test', catalogId: 'hiboss.panel', catalogVersion: 1,
-    spec: { root: 'text', elements: { text: { type: 'Text', props: { text: 'History stays' }, children: [] } } },
-    stateSchema: { type: 'object', required: ['task'], additionalProperties: false, properties: { task: { type: 'object', required: ['count'], additionalProperties: false, properties: { count: { type: 'integer' } } } } },
+    spec: {
+      root: 'count',
+      elements: {
+        count: {
+          type: 'Metric',
+          props: { label: 'History stays', value: { $state: '/task/count' } },
+          children: [],
+        },
+      },
+    },
+    stateSchema: {
+      type: 'object', required: ['task'], additionalProperties: false,
+      properties: {
+        task: {
+          type: 'object', required: ['count'], additionalProperties: false,
+          properties: { count: { type: 'integer' } },
+        },
+      },
+    },
     initialState: { task: { count: 0 } },
   }) });
 }
