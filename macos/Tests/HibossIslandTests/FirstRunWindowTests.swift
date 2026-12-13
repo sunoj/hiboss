@@ -24,7 +24,12 @@ final class FirstRunWindowTests: XCTestCase {
             let window = try await show(settings: settings, scheme: scheme, probe: probe, router: router)
             defer { window.close() }
             let name = scheme == .light ? "light" : "dark"
-            if let directory { try BoxWindowCaptureSupport.capture(window, directory: directory, name: "first-run-\(name)") }
+            if let folder = ProcessInfo.processInfo.environment["HIBOSS_SETTINGS_SHOTS"] {
+                try await SettingsWindowCapture.write(window, directory: folder, name: "welcome-\(name)")
+            }
+            if let directory {
+                try BoxWindowCaptureSupport.capture(window, directory: directory, name: "first-run-\(name)")
+            }
             XCTAssertNotNil(probe.anchors["firstRun.otherWays"])
             try click(try XCTUnwrap(probe.anchors["firstRun.otherWays"]), in: window)
             XCTAssertNotNil(router.tokenRequest)

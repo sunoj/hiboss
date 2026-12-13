@@ -38,6 +38,9 @@ final class FirstRunUITests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         launchSignedOut()
         let title = app.staticTexts["HiBoss"].firstMatch
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertFalse(app.staticTexts["Pair this iPhone"].exists)
+        }
         let scan = app.buttons["connect-scan-code"]
         XCTAssertTrue(scan.appears(timeout: 10))
         if app.windows.firstMatch.frame.width >= 900 {

@@ -49,7 +49,7 @@ extension ConnectView {
     private var pendingPairing: some View {
         PairingStep {
             DelayedProgressView(tint: Theme.ink2)
-            Text("Pairing this iPhone…").font(.hbH2)
+            Text("Pairing this device…").font(.hbH2)
                 .accessibilityIdentifier("connect-pairing-pending")
             Text("Redeeming the pairing code with your HiBoss server.")
                 .font(.hbSmall).foregroundStyle(Theme.ink2)
@@ -70,7 +70,7 @@ extension ConnectView {
                 .font(.title2).foregroundStyle(Theme.positive)
             Text("Paired").font(.hbH2)
                 .accessibilityIdentifier("connect-pairing-complete")
-            Text("This iPhone is connected and signs its replies with its own key.")
+            Text("This device is connected and signs its replies with its own key.")
                 .font(.hbSmall).foregroundStyle(Theme.ink2)
         } actions: {
             VStack(spacing: Space.xs) {

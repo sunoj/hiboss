@@ -74,7 +74,7 @@ struct ConnectView: View {
                     .padding(.vertical, Space.s)
             }
         } actions: {
-            Text("Pair this iPhone").font(.hbH3)
+            Text("Connect to HiBoss").font(.hbH3)
             Text("On a signed-in device, open Settings › Devices to get a pairing code.")
                 .font(.hbSmall).foregroundStyle(Theme.ink2)
                 .accessibilityIdentifier("connect-pairing-help")
@@ -90,6 +90,7 @@ struct ConnectView: View {
             ConnectAlternatives(onExploreDemo: DemoSession.shared.enter)
             if heightClass == .compact { SampleDecision() }
         }
+        .frame(maxWidth: 960)
     }
 
     @ViewBuilder

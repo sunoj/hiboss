@@ -25,7 +25,7 @@ struct PairingCodeEntryView: View {
         NavigationStack {
             OnboardingLayout {
                 PairingStep(separatesActions: false) {
-                    Text("Pair this iPhone").font(.hbH2)
+                    Text("Enter pairing code").font(.hbH2)
                     Text("""
                         On a device that is already signed in, choose Pair another device. \
                         Enter the server and the one-time code it shows.
