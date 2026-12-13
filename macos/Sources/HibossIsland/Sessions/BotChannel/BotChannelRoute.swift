@@ -19,11 +19,22 @@ enum BotChannelRoute {
 
     /// The newest warning or critical event's title, plain text; nil when none is recent.
     /// Uses the server's stamped class when present, so most messages are not parsed.
-    static func latestAlertTitle(messages: [HistoryMessage]) -> String? {
-        let newest = messages.filter { $0.direction != "boss_to_agent" }
-            .sorted { (ISODate.parse($0.createdAt) ?? .distantPast) > (ISODate.parse($1.createdAt) ?? .distantPast) }
-            .prefix(alertLookback)
-        for message in newest {
+    static func latestAlertTitle(messages: [HistoryMessage],
+                                 timestamp: (String) -> Date? = ISODate.parse) -> String? {
+        var newest: [(index: Int, date: Date)] = []
+        newest.reserveCapacity(alertLookback)
+        for index in messages.indices where messages[index].direction != "boss_to_agent" {
+            let date = timestamp(messages[index].createdAt) ?? .distantPast
+            if newest.count == alertLookback {
+                guard date > newest[alertLookback - 1].date else { continue }
+                newest.removeLast()
+            }
+            // Insert after existing ties to preserve the stable ordering of the original feed.
+            let insertion = newest.firstIndex { $0.date < date } ?? newest.endIndex
+            newest.insert((index, date), at: insertion)
+        }
+        for candidate in newest {
+            let message = messages[candidate.index]
             if let stamped = message.metadata?.channelClass, stamped.kind != .alert { continue }
             let event = BotEvent(message: message)
             guard event.kind == .alert else { continue }

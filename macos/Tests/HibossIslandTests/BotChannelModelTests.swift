@@ -44,6 +44,32 @@ final class BotChannelModelTests: XCTestCase {
         XCTAssertNil(BotChannelRoute.latestAlertTitle(messages: statusOnly))
     }
 
+    func testSidebarReadsEachIncomingTimestampAtMostOnce() {
+        var messages = (0..<1024).map { index in
+            Fx.message(String(index), at: String((index * 73) % 1024), cards: [],
+                       channel: BotChannelClass(kind: .status))
+        }
+        messages.append(Fx.rollout("warning", at: "1024", progress: "75%"))
+        var reads = 0
+        let title = BotChannelRoute.latestAlertTitle(messages: messages) { time in
+            reads += 1
+            return Double(time).map(Date.init(timeIntervalSince1970:))
+        }
+        XCTAssertEqual(title, "Rollout slow")
+        XCTAssertLessThanOrEqual(reads, messages.count)
+    }
+
+    func testAlertLookbackPreservesInputOrderForTiesAndInvalidDates() {
+        for stamp in ["2026-12-01T12:00:00Z", "invalid"] {
+            let statuses = (0..<BotChannelRoute.alertLookback).map { index in
+                Fx.message(String(index), at: stamp, cards: [], channel: BotChannelClass(kind: .status))
+            }
+            let alert = Fx.rollout("alert", at: stamp, progress: "20%")
+            XCTAssertNil(BotChannelRoute.latestAlertTitle(messages: statuses + [alert]))
+            XCTAssertEqual(BotChannelRoute.latestAlertTitle(messages: [alert] + statuses), "Rollout slow")
+        }
+    }
+
     func testChannelWithoutTemplatesHasNoChartUI() {
         let model = model(Fx.alertsOnly(), chart: .loaded([]))
         XCTAssertFalse(model.showsChart)
