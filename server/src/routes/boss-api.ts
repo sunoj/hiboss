@@ -15,6 +15,7 @@ import { logAudit } from '../audit';
 import { bossMessagesRouter } from './boss-api-messages';
 import { bossStreamRouter } from './boss-api-stream';
 import { bossJoinRouter } from './boss-join';
+import { bossLicenseRouter } from './boss-license';
 import { KEEP_CHANNEL_LEVELS_SQL, validatePreferences } from './boss-preferences';
 import { getAccessibleAgentIds } from './boss-api-access';
 export { getAccessibleAgentIds } from './boss-api-access';
@@ -34,6 +35,7 @@ routes.use('*', bossAuth);
 routes.route('/', bossMessagesRouter);
 routes.route('/', bossStreamRouter);
 routes.route('/', bossJoinRouter);
+routes.route('/', bossLicenseRouter);
 
 
 /** GET /api/boss/me — boss profile */

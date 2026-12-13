@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS bosses;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_bosses_agent;
 
+-- Synced HiBoss Pro lifetime license records per boss
+CREATE TABLE boss_licenses;
+
 -- Installed boss clients
 CREATE TABLE boss_clients;
 CREATE INDEX idx_boss_clients_boss;
