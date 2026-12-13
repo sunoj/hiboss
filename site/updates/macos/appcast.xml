@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.7.9</title>
-      <pubDate>Wed, 09 Dec 2026 07:12:06 +0000</pubDate>
-      <sparkle:shortVersionString>1.7.9</sparkle:shortVersionString>
-      <sparkle:version>202612091409</sparkle:version>
+      <title>Version 1.8.0</title>
+      <pubDate>Sun, 13 Dec 2026 08:37:45 +0000</pubDate>
+      <sparkle:shortVersionString>1.8.0</sparkle:shortVersionString>
+      <sparkle:version>202612131535</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ With a session pinned, the sidebar heads the other sessions with Recent, so they no longer look pinned. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.7.9/HiBoss-Island-1.7.9.zip" sparkle:edSignature="vwatKp3TETiYpd4kCU/x6ojW/pMl9+3Rv4VabPj3sWPfD4dJE4pELXm8jhVQqqbabQvqfoD73SxMAPIRVEoLBg==" length="10310942" type="application/zip" />
+      <description><![CDATA[ Explore the redesigned first run and Settings. Select multiple paragraphs in a question or copy the entire message with one click. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.8.0/HiBoss-Island-1.8.0.zip" sparkle:edSignature="nrkBRfehdFWRzG3w/wK54X1X6yTFjZ0vIRDCwOK1EnP8RvyUQj+oaUyH7TCuS3cPjpQHZQOjXSHFVI3F75z9BQ==" length="10419498" type="application/zip" />
     </item>
   </channel>
 </rss>
