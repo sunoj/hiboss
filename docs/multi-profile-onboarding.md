@@ -189,7 +189,8 @@ Claude agent. Unverified signals are reported as unverified. Nobody guesses them
 ## Agent onboarding: `hiboss setup`
 
 ```
-hiboss setup [--server <url>] [--invite <invite>] [--profile <p>]... [--label <label>] [--bootstrap-secret <s>] [--wait <seconds>] [--abandon] [--check] [--yes] [--no-hooks]
+hiboss setup [--server <url>] [--invite <invite>] [--profile <p>]... [--label <label>]
+             [--bootstrap-secret <s>] [--wait <seconds>] [--abandon] [--check] [--yes] [--no-hooks]
 ```
 1. Resolve the server from a flag or config; otherwise require `--server <url>`.
 2. Detect installed runtimes on PATH (`claude`, `codex`, `gemini`, `aid`). Propose one profile
@@ -200,9 +201,9 @@ hiboss setup [--server <url>] [--invite <invite>] [--profile <p>]... [--label <l
    The poll token waits in an owner-only `pending-enrollment.json` beside `config.json`, so a
    wait timeout (`--wait`, 30 minutes by default) or Ctrl-C leaves the request resumable: the next
    `hiboss setup` keeps polling without a new join or invite, and `--abandon` discards the file.
-4. Runtime integrations (prompted interactively with the exact target paths; skip with `n` or
-   `--no-hooks` / `--skip-integrations`, with a note that agents may not consistently use HiBoss
-   automatically without them):
+4. Review the target paths in a terminal. Press Enter to install or answer `n` to skip.
+   With `--yes` or non-interactive input, setup installs integrations without prompting.
+   `--no-hooks` and its alias `--skip-integrations` always take precedence.
    - claude: install hooks and `CLAUDE.md` guidance into discovered Claude profiles (or pass
      `hiboss setup hooks --global --config-dir <path>` later for a single profile).
    - codex: install `hooks.json` and `AGENTS.md` guidance into `${CODEX_HOME:-~/.codex}`.
