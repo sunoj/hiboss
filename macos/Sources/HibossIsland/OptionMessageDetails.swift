@@ -2,6 +2,7 @@
 // Exports: OptionMessageDetails and OptionDetailsPolicy (the pure length policy).
 // Dependencies: SwiftUI and HibossKit's MessageMarkdown parser and view.
 
+import AppKit
 import HibossKit
 import SwiftUI
 
@@ -19,6 +20,14 @@ enum OptionDetailsPolicy {
             total + max(1, (widthUnits(line) + unitsPerLine - 1) / unitsPerLine)
         }
         return visual > lineCount
+    }
+
+    /// A single Text owns the full selection range. Keep block controls and tables interactive.
+    static func continuousProse(_ text: String) -> AttributedString? {
+        if text.contains("|") && text.contains("---") { return nil }
+        let blocks = MessageMarkdown.blocks(text)
+        guard blocks.count > 1, blocks.allSatisfy({ $0.kind == .paragraph }) else { return nil }
+        return MessageMarkdown.inline(text)
     }
 
     static func widthUnits(_ line: String) -> Int {
@@ -50,6 +59,7 @@ struct OptionMessageDetails: View {
     var identifier = "island.details"
     /// Embed cards; the Island is itself a card, so only window cards turn them on.
     var cards = false
+    @State private var copied = false
 
     var body: some View {
         let isLong = OptionDetailsPolicy.isLong(text, unitsPerLine: unitsPerLine, lineCount: previewLineCount)
@@ -58,19 +68,55 @@ struct OptionMessageDetails: View {
                 .font(.callout)
                 .foregroundStyle(textColor)
                 .accessibilityIdentifier(identifier)
-            if isLong { toggle }
+            if isLong {
+                HStack(spacing: 12) {
+                    toggle
+                    if isExpanded {
+                        Spacer()
+                        copyButton
+                    }
+                }
+            }
         }
     }
 
     @ViewBuilder
     private func details(showsAll: Bool) -> some View {
-        if showsAll {
+        if showsAll, let prose = OptionDetailsPolicy.continuousProse(text) {
+            Text(prose)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if showsAll {
             MessageMarkdownView(text, cards: cards)
         } else {
             Text(MessageMarkdown.inline(text))
                 .lineLimit(previewLineCount)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    func copyDetails(to board: NSPasteboard) -> Bool {
+        board.clearContents()
+        return board.setString(text, forType: .string)
+    }
+
+    private var copyButton: some View {
+        Button {
+            copied = copyDetails(to: .general)
+        } label: {
+            Label(L("Copy text"), systemImage: copied ? "checkmark" : "doc.on.doc")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(toggleColor)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("\(identifier).copy")
+        .onChange(of: text) { _, _ in copied = false }
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled { copied = false }
         }
     }
 
