@@ -1,8 +1,7 @@
-// Decides whether a SessionStart continues an existing conversation (compaction, resume).
-// Exports continued_session and start_source; reads the hook JSON Claude Code or Codex pipes on stdin.
-// Dependencies: serde_json, std::io, and this runtime's session state.
+// Selects the local session for a manual or runtime-provided SessionStart.
+// Exports SessionStart and session_start. Uses the runtime identity, private state and hook JSON.
 
-use crate::session;
+use crate::{runtime::RuntimeIdentity, session};
 use serde::Deserialize;
 use std::io::{IsTerminal, Read};
 
@@ -11,14 +10,26 @@ struct Input {
     source: Option<String>,
 }
 
-/// This conversation's own session id when the hook says the conversation continues; None for a
-/// new conversation ("startup", "clear"), for a manual run, and when no session was stored.
-pub(super) fn continued_session() -> Option<String> {
-    let source = start_source(&mut std::io::stdin())?;
-    if !continues(&source) {
-        return None;
+pub(super) enum SessionStart {
+    Fresh,
+    Resume(String),
+    CodexThread(String),
+}
+
+/// A Codex thread already selects a private project/profile directory, even without hook JSON.
+/// Only read this directory's ID. A session registered in another project cannot continue here.
+pub(super) fn session_start() -> SessionStart {
+    let codex = RuntimeIdentity::detect().runtime == "codex";
+    let source = start_source(&mut std::io::stdin());
+    if !source.as_deref().map_or(codex, continues) {
+        return SessionStart::Fresh;
     }
-    session::read_state(session::SESSION).map(|id| id.trim().to_owned()).filter(|id| !id.is_empty())
+    let stored = session::read_state(session::SESSION);
+    match stored.as_deref().map(str::trim).filter(|id| !id.is_empty()) {
+        Some(id) if codex => SessionStart::CodexThread(id.to_owned()),
+        Some(id) => SessionStart::Resume(id.to_owned()),
+        None => SessionStart::Fresh,
+    }
 }
 
 /// The hook's `source` field: Claude Code and Codex send "startup", "resume", "clear" or "compact";
@@ -50,6 +61,7 @@ mod tests {
         assert!(continues("compact"));
         assert!(continues("resume"));
         assert!(!continues("startup"));
+        assert!(!continues("fork"));
         assert!(!continues("clear"));
     }
 

@@ -80,7 +80,15 @@ the original-file action remains available. HTML is not executed.
 The CLI detects Codex through `CODEX_THREAD_ID`, falling back to `CODEX_SESSION_ID`.
 Each thread uses separate local session state and selects the configured `codex`
 profile. A first send without session state registers the execution session from the
-project checkout before delivery; registration errors stop that send.
+project checkout before delivery. Registration errors stop that send.
+
+Repeating `hiboss hook session-start` in the same Codex thread, project and profile
+refreshes the branch and label while reusing the stored session ID and nickname.
+Pending deliveries stay queued. A temporary registration failure preserves the ID.
+If the server reports that another agent owns the ID, the CLI registers a new session.
+
+Codex hook events with source `resume` or `compact` also continue the stored session.
+An explicit `startup`, `fork` or `clear` starts a fresh session.
 
 ```sh
 hiboss whoami
