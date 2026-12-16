@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.8.0</title>
-      <pubDate>Sun, 13 Dec 2026 08:37:45 +0000</pubDate>
-      <sparkle:shortVersionString>1.8.0</sparkle:shortVersionString>
-      <sparkle:version>202612131535</sparkle:version>
+      <title>Version 1.8.1</title>
+      <pubDate>Wed, 16 Dec 2026 08:10:36 +0000</pubDate>
+      <sparkle:shortVersionString>1.8.1</sparkle:shortVersionString>
+      <sparkle:version>202612161508</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Explore the redesigned first run and Settings. Select multiple paragraphs in a question or copy the entire message with one click. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.8.0/HiBoss-Island-1.8.0.zip" sparkle:edSignature="nrkBRfehdFWRzG3w/wK54X1X6yTFjZ0vIRDCwOK1EnP8RvyUQj+oaUyH7TCuS3cPjpQHZQOjXSHFVI3F75z9BQ==" length="10419498" type="application/zip" />
+      <description><![CDATA[ Long conversations open faster by loading updates as you scroll. HiBoss also does less work when choosing a reply target, searching message history, and ranking sidebar alerts. Message windows now show the selected option when you answer on another device and prevent duplicate submissions. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.8.1/HiBoss-Island-1.8.1.zip" sparkle:edSignature="wB/FZxAXsj8om1A5Lg4DwZ4Tg/untCxk9ZM3MaK1MoB4JUiMD2iT4uUQS/YYZqrqDw7IjpWganNcyprhJXilAQ==" length="10450096" type="application/zip" />
     </item>
   </channel>
 </rss>
