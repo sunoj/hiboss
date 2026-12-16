@@ -15,16 +15,28 @@ The app stores the server URL in user defaults and the Boss Token in the macOS
 Keychain. Its main window fetches the latest 100 messages from the server and does
 not persist a separate local history.
 
+## Reading and replying
+
+When you select a session, open decisions appear at the top under **Needs you**.
+If there are none, the conversation opens at the latest message. The Mac lays out
+individual updates as they approach the visible area, even when consecutive updates
+share a card. Scroll up to read earlier updates.
+
 Session and history messages are readable directly in the main window. Ordinary
 messages show their full body and supporting content with selectable text. Messages
 longer than 1,200 characters or 14 explicit lines start with a short preview and
 expand or collapse in place. Search reveals the full matching message, including
 matches in supporting content. Message clicks and double-clicks never open details.
 
-Choices, option images, and custom replies stay inside each message. Reply drafts
-survive navigation; failed replies retain their text and show an inline retry error.
-Command-Return sends only from the focused reply editor. Transport metadata and
-closed choices remain available in inline disclosures.
+The session composer targets the latest message that accepts a text reply. Once
+you start typing, the draft stays with that message. If another message arrives,
+choose **Reply to the newer message** to move the draft. Command-Return sends
+from the focused editor. A failed send keeps the draft and shows an inline error.
+
+When you open a notification, the message window keeps available choices below
+the scrolling text. If you answer on another device, the choices become read-only.
+A checkmark identifies your selection and a clock identifies a timeout default.
+A custom reply appears as text. Expand **Details** to see message metadata.
 
 ## Build and run
 

@@ -89,10 +89,26 @@ never silently rendered as if the boss had chosen.
 Two unread counts on two tabs for two kinds of "someone said something" is the
 defect, not the fix. There is one place for messages.
 
-History detail preserves the same hierarchy: message content is first, active
-choices are second, and diagnostic metadata is last and collapsed by default.
-Compact history rows reserve double-click for opening details; text selection belongs
-inside the opened detail so it cannot intercept the row gesture.
+History detail shows the message first, then its choices and finally the
+diagnostic metadata, which starts collapsed. On macOS, session rows support
+inline reading and text selection. Opening a notification shows a message sheet.
+
+### Answers in the macOS notification sheet
+
+The required-input list determines whether a question is still open. A recorded
+answer takes precedence over a stale list, so the sheet disables further submissions
+even if the question still appears in the list.
+
+The sheet combines the loaded message detail with replies arriving in history.
+Only a `boss_to_agent` reply whose `reply_to` matches the loaded question's ID can
+select an option. Agent follow-ups and replies to nested questions stay visible
+without changing the selection.
+
+If a question with options closes before its answer arrives, the sheet fetches
+that message once to recover the result. Until a result is available, all options
+remain unmarked.
+The sheet distinguishes a manual choice from a [timeout default](ask-outcomes.md)
+using the recorded outcome, even when both would select the same label.
 
 ## What is removed
 
