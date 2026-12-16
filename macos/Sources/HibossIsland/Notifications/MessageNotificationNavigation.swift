@@ -45,8 +45,6 @@ final class MessageNotificationNavigation: ObservableObject {
         target = NotificationMessageTarget(id: id)
         openMainWindow()
     }
-
-
 }
 
 struct NotificationMessageDetail: View {
@@ -56,15 +54,18 @@ struct NotificationMessageDetail: View {
     @ObservedObject var overview = OverviewStore()
     /// Sends a reply for a message id; nil means accepted, as in `OptionFlowStore.answer`.
     let onReply: (String, MessageID) async -> ReplyFeedback?
-    @State private var message: HistoryMessage?
-    @State private var replies: [HistoryMessage] = []
+    @State private var detail: MessageDetail?
     @State private var errorMessage: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Group {
-            if let message {
-                loadedDetail(message, replies: replies)
+            if let detail {
+                let sheet = loadedDetail(detail.message, replies: detail.replies)
+                let missing = sheet.needsDecisionRefresh
+                sheet.task(id: missing) {
+                    if missing { await refreshDecision(detail.message.id) }
+                }
             } else if let errorMessage {
                 ContentUnavailableView {
                     Label(L("History Unavailable"), systemImage: "exclamationmark.triangle")
@@ -86,30 +87,65 @@ struct NotificationMessageDetail: View {
         .environment(\.askFormDidAnswer, { dismiss() })
     }
 
-    private var isForm: Bool { message?.metadata?.form != nil }
+    private var isForm: Bool { detail?.message.metadata?.form != nil }
 
     /// Replies go to the loaded message's own id, never the notification's requested id.
     func loadedDetail(_ message: HistoryMessage, replies: [HistoryMessage] = []) -> HistoryMessageDetail {
-        HistoryMessageDetail(message: message, reply: reply, answerability: overview.snapshot.answerability,
-            onChoose: { await overview.answer($0, for: message.id, message: message, using: onReply) },
-            replies: replies)
+        let snapshot = overview.snapshot
+        let current = MessageDetail(message: message, replies: replies).includingDecision(in: snapshot)
+        var availability = snapshot.answerability
+        let settled = current.hasRecordedDecision
+        if settled { availability.closedIDs.insert(message.id) }
+        return HistoryMessageDetail(message: current.message, reply: reply, answerability: availability,
+            onChoose: { text in
+                guard !settled else { return .alreadyResolved }
+                return await overview.answer(text, for: message.id, message: message, using: onReply)
+            }, replies: current.replies)
+    }
+
+    /// Required inputs can close before the reply reaches history. Refresh once on that transition.
+    private func refreshDecision(_ id: MessageID) async {
+        let generation = overview.identity.generation
+        guard let config = try? settings.connectionConfig().get(),
+              let updated = try? await MacMessageSigning.api(config).fetchMessage(id),
+              !Task.isCancelled, generation == overview.identity.generation,
+              detail?.message.id == id, updated.message.id == id else { return }
+        detail = updated
     }
 
     private func load() async {
-        message = nil
-        replies = []
+        detail = nil
         errorMessage = nil
         await settings.loadToken()
         do {
             let config = try settings.connectionConfig().get()
-            let detail = try await MacMessageSigning.api(config).fetchMessage(messageID)
+            let loaded = try await MacMessageSigning.api(config).fetchMessage(messageID)
             try Task.checkCancellation()
-            message = detail.message
-            replies = detail.replies
+            detail = loaded
         } catch where Task.isCancelled {
             return
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+private extension MessageDetail {
+    var hasRecordedDecision: Bool {
+        message.isDecision && !message.options.isEmpty && (message.metadata?.isExpired == true
+            || MessageNotificationStore.closedStatuses.contains(message.status)
+            || replies.contains(where: message.isDirectAnswer))
+    }
+
+    /// A targeted response includes descendants. Only the question's own answer can settle it.
+    func includingDecision(in snapshot: OverviewSnapshot) -> MessageDetail {
+        guard message.isDecision, !message.options.isEmpty,
+              !replies.contains(where: message.isDirectAnswer) else { return self }
+        let answers = snapshot.history.filter(message.isDirectAnswer)
+        let parent = snapshot.history.first {
+            $0.id == message.id && !$0.options.isEmpty && ($0.metadata?.isExpired == true
+                || MessageNotificationStore.closedStatuses.contains($0.status))
+        }
+        return MessageDetail(message: parent ?? message, replies: replies + answers)
     }
 }

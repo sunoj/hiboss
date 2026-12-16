@@ -23,6 +23,8 @@ struct HistoryThreadRow: View {
     static let textInset = avatarSize + columnSpacing
 
     let thread: MessageThread
+    /// The detail endpoint also returns descendants that cannot select an option.
+    var detailReplies: [HistoryMessage]?
     var decision: AttentionItem? = nil
     var usesV4 = false
     var isSessionRow = false
@@ -115,12 +117,13 @@ struct HistoryThreadRow: View {
     }
 
     private var visibleReplies: [HistoryMessage] {
+        let replies = detailReplies ?? thread.replies
         switch thread.outcome(at: now) {
         case .chosen, .autoSelected:
             let newestID = thread.newestReply?.id
-            return thread.replies.filter { $0.id != newestID }
+            return replies.filter { $0.id != newestID }
         default:
-            return thread.replies
+            return replies
         }
     }
 

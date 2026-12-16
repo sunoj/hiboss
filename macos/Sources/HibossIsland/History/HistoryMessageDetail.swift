@@ -6,6 +6,12 @@
 import HibossKit
 import SwiftUI
 
+extension HistoryMessage {
+    func isDirectAnswer(_ candidate: HistoryMessage) -> Bool {
+        candidate.direction == "boss_to_agent" && candidate.replyTo == id.rawValue
+    }
+}
+
 struct HistoryMessageDetail: View {
     let message: HistoryMessage
     @ObservedObject var reply: AttentionReplyState
@@ -14,6 +20,18 @@ struct HistoryMessageDetail: View {
     @Environment(\.dismiss) private var dismiss
     var replies: [HistoryMessage] = []
     @State private var isExpanded = true
+
+    var thread: MessageThread {
+        let answers = message.isDecision && !message.options.isEmpty
+            ? replies.filter(message.isDirectAnswer) : replies
+        return MessageThread(message: message, replies: answers)
+    }
+
+    var needsDecisionRefresh: Bool {
+        message.isDecision && !message.options.isEmpty && message.metadata?.isExpired != true
+            && message.status != "expired" && answerability.state(for: message.id) == .closed
+            && !replies.contains(where: message.isDirectAnswer)
+    }
 
     /// Choices move to the footer only while the decision can still be answered; a closed one
     /// keeps its read-only outcome inline, as in the stream.
@@ -24,7 +42,7 @@ struct HistoryMessageDetail: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                HistoryThreadRow(thread: MessageThread(message: message, replies: replies),
+                HistoryThreadRow(thread: thread, detailReplies: replies,
                     answerability: answerability, showsChoices: !choosesInFooter, reply: reply,
                     isExpanded: $isExpanded, isSearching: false, onCollapse: {}, onChoose: answer)
                     .padding(.horizontal, 20)

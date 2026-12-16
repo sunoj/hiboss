@@ -36,6 +36,11 @@ final class MessageDetailSheetTests: XCTestCase {
             throw XCTSkip("Set HIBOSS_RENDER_DIR to render the sheet for review")
         }
         let message = decision()
+        let question = AttentionTestSupport.ask(id: "retry", body: "Try the connection again?",
+            options: ["Connected, retry", "Later"], now: .now)
+        let answer = HistoryMessage(id: "answer", body: "Connected, retry", direction: "boss_to_agent",
+            status: "sent", priority: "normal", replyTo: "retry",
+            metadata: MessageMetadata(options: [], source: "ios"), createdAt: AttentionTestSupport.iso(.now))
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             let sheet = HistoryMessageDetail(message: message, reply: AttentionReplyState(),
                 answerability: AnswerableDecisions(isLoaded: true, openIDs: [message.id]), onChoose: { _ in nil })
@@ -46,6 +51,13 @@ final class MessageDetailSheetTests: XCTestCase {
             window.contentViewController = NSHostingController(rootView: NavigationStack { sheet })
             window.setContentSize(NSSize(width: 520, height: 560))
             try await SettingsWindowCapture.write(window, directory: directory, name: "message-sheet-\(name)")
+            let result = HistoryMessageDetail(message: question, reply: AttentionReplyState(),
+                answerability: AnswerableDecisions(isLoaded: true, openIDs: []),
+                onChoose: { _ in nil }, replies: [answer])
+            window.contentViewController = NSHostingController(rootView: NavigationStack { result })
+            window.setContentSize(NSSize(width: 360, height: 340))
+            try await SettingsWindowCapture.write(window, directory: directory,
+                name: "message-sheet-answered-\(name)")
             window.close()
         }
     }

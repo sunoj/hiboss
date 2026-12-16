@@ -66,6 +66,92 @@ final class NotificationReplyE2ETests: XCTestCase {
             .autoSelected(option: "Hold"))
     }
 
+    func testOpenSheetShowsTheDirectAnswerWhenAnotherDeviceClosesTheQuestion() throws {
+        let message = AttentionTestSupport.ask(id: "q", options: ["Retry", "Later"])
+        let overview = OverviewStore()
+        overview.update(history: [message], live: nil, requiredInputs: [message], requiredInputLoaded: true)
+        let view = NotificationMessageDetail(messageID: "stale", settings: try settings(),
+            reply: AttentionReplyState(), overview: overview, onReply: { _, _ in nil })
+        let open = view.loadedDetail(message)
+        XCTAssertTrue(open.choosesInFooter)
+        XCTAssertFalse(open.needsDecisionRefresh)
+
+        let answer = HistoryMessage(id: "answer", body: "Retry", direction: "boss_to_agent",
+            status: "sent", priority: "normal", replyTo: "q", metadata: MessageMetadata(
+                options: [], source: "macos"), createdAt: AttentionTestSupport.iso(.now))
+        let unrelated = HistoryMessage(id: "other", body: "Later", direction: "boss_to_agent",
+            status: "sent", priority: "normal", replyTo: "other-question",
+            createdAt: AttentionTestSupport.iso(.now.addingTimeInterval(1)))
+        overview.update(history: [message, unrelated], live: nil, requiredInputLoaded: true)
+        XCTAssertFalse(view.loadedDetail(message).choosesInFooter)
+        XCTAssertTrue(view.loadedDetail(message).replies.isEmpty)
+        XCTAssertTrue(view.loadedDetail(message).needsDecisionRefresh)
+
+        overview.update(history: [message, answer, unrelated], live: nil, requiredInputLoaded: true)
+        let sheet = view.loadedDetail(message)
+        XCTAssertFalse(sheet.choosesInFooter)
+        XCTAssertEqual(sheet.replies, [answer])
+        XCTAssertFalse(sheet.needsDecisionRefresh)
+        let outcome = sheet.answerability.outcome(for: sheet.thread, at: .now)
+        XCTAssertEqual(outcome, .chosen(option: "Retry", source: "macos"))
+        XCTAssertEqual(HistoryOptionSelection.symbol("Retry", outcome: outcome), "checkmark.circle.fill")
+        XCTAssertEqual(HistoryOptionSelection.symbol("Later", outcome: outcome), "circle")
+    }
+
+    func testRecordedChoiceOverridesStaleOpenListAndDoesNotDuplicateItsReply() async throws {
+        let message = AttentionTestSupport.ask(id: "q", options: ["Retry", "Later"])
+        let answer = HistoryMessage(id: "answer", body: "Later", direction: "boss_to_agent",
+            status: "sent", priority: "normal", replyTo: "q", createdAt: AttentionTestSupport.iso(.now))
+        let overview = OverviewStore()
+        overview.update(history: [message, answer], live: nil, requiredInputs: [message],
+            requiredInputLoaded: true)
+        let view = NotificationMessageDetail(messageID: "q", settings: try settings(),
+            reply: AttentionReplyState(), overview: overview, onReply: { _, _ in
+                XCTFail("A recorded answer must not be submitted twice")
+                return nil
+            })
+        let sheet = view.loadedDetail(message, replies: [answer])
+        XCTAssertFalse(sheet.choosesInFooter)
+        XCTAssertEqual(sheet.replies, [answer])
+        XCTAssertEqual(sheet.answerability.state(for: "q"), .closed)
+        let feedback = await sheet.onChoose("Retry")
+        XCTAssertEqual(feedback, .alreadyResolved)
+    }
+
+    func testLaterDescendantsCannotReplaceTheDirectAnswerOrInventASelection() throws {
+        let question = AttentionTestSupport.ask(id: "q", options: ["Retry", "Later"])
+        let answer = HistoryMessage(id: "answer", body: "Please wait", direction: "boss_to_agent",
+            status: "sent", priority: "normal", replyTo: "q", createdAt: AttentionTestSupport.iso(.now))
+        let followUp = HistoryMessage(id: "follow", body: "Retry", direction: "agent_to_boss",
+            status: "sent", priority: "normal", replyTo: "q",
+            createdAt: AttentionTestSupport.iso(.now.addingTimeInterval(2)))
+        let nested = HistoryMessage(id: "nested", body: "Later", direction: "boss_to_agent",
+            status: "sent", priority: "normal", replyTo: "follow",
+            createdAt: AttentionTestSupport.iso(.now.addingTimeInterval(3)))
+        let view = NotificationMessageDetail(messageID: "q", settings: try settings(),
+            reply: AttentionReplyState(), onReply: { _, _ in nil })
+        let replies = [answer, followUp, nested]
+        let sheet = view.loadedDetail(question, replies: replies)
+        XCTAssertEqual(sheet.replies, replies)
+        XCTAssertEqual(sheet.thread.outcome, .replied(text: "Please wait", source: nil))
+        XCTAssertFalse(sheet.needsDecisionRefresh)
+    }
+
+    func testLiveTimeoutDefaultUpdatesAnOpenSheetWithoutInventingAManualChoice() throws {
+        let question = AttentionTestSupport.ask(id: "q", options: ["Retry", "Later"], defaultOption: "Later")
+        let expired = AttentionTestSupport.ask(id: "q", options: question.options,
+            defaultOption: "Later", isExpired: true, status: "expired")
+        let overview = OverviewStore()
+        overview.update(history: [expired], live: nil)
+        let view = NotificationMessageDetail(messageID: "q", settings: try settings(),
+            reply: AttentionReplyState(), overview: overview, onReply: { _, _ in nil })
+        let sheet = view.loadedDetail(question)
+        XCTAssertEqual(sheet.thread.outcome, .autoSelected(option: "Later"))
+        XCTAssertEqual(HistoryOptionSelection.symbol("Later", outcome: sheet.thread.outcome),
+            "clock.arrow.circlepath")
+        XCTAssertFalse(sheet.needsDecisionRefresh)
+    }
+
     /// Builds the notification detail with a stale requested id, then sends through the
     /// loaded HistoryMessageDetail's own callback, as its composer and choice buttons do.
     private func send(
