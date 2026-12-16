@@ -10,7 +10,7 @@ struct SessionReplyTarget {
 
     func message(in context: SessionContext) -> HistoryMessage? {
         guard let pinnedID else { return context.newestAgentMessage }
-        return context.replyTargets.first { $0.id == pinnedID }
+        return context.replyTarget(id: pinnedID)
     }
 
     func newerMessage(in context: SessionContext) -> HistoryMessage? {

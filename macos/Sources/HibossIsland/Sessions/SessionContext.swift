@@ -10,6 +10,9 @@ struct SessionContext {
     let snapshot: OverviewSnapshot
     let inventory: [ProjectSession]
     let decisions: [AttentionItem]
+    let replyTargets: [HistoryMessage]
+    let newestAgentMessage: HistoryMessage?
+    private let replyIndices: [MessageID: Int]
 
     let pin: PinnedSession?
 
@@ -20,6 +23,17 @@ struct SessionContext {
         self.inventory = inventory
         self.decisions = snapshot.today.decisions.filter {
             SessionGrouping.sessionKey(for: $0.message) == id
+        }
+        // The editor reads the target several times per layout and keystroke.
+        // A form ask is answered through its form and cannot accept a text reply.
+        replyTargets = snapshot.answerability.isLoaded ? snapshot.messages(for: .session(id)).filter {
+            snapshot.answerability.permitsReply(to: $0) && $0.metadata?.form == nil
+        } : []
+        replyIndices = Dictionary(replyTargets.enumerated().map { ($0.element.id, $0.offset) },
+            uniquingKeysWith: { first, _ in first })
+        newestAgentMessage = replyTargets.max {
+            (HistoryTimestamp.date(from: $0.createdAt) ?? .distantPast)
+                < (HistoryTimestamp.date(from: $1.createdAt) ?? .distantPast)
         }
     }
 
@@ -34,19 +48,11 @@ struct SessionContext {
         facts?.avatarProject ?? ProjectIdentity(id: id, slug: title, displayName: title)
     }
     var branch: String? { facts?.branch ?? summary?.branch ?? pin?.branch }
-    var newestAgentMessage: HistoryMessage? {
-        replyTargets.max {
-            (HistoryTimestamp.date(from: $0.createdAt) ?? .distantPast)
-                < (HistoryTimestamp.date(from: $1.createdAt) ?? .distantPast)
-        }
+
+    func replyTarget(id: MessageID) -> HistoryMessage? {
+        replyIndices[id].map { replyTargets[$0] }
     }
-    var replyTargets: [HistoryMessage] {
-        guard snapshot.answerability.isLoaded else { return [] }
-        // A form ask is answered through its form; text to it would be refused.
-        return snapshot.messages(for: .session(id)).filter { message in
-            snapshot.answerability.permitsReply(to: message) && message.metadata?.form == nil
-        }
-    }
+
     func replyTargetLabel(for message: HistoryMessage) -> String {
         if message.isDecision, snapshot.answerability.state(for: message.id) == .open {
             return L("Custom answer to: \(message.body)")

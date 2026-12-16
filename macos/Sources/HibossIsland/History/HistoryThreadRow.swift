@@ -18,11 +18,14 @@ enum HistoryDetailLayout {
 }
 
 struct HistoryThreadRow: View {
+    private static let avatarSize: CGFloat = 34
+    private static let columnSpacing: CGFloat = 14
+    static let textInset = avatarSize + columnSpacing
+
     let thread: MessageThread
     var decision: AttentionItem? = nil
     var usesV4 = false
-    var sessionEntries = false
-    var visibleEntries: [HistoryMessage]? = nil
+    var isSessionRow = false
     var answerability: AnswerableDecisions = .loading
     /// False where the surface draws the open choices itself, such as the message sheet's footer.
     var showsChoices = true
@@ -41,18 +44,19 @@ struct HistoryThreadRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: Self.columnSpacing) {
             avatar
             VStack(alignment: .leading, spacing: 12) {
                 header
                 ForEach(HistoryDetailLayout.sections(
                     hasChoices: message.isDecision && showsChoices), id: \.self) {
                     section($0)
-                    if sessionEntries, $0 == .message { SessionReactionChips(message: message) }
+                    if isSessionRow, $0 == .message { SessionReactionChips(message: message) }
                 }
             }
         }
-        .padding(.vertical, 20)
+        .padding(.top, 20)
+        .padding(.bottom, isSessionRow ? 0 : 20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("history.message.\(message.id.rawValue)")
@@ -81,9 +85,8 @@ struct HistoryThreadRow: View {
         case .choices:
             choices
         case .metadata:
-            if sessionEntries {
+            if isSessionRow {
                 if SessionThreadLogic.hasDetails(message) { metadata }
-                SessionThreadEntries(thread: thread, entries: visibleEntries ?? thread.entries)
             } else {
                 let replies = visibleReplies
                 if !replies.isEmpty { HistoryReplies(replies: replies).equatable() }
@@ -97,7 +100,7 @@ struct HistoryThreadRow: View {
         if usesV4 {
             if decision == nil || answerability.state(for: message.id) != .open {
                 let outcome = answerability.outcome(for: thread, at: now)
-                let showsBanner = !sessionEntries || thread.replies.isEmpty
+                let showsBanner = !isSessionRow || thread.replies.isEmpty
                 if showsBanner { ResolvedBanner(thread: thread, outcome: outcome) }
                 // A closed decision keeps its options on screen, read-only, never folded away.
                 HistoryDecisionBlock(thread: thread,
@@ -125,11 +128,11 @@ struct HistoryThreadRow: View {
         if message.isBossHistoryMessage {
             Text(message.historyMonogram).font(.callout.weight(.semibold))
                 .foregroundStyle(Color.accentColor)
-                .frame(width: 34, height: 34)
+                .frame(width: Self.avatarSize, height: Self.avatarSize)
                 .background(Color.accentColor.opacity(0.1), in: Circle())
                 .accessibilityHidden(true)
         } else {
-            AgentAvatarView(name: message.agentName ?? message.historyDisplayName, size: 34,
+            AgentAvatarView(name: message.agentName ?? message.historyDisplayName, size: Self.avatarSize,
                             lookupName: message.agentName)
         }
     }

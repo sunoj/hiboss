@@ -8,6 +8,23 @@ import XCTest
 
 @MainActor
 final class SessionBehaviorTests: XCTestCase {
+    func testComposerReusesReplyTargetsDuringDraftEdits() {
+        let history = (0..<100).map {
+            message(MessageID(rawValue: "update-\($0)"), at: Double($0))
+        }
+        let value = context(history: Array(history.reversed()))
+        var target = SessionReplyTarget()
+        target.edit("Draft", for: history[0])
+        let started = ContinuousClock.now
+        for _ in 0..<500 {
+            XCTAssertEqual(target.message(in: value)?.id, history[0].id)
+            XCTAssertEqual(target.newerMessage(in: value)?.id, history[99].id)
+        }
+        let elapsed = started.duration(to: .now)
+        print("Repeated session draft lookups: \(elapsed)")
+        XCTAssertLessThan(elapsed, .milliseconds(50))
+    }
+
     func testReplyTargetsNewestAgentMessageDespiteNewerBossAndPeerMessages() async throws {
         let history = [message("old", at: -100), message("new", at: -20),
             message("boss", at: -10, direction: "boss_to_agent"),

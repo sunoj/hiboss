@@ -20,7 +20,7 @@ struct SessionThreadView: View {
             answerability: context.snapshot.answerability, now: context.snapshot.now)
         ScrollViewReader { reader in
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     SessionHeader(context: context)
                     rows(threads: threads, presentation: presentation, reader: reader)
                 }
@@ -45,17 +45,16 @@ struct SessionThreadView: View {
                 description: Text(L("Agent messages will appear here.")))
                 .padding(.vertical, 24)
         } else {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if !presentation.needsYou.isEmpty {
-                    Text(L("Needs you")).font(.headline).padding(.top, 10)
-                    ForEach(presentation.needsYou) { thread in
-                        row(thread, pinned: true, reader: reader)
-                        Divider()
-                    }
+            if !presentation.needsYou.isEmpty {
+                Text(L("Needs you")).font(.headline).padding(.top, 10)
+                ForEach(presentation.needsYou) { thread in
+                    row(thread, pinned: true, reader: reader)
+                    SessionThreadEntries(root: thread.message, entries: thread.entries)
+                    Divider().padding(.top, 20)
                 }
-                Text(L("Conversation")).font(.headline).padding(.top, 10).padding(.bottom, 8)
-                conversation(presentation: presentation, reader: reader)
             }
+            Text(L("Conversation")).font(.headline).padding(.top, 10).padding(.bottom, 8)
+            conversation(presentation: presentation, reader: reader)
         }
     }
 
@@ -66,14 +65,11 @@ struct SessionThreadView: View {
                 .font(.subheadline).foregroundStyle(.secondary).padding(.top, 12)
             ForEach(day.cards) { card in
                 if let root = card.threads.first {
-                    if card.isContinuation {
-                        SessionThreadEntries(thread: root, entries: card.entries, showsSender: true)
-                            .padding(.vertical, 12)
-                    } else {
-                        let members = card.threads.dropFirst().map(\.message) + card.entries
-                        row(root, entries: members, reader: reader)
-                    }
-                    Divider()
+                    if !card.isContinuation { row(root, reader: reader) }
+                    SessionThreadEntries(root: root.message,
+                        entries: card.threads.dropFirst().map(\.message) + card.entries,
+                        isContinuation: card.isContinuation)
+                    Divider().padding(.top, card.isContinuation ? 12 : 20)
                 }
             }
         }
@@ -81,12 +77,12 @@ struct SessionThreadView: View {
 
     /// A pinned row and its Conversation row are different views: when a decision is answered
     /// it moves between the sections, and a shared identity kept the pinned card on screen.
-    private func row(_ thread: MessageThread, entries: [HistoryMessage]? = nil, pinned: Bool = false,
+    private func row(_ thread: MessageThread, pinned: Bool = false,
                      reader: ScrollViewProxy) -> some View {
         let identity = SessionRowID(thread: thread.id, pinned: pinned)
         return HistoryThreadRow(thread: thread,
             decision: context.decisions.first { $0.id == thread.id }, usesV4: true,
-            sessionEntries: true, visibleEntries: entries,
+            isSessionRow: true,
             answerability: SessionThreadLogic.answerability(
                 for: thread, from: context.snapshot.answerability),
             reply: reply, isExpanded: Binding(

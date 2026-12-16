@@ -26,17 +26,17 @@ struct SessionReactionChips: View {
 }
 
 struct SessionThreadEntries: View {
-    let thread: MessageThread
+    let root: HistoryMessage
     let entries: [HistoryMessage]
-    var showsSender = false
+    var isContinuation = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(entries) { entry in
-                member(entry)
-            }
+        // Keep each update a direct child of the conversation's lazy stack.
+        ForEach(entries) { entry in
+            member(entry)
+                .padding(.leading, 12 + (isContinuation ? 0 : HistoryThreadRow.textInset))
+                .padding(.top, 12)
         }
-        .padding(.leading, 12)
     }
 
     private func member(_ entry: HistoryMessage) -> some View {
@@ -44,7 +44,7 @@ struct SessionThreadEntries: View {
             HStack(alignment: .firstTextBaseline) {
                 if entry.isBossHistoryMessage {
                     Text(L("Me")).font(.caption.weight(.semibold))
-                } else if showsSender || entry.agentName != thread.message.agentName {
+                } else if isContinuation || entry.agentName != root.agentName {
                     Text(entry.historyDisplayName).font(.caption.weight(.semibold))
                 }
                 TimelineView(.periodic(from: .now, by: 60)) { tick in
@@ -53,8 +53,8 @@ struct SessionThreadEntries: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            if entry.isBossHistoryMessage, !thread.message.options.isEmpty {
-                let answered = MessageThread(message: thread.message, replies: [entry])
+            if entry.isBossHistoryMessage, !root.options.isEmpty {
+                let answered = MessageThread(message: root, replies: [entry])
                 ResolvedBanner(thread: answered, outcome: answered.outcome)
                 if entry.content != nil || entry.metadata?.attachment != nil {
                     HistoryMessageBody(content: HistoryReadingContent(body: "", content: entry.content,
@@ -73,6 +73,7 @@ struct SessionThreadEntries: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .layoutProbe("session.entry.\(entry.id.rawValue)")
         .accessibilityIdentifier("session.entry.\(entry.id.rawValue)")
     }
 }
