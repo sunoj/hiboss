@@ -99,8 +99,7 @@ struct HomeContent: View {
                 TodayDecisionRows(items: items, onOpenDecision: openDecision)
             } else if !isSplit {
                 TodayDeck(items: items, inbox: inbox, questionnaireCount: attention.questionnaires.count,
-                          offline: inbox.connectionState != .connected, wide: isWidePortrait,
-                          open: openDecision,
+                          wide: isWidePortrait, open: openDecision,
                           openSession: { resultRoute = .session($0) }, reportError: { actionNote = $0 },
                           showsReceipt: $showsReceipt, selectedID: $decisionID)
             }

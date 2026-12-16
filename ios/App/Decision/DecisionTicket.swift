@@ -23,7 +23,6 @@ struct DecisionTicket: View {
         var showsContext = false
         var isMessageDetail = false
         var locked = false
-        var offline = false
         var unavailable: String?
         var open: (() -> Void)?
         var openSession: (() -> Void)?
@@ -77,9 +76,6 @@ struct DecisionTicket: View {
                 choices(timing: timing).padding(.top, 4)
                     .disabled(timing.deadline != nil && timing.expiresAt == nil)
                 DecisionTicketDefault(message: message, timing: timing)
-            }
-            if today?.offline == true, today?.resolution == nil {
-                Text("Answers resume when HiBoss reconnects.").font(.footnote).foregroundStyle(Theme.ink2)
             }
         }
         .padding(16)
@@ -175,7 +171,7 @@ struct DecisionTicket: View {
             Button(action: open) {
                 if message.metadata?.form == nil { Text("Reply…") } else { Text("Answer…") }
             }
-            .hbButton(.secondary).disabled(today.offline || today.locked)
+            .hbButton(.secondary).disabled(today.locked)
         } else if let form = message.metadata?.form {
             AskFormView(form: form, isSubmitting: store.replying[message.id] != nil) { answers, summary in
                 if case .sent = await store.reply(summary, answers: answers, to: message.id) { return true }
@@ -194,7 +190,7 @@ struct DecisionTicket: View {
                     }
                 }
             }
-            .disabled(today?.locked == true || today?.offline == true
+            .disabled(today?.locked == true
                 || (store.replying[message.id] != nil && store.replyGate.locksControls(for: message.id)))
         }
         if store.replyGate.verificationTimedOut.contains(message.id) {

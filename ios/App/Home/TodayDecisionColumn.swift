@@ -70,8 +70,7 @@ struct TodayColumnTicket: View {
         DecisionTicket(message: message, projectLine: branch, agent: agent,
                        store: store, onChoose: { choice in
                            Task { reportError(await store.replyWithFeedback(choice, to: message.id)) }
-                       }, today: .init(showsContext: true, isMessageDetail: true,
-                                       offline: store.connectionState != .connected))
+                       }, today: .init(showsContext: true, isMessageDetail: true))
     }
 }
 

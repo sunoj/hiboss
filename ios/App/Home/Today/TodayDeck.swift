@@ -10,7 +10,6 @@ struct TodayDeck: View {
     let items: [AttentionItem]
     @ObservedObject var inbox: InboxStore
     let questionnaireCount: Int
-    let offline: Bool
     let wide: Bool
     let open: (MessageID) -> Void
     let openSession: (SessionRoute) -> Void
@@ -156,7 +155,7 @@ struct TodayDeck: View {
                                            questionIdentifier: "home-message-\(item.id.rawValue)",
                                            minimumHeight: minimumHeight(resolution),
                                            showsContext: wide,
-                                           locked: optionsLocked, offline: offline,
+                                           locked: optionsLocked,
                                            unavailable: inbox.answerability(for: item.id).label,
                                            open: { open(item.id) },
                                            openSession: sessionAction(for: message),
@@ -205,8 +204,7 @@ struct TodayDeck: View {
     }
 
     private func choose(_ choice: String, item: AttentionItem) {
-        guard !optionsLocked, !offline,
-              items.indices.contains(index), items[index].id == item.id else { return }
+        guard !optionsLocked, items.indices.contains(index), items[index].id == item.id else { return }
         optionsLocked = true
         choosingID = item.id
         selectedID = item.id

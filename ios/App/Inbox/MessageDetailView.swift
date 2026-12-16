@@ -71,7 +71,7 @@ struct MessageDetailView: View {
                             .font(.hbCallout)
                     }
                     if openTicket {
-                        replyField(for: message).disabled(store.connectionState != .connected)
+                        replyField(for: message)
                     } else {
                         decisionSection(for: message)
                     }

@@ -38,6 +38,44 @@ final class HomeSimplificationUITests: XCTestCase {
         keepRecoveryScreenshot(app, "en-home-failed")
     }
 
+    func testOptionReplySucceedsWhileMessageStreamIsDown() {
+        let app = launchWithFailedMessageStream()
+        app.buttons["Coarse grid"].tap()
+        let receipt = app.descendants(matching: .any)["today-ticket-attribution"].firstMatch
+        XCTAssertTrue(receipt.appears(timeout: 5))
+        XCTAssertEqual(receipt.label, "Reply sent.")
+        XCTAssertEqual(app.staticTexts["home-connection-status"].label, "Can’t reach HiBoss")
+    }
+
+    func testOptionReplyFailureIsReportedAfterTapAndLeavesChoiceEnabled() {
+        let app = launchWithFailedMessageStream(["HIBOSS_DEMO_REPLY_FAILS": "1"])
+        let choice = app.buttons["Coarse grid"]
+        choice.tap()
+        let alert = app.alerts["Heads up"]
+        XCTAssertTrue(alert.appears(timeout: 5))
+        XCTAssertTrue(alert.staticTexts["Couldn't send your reply — check your connection."].exists)
+        keepRecoveryScreenshot(app, "en-home-failed-option-reply")
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(choice.isEnabled)
+        XCTAssertFalse(app.descendants(matching: .any)["today-ticket-resolved"].exists)
+    }
+
+    func testTextAskReplyButtonCanSendWhileMessageStreamIsDown() {
+        let app = launchWithFailedMessageStream(["HIBOSS_DEMO_TEXT_ASK": "1"], control: "Reply…")
+        keepRecoveryScreenshot(app, "en-home-text-ask-without-message-stream")
+        app.buttons["Reply…"].tap()
+        let draft = app.textFields["message-reply-draft"]
+        XCTAssertTrue(draft.appears(timeout: 5))
+        draft.tap()
+        draft.typeText("Use staging")
+        let send = app.buttons["Send"]
+        XCTAssertTrue(send.isEnabled)
+        send.tap()
+        XCTAssertTrue(app.staticTexts["reply-confirmation"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["home-message-demo-text-ask"].disappears(timeout: 5))
+        XCTAssertEqual(app.staticTexts["home-connection-status"].label, "Can’t reach HiBoss")
+    }
+
     func testConnectingHomeNamesTheConnectionWait() {
         let app = launchRecoveryState("connecting")
         XCTAssertTrue(app.staticTexts["Connecting…"].firstMatch.appears(timeout: 5))
@@ -84,6 +122,25 @@ final class HomeSimplificationUITests: XCTestCase {
         }
         app.launchConfiguredDemo()
         XCTAssertTrue(app.staticTexts["home-connection-status"].appears(timeout: 5))
+        return app
+    }
+
+    private func launchWithFailedMessageStream(
+        _ extra: [String: String] = [:], control: String = "Coarse grid"
+    ) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.configureDemoLaunch([
+            "HIBOSS_DEMO_CONNECTION": "failed", "HIBOSS_DEMO_STABLE_DEADLINES": "1"
+        ].merging(extra) { $1 })
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchConfiguredDemo()
+        let status = app.staticTexts["home-connection-status"]
+        XCTAssertTrue(status.appears(timeout: 5))
+        XCTAssertEqual(status.label, "Can’t reach HiBoss")
+        let answer = app.buttons[control]
+        XCTAssertTrue(answer.appears(timeout: 5))
+        XCTAssertTrue(answer.isEnabled, "message-stream health must not block answering")
         return app
     }
 

@@ -88,7 +88,7 @@ final class RequiredInputLivenessTests: XCTestCase {
         }
         store.refreshOnActivation()
         await fulfillment(of: [retried], timeout: 3)
-        XCTAssertEqual(states, [failure], "an activation retry must not enable options while still offline")
+        XCTAssertEqual(states, [failure], "an activation retry must not report connected while still offline")
         withExtendedLifetime(observation) {}
     }
 

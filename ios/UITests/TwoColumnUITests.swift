@@ -72,6 +72,22 @@ final class TwoColumnUITests: XCTestCase {
         XCTAssertTrue(card.isHittable)
     }
 
+    func testWideTodayOptionShowsReplyFailureWhileMessageStreamIsDown() {
+        launch(["HIBOSS_DEMO_CONNECTION": "failed", "HIBOSS_DEMO_REPLY_FAILS": "1",
+                "HIBOSS_DEMO_STABLE_DEADLINES": "1"])
+        let status = app.staticTexts["home-connection-status"]
+        XCTAssertTrue(status.appears(timeout: 5))
+        XCTAssertEqual(status.label, "Can’t reach HiBoss")
+        let detail = element("decision-detail")
+        let choice = detail.buttons["Coarse grid"]
+        XCTAssertTrue(choice.appears(timeout: 5))
+        XCTAssertTrue(choice.isEnabled)
+        XCTAssertTrue(detail.textFields["message-reply-draft"].isEnabled)
+        choice.tap()
+        XCTAssertTrue(detail.staticTexts["Couldn't send your reply — check your connection."].appears(timeout: 5))
+        XCTAssertTrue(choice.isEnabled)
+    }
+
     func testWorkingRowOpensInDetailAndSurvivesRotation() {
         launch(["HIBOSS_DEMO_EMPTY": "1"])
         let row = app.buttons["today-working-sess-deploy"].firstMatch
