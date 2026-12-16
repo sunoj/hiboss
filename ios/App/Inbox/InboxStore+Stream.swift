@@ -9,53 +9,58 @@ extension InboxStore {
     func consume(_ api: any BossServing) async {
         var failures = 0
         while !Task.isCancelled {
+            let activation = messageStreamActivation
             // Obtaining a stream proves nothing: after a failure, a reconnect counts only
             // once its stream delivers an event or outlives one reconnect delay.
             var retrying = false
             if case .failed = connectionState { retrying = true }
             else if connectionState != .connected { connectionState = .connecting }
             let stream = await api.messageStream()
+            guard !Task.isCancelled else { return }
             let accepted = retrying ? acceptStream() : nil
             if !retrying { connectionState = .connected }
             agentAvatars.refresh()
             channelAlerts.refresh()
-            var endedCleanly = false
             do {
                 for try await event in stream {
-                    failures = 0            // a live stream delivering data
                     if connectionState != .connected { connectionState = .connected }
                     handle(event)
                 }
-                endedCleanly = true
-            } catch where !Task.isCancelled {
+            } catch {
                 accepted?.cancel()
+                guard !Task.isCancelled else { return }
                 if (error as? HibossAPIError)?.isAuthFailure == true {
                     // A rejected token won't fix itself — stop reconnecting and
                     // surface it instead of retrying forever every few seconds.
                     rejectAuthorization(error)
                     return
                 }
+                if connectionState == .connected { failures = 0 }
                 connectionState = .failed(error.localizedDescription)
-            } catch {
-                accepted?.cancel()
-                return
+                failures += 1
+                // Capped exponential backoff so a persistent outage doesn't hammer
+                // the server / drain the battery at a fixed cadence.
+                let backoff = min(reconnectDelay * (1 << min(failures, 5)), .seconds(60))
+                await waitToReconnect(for: backoff, since: activation)
+                continue
             }
             accepted?.cancel()
             guard !Task.isCancelled else { return }
-            // The server rotates the stream every few minutes: a clean end stays connected
-            // and reconnects promptly. Only an error backs off and shows a reconnect state.
-            if endedCleanly {
-                failures = 0
-                connectionState = .connected
-                try? await Task<Never, Never>.sleep(for: reconnectDelay)
-                continue
-            }
-            failures += 1
-            // Capped exponential backoff so a persistent outage doesn't hammer
-            // the server / drain the battery at a fixed cadence.
-            let backoff = min(reconnectDelay * (1 << min(failures, 5)), .seconds(60))
-            try? await Task<Never, Never>.sleep(for: backoff)
+            // A clean server rotation stays connected without backing off.
+            failures = 0
+            connectionState = .connected
+            try? await Task<Never, Never>.sleep(for: reconnectDelay)
         }
+    }
+
+    private func waitToReconnect(for delay: Duration, since activation: Int) async {
+        guard activation == messageStreamActivation, !Task.isCancelled else { return }
+        let wait = Task<Void, Never> { try? await Task.sleep(for: delay) }
+        messageReconnectWait = wait
+        await withTaskCancellationHandler {
+            await wait.value
+        } onCancel: { wait.cancel() }
+        if !Task.isCancelled { messageReconnectWait = nil }
     }
 
     private func acceptStream() -> Task<Void, Never> {

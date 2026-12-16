@@ -70,6 +70,81 @@ final class RequiredInputLivenessTests: XCTestCase {
         withExtendedLifetime(observation) {}
     }
 
+    func testActivationDoesNotFlashConnectedWhenMessageStreamStillFails() async {
+        let api = ControlledInputAPI()
+        await api.failMessageStreams(true)
+        let store = InboxStore(reconnectDelay: .seconds(30), decisionAlertsEnabled: false)
+        store.start(api: api)
+        defer { store.stop() }
+        let failure = ConnectionState.failed(URLError(.cannotConnectToHost).localizedDescription)
+        await waitUntil { store.connectionState == failure }
+        XCTAssertEqual(store.connectionState, failure)
+
+        let retried = expectation(description: "foreground retry also fails")
+        var states: [ConnectionState] = []
+        let observation = store.$connectionState.dropFirst().sink {
+            states.append($0)
+            if $0 == failure { retried.fulfill() }
+        }
+        store.refreshOnActivation()
+        await fulfillment(of: [retried], timeout: 3)
+        XCTAssertEqual(states, [failure], "an activation retry must not enable options while still offline")
+        withExtendedLifetime(observation) {}
+    }
+
+    func testForegroundRetriesLateMessageStreamFailuresWithoutGrowingDelay() async throws {
+        let delays = try await quietReconnectDelays(afterActivation: true, reconnectDelay: .milliseconds(250))
+        XCTAssertLessThan(try XCTUnwrap(delays.first), .milliseconds(600), "Recovery delays: \(delays)")
+        XCTAssertLessThan(try XCTUnwrap(delays.max()), .milliseconds(600), "Recovery delays: \(delays)")
+    }
+
+    func testAcceptedQuietMessageStreamResetsBackoffEvenWithoutActivation() async throws {
+        let delays = try await quietReconnectDelays(afterActivation: false, reconnectDelay: .milliseconds(50))
+        let spread = try XCTUnwrap(delays.max()) - XCTUnwrap(delays.min())
+        XCTAssertLessThan(spread, .milliseconds(250), "Recovery delays: \(delays)")
+    }
+
+    private func quietReconnectDelays(afterActivation: Bool, reconnectDelay: Duration) async throws -> [Duration] {
+        let api = ControlledInputAPI()
+        let store = InboxStore(reconnectDelay: reconnectDelay, decisionAlertsEnabled: false)
+        store.start(api: api)
+        defer { store.stop() }
+        await api.sendReady(to: 0)
+        await store.historyTask?.value
+        await waitUntil { store.hasCompleteRequiredInputs && store.connectionState == .connected }
+        try await Task.sleep(for: reconnectDelay)
+
+        var delays: [Duration] = []
+        for cycle in 1...5 {
+            XCTAssertEqual(store.connectionState, .connected, "before cycle \(cycle)")
+            if afterActivation { store.refreshOnActivation() } else { store.refreshHistory() }
+            await store.historyTask?.value
+            let reads = await api.historyReads
+            XCTAssertEqual(reads, cycle + 1)
+            XCTAssertNil(store.loadError)
+            XCTAssertTrue(store.hasCompleteRequiredInputs)
+            delays.append(try await measureQuietRecovery(store, api: api))
+        }
+        return delays
+    }
+
+    private func measureQuietRecovery(_ store: InboxStore, api: ControlledInputAPI) async throws -> Duration {
+        let reconnected = expectation(description: "quiet stream accepted after dropping")
+        var failedAt: ContinuousClock.Instant?
+        var delay: Duration?
+        let observation = store.$connectionState.sink { state in
+            if case .failed = state { failedAt = .now }
+            if state == .connected, let failedAt, delay == nil {
+                delay = failedAt.duration(to: .now)
+                reconnected.fulfill()
+            }
+        }
+        await api.dropMessageStream()
+        await fulfillment(of: [reconnected], timeout: 12)
+        withExtendedLifetime(observation) {}
+        return try XCTUnwrap(delay)
+    }
+
     private func loaded(_ store: InboxStore) async {
         let loaded = expectation(description: "required-input snapshot")
         let observation = store.$requiredInputLoaded.filter { $0 }.prefix(1).sink { _ in loaded.fulfill() }

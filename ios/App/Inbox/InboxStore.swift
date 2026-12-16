@@ -60,6 +60,8 @@ final class InboxStore: ObservableObject {
     let channelAlerts = ChannelAlertsStore()
     let reconnectDelay: Duration
     private var streamTask: Task<Void, Never>?
+    var messageStreamActivation = 0
+    var messageReconnectWait: Task<Void, Never>?
     var historyTask: Task<Void, Never>?
     var historySync: HistorySync?
     var historyVersion = 0
@@ -149,9 +151,16 @@ final class InboxStore: ObservableObject {
     func retryConnection() {
         guard let api else { return }
         streamTask?.cancel()
+        messageReconnectWait = nil
         connectionState = .connecting
         streamTask = Task { [weak self] in await self?.consume(api) }
         retryRequiredInputConnection()
+        refreshHistory()
+    }
+
+    func refreshOnActivation() {
+        messageStreamActivation += 1
+        messageReconnectWait?.cancel()
         refreshHistory()
     }
 
@@ -183,6 +192,7 @@ final class InboxStore: ObservableObject {
         replyGate.reset()
         stopRequiredInputs()
         streamTask = nil
+        messageReconnectWait = nil
         historyTask = nil
         cancelExpiries()
         api = nil

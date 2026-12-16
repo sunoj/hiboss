@@ -18,7 +18,7 @@ final class TodayStartupTests: XCTestCase {
         await api.waitForHistory()
         await api.waitForHeldFetch()
         let version = store.requiredFetchVersion
-        store.refreshHistory()
+        store.refreshOnActivation()
         for _ in 0..<100 { await Task.yield() }
         XCTAssertEqual(store.requiredFetchVersion, version)
         await api.releaseFetch()
@@ -29,6 +29,37 @@ final class TodayStartupTests: XCTestCase {
         XCTAssertEqual(reads, 1)
         XCTAssertEqual(requests, 1)
         XCTAssertTrue(store.didLoad)
+    }
+
+    func testForegroundReconnectsFailedMessageStreamBeforeBackoff() async {
+        let api = ControlledInputAPI()
+        let decision = HistoryMessage(id: "decision", body: "Proceed?", direction: "agent_to_boss",
+            status: "sent", priority: "normal", mode: "blocking",
+            metadata: MessageMetadata(options: ["Yes", "No"]), createdAt: Date().ISO8601Format())
+        await api.setResponse([decision])
+        await api.failMessageStreams(true)
+        let store = InboxStore(reconnectDelay: .seconds(30), decisionAlertsEnabled: false)
+        store.start(api: api)
+        defer { store.stop() }
+        await api.sendReady(to: 0)
+        await waitUntil {
+            store.didLoad && store.hasCompleteRequiredInputs && HomeConnectionStatus.isFailure(store.connectionState)
+        }
+        XCTAssertTrue(HomeConnectionStatus.isFailure(store.connectionState))
+        XCTAssertTrue(store.hasCompleteRequiredInputs)
+        XCTAssertEqual(store.pending.map(\.id), [decision.id])
+        let epoch = store.requiredEpoch
+
+        await api.failMessageStreams(false)
+        await api.endMessageStreamsCleanly()
+        store.refreshOnActivation()
+        await store.historyTask?.value
+        let reads = await api.historyReads
+        XCTAssertEqual(reads, 2, "foreground HTTP history refresh succeeds independently")
+        await waitUntil { store.connectionState == .connected }
+        XCTAssertEqual(store.connectionState, .connected, "foreground must not wait for the old retry delay")
+        XCTAssertEqual(store.pending.map(\.id), [decision.id])
+        XCTAssertEqual(store.requiredEpoch, epoch, "do not replace an already-live source of decision authority")
     }
 
     func testPanelStartupDoesNotWaitForHomeAppearance() async {

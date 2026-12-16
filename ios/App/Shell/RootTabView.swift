@@ -128,7 +128,7 @@ struct RootTabView: View {
             // iOS drops the SSE while backgrounded; on return, reload history so
             // decisions that arrived (or resolved elsewhere) meanwhile show up.
             if phase == .active {
-                inbox.refreshHistory()
+                inbox.refreshOnActivation()
                 // A 403 is final for this connection; only pull-to-refresh asks again.
                 if !joinRequests.isForbidden { Task { await joinRequests.refresh() } }
             }

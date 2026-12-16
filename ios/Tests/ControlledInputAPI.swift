@@ -39,12 +39,14 @@ actor ControlledInputAPI: BossServing, RequiredInputServing {
 
     private var messageStreamEndsCleanly = false
     private var messageStreamFails = false
+    private var messageEvents: AsyncThrowingStream<BossEvent, Error>.Continuation?
 
     func requiredFetchCount() -> Int { fetchCount }
 
     func setResponse(_ messages: [HistoryMessage]) { response = messages }
     func endMessageStreamsCleanly() { messageStreamEndsCleanly = true }
     func failMessageStreams(_ fails: Bool) { messageStreamFails = fails }
+    func dropMessageStream() { messageEvents?.finish(throwing: URLError(.networkConnectionLost)) }
     func failNextFetch(status: Int = 503) {
         fail = true
         failureStatus = status
@@ -122,7 +124,9 @@ actor ControlledInputAPI: BossServing, RequiredInputServing {
     func messageStream() async -> AsyncThrowingStream<BossEvent, Error> {
         if messageStreamEndsCleanly { return AsyncThrowingStream { $0.finish() } }
         if messageStreamFails { return AsyncThrowingStream { $0.finish(throwing: URLError(.cannotConnectToHost)) } }
-        return AsyncThrowingStream { $0.onTermination = { _ in } }
+        let (stream, continuation) = AsyncThrowingStream<BossEvent, Error>.makeStream()
+        messageEvents = continuation
+        return stream
     }
 
     func feedStream() async -> AsyncThrowingStream<HistoryMessage, Error> {
