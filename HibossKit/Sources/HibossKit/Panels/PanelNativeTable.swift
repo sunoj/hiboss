@@ -1,4 +1,5 @@
-// Native Table display: the first column names the row and never wraps; numbers align right.
+// Native Table display: the first column names the row and never wraps; numbers align right;
+// on a compact iPhone a table of four or more columns scrolls sideways; elsewhere long text wraps.
 // Exports: PanelNativeTable inside HibossKit.
 // Dependencies: SwiftUI and PanelTableModel.
 
@@ -6,16 +7,19 @@ import SwiftUI
 
 struct PanelNativeTable: View {
     let model: PanelTableModel
-
-    /// From this many columns the table scrolls sideways instead of squeezing every cell.
-    static let scrollingColumns = 5
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var scrolls: Bool { sizeClass == .compact && model.columns.count >= 4 }
+    #else
+    private let scrolls = false
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: model.label).font(.subheadline.weight(.semibold))
             if model.rows.isEmpty {
                 Text(kitL("No rows yet")).font(.callout).foregroundStyle(.secondary)
-            } else if model.columns.count >= Self.scrollingColumns {
+            } else if scrolls {
                 ScrollView(.horizontal) { grid(cellWidth: 220) }
             } else {
                 grid(cellWidth: nil)
