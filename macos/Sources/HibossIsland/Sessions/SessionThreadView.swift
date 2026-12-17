@@ -22,6 +22,11 @@ struct SessionThreadView: View {
         let threads = HistoryMessageLogic.scopedThreads(snapshot: context.snapshot, scope: .session(context.id))
         let presentation = SessionThreadLogic(threads: threads,
             answerability: context.snapshot.answerability, now: context.snapshot.now)
+        // Whether anything needs the boss is known only once the open decisions have loaded;
+        // until then the thread stays at its top, where a decision would be pinned.
+        let opening = SessionThreadOpening(session: context.id,
+            known: context.snapshot.answerability.isLoaded && !threads.isEmpty)
+        let atEnd = presentation.needsYou.isEmpty
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -34,11 +39,12 @@ struct SessionThreadView: View {
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
             }
-            .openingEdge(presentation.needsYou.isEmpty ? .bottom : .top)
+            .openingEdge(opening.known && atEnd ? .bottom : .top)
             // A lazy stack estimates rows it has not drawn, so a bottom anchor can land past the
             // real end. Scrolling to the end's identity draws the rows that reach it.
-            .task(id: context.id) {
-                guard presentation.needsYou.isEmpty else { return }
+            // Keyed without `atEnd`: answering the last pinned decision does not jump to the end.
+            .task(id: opening) {
+                guard opening.known, atEnd else { return }
                 await Task.yield()
                 reader.scrollTo(SessionThreadEnd.id, anchor: .bottom)
             }
@@ -120,6 +126,12 @@ struct SessionThreadView: View {
             }, onChoose: { choice in await onChoose(choice, thread.id) })
             .id(identity)
     }
+}
+
+/// When a session thread decides where it opens: on the session, once its open decisions are known.
+private struct SessionThreadOpening: Hashable {
+    let session: String
+    let known: Bool
 }
 
 /// Scroll and view identity of one session row, distinct per section.

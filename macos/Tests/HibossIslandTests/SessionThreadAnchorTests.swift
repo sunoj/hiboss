@@ -54,11 +54,30 @@ final class SessionThreadAnchorTests: XCTestCase {
         XCTAssertGreaterThan(try inkShare(window), 0.01, "A new message after a switch left the thread blank")
     }
 
-    private func show(_ history: [HistoryMessage], now: Date) async throws
+    /// The open decisions load after the thread opened: the one waiting on the boss stays in view
+    /// at the top instead of the thread keeping the newest messages it opened on.
+    func testADecisionThatLoadsAfterOpeningKeepsTheThreadAtItsTop() async throws {
+        let now = Date.now
+        let history = history(count: 61, now: now)
+        let ask = try XCTUnwrap(history.last)
+        let (window, host) = try await show(history, now: now, loaded: false)
+        defer { window.close() }
+        host.rootView = view(history, now: now, requiredInputs: [ask])
+        try await settle(window)
+        let scroll = try XCTUnwrap(scrollView(in: host))
+        XCTAssertEqual(scroll.contentView.bounds.minY, 0, accuracy: 1,
+                       "The decision waiting on the boss was scrolled out of view")
+    }
+
+    private func scrollView(in view: NSView) -> NSScrollView? {
+        (view as? NSScrollView) ?? view.subviews.lazy.compactMap(scrollView).first
+    }
+
+    private func show(_ history: [HistoryMessage], now: Date, loaded: Bool = true) async throws
         -> (NSWindow, NSHostingView<AnyView>) {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.regular)
-        let host = NSHostingView(rootView: view(history, now: now))
+        let host = NSHostingView(rootView: view(history, now: now, loaded: loaded))
         host.sizingOptions = []
         let screen = try XCTUnwrap(NSScreen.main).visibleFrame
         let window = NSWindow(contentRect: NSRect(x: screen.minX + 20, y: screen.maxY - 640,
@@ -72,9 +91,10 @@ final class SessionThreadAnchorTests: XCTestCase {
         return (window, host)
     }
 
-    private func view(_ history: [HistoryMessage], now: Date, session: String = "anchor-demo") -> AnyView {
+    private func view(_ history: [HistoryMessage], now: Date, session: String = "anchor-demo",
+                      requiredInputs: [HistoryMessage] = [], loaded: Bool = true) -> AnyView {
         let snapshot = OverviewSnapshot(history: history, live: nil, now: now,
-            requiredInputs: [], requiredInputLoaded: true)
+            requiredInputs: requiredInputs, requiredInputLoaded: loaded)
         return AnyView(SessionThreadView(
             context: SessionContext(id: session, snapshot: snapshot, inventory: SessionInventory()),
             flow: OptionFlowStore(), reply: AttentionReplyState(), connection: .connected,
