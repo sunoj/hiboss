@@ -37,6 +37,23 @@ final class SessionThreadAnchorTests: XCTestCase {
         XCTAssertGreaterThan(try inkShare(window), 0.01, "A new message left the thread blank")
     }
 
+    /// After a switch the previous session's end may report leaving the screen late; that must
+    /// not stop the new session from following its newest message.
+    func testANewMessageAfterASwitchKeepsTheNewestMessagesInView() async throws {
+        let now = Date.now
+        let (window, host) = try await show(history(count: 60, now: now), now: now)
+        defer { window.close() }
+        host.rootView = view(history(count: 60, now: now, session: "anchor-other"), now: now,
+                             session: "anchor-other")
+        try await settle(window)
+        for count in 61...63 {
+            host.rootView = view(history(count: count, now: now, session: "anchor-other"), now: now,
+                                 session: "anchor-other")
+            try await settle(window)
+        }
+        XCTAssertGreaterThan(try inkShare(window), 0.01, "A new message after a switch left the thread blank")
+    }
+
     private func show(_ history: [HistoryMessage], now: Date) async throws
         -> (NSWindow, NSHostingView<AnyView>) {
         _ = NSApplication.shared
@@ -55,11 +72,11 @@ final class SessionThreadAnchorTests: XCTestCase {
         return (window, host)
     }
 
-    private func view(_ history: [HistoryMessage], now: Date) -> AnyView {
+    private func view(_ history: [HistoryMessage], now: Date, session: String = "anchor-demo") -> AnyView {
         let snapshot = OverviewSnapshot(history: history, live: nil, now: now,
             requiredInputs: [], requiredInputLoaded: true)
         return AnyView(SessionThreadView(
-            context: SessionContext(id: "anchor-demo", snapshot: snapshot, inventory: SessionInventory()),
+            context: SessionContext(id: session, snapshot: snapshot, inventory: SessionInventory()),
             flow: OptionFlowStore(), reply: AttentionReplyState(), connection: .connected,
             onChoose: { _, _ in nil })
             .background(Color.white)
@@ -68,25 +85,25 @@ final class SessionThreadAnchorTests: XCTestCase {
 
     /// A long agent session shaped like a real one: short titles over long Markdown reports, asks
     /// with options and the boss's replies. Oldest first; the lazy stack must estimate unseen rows.
-    private func history(count: Int, now: Date) -> [HistoryMessage] {
+    private func history(count: Int, now: Date, session: String = "anchor-demo") -> [HistoryMessage] {
         (0..<count).flatMap { index -> [HistoryMessage] in
             let created = now.addingTimeInterval(Double(index - count) * 120)
             let asks = index % 3 == 0
-            let report = message("anchor-\(index)", "第 \(index) 次进展：服务端、CLI 与发布状态", created,
+            let report = message("\(session)-\(index)", session, "第 \(index) 次进展：服务端、CLI 与发布状态", created,
                 metadata: metadata(content: markdown(index), options: asks ? ["批准全部三项", "暂不上线"] : []))
             guard asks, index < count - 1 else { return [report] }
-            let reply = message("anchor-\(index)-reply", "批准全部三项", created.addingTimeInterval(40),
-                boss: true, replyTo: "anchor-\(index)")
+            let reply = message("\(session)-\(index)-reply", session, "批准全部三项", created.addingTimeInterval(40),
+                boss: true, replyTo: "\(session)-\(index)")
             return [report, reply]
         }
     }
 
-    private func message(_ id: String, _ body: String, _ created: Date, boss: Bool = false,
+    private func message(_ id: String, _ session: String, _ body: String, _ created: Date, boss: Bool = false,
                          replyTo: String? = nil, metadata: MessageMetadata? = nil) -> HistoryMessage {
         HistoryMessage(id: MessageID(rawValue: id), body: body, agentName: "Build Agent",
             direction: boss ? "boss_to_agent" : "agent_to_boss", status: replyTo == nil ? "delivered" : "replied",
             priority: "normal", replyTo: replyTo, metadata: metadata, expiresAt: nil,
-            createdAt: AttentionTestSupport.iso(created), sessionId: "anchor-demo", sessionLabel: "hiboss/main")
+            createdAt: AttentionTestSupport.iso(created), sessionId: session, sessionLabel: "hiboss/main")
     }
 
     private func metadata(content: String, options: [String]) -> MessageMetadata? {
