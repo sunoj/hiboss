@@ -16,7 +16,7 @@ public struct PanelDashboardProgress {
     public let fraction: Double
 
     init?(element: PanelElement, state: PanelValue) {
-        let props = resolvedWebLeafDefinition(element.props, state: state)
+        let props = resolvedElementProps(element.props, state: state)
         guard let value = props["value"]?.number, value.isFinite else { return nil }
         let minimum = props["min"]?.number ?? 0
         let maximum = props["max"]?.number ?? 1
@@ -55,7 +55,7 @@ public struct PanelDashboardContent {
         }
         metrics = Array(headlines.prefix(3))
         progress = Self.progress(in: elements, state: state)
-        table = elements.first { $0.type == "Table" }.map { resolvedWebLeafDefinition($0.props, state: state) }
+        table = elements.first { $0.type == "Table" }.map { resolvedElementProps($0.props, state: state) }
         series = Self.series(fixture: fixture, elements: elements, state: state)
         fields = elements.filter { Self.inputTypes.contains($0.type) }.map { $0.props["label"]?.string ?? $0.type }
         stage = fixture.summary?.stage ?? elements.first(where: { $0.type == "Status" })?.props["message"]?.string
@@ -93,7 +93,7 @@ public struct PanelDashboardContent {
                                                    values: values.map(\.number), isBar: false))
         }
         for element in elements where ["LineChart", "BarChart"].contains(element.type) {
-            let props = resolvedWebLeafDefinition(element.props, state: state)
+            let props = resolvedElementProps(element.props, state: state)
             candidates.append(PanelDashboardSeries(label: props["label"]?.string ?? kitL("Trend"),
                 unit: props["unit"]?.string, values: (props["values"]?.array ?? []).map(\.number),
                 isBar: element.type == "BarChart"))

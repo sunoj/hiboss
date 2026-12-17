@@ -21,7 +21,6 @@ public enum PanelClientError: LocalizedError {
 public final class PanelsModel: ObservableObject {
     public let fixtures: PanelFixtureSet?
     public let isDemoMode: Bool
-    public let webModel = PanelWebModel()
     /// Every assignment links retried attempts (PanelAttempts), so each tile knows if it was superseded.
     public internal(set) var tiles: [PanelTile] {
         get { attemptTiles }

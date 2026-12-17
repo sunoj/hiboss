@@ -44,7 +44,6 @@ private struct PanelQuestionnairesContent: View {
                 ForEach(records) { record in
                     QuestionnaireEditor(
                         record: record, bossID: bossID, answerer: answerer, service: service,
-                        webModel: panels.webModel,
                         currentTime: { panels.serverNow(for: tile.id) }) {
                             await panels.refreshPendingQuestionnaires()
                         }

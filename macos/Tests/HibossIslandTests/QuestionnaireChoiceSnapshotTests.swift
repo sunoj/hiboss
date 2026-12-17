@@ -14,7 +14,7 @@ final class QuestionnaireChoiceSnapshotTests: XCTestCase {
         _ = NSApplication.shared
         let fixture = try PanelFixture(name: "choices.json", data: Data(Self.formJSON.utf8))
         let store = PanelStore(fixture: fixture)
-        let view = AnyView(PanelRenderer(spec: fixture.spec, store: store, webModel: PanelWebModel()))
+        let view = AnyView(PanelRenderer(spec: fixture.spec, store: store))
         for scheme in [ColorScheme.light, .dark] {
             let image = try render(view, scheme: scheme)
             try write(image, name: "macos-questionnaire-choices-\(scheme)")

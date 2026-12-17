@@ -6,7 +6,6 @@ import SwiftUI
 
 struct QuestionnaireEditor: View {
     let record: QuestionnaireRecord
-    let webModel: PanelWebModel
     let currentTime: @MainActor () -> Date
     let changed: @MainActor () async -> Void
     @StateObject private var model: QuestionnaireModel
@@ -15,10 +14,8 @@ struct QuestionnaireEditor: View {
 
     init(
         record: QuestionnaireRecord, bossID: String, answerer: BossIdentity, service: any QuestionnaireServing,
-        webModel: PanelWebModel,
          currentTime: @escaping @MainActor () -> Date, changed: @escaping @MainActor () async -> Void) {
         self.record = record
-        self.webModel = webModel
         self.currentTime = currentTime
         self.changed = changed
         _model = StateObject(
@@ -54,14 +51,14 @@ struct QuestionnaireEditor: View {
     @ViewBuilder private func fields(at now: Date, steps: QuestionnaireSteps?) -> some View {
         let enabled = model.canEdit && model.latest.isOpen(at: now)
         if let steps {
-            QuestionnaireStepper(model: model, store: model.store, steps: steps, webModel: webModel,
+            QuestionnaireStepper(model: model, store: model.store, steps: steps,
                                  enabled: enabled, index: $stepIndex) {
                 primaryControl(at: now, submit: .review(ready: steps.allRequiredAnswered(state: model.store.state)))
             } status: { onReview in
                 if onReview { notices(at: now) } else { status(at: now, submit: .hidden) }
             }
         } else {
-            QuestionnaireFields(model: model, store: model.store, webModel: webModel, enabled: enabled)
+            QuestionnaireFields(model: model, store: model.store, enabled: enabled)
             status(at: now, submit: .form)
         }
     }
@@ -192,7 +189,6 @@ struct QuestionnaireEditor: View {
 struct QuestionnaireFields: View {
     @ObservedObject var model: QuestionnaireModel
     @ObservedObject var store: PanelStore
-    let webModel: PanelWebModel
     let enabled: Bool
     var spec: PanelSpec?
     var elementIDs: [String]?
@@ -201,7 +197,7 @@ struct QuestionnaireFields: View {
         let spec = spec ?? model.formSpec
         VStack(alignment: .leading, spacing: 14) {
             ForEach(elementIDs ?? [spec.root], id: \.self) { id in
-                PanelRenderer(spec: spec, store: store, webModel: webModel, elementID: id)
+                PanelRenderer(spec: spec, store: store, elementID: id)
             }
         }
             #if os(iOS)

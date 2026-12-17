@@ -151,7 +151,7 @@ struct HomePanelDetail: View {
             PanelOutcomeView(tile: tile)
             PanelQuestionnairesView(tile: tile, panels: model).id(PanelDetailAnchor.questions)
             panelActions
-            PanelRenderer(spec: tile.fixture.spec, store: store, webModel: model.webModel)
+            PanelRenderer(spec: tile.fixture.spec, store: store)
                 .disabled(tile.lifecycle.taskState != .running)
                 .id(PanelDetailAnchor.content)
             if let answer = store.submittedAnswerText {

@@ -1,0 +1,418 @@
+{
+  "protocolVersion": 2,
+  "taskKey": "fleet-monitor-v3",
+  "title": "rbox fleet",
+  "catalogId": "hiboss.panel",
+  "catalogVersion": 3,
+  "lifecycle": {
+    "mode": "run",
+    "expectedUpdateIntervalSeconds": 60,
+    "initialVisibilitySeconds": 86400
+  },
+  "spec": {
+    "root": "main",
+    "tile": [
+      "states",
+      "running",
+      "minFree"
+    ],
+    "elements": {
+      "main": {
+        "type": "Stack",
+        "props": {
+          "direction": "vertical"
+        },
+        "children": [
+          "states",
+          "metrics",
+          "trends",
+          "disk",
+          "boxes"
+        ]
+      },
+      "states": {
+        "type": "Distribution",
+        "props": {
+          "label": "Boxes",
+          "of": "boxes",
+          "headline": [
+            "idle",
+            "busy"
+          ],
+          "segments": [
+            {
+              "id": "idle",
+              "label": "idle",
+              "tone": "positive"
+            },
+            {
+              "id": "busy",
+              "label": "busy",
+              "tone": "active"
+            },
+            {
+              "id": "unreachable",
+              "label": "unreachable",
+              "tone": "warning"
+            },
+            {
+              "id": "offline",
+              "label": "offline",
+              "tone": "muted"
+            }
+          ],
+          "values": {
+            "$state": "/task/states"
+          }
+        },
+        "children": []
+      },
+      "metrics": {
+        "type": "Grid",
+        "props": {
+          "columns": 2
+        },
+        "children": [
+          "running",
+          "minFree"
+        ]
+      },
+      "running": {
+        "type": "Metric",
+        "props": {
+          "label": "Running jobs",
+          "value": {
+            "$state": "/task/running"
+          },
+          "trend": {
+            "$state": "/task/runningSeries"
+          }
+        },
+        "children": []
+      },
+      "minFree": {
+        "type": "Metric",
+        "props": {
+          "label": "Lowest free disk",
+          "value": {
+            "$state": "/task/minFree"
+          },
+          "unit": "GiB",
+          "trend": {
+            "$state": "/task/minFreeSeries"
+          },
+          "note": {
+            "$state": "/task/minFreeNote"
+          },
+          "tone": "warning"
+        },
+        "children": []
+      },
+      "trends": {
+        "type": "LineChart",
+        "props": {
+          "label": "Healthy boxes",
+          "unit": "boxes",
+          "values": {
+            "$state": "/task/healthySeries"
+          },
+          "window": 60,
+          "min": 0,
+          "markLast": true
+        },
+        "children": []
+      },
+      "disk": {
+        "type": "BarChart",
+        "props": {
+          "label": "Free disk by box",
+          "unit": "GiB",
+          "categories": {
+            "$state": "/task/diskNames"
+          },
+          "values": {
+            "$state": "/task/diskFree"
+          },
+          "orientation": "horizontal",
+          "scale": "log",
+          "threshold": {
+            "below": 64,
+            "tone": "warning"
+          }
+        },
+        "children": []
+      },
+      "boxes": {
+        "type": "Table",
+        "props": {
+          "label": "Boxes",
+          "rowsBinding": {
+            "$state": "/task/rows"
+          },
+          "columns": [
+            {
+              "id": "box",
+              "label": "Box",
+              "kind": "key"
+            },
+            {
+              "id": "state",
+              "label": "State",
+              "kind": "status",
+              "tones": {
+                "idle": "positive",
+                "busy": "active",
+                "offline": "muted",
+                "SSH refused": "warning"
+              },
+              "detail": "reason"
+            },
+            {
+              "id": "free",
+              "label": "Free GiB",
+              "kind": "number"
+            },
+            {
+              "id": "load",
+              "label": "Load",
+              "kind": "number"
+            }
+          ]
+        },
+        "children": []
+      }
+    }
+  },
+  "stateSchema": {
+    "type": "object",
+    "required": [
+      "task"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "task": {
+        "type": "object",
+        "properties": {
+          "states": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "running": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "runningSeries": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "maxItems": 60
+          },
+          "minFree": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "minFreeSeries": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "maxItems": 60
+          },
+          "minFreeNote": {
+            "type": "string"
+          },
+          "healthySeries": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "maxItems": 60
+          },
+          "diskNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40
+          },
+          "diskFree": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "maxItems": 40
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "properties": {
+                "box": {
+                  "type": [
+                    "number",
+                    "string"
+                  ]
+                },
+                "state": {
+                  "type": [
+                    "number",
+                    "string"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "number",
+                    "string"
+                  ]
+                },
+                "free": {
+                  "type": [
+                    "number",
+                    "string"
+                  ]
+                },
+                "load": {
+                  "type": [
+                    "number",
+                    "string"
+                  ]
+                }
+              },
+              "required": [
+                "box",
+                "state",
+                "reason",
+                "free",
+                "load"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "states",
+          "running",
+          "runningSeries",
+          "minFree",
+          "minFreeSeries",
+          "minFreeNote",
+          "healthySeries",
+          "diskNames",
+          "diskFree",
+          "rows"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "initialState": {
+    "task": {
+      "states": {
+        "idle": 7,
+        "busy": 2,
+        "unreachable": 2,
+        "offline": 8
+      },
+      "running": 0,
+      "runningSeries": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        null,
+        null,
+        0,
+        1,
+        0
+      ],
+      "minFree": 59.7,
+      "minFreeSeries": [
+        61.2,
+        61.0,
+        60.8,
+        null,
+        null,
+        60.1,
+        59.9,
+        59.8,
+        59.7,
+        59.7
+      ],
+      "minFreeNote": "r730-box",
+      "healthySeries": [
+        11,
+        11,
+        10,
+        null,
+        null,
+        9,
+        9,
+        10,
+        9,
+        9
+      ],
+      "diskNames": [
+        "mr730-box",
+        "aich-box",
+        "tencent-sg",
+        "r730-box"
+      ],
+      "diskFree": [
+        812.4,
+        214.0,
+        88.1,
+        59.7
+      ],
+      "rows": [
+        {
+          "box": "mr730-box",
+          "state": "idle",
+          "reason": "",
+          "free": 812.4,
+          "load": "0.4/32"
+        },
+        {
+          "box": "aich-box",
+          "state": "busy",
+          "reason": "aich · cargo test · 4 min",
+          "free": 214.0,
+          "load": "6.1/16"
+        },
+        {
+          "box": "grok-bot-kestrel",
+          "state": "SSH refused",
+          "reason": "tailnet policy does not permit SSH as builder",
+          "free": "—",
+          "load": "—"
+        },
+        {
+          "box": "grok-bot-chief",
+          "state": "offline",
+          "reason": "",
+          "free": "—",
+          "load": "—"
+        }
+      ]
+    }
+  }
+}

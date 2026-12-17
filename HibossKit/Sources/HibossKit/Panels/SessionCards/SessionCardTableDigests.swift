@@ -143,7 +143,7 @@ public struct TestSuiteDigest: Equatable, Sendable {
         for element in PanelDashboardContent.orderedElements(in: fixture.spec) where element.type == "Metric" {
             guard let label = element.props["label"]?.string?.lowercased(),
                   ["passed", "failed", "running", "pending", "total"].contains(label) else { continue }
-            let value = resolvedWebLeafDefinition(element.props, state: state)["value"]?.number
+            let value = resolvedElementProps(element.props, state: state)["value"]?.number
             if let value, value.isFinite, value >= 0 { counts[label] = Int(value) }
         }
         return counts
@@ -160,7 +160,7 @@ struct StatusTable {
         let element = PanelDashboardContent.orderedElements(in: fixture.spec).first {
             $0.type == "Table" && PanelCardShape.hasStatusColumn($0)
         }
-        let props = element.map { resolvedWebLeafDefinition($0.props, state: state) } ?? [:]
+        let props = element.map { resolvedElementProps($0.props, state: state) } ?? [:]
         let columnValues = props["columns"]?.array ?? []
         statusColumn = PanelGlance.statusColumn(columnValues)
         columns = columnValues.compactMap { $0.object?["id"]?.string }

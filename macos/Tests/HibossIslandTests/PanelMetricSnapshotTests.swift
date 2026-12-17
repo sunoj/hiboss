@@ -18,7 +18,7 @@ final class PanelMetricSnapshotTests: XCTestCase {
                              agentID: nil, agentName: nil, sessionLabel: nil,
                              definitionRevision: nil, order: 0)
         let views = [AnyView(PanelTilePreview(tile: tile)),
-                     AnyView(PanelRenderer(spec: fixture.spec, store: store, webModel: PanelWebModel(),
+                     AnyView(PanelRenderer(spec: fixture.spec, store: store,
                                            elementID: "metrics"))]
         for (index, view) in views.enumerated() {
             for width: CGFloat in [325, 1_000] {
