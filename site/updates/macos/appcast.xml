@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.8.1</title>
-      <pubDate>Wed, 16 Dec 2026 08:10:36 +0000</pubDate>
-      <sparkle:shortVersionString>1.8.1</sparkle:shortVersionString>
-      <sparkle:version>202612161508</sparkle:version>
+      <title>Version 1.9.0</title>
+      <pubDate>Thu, 17 Dec 2026 06:44:45 +0000</pubDate>
+      <sparkle:shortVersionString>1.9.0</sparkle:shortVersionString>
+      <sparkle:version>202612171342</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Long conversations open faster by loading updates as you scroll. HiBoss also does less work when choosing a reply target, searching message history, and ranking sidebar alerts. Message windows now show the selected option when you answer on another device and prevent duplicate submissions. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.8.1/HiBoss-Island-1.8.1.zip" sparkle:edSignature="wB/FZxAXsj8om1A5Lg4DwZ4Tg/untCxk9ZM3MaK1MoB4JUiMD2iT4uUQS/YYZqrqDw7IjpWganNcyprhJXilAQ==" length="10450096" type="application/zip" />
+      <description><![CDATA[ Sessions sync incrementally, so the app stays fast with thousands of sessions. Image attachments open in an in-app viewer instead of the browser. A live card stays live for its declared update interval. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.9.0/HiBoss-Island-1.9.0.zip" sparkle:edSignature="IEDKprLnlrhF86bNn1vIME3aZe79GanpRtXZbQsL3xJWPqr0MupduqQ1p8vwdyXfKxpvav2H49sQ4y3F1QC9Cg==" length="10496164" type="application/zip" />
     </item>
   </channel>
 </rss>
