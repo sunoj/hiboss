@@ -1,6 +1,6 @@
 // UIApplication delegate bridging APNs registration callbacks, silent pushes and orientations.
 // Exports: AppDelegate, attached via @UIApplicationDelegateAdaptor.
-// Dependencies: UIKit, PushManager, ResolutionPush, KeychainRelayCredentialStore, OrientationPolicy.
+// Dependencies: UIKit, PushManager, WatchBridge, ResolutionPush, KeychainRelayCredentialStore, OrientationPolicy.
 
 import UIKit
 import os
@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         PushManager.shared.configure()
+        WatchBridge.shared.activate()
         return true
     }
 

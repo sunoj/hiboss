@@ -90,6 +90,8 @@ final class InboxStore: ObservableObject {
         replyGate: DecisionReplyGate = .shared,
         decisionActivitySync: @escaping @MainActor ([HistoryMessage], Bool) async -> Void = {
             await DecisionActivityManager.sync(pending: $0, alertsEnabled: $1)
+            let connected = HiBossStore.bossAPI() != nil
+            WatchBridge.shared.publish(requiredInputs: connected ? $0 : [], connected: connected)
         }
     ) {
         self.reconnectDelay = reconnectDelay
