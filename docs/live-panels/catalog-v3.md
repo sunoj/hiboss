@@ -3,8 +3,9 @@
 Catalog `hiboss.panel` version 3 is version 2 plus the display features below. They let a
 monitor card say what it shows, instead of the renderer guessing from a sentence and a
 web-drawn table. The design is the "HiBoss live cards v3" canvas (Watching board and
-Catalog v3 components board); the fixture `panel-runtime/fixtures/examples/fleet-monitor-v3.json`
-is the reference publication every validator and renderer is tested against.
+Catalog v3 components board); the fixture `panel-runtime/fixtures/v3/fleet-monitor-v3.json`
+is the reference publication every validator and renderer is tested against. It lives outside
+`fixtures/examples/` until the validators accept version 3, because every file there must validate.
 
 ## Catalog identity
 
