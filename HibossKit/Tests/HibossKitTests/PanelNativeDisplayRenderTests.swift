@@ -38,6 +38,27 @@ final class PanelNativeDisplayRenderTests: XCTestCase {
         }
     }
 
+    func testTileChartsBridgeGapsInBothAppearances() throws {
+        let values: [Double?] = [4, 6, 5, nil, nil, 7, 8, nil, 6, 9]
+        let palette = PanelMiniChartPalette(done: .green, failed: .red, active: .blue, needsYou: .orange, other: .gray)
+        let views: [(String, AnyView)] = [
+            ("tile-chart", AnyView(PanelDashboardChart(
+                series: PanelDashboardSeries(label: "Throughput", unit: "MB/s", values: values, isBar: false),
+                accent: .cyan))),
+            ("mini-chart", AnyView(PanelMiniChartView(chart: .series(values, isBar: false), tint: .blue, palette: palette))),
+        ]
+        for (name, view) in views {
+            for scheme in [ColorScheme.light, .dark] {
+                let renderer = ImageRenderer(content: view.padding(16).frame(width: 320)
+                    .background(scheme == .dark ? Color(white: 0.1) : Color.white).environment(\.colorScheme, scheme))
+                renderer.scale = 2
+                let image = try XCTUnwrap(renderer.cgImage, name)
+                XCTAssertGreaterThan(image.height, 40, name)
+                try write(image, name: "\(name)-\(scheme == .dark ? "dark" : "light")")
+            }
+        }
+    }
+
     /// The catalog v3 reference publication shared with panel-runtime and the server.
     nonisolated static let v3Example = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appendingPathComponent("../../../panel-runtime/fixtures/v3/fleet-monitor-v3.json").standardized
