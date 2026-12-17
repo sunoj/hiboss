@@ -12,8 +12,10 @@ struct SessionThreadView: View {
     let connection: ConnectionState
     let onChoose: (String, MessageID) async -> ReplyFeedback?
     @State private var expandedMessages: Set<MessageID> = []
-    /// Whether the end of the conversation is on screen; a new message then keeps it there.
-    @State private var followsNewest = true
+    /// The session whose conversation end is on screen; a new message there keeps it in view.
+    /// Keyed by session because after a switch the previous session's end can report leaving
+    /// the screen after the new one reports arriving.
+    @State private var followingSession: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -25,9 +27,7 @@ struct SessionThreadView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     SessionHeader(context: context)
                     rows(threads: threads, presentation: presentation, reader: reader)
-                    Color.clear.frame(height: 1).id(SessionThreadEnd.id)
-                        .onAppear { followsNewest = true }
-                        .onDisappear { followsNewest = false }
+                    endMarker(session: context.id)
                 }
                 .frame(maxWidth: 900, alignment: .leading)
                 .padding(.horizontal, 24)
@@ -43,12 +43,18 @@ struct SessionThreadView: View {
                 reader.scrollTo(SessionThreadEnd.id, anchor: .bottom)
             }
             .onChange(of: SessionThreadEnd.signature(threads)) {
-                guard presentation.needsYou.isEmpty, followsNewest else { return }
+                guard presentation.needsYou.isEmpty, followingSession == context.id else { return }
                 reader.scrollTo(SessionThreadEnd.id, anchor: .bottom)
             }
             .id(context.id)
             .accessibilityIdentifier("session.thread")
         }
+    }
+
+    private func endMarker(session: String) -> some View {
+        Color.clear.frame(height: 1).id(SessionThreadEnd.id)
+            .onAppear { followingSession = session }
+            .onDisappear { if followingSession == session { followingSession = nil } }
     }
 
     @ViewBuilder
