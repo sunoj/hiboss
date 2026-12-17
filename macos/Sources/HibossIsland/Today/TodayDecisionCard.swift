@@ -6,7 +6,7 @@ import HibossKit
 import SwiftUI
 
 struct TodayDecisionCard: View {
-    @Environment(\.projectSessions) private var inventory
+    @Environment(\.sessionInventory) private var inventory
     @Environment(\.askFormAnswer) private var answerForm
     @Environment(\.askFormDidAnswer) private var didAnswer
     let item: AttentionItem

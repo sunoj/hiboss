@@ -25,7 +25,7 @@ final class RequiredInputRefreshTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(interruptedAt.duration(to: clock.now), .seconds(29))
         XCTAssertFalse(overview.snapshot.answerability.permitsReply(to: question))
         XCTAssertTrue(SessionContext(id: question.sessionId ?? "", snapshot: overview.snapshot,
-            inventory: []).replyTargets.isEmpty)
+            inventory: SessionInventory()).replyTargets.isEmpty)
         inputs.refresh()
         try await api.waitForFetch(count: 2)
         try await waitForCondition { inputs.state.loaded && !inputs.state.refreshing }
@@ -191,7 +191,7 @@ final class RequiredInputRefreshTests: XCTestCase {
         XCTAssertEqual(snapshot.answerability.state(for: question.id), .open, file: file, line: line)
         XCTAssertTrue(snapshot.answerability.permitsReply(to: question), file: file, line: line)
         XCTAssertEqual(snapshot.today.decisions.map(\.id), [question.id], file: file, line: line)
-        XCTAssertEqual(SessionContext(id: question.sessionId ?? "", snapshot: snapshot, inventory: [])
+        XCTAssertEqual(SessionContext(id: question.sessionId ?? "", snapshot: snapshot, inventory: SessionInventory())
             .replyTargets.map(\.id), [question.id], file: file, line: line)
         XCTAssertEqual(IslandAttention.presentation(snapshot: snapshot.today)?.message.id,
             question.id, file: file, line: line)

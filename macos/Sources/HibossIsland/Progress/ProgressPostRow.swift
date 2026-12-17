@@ -6,7 +6,7 @@ import HibossKit
 import SwiftUI
 
 struct ProgressPostRow: View {
-    @Environment(\.projectSessions) private var sessions
+    @Environment(\.sessionInventory) private var inventory
     let post: ProgressPost
     let isLiking: Bool
     let isDeleting: Bool
@@ -60,7 +60,7 @@ struct ProgressPostRow: View {
     }
 
     private var project: ProjectIdentity {
-        ProgressProjectIdentity.resolve(post.projectIdentity, sessions: sessions)
+        ProgressProjectIdentity.resolve(post.projectIdentity, inventory: inventory)
     }
 
     private var actions: some View {

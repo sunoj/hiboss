@@ -1,5 +1,5 @@
 // Recent project peers ranked by inventory activity, falling back to message timestamps.
-// Exports: SessionPeer and SessionPeers; filtering precedes deduplication and display cap.
+// Exports: SessionPeer and SessionPeers; the inventory holds one row per id, so no deduplication.
 // Dependencies: HibossKit inventory, message grouping, and HistoryTimestamp parsing.
 
 import Foundation
@@ -17,12 +17,14 @@ enum SessionPeers {
 
     /// Runs on every inspector redraw, so the project key is resolved once (not per peer) and
     /// history is grouped only when some peer lacks an inventory timestamp.
+    @MainActor
     static func recent(context: SessionContext, now: Date) -> [SessionPeer] {
         let facts = context.facts
         let projectID = facts?.projectId ?? facts?.projectRef?.id
         let project = facts?.projectRef?.slug ?? facts?.projectSlug
         var messages: [String: [HistoryMessage]]?
-        let candidates = context.inventory.compactMap { peer -> SessionPeer? in
+        let members = context.inventory.members(projectID: projectID, slug: project)
+        return members.compactMap { peer -> SessionPeer? in
             guard peer.id != context.id, belongs(peer, projectID: projectID, project: project) else { return nil }
             var activity = peer.lastSeenAt.flatMap(HistoryTimestamp.date)
             if activity == nil {
@@ -36,8 +38,6 @@ enum SessionPeers {
         }.sorted {
             $0.lastActivity == $1.lastActivity ? $0.id < $1.id : $0.lastActivity > $1.lastActivity
         }
-        var seen = Set<String>()
-        return candidates.filter { seen.insert($0.id).inserted }
     }
 
     static func visible(_ peers: [SessionPeer], showAll: Bool) -> [SessionPeer] {

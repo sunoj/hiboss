@@ -1,5 +1,5 @@
 // Session project identity and the boss session inventory API.
-// Exports ProjectSession, SessionsServing and HibossAPI conformance.
+// Exports ProjectSession, SessionsServing (paged inventory reads) and HibossAPI conformance.
 import Foundation
 
 public struct ProjectSession: Codable, Equatable, Sendable, Identifiable {
@@ -22,12 +22,6 @@ public struct ProjectSession: Codable, Equatable, Sendable, Identifiable {
 
     /// `last_seen_at` as a date; the server writes SQLite's "yyyy-MM-dd HH:mm:ss" in UTC.
     public var lastSeenDate: Date? { lastSeenAt.flatMap(ProjectSession.parseServerDate) }
-
-    /// Session id → heartbeat, for `TodaySnapshot(lastSeen:)`.
-    public static func heartbeats(_ sessions: [ProjectSession]) -> [String: Date] {
-        Dictionary(sessions.compactMap { session in session.lastSeenDate.map { (session.id, $0) } },
-                   uniquingKeysWith: { first, second in max(first, second) })
-    }
 
     static func parseServerDate(_ text: String) -> Date? {
         ISODate.parse(text)
@@ -93,18 +87,29 @@ public struct ProjectSession: Codable, Equatable, Sendable, Identifiable {
 }
 
 public protocol SessionsServing: Sendable {
-    func projectSessions() async throws -> [ProjectSession]
+    /// Selects the account's shared SessionInventory.
+    var sessionInventoryKey: String { get }
+    /// Every session when `cursor` is nil, otherwise only the changes after it.
+    func sessionPage(after cursor: String?) async throws -> SessionInventoryPage
+}
+
+extension SessionsServing {
+    /// The account's inventory after applying the changes since its last read.
+    @MainActor public func sessionInventory() async throws -> SessionInventory {
+        let inventory = SessionInventory.shared(for: sessionInventoryKey)
+        try await inventory.refresh(using: self)
+        return inventory
+    }
 }
 
 extension HibossAPI: SessionsServing {
-    /// Every session of the boss's agents; after the first read only the changes travel.
-    public func projectSessions() async throws -> [ProjectSession] {
-        let endpoint = apiURL.appendingPathComponent("sessions")
-        return try await SessionInventoryCache.shared.sessions(key: SessionInventoryCache.key(for: config)) { cursor in
-            var query = [URLQueryItem(name: "include_inactive", value: "true")]
-            if let cursor { query.append(URLQueryItem(name: "updated_after", value: cursor)) }
-            return try await self.decode(SessionInventoryPage.self, from: endpoint.appending(queryItems: query),
-                                         context: "sessions")
-        }
+    public var sessionInventoryKey: String { SessionInventory.key(for: config) }
+
+    public func sessionPage(after cursor: String?) async throws -> SessionInventoryPage {
+        var query = [URLQueryItem(name: "include_inactive", value: "true")]
+        if let cursor { query.append(URLQueryItem(name: "updated_after", value: cursor)) }
+        return try await decode(SessionInventoryPage.self,
+                                from: apiURL.appendingPathComponent("sessions").appending(queryItems: query),
+                                context: "sessions")
     }
 }

@@ -42,7 +42,7 @@ final class SessionThreadAnswerRenderingTests: XCTestCase {
 
     private func view(_ snapshot: OverviewSnapshot) -> AnyView {
         AnyView(SessionThreadView(
-            context: SessionContext(id: "thread-demo", snapshot: snapshot, inventory: []),
+            context: SessionContext(id: "thread-demo", snapshot: snapshot, inventory: SessionInventory()),
             flow: OptionFlowStore(), reply: AttentionReplyState(), connection: .connected,
             onChoose: { _, _ in nil })
             .background(TodayStyle.ground)

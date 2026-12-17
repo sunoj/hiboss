@@ -79,7 +79,6 @@ final class ProjectSessionHeartbeatTests: XCTestCase {
             from: Data(#"{"id":"b","last_seen_at":"2026-10-10T07:00:00Z"}"#.utf8))
         XCTAssertEqual(plain.lastSeenDate, iso.lastSeenDate)
         XCTAssertNotNil(plain.lastSeenDate)
-        XCTAssertEqual(ProjectSession.heartbeats([plain, iso]).count, 2)
         XCTAssertNil(ProjectSession(id: "c", projectId: nil, projectSlug: nil, branch: nil).lastSeenDate)
     }
 }

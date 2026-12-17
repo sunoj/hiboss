@@ -6,7 +6,7 @@ import HibossKit
 import SwiftUI
 
 struct TodayActivity: View {
-    @Environment(\.projectSessions) private var inventory
+    @Environment(\.sessionInventory) private var inventory
     let snapshot: TodaySnapshot
     let now: Date
     let onSession: (String) -> Void

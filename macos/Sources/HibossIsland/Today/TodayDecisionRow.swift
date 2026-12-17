@@ -15,7 +15,7 @@ enum TodayDecisionFocus {
 }
 
 struct TodayDecisionRow: View {
-    @Environment(\.projectSessions) private var inventory
+    @Environment(\.sessionInventory) private var inventory
     let item: AttentionItem
     let now: Date
     let onAnswer: () -> Void

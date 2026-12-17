@@ -5,6 +5,7 @@
 import Foundation
 import Combine
 import HibossKit
+import Observation
 
 @MainActor
 final class OverviewStore: ObservableObject {
@@ -23,6 +24,7 @@ final class OverviewStore: ObservableObject {
     private var closedDecisionIDs: Set<MessageID> = []
     private var requiredListingVersion = 0
     private var lastSeen: [String: Date] = [:]
+    private var inventory: SessionInventory?
     let identity: AccountAuthorization
 
     init(identity: AccountAuthorization = .shared) {
@@ -83,8 +85,8 @@ final class OverviewStore: ObservableObject {
         cancellables.removeAll()
         closedDecisionIDs = []
         requiredListingVersion = 0
-        flow.$projectSessions
-            .sink { [weak self] sessions in self?.setHeartbeats(sessions) }
+        flow.$sessionInventory
+            .sink { [weak self] inventory in self?.track(inventory) }
             .store(in: &cancellables)
         Publishers.CombineLatest3(
             Publishers.CombineLatest3(flow.$historyMessages, flow.$activeMessage, flow.$replyFeedback),
@@ -139,15 +141,34 @@ final class OverviewStore: ObservableObject {
             sessionBranch: message.sessionBranch, sessionStatus: message.sessionStatus)
     }
 
-    /// Session heartbeats decide whether a "working" status is still working now.
-    func setHeartbeats(_ sessions: [ProjectSession]) {
-        let map = ProjectSession.heartbeats(sessions)
+    /// Session heartbeats decide whether a "working" status is still working now. Only the
+    /// sessions in history are looked up, and only when the inventory or the history changed.
+    private func track(_ inventory: SessionInventory) {
+        self.inventory = inventory
+        refreshHeartbeats()
+        withObservationTracking { _ = inventory.revision } onChange: { [weak self, weak inventory] in
+            Task { @MainActor in
+                guard let self, let inventory, self.inventory === inventory else { return }
+                self.track(inventory)
+            }
+        }
+    }
+
+    private func refreshHeartbeats() {
+        let map = heartbeats(for: history)
         guard map != lastSeen else { return }
         lastSeen = map
         snapshot = OverviewSnapshot(history: history, live: live, now: .now,
             health: health, coverageComplete: coverageComplete,
             requiredInputs: requiredInputs, requiredInputLoaded: requiredInputLoaded,
             closedDecisionIDs: closedDecisionIDs, lastSeen: lastSeen)
+    }
+
+    private func heartbeats(for history: [HistoryMessage]) -> [String: Date] {
+        guard let inventory else { return [:] }
+        return Set(history.map(SessionGrouping.sessionKey(for:))).reduce(into: [:]) { map, id in
+            map[id] = inventory.lastSeen(id: id)
+        }
     }
 
     func setQuestionnaireCoverage(_ complete: Bool) {
@@ -175,6 +196,7 @@ final class OverviewStore: ObservableObject {
         self.requiredInputs = requiredInputs
         self.requiredInputLoaded = requiredInputLoaded
         self.closedDecisionIDs = closedDecisionIDs
+        lastSeen = heartbeats(for: history)
         snapshot = OverviewSnapshot(history: history, live: live, now: now,
             health: health, coverageComplete: coverageComplete,
             requiredInputs: requiredInputs, requiredInputLoaded: requiredInputLoaded,

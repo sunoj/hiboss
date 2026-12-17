@@ -7,7 +7,7 @@ import SwiftUI
 
 struct TodayDecisionContext: View {
     @Environment(\.surfaceIsVisible) private var isVisible
-    @Environment(\.projectSessions) private var inventory
+    @Environment(\.sessionInventory) private var inventory
     let item: AttentionItem
     let now: Date
     let earlier: [HistoryMessage]
@@ -34,7 +34,7 @@ struct TodayDecisionContext: View {
 
     private var session: ProjectSession? {
         let id = SessionGrouping.sessionKey(for: item.message)
-        return inventory.first { $0.id == id }
+        return inventory?.session(id: id)
     }
 
     private var facts: some View {

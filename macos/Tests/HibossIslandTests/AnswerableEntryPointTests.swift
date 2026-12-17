@@ -87,7 +87,7 @@ final class AnswerableEntryPointTests: XCTestCase {
             status: "delivered", priority: "normal", createdAt: AttentionTestSupport.iso(.now),
             sessionId: "session")
         let snapshot = OverviewSnapshot(history: [ordinary, question], live: nil, now: .now)
-        let context = SessionContext(id: "session", snapshot: snapshot, inventory: [])
+        let context = SessionContext(id: "session", snapshot: snapshot, inventory: SessionInventory())
         XCTAssertNil(context.newestAgentMessage)
         XCTAssertTrue(context.replyTargets.isEmpty)
         let button = NSButton()

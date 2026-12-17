@@ -113,7 +113,7 @@ final class StableRefreshTests: XCTestCase {
                 ? AnyView(HistoryView(flow: flow, snapshot: snapshot, scope: destination,
                     onChoose: { _, _ in nil }, reply: AttentionReplyState()))
                 : AnyView(SessionThreadView(context: SessionContext(id: "empty", snapshot: snapshot,
-                    inventory: []), flow: flow, reply: AttentionReplyState(), connection: .connected,
+                    inventory: SessionInventory()), flow: flow, reply: AttentionReplyState(), connection: .connected,
                     onChoose: { _, _ in nil }))
             let host = NSHostingView(rootView: view)
             let window = try await StableWindowSupport.show(host)

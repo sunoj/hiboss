@@ -14,11 +14,10 @@ extension OptionFlowStore {
         await historySync.synchronize(forceFull: true)
     }
 
+    /// Applies the session changes since the last read; an unchanged inventory publishes nothing.
     private func refreshProjectSessions() async {
-        let version = historyVersion
         guard let sessionsAPI = api as? any SessionsServing else { return }
-        let sessions = (try? await sessionsAPI.projectSessions()) ?? []
-        if version == historyVersion, projectSessions != sessions { projectSessions = sessions }
+        _ = try? await sessionsAPI.sessionInventory()
     }
 
     func configureHistorySync(_ api: any BossServing) {

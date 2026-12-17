@@ -16,7 +16,7 @@ final class SessionStatusPresentationTests: XCTestCase {
             status: "working", statusText: "Awaiting next input",
             lastSeenAt: AttentionTestSupport.iso(.now.addingTimeInterval(-379)))
         let context = SessionContext(id: session.id,
-            snapshot: OverviewSnapshot(history: [], live: nil, now: .now), inventory: [session])
+            snapshot: OverviewSnapshot(history: [], live: nil, now: .now), inventory: SessionInventory(sessions: [session]))
         // The header has no fill of its own; in the app it sits on the session's ground.
         let host = NSHostingView(rootView: SessionHeader(context: context)
             .background(TodayStyle.ground))

@@ -14,7 +14,7 @@ final class ProjectIdentitySnapshotTests: XCTestCase {
         let history = messages()
         let snapshot = OverviewSnapshot(history: history, live: nil, now: .now,
             requiredInputs: history, requiredInputLoaded: true)
-        let context = SessionContext(id: "self", snapshot: snapshot, inventory: inventory)
+        let context = SessionContext(id: "self", snapshot: snapshot, inventory: SessionInventory(sessions: inventory))
         XCTAssertEqual(context.peers.count, 7)
         let api = ScriptedBoxBrowser(pages: [BoxPage(items: [])])
         for scheme in [ColorScheme.light, .dark] {
@@ -22,7 +22,7 @@ final class ProjectIdentitySnapshotTests: XCTestCase {
             let sidebar = OverviewSidebar(snapshot: snapshot, selection: .session("self"),
                 historyState: .loaded, connectionState: .connected,
                 onSelect: { _ in }, onRefresh: {})
-                .environment(\.projectSessions, inventory)
+                .environment(\.sessionInventory, SessionInventory(sessions: inventory))
             try await capture(sidebar, size: NSSize(width: 300, height: 780),
                 scheme: scheme, name: "project-sidebar-\(name)")
             let main = MainView(settings: AppSettings(), flow: OptionFlowStore(),
