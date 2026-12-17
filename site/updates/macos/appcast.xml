@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.10.0</title>
-      <pubDate>Thu, 17 Dec 2026 08:36:48 +0000</pubDate>
-      <sparkle:shortVersionString>1.10.0</sparkle:shortVersionString>
-      <sparkle:version>202612171534</sparkle:version>
+      <title>Version 1.10.1</title>
+      <pubDate>Thu, 17 Dec 2026 17:26:18 +0000</pubDate>
+      <sparkle:shortVersionString>1.10.1</sparkle:shortVersionString>
+      <sparkle:version>202612180021</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Live cards draw tables and charts natively in a new design: framed figures, status pills, distribution bars and round axes, and a gap in a chart is bridged by a faint dashed line instead of a break. Dropping files onto the notch into the Box is now a setting, off by default, with a smaller target in the middle of the notch and a one-second dwell. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.10.0/HiBoss-Island-1.10.0.zip" sparkle:edSignature="TA8qNW1qrlRWeH4DTv34K9Gb5uPHQud9/0GM4PnSOyb8GweTGlDVAprmSKJr01jWm5FuIPYEqe8Nye1X7B69Bw==" length="10587750" type="application/zip" />
+      <description><![CDATA[ A session's conversation no longer goes blank when messages arrive while it is open, and it stays at the top while a decision is waiting for you. A questionnaire that takes long to reload now says so. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.10.1/HiBoss-Island-1.10.1.zip" sparkle:edSignature="xeH4JsQ9BGBgwfnFvFeByuhgANWNGE9p6GuBO6nGlMyTXPazUL5G+FwMgb/RtjsEFkDQ/mobZ/Vomfl/VNDmDA==" length="10601109" type="application/zip" />
     </item>
   </channel>
 </rss>
