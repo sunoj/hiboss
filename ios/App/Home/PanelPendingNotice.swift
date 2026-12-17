@@ -64,6 +64,9 @@ struct PanelDetailStatus: View {
             Text(verbatim: source).font(.callout).foregroundStyle(Theme.ink2)
             ZStack(alignment: .leading) {
                 PanelFreshnessLabel(freshness: freshness, lostReason: lostReason, clock: clock).font(.caption)
+                    // The waiting notice repeats a stale age; VoiceOver reads it once, there.
+                    .accessibilityHidden(PanelPendingNotice.detail(for: freshness, at: clock(),
+                                                                   lostReason: lostReason) != nil)
                 TimelineView(.periodic(from: .now, by: 1).paused(!isVisible)) { _ in
                     PanelPendingNotice(freshness: freshness,
                                        detail: PanelPendingNotice.detail(for: freshness, at: clock(),
