@@ -53,6 +53,7 @@ public struct PanelRenderer: View {
         case "Status": return renderStatus(element)
         case "Table": return renderTable(element)
         case "LineChart", "BarChart": return renderChart(element)
+        case "Distribution": return renderDistribution(element)
         default:
             return AnyView(Text(kitL("Unsupported component: \(element.type)")).foregroundStyle(.secondary))
         }

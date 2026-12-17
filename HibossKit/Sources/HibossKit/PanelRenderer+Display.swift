@@ -1,15 +1,23 @@
 // Display components and preview labels for the shared native panel renderer.
 // Exports internal PanelRenderer display helpers; interactive controls stay in PanelRenderer.
-// Dependencies: SwiftUI, PanelValue, PanelDisplayModels, the native table and chart, semantic colours.
+// Dependencies: SwiftUI, PanelValue, the display models and native views in Panels/, semantic colours.
 
 import SwiftUI
 
 extension PanelRenderer {
     func renderMetric(_ element: PanelElement) -> AnyView {
-        let label = element.props["label"]?.string ?? kitL("Metric")
-        let value = valueText(element.props["value"])
-        let unit = element.props["unit"]?.string
-        return AnyView(PanelMetricView(label: label, value: value, unit: unit))
+        let props = resolvedElementProps(element.props, state: store.state)
+        let value = props["value"].map { $0 == .null ? "—" : $0.formattedText } ?? "—"
+        return AnyView(PanelMetricCard(
+            label: props["label"]?.string ?? kitL("Metric"), value: value.isEmpty ? "—" : value,
+            unit: props["unit"]?.string, trend: PanelChartModel.series(props["trend"]),
+            note: props["note"].flatMap { $0 == .null ? nil : $0.formattedText },
+            tone: PanelTone(props["tone"]?.string, fallback: .active)))
+    }
+
+    func renderDistribution(_ element: PanelElement) -> AnyView {
+        let props = resolvedElementProps(element.props, state: store.state)
+        return AnyView(PanelNativeDistribution(model: PanelDistributionModel(props: props)))
     }
 
     func renderProgress(_ element: PanelElement) -> AnyView {
@@ -41,6 +49,9 @@ extension PanelRenderer {
 
     func renderChart(_ element: PanelElement) -> AnyView {
         let props = resolvedElementProps(element.props, state: store.state)
+        if element.type == "BarChart", props["categories"] != nil {
+            return AnyView(PanelNativeBars(model: PanelBarsModel(props: props)))
+        }
         let kind: PanelChartModel.Kind = element.type == "BarChart" ? .bar : .line
         return AnyView(PanelNativeChart(model: PanelChartModel(kind: kind, props: props)))
     }

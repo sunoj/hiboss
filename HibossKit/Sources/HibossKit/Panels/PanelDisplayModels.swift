@@ -1,6 +1,6 @@
-// Pure display models for Table, LineChart and BarChart, built from resolved element props.
-// Exports: resolvedElementProps, PanelTableModel, PanelChartModel and PanelChartSample.
-// Dependencies: PanelValue and panelValue(at:in:); no SwiftUI.
+// Binding resolution and the Table display model, built from resolved element props.
+// Exports: resolvedElementProps and PanelTableModel. Charts and distributions: PanelChartModels.swift.
+// Dependencies: PanelValue, panelValue(at:in:) and PanelTone.
 
 import Foundation
 
@@ -31,92 +31,74 @@ private func resolvedElementValue(_ value: PanelValue, state: PanelValue) -> Pan
 }
 
 struct PanelTableModel: Equatable {
+    /// What a column holds (catalog v3 `kind`); without one, the first column is the key and a
+    /// column whose filled cells are all numbers is a number.
+    enum Kind: String, Equatable { case key, text, number, status }
+
     struct Column: Equatable {
         let id: String
         let label: String
-        /// Every filled cell is a number: the column aligns right with tabular digits.
-        let isNumeric: Bool
+        let kind: Kind
+        let tones: [String: PanelTone]
+        let detail: String?
+        var isNumeric: Bool { kind == .number }
+    }
+
+    struct Cell: Equatable {
+        let text: String
+        let detail: String?
+        /// Set for a status cell: a word the column does not name is muted.
+        let tone: PanelTone?
+        var isMissing: Bool { text == PanelTableModel.missing }
+    }
+
+    struct Row: Equatable {
+        let cells: [Cell]
+        /// A row whose status is muted (offline, say) draws its key muted too.
+        var isMuted: Bool { cells.contains { $0.tone == .muted } }
     }
 
     static let missing = "—"
     let label: String
     let columns: [Column]
-    let rows: [[String]]
+    let rows: [Row]
+    var texts: [[String]] { rows.map { $0.cells.map(\.text) } }
 
     init(props: [String: PanelValue]) {
         label = props["label"]?.string ?? kitL("Table")
-        let definitions = (props["columns"]?.array ?? []).compactMap(\.object)
         // Rows come from producer state: anything that is not an object is skipped.
         let records = (props["rows"]?.array ?? []).compactMap(\.object)
-        let columns: [Column] = definitions.compactMap { column in
-            guard let id = column["id"]?.string else { return nil }
-            let filled = records.compactMap { $0[id] }.filter { $0 != .null }
-            return Column(id: id, label: column["label"]?.string ?? id,
-                isNumeric: !filled.isEmpty && filled.allSatisfy { $0.number != nil })
+        let definitions = (props["columns"]?.array ?? []).compactMap(\.object)
+        let columns = definitions.enumerated().compactMap { index, definition in
+            Self.column(definition, index: index, records: records)
         }
         self.columns = columns
-        rows = records.map { record in
-            columns.map { column in
-                guard let value = record[column.id], value != .null else { return Self.missing }
-                let text = value.formattedText
-                return text.isEmpty ? Self.missing : text
-            }
-        }
-    }
-}
-
-struct PanelChartSample: Equatable, Identifiable {
-    let id: Int
-    let value: Double
-    /// Samples share a segment until a gap; a line never bridges a gap.
-    let segment: Int
-}
-
-struct PanelChartModel: Equatable {
-    enum Kind: Equatable { case line, bar }
-
-    let kind: Kind
-    let label: String?
-    let unit: String?
-    let values: [Double?]
-
-    init(kind: Kind, props: [String: PanelValue]) {
-        self.kind = kind
-        label = props["label"]?.string
-        unit = props["unit"]?.string
-        values = Self.series(props["values"])
+        rows = records.map { record in Row(cells: columns.map { Self.cell(record, column: $0) }) }
     }
 
-    /// A null, or anything that is not a finite number, is a gap: never a zero.
-    static func series(_ value: PanelValue?) -> [Double?] {
-        (value?.array ?? []).map { $0.number.flatMap { $0.isFinite ? $0 : nil } }
+    private static func column(_ definition: [String: PanelValue], index: Int,
+                               records: [[String: PanelValue]]) -> Column? {
+        guard let id = definition["id"]?.string else { return nil }
+        let filled = records.compactMap { $0[id] }.filter { text(of: $0) != nil }
+        let inferred: Kind = index == 0 ? .key
+            : !filled.isEmpty && filled.allSatisfy({ $0.number != nil }) ? .number : .text
+        let tones = (definition["tones"]?.object ?? [:]).compactMapValues { $0.string.flatMap { PanelTone(rawValue: $0) } }
+        return Column(id: id, label: definition["label"]?.string ?? id,
+                      kind: definition["kind"]?.string.flatMap { Kind(rawValue: $0) } ?? inferred,
+                      tones: tones, detail: definition["detail"]?.string)
     }
 
-    static func samples(_ values: [Double?]) -> [PanelChartSample] {
-        var segment = 0
-        return values.enumerated().compactMap { index, value in
-            guard let value else { segment += 1; return nil }
-            return PanelChartSample(id: index, value: value, segment: segment)
-        }
+    private static func cell(_ record: [String: PanelValue], column: Column) -> Cell {
+        let text = record[column.id].flatMap(text(of:)) ?? missing
+        let detail = column.detail.flatMap { record[$0] }.flatMap(text(of:))
+        let tone: PanelTone? = column.kind == .status && text != missing ? column.tones[text] ?? .muted : nil
+        return Cell(text: text, detail: detail, tone: tone)
     }
 
-    var samples: [PanelChartSample] { Self.samples(values) }
-    var sampleCount: Int { values.count { $0 != nil } }
-    var gapCount: Int { values.count - sampleCount }
-    var last: Double? { values.last { $0 != nil } ?? nil }
-
-    /// What the chart says about its data: how many samples, and how many gaps.
-    var countText: String {
-        gapCount == 0 ? kitL("Samples: \(sampleCount)") : kitL("Samples: \(sampleCount) · gaps: \(gapCount)")
-    }
-
-    /// The vertical range: bars start at zero; a line spans its data with a little headroom.
-    var domain: ClosedRange<Double> {
-        let numbers = values.compactMap { $0 }
-        let low = numbers.min() ?? 0, high = numbers.max() ?? 1
-        if kind == .bar { return min(0, low)...max(high, min(0, low) + 1) }
-        let pad = max((high - low) * 0.15, abs(high) * 0.05, 0.5)
-        // Counts and sizes never go below zero, so neither does their axis.
-        return (low >= 0 ? max(0, low - pad) : low - pad)...(high + pad)
+    /// A cell's words; a null, an empty string or a dash is missing and shows as one dash.
+    private static func text(of value: PanelValue) -> String? {
+        guard value != .null else { return nil }
+        let text = value.formattedText.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty || text == missing || text == "-" ? nil : text
     }
 }

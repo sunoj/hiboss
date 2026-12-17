@@ -35,10 +35,10 @@ Tones differ in lightness as well as hue, so a bar still reads without colour.
 | --- | --- | --- |
 | `Metric` | `trend?` | Bound array (≤120) of number or null; drawn as a sparkline under the value. A null is a gap |
 | `Metric` | `note?` | Text or binding shown under the trend, such as the change or its source |
-| `Metric` | `tone?` | Colours the trend and value; same tones as `Distribution` |
-| `LineChart` | `window?` | Number of samples the chart spans (≤120); an earlier chart reads "Collecting · n of window" |
+| `Metric` | `tone?` | Colours the trend; same tones as `Distribution` |
+| `LineChart` | `window?` | Number of latest samples drawn (≤120); the caption reads "n of window samples", and a chart without samples reads "Collecting · n of window samples" |
 | `LineChart` | `min?`, `max?` | Fixed vertical range; otherwise from the data |
-| `LineChart` | `markLast?` | Marks and labels the last sample |
+| `LineChart` | `markLast?` | Marks and labels the last sample; on unless set to `false` |
 | `BarChart` | `categories?` | Bound array of labels, one per value; a length mismatch draws the shorter and states it |
 | `BarChart` | `orientation?` | `vertical` (default) or `horizontal`; horizontal suits long labels |
 | `BarChart` | `scale?` | `linear` (default) or `log`; a log chart says so and draws non-positive values as gaps |
@@ -60,7 +60,9 @@ Live Activity summary, which all read it before guessing.
 
 ## Unchanged rules
 
-- A gap in a series is `null`, never 0.
+- A gap in a series is `null`, never 0. A line chart or a trend bridges a gap inside the
+  series with a thin dashed line between the samples either side, which claims no values; a gap
+  at either end has nothing to bridge, and the caption counts every gap.
 - No percentage without a real denominator: a `Distribution` is counts, and its whole is the
   sum of its values.
 - Labels, column definitions, segment definitions and `spec.tile` are literal; values, rows,

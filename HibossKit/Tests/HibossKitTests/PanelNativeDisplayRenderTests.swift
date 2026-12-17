@@ -1,4 +1,5 @@
-// Renders the native Table and charts off screen, in light and dark, at phone and desktop widths.
+// Renders the native displays off screen, in light and dark, at phone and detail-pane widths,
+// including the catalog v3 reference card.
 // Exports: PanelNativeDisplayRenderTests. Writes PNGs when HIBOSS_PANEL_SHOTS names a folder;
 // HIBOSS_PANEL_DOC adds a publication from disk (such as a live card) to the examples.
 // Dependencies: SwiftUI ImageRenderer, ImageIO, XCTest, PanelFixture, PanelStore and PanelRenderer.
@@ -12,15 +13,16 @@ import XCTest
 final class PanelNativeDisplayRenderTests: XCTestCase {
     func testDisplayElementsRenderInBothAppearancesAtPhoneAndDesktopWidths() throws {
         var fixtures = try PanelExampleFixtures.load().filter { fixture in
-            fixture.spec.elements.values.contains { ["Table", "LineChart", "BarChart"].contains($0.type) }
+            fixture.spec.elements.values.contains { ["Table", "LineChart", "BarChart", "Distribution"].contains($0.type) }
         }
+        fixtures.append(try PanelFixture(name: "fleet-monitor-v3", data: Data(contentsOf: Self.v3Example)))
         if let path = ProcessInfo.processInfo.environment["HIBOSS_PANEL_DOC"] {
             fixtures.append(try PanelFixture(name: "doc", data: Data(contentsOf: URL(fileURLWithPath: path))))
         }
         XCTAssertFalse(fixtures.isEmpty)
         for fixture in fixtures {
             let store = PanelStore(fixture: fixture)
-            for width in [390.0, 640.0] {
+            for width in [390.0, 690.0] {
                 for scheme in [ColorScheme.light, .dark] {
                     let view = PanelRenderer(spec: fixture.spec, store: store, mode: .preview)
                         .padding(20).frame(width: width)
@@ -35,6 +37,10 @@ final class PanelNativeDisplayRenderTests: XCTestCase {
             }
         }
     }
+
+    /// The catalog v3 reference publication shared with panel-runtime and the server.
+    nonisolated static let v3Example = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("../../../panel-runtime/fixtures/examples/fleet-monitor-v3.json").standardized
 
     private func write(_ image: CGImage, name: String) throws {
         guard let directory = ProcessInfo.processInfo.environment["HIBOSS_PANEL_SHOTS"] else { return }

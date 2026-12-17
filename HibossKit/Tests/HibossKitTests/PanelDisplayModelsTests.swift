@@ -85,17 +85,17 @@ final class PanelDisplayModelsTests: XCTestCase {
                             .string("not a row"), .object(["box": .string("b"), "free": .null]),
                             .object(["box": .string("c")])]),
         ])
-        XCTAssertEqual(table.rows, [["a", 812.5.formatted()], ["b", "—"], ["c", "—"]])
+        XCTAssertEqual(table.texts, [["a", 812.5.formatted()], ["b", "—"], ["c", "—"]])
         XCTAssertEqual(table.columns.map(\.isNumeric), [false, true])
     }
 
     func testMixedTextAndNumbersIsNotANumericColumn() {
         let table = PanelTableModel(props: [
             "columns": .array([.object(["id": .string("load"), "label": .string("Load")])]),
-            "rows": .array([.object(["load": .number(1)]), .object(["load": .string("—")])]),
+            "rows": .array([.object(["load": .number(1)]), .object(["load": .string("high")])]),
         ])
         XCTAssertEqual(table.label, "Table")
-        XCTAssertEqual(table.columns.map(\.isNumeric), [false])
+        XCTAssertEqual(table.columns.map(\.kind), [.key])
     }
 
     func testEveryExampleTableKeepsAllColumnsAndRows() throws {
@@ -135,12 +135,75 @@ final class PanelDisplayModelsTests: XCTestCase {
 
     func testBarsStartAtZeroAndANonNegativeLineNeverDipsBelowIt() {
         let bars = PanelChartModel(kind: .bar, props: ["values": .array([.number(1320), .number(1710)])])
-        XCTAssertEqual(bars.domain.lowerBound, 0)
+        XCTAssertEqual(bars.axis.domain.lowerBound, 0)
         let line = PanelChartModel(kind: .line, props: ["values": .array([.number(9), .number(10)])])
-        XCTAssertGreaterThanOrEqual(line.domain.lowerBound, 0)
-        XCTAssertLessThan(line.domain.lowerBound, 9)
-        XCTAssertGreaterThan(line.domain.upperBound, 10)
+        XCTAssertGreaterThanOrEqual(line.axis.domain.lowerBound, 0)
+        XCTAssertLessThan(line.axis.domain.lowerBound, 9)
+        XCTAssertGreaterThan(line.axis.domain.upperBound, 10)
         let negative = PanelChartModel(kind: .line, props: ["values": .array([.number(-4), .number(2)])])
-        XCTAssertLessThan(negative.domain.lowerBound, -4)
+        XCTAssertLessThan(negative.axis.domain.lowerBound, -4)
+    }
+
+    func testAxisLabelsLandOnRoundValues() {
+        XCTAssertEqual(PanelAxis(data: [9, 10]).ticks, [9, 10])
+        XCTAssertEqual(PanelAxis(data: [11, 9], min: 0).ticks, [0, 6, 12])
+        XCTAssertEqual(PanelAxis(data: [1.1, 1.2]).ticks, [1.1, 1.2].map { ($0 * 10).rounded() / 10 })
+    }
+
+    func testWindowedChartKeepsTheLatestSamplesAndSaysHowManyOfTheWindow() {
+        let chart = PanelChartModel(kind: .line, props: [
+            "values": .array([.number(1), .number(2), .null, .number(4)]), "window": .number(3),
+        ])
+        XCTAssertEqual(chart.values, [2, nil, 4])
+        XCTAssertEqual(chart.gaps, [1...1])
+        XCTAssertEqual(chart.countText, "2 of 3 samples · gaps: 1")
+        let empty = PanelChartModel(kind: .line, props: ["values": .array([]), "window": .number(60)])
+        XCTAssertEqual(empty.emptyText, "Collecting · 0 of 60 samples")
+    }
+
+    func testTypedColumnsGivePillsDetailsAndMutedRows() throws {
+        let fixture = try PanelFixture(name: "v3", data: Data(contentsOf: PanelNativeDisplayRenderTests.v3Example))
+        let element = try XCTUnwrap(fixture.spec.elements["boxes"])
+        let table = PanelTableModel(props: resolvedElementProps(element.props, state: fixture.initialState))
+        XCTAssertEqual(table.columns.map(\.kind), [.key, .status, .number, .number])
+        let kestrel = table.rows[2]
+        XCTAssertEqual(kestrel.cells[1].tone, .warning)
+        XCTAssertEqual(kestrel.cells[1].detail, "tailnet policy does not permit SSH as builder")
+        XCTAssertTrue(kestrel.cells[2].isMissing)
+        XCTAssertFalse(table.rows[0].isMuted)
+        XCTAssertTrue(table.rows[3].isMuted)
+        XCTAssertNil(table.rows[0].cells[1].detail, "an empty detail field adds no second line")
+    }
+
+    func testDistributionHeadlineCountsItsSegmentsOfTheWhole() throws {
+        let fixture = try PanelFixture(name: "v3", data: Data(contentsOf: PanelNativeDisplayRenderTests.v3Example))
+        let element = try XCTUnwrap(fixture.spec.elements["states"])
+        let model = PanelDistributionModel(props: resolvedElementProps(element.props, state: fixture.initialState))
+        XCTAssertEqual(model.heroText, "9")
+        XCTAssertEqual(model.heroCaption, "of 19 boxes")
+        XCTAssertEqual(model.segments.map(\.tone), [.positive, .active, .warning, .muted])
+        let partial = PanelDistributionModel(props: [
+            "segments": .array([.object(["id": .string("a"), "tone": .string("bogus")])]),
+            "values": .object(["a": .number(-2), "z": .number(5)]),
+        ])
+        XCTAssertEqual(partial.total, 0, "a negative count and an unknown id add nothing")
+        XCTAssertEqual(partial.segments.first?.tone, .muted)
+    }
+
+    func testNamedBarsUseTheLogScaleAndPaintBarsPastTheThreshold() throws {
+        let fixture = try PanelFixture(name: "v3", data: Data(contentsOf: PanelNativeDisplayRenderTests.v3Example))
+        let element = try XCTUnwrap(fixture.spec.elements["disk"])
+        let bars = PanelBarsModel(props: resolvedElementProps(element.props, state: fixture.initialState))
+        XCTAssertTrue(bars.horizontal)
+        XCTAssertEqual(bars.rows.map(\.tone), [.active, .active, .active, .warning])
+        XCTAssertEqual(bars.rows.map(\.fraction), bars.rows.map(\.fraction).sorted(by: >))
+        XCTAssertEqual(bars.footnote, "GiB · log scale · highlighted below 64")
+        let mismatch = PanelBarsModel(props: [
+            "categories": .array([.string("a")]), "values": .array([.number(0), .number(3)]), "scale": .string("log"),
+        ])
+        XCTAssertEqual(mismatch.rows.count, 1)
+        XCTAssertNil(mismatch.rows[0].value, "a non-positive value on a log scale is a gap")
+        XCTAssertEqual(mismatch.footnote, "log scale · 1 of 2 bars labelled")
     }
 }
+

@@ -1,71 +1,87 @@
-// Native LineChart and BarChart: a labelled plot with an axis, gaps left open, and a stated
-// sample count; a series without samples says so instead of drawing an empty box.
+// Native LineChart and unnamed BarChart in a hairline figure: the caption states how many samples
+// the chart holds, the axis is labelled at round values, a gap inside the series is
+// bridged by a dashed line, and the latest value is marked; a series without samples says so instead of drawing.
 // Exports: PanelNativeChart inside HibossKit.
-// Dependencies: SwiftUI, Charts and PanelChartModel.
+// Dependencies: SwiftUI, Charts, PanelChartModel and PanelDisplayStyle.
 
 import Charts
 import SwiftUI
 
 struct PanelNativeChart: View {
     let model: PanelChartModel
+    private let tint = PanelTone.active.color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
+        VStack(alignment: .leading, spacing: 10) {
+            PanelCaption(title: model.label ?? kitL("Chart"), unit: model.unit,
+                         note: model.sampleCount == 0 ? nil : model.countText)
             if model.sampleCount == 0 {
-                Text(model.values.isEmpty ? kitL("No samples yet")
-                    : kitL("No samples yet · gaps: \(model.gapCount)"))
-                    .font(.callout).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                Text(verbatim: model.emptyText).font(PanelStyle.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .background(PanelStyle.track.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
             } else {
-                plot.frame(height: 120)
-                Text(verbatim: model.countText).font(.caption2).foregroundStyle(.secondary)
+                plot.frame(height: 140)
             }
         }
+        .panelFigure()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(model.label ?? kitL("Chart"))
         .accessibilityValue(model.values.map { $0.map { $0.formatted() } ?? kitL("gap") }
             .formatted(.list(type: .and, width: .narrow)))
     }
 
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if let label = model.label {
-                Text(verbatim: label).font(.subheadline.weight(.semibold)).lineLimit(2)
+    private var plot: some View {
+        let samples = model.samples
+        let unit = model.unit ?? kitL("Value")
+        let axis = model.axis
+        return Chart {
+            if model.kind == .line {
+                ForEach(Array(model.bridges.enumerated()), id: \.offset) { index, bridge in
+                    ForEach([bridge.from, bridge.to]) { end in
+                        LineMark(x: .value(kitL("Sample"), Double(end.id + 1)), y: .value(unit, end.value),
+                                 series: .value(kitL("Segment"), "gap-\(index)"))
+                            .foregroundStyle(tint.opacity(0.55))
+                            .lineStyle(StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [3, 4]))
+                    }
+                }
             }
-            if let unit = model.unit {
-                Text(verbatim: unit).font(.caption).foregroundStyle(.secondary)
+            ForEach(samples) { sample in
+                mark(sample, unit: unit, isolated: Self.isolated(sample, in: samples))
             }
-            Spacer(minLength: 8)
-            if let last = model.last {
-                Text(verbatim: last.formatted()).font(.subheadline.monospacedDigit().weight(.semibold))
+            if model.kind == .line, model.markLast, let last = samples.last {
+                PointMark(x: .value(kitL("Sample"), Double(last.id + 1)), y: .value(unit, last.value))
+                    .foregroundStyle(tint).symbolSize(44)
+                    .annotation(position: .top, alignment: .trailing, spacing: 4) {
+                        Text(verbatim: last.value.formatted())
+                            .font(PanelStyle.caption.weight(.bold)).monospacedDigit()
+                    }
+            }
+        }
+        .chartXScale(domain: 0.5...(Double(model.span) + 0.5))
+        .chartYScale(domain: axis.domain)
+        .chartXAxis(.hidden)
+        .chartYAxis {
+            AxisMarks(position: .leading, values: axis.ticks) { value in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(PanelStyle.hairline)
+                AxisValueLabel { Text(verbatim: value.as(Double.self)?.formatted() ?? "") }
             }
         }
     }
 
-    private var plot: some View {
-        let samples = model.samples
-        let unit = model.unit ?? kitL("Value")
-        return Chart(samples) { sample in
-            switch model.kind {
-            case .bar:
-                BarMark(x: .value(kitL("Sample"), sample.id + 1), y: .value(unit, sample.value))
-                    .foregroundStyle(Color.accentColor).cornerRadius(2)
-            case .line:
-                LineMark(x: .value(kitL("Sample"), sample.id + 1), y: .value(unit, sample.value),
-                         series: .value(kitL("Segment"), sample.segment))
-                    .foregroundStyle(Color.accentColor)
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                if Self.isolated(sample, in: samples) || sample.id == samples.last?.id {
-                    PointMark(x: .value(kitL("Sample"), sample.id + 1), y: .value(unit, sample.value))
-                        .foregroundStyle(Color.accentColor).symbolSize(20)
-                }
+    @ChartContentBuilder
+    private func mark(_ sample: PanelChartSample, unit: String, isolated: Bool) -> some ChartContent {
+        let x = PlottableValue.value(kitL("Sample"), Double(sample.id + 1))
+        let y = PlottableValue.value(unit, sample.value)
+        if model.kind == .bar {
+            BarMark(x: x, y: y, width: .ratio(0.7)).foregroundStyle(tint).cornerRadius(3)
+        } else {
+            LineMark(x: x, y: y, series: .value(kitL("Segment"), "line-\(sample.segment)"))
+                .foregroundStyle(tint)
+                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            if isolated {
+                PointMark(x: x, y: y).foregroundStyle(tint).symbolSize(20)
             }
         }
-        .chartXScale(domain: 0.5...Double(max(1, model.values.count)) + 0.5)
-        .chartYScale(domain: model.domain)
-        .chartXAxis(.hidden)
-        .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) }
     }
 
     /// A sample with a gap on both sides has no line, so it is drawn as a point.
