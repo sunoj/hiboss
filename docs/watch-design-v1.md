@@ -43,6 +43,22 @@ expire after a day. A plain ask is never withdrawn; it closes as replied or expi
 
 W1 and W2 together are the first shippable slice: answering from the Watch app.
 
+### As built (W1 + W2)
+
+- The Watch also asks for a fresh list (`refresh`), which wakes an iPhone app that is not
+  running; the iPhone answers from `fetchRequiredInputs` without the inbox. Every snapshot
+  carries its time and the queue shows its age. The iPhone republishes once its session activates.
+- An answer's fate is never guessed. A message that never reached the iPhone is "Not sent"; a
+  lost reply is "Not confirmed", and "Check again" resends the same request, which the iPhone
+  answers at most once. When the decision is already closed the iPhone reads the message and
+  reports the recorded answer and device, an automatic default (never shown as the boss's
+  answer), or an unanswered expiry.
+- Locked iPhone: the signing key and the keychain items are `AfterFirstUnlockThisDeviceOnly`
+  with no user-presence flag, so the iPhone signs while locked after its first unlock.
+- Not built yet: Reply… (typed answers), Open on iPhone (hand-off), and the Always On
+  "Raise wrist to read" hiding. Until W3, an iPhone notification mirrored to the Watch keeps
+  today's one-tap Approve/Reject buttons.
+
 ## Verification
 
 - Unit tests: snapshot encoding round trip, bridge deduplication by `requestId`, outcome mapping,
@@ -51,4 +67,7 @@ W1 and W2 together are the first shippable slice: answering from the Watch app.
   compared with the canvas.
 - Device check on a paired Watch: answer from the app and from a notification, iPhone locked and
   in the background, iPhone out of range.
-- Prerequisite: a watchOS simulator runtime (not installed on the build Mac; several GB).
+- `ios/scripts/watch-shots.sh` captures the demo screens; `ios/scripts/watch-pair-smoke.sh` runs
+  both apps on a paired simulator. On simulators a directly installed Watch app is not
+  registered as the iPhone's companion (`isWatchAppInstalled` stays false), so the round trip
+  is accepted on a real paired Watch through TestFlight.
