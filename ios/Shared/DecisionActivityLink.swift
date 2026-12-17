@@ -38,7 +38,10 @@ enum DecisionActivityLink {
             state.submitting = nil
             state.submissionProgressVisible = false
             state.submissionIsSlow = false
-            if case .failed = submission { state.replyFailed = true }
+            switch submission {
+            case .failed, .unconfirmed: state.replyFailed = true
+            case .accepted, .acceptedOn, .alreadyResolved, .busy: break
+            }
             state.completion = completion
             if completion == nil {
                 await activity.update(ActivityContent(state: state, staleDate: activity.content.staleDate))
@@ -57,7 +60,7 @@ enum DecisionActivityLink {
         switch submission {
         case .accepted, .acceptedOn: return .answered(choice)
         case .alreadyResolved: return .recorded(in: try? await api.fetchMessage(id))
-        case .failed, .busy: return nil
+        case .failed, .unconfirmed, .busy: return nil
         }
     }
 }

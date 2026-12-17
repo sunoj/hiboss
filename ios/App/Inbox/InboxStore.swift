@@ -82,6 +82,8 @@ final class InboxStore: ObservableObject {
     private var expiryTasks: [MessageID: Task<Void, Never>] = [:]
     private var decisionAlertsEnabled: Bool
     private let decisionActivitySync: @MainActor ([HistoryMessage], Bool) async -> Void
+    /// The Watch's queue: the open decisions and whether an account is connected.
+    private let watchSync: @MainActor ([HistoryMessage], Bool) -> Void
     var deliveredNotifications: any DeliveredNotificationCenter = SystemDeliveredNotificationCenter()
 
     init(
@@ -90,14 +92,16 @@ final class InboxStore: ObservableObject {
         replyGate: DecisionReplyGate = .shared,
         decisionActivitySync: @escaping @MainActor ([HistoryMessage], Bool) async -> Void = {
             await DecisionActivityManager.sync(pending: $0, alertsEnabled: $1)
-            let connected = HiBossStore.bossAPI() != nil
-            WatchBridge.shared.publish(requiredInputs: connected ? $0 : [], connected: connected)
+        },
+        watchSync: @escaping @MainActor ([HistoryMessage], Bool) -> Void = {
+            WatchBridge.shared.publish(requiredInputs: $1 ? $0 : [], connected: $1)
         }
     ) {
         self.reconnectDelay = reconnectDelay
         self.decisionAlertsEnabled = decisionAlertsEnabled
         self.replyGate = replyGate
         self.decisionActivitySync = decisionActivitySync
+        self.watchSync = watchSync
         gateObservation = replyGate.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         authorizationObservation = AccountAuthorization.shared.observe { [weak self] in
             self?.clearRejectedAccount($0)
@@ -133,6 +137,8 @@ final class InboxStore: ObservableObject {
         // Turning alerts off ends every activity regardless of inputs, so it must not wait.
         guard requiredInputLoaded || !decisionAlertsEnabled else { return }
         let candidates = todaySnapshot(now: .now).decisions.map(\.message)
+        // The Watch reads an empty list as "Nothing waiting", so it hears only loaded inputs.
+        if requiredInputLoaded { watchSync(candidates, isReady) }
         await decisionActivitySync(candidates, decisionAlertsEnabled)
     }
 
@@ -178,6 +184,7 @@ final class InboxStore: ObservableObject {
         let epoch = requiredEpoch
         Task { [weak self] in
             guard let self, self.requiredEpoch == epoch, self.api == nil else { return }
+            self.watchSync([], false)
             await self.decisionActivitySync([], false)
         }
     }

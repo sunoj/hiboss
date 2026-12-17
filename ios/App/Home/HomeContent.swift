@@ -10,7 +10,8 @@ struct HomeContent: View {
     @ObservedObject var panels: PanelsModel
     @Binding var actionNote: String?
     @Binding var decisionID: MessageID?
-    @Binding var showingDecision: Bool
+    /// The decision pushed over Today; the deck's current card (`decisionID`) moves on without it.
+    @Binding var openedDecision: MessageID?
     @Binding var resultRoute: TodayResultRoute?
     @Environment(\.projectSessions) private var inventory
     @Environment(\.openConnectionSettings) private var openSettings
@@ -131,7 +132,7 @@ struct HomeContent: View {
         panels.closeDetail()
         resultRoute = nil
         decisionID = id
-        showingDecision = true
+        openedDecision = id
     }
 
     /// Nothing more will load until the boss acts: not connected, or a check failed.

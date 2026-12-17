@@ -65,6 +65,7 @@ enum WatchAnswer: Equatable, Sendable {
         case .busy: .failed(choice, reason: .busy)
         case .signedOut: .failed(choice, reason: .signedOut)
         case let .failed(reason): .failed(choice, reason: .other(reason))
+        case .unconfirmed: .unconfirmed(choice)
         }
     }
 }

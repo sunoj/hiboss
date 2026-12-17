@@ -57,7 +57,7 @@ extension InboxStore {
         case .alreadyResolved:
             settleReply(nil, for: id, closed: true)
             refreshHistory()
-        case let .failed(reason):
+        case let .failed(reason), let .unconfirmed(reason):
             settleReply(nil, for: id, error: reason)
         }
         return ReplyResult(submission)
@@ -89,7 +89,7 @@ extension ReplyResult {
         switch submission {
         case .accepted, .acceptedOn: self = .sent
         case .alreadyResolved: self = .alreadyResolved
-        case .failed: self = .failed
+        case .failed, .unconfirmed: self = .failed
         case .busy: self = .busy
         }
     }

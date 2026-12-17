@@ -18,7 +18,7 @@ final class HomeAttentionFlowTests: XCTestCase {
         let panels = PanelsModel(api: DemoHomePanelsAPI(), demoMode: false, autoload: false)
         panels.clockTask?.cancel()
         let home = HomeContent(inbox: inbox, panels: panels, actionNote: .constant(nil),
-                               decisionID: .constant(nil), showingDecision: .constant(false),
+                               decisionID: .constant(nil), openedDecision: .constant(nil),
                                resultRoute: .constant(nil), isSplit: false)
         await panels.load()
         XCTAssertTrue(inbox.hasCompleteRequiredInputs)

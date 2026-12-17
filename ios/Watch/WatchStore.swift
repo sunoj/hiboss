@@ -111,7 +111,7 @@ final class WatchStore: NSObject {
             lastAnswered = .now
             refresh()
         case .closed: refresh()
-        case .busy, .signedOut, .failed: break
+        case .busy, .signedOut, .failed, .unconfirmed: break
         }
     }
 

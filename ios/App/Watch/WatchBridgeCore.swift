@@ -42,7 +42,7 @@ final class WatchBridgeCore {
         inFlight[request.requestID] = nil
         switch outcome {
         case .sent, .closed: remember(outcome, for: request.requestID)
-        case .busy, .signedOut, .failed: break
+        case .busy, .signedOut, .failed, .unconfirmed: break
         }
         return outcome
     }
@@ -67,6 +67,7 @@ final class WatchBridgeCore {
         case .alreadyResolved: .closed(nil)
         case .busy: .busy
         case let .failed(reason): .failed(reason)
+        case .unconfirmed: .unconfirmed
         }
     }
 
