@@ -1,0 +1,84 @@
+// What the iPhone app and the HiBoss Watch app exchange over WatchConnectivity.
+// Exports WatchDecision, WatchSnapshot, WatchSubmit, WatchOutcome and WatchWire (dictionary keys
+// and JSON coding). Compiled into both apps; depends only on Foundation.
+
+import Foundation
+
+/// One open decision as the Watch shows it. The iPhone derives it from the server's
+/// required inputs; the Watch never reads the server.
+struct WatchDecision: Codable, Equatable, Identifiable, Sendable {
+    enum Kind: String, Codable, Sendable {
+        /// Answered on the Watch by choosing one of `options`.
+        case choice
+        /// A typed reply or a form: shown on the Watch, answered on the iPhone.
+        case text, form
+    }
+
+    let id: String
+    let title: String
+    /// The start of the ask's Markdown body, at most `WatchWire.excerptLimit` characters.
+    let excerpt: String?
+    let options: [String]
+    let defaultOption: String?
+    let deadline: Date?
+    /// High or critical priority.
+    let urgent: Bool
+    /// "Agent · project/branch", as the iPhone's Home rows show it.
+    let origin: String
+    let kind: Kind
+}
+
+/// The iPhone's view of open decisions at `generatedAt`; the Watch shows its age.
+struct WatchSnapshot: Codable, Equatable, Sendable {
+    let decisions: [WatchDecision]
+    let generatedAt: Date
+    /// False while the iPhone has no connected account (signed out or in the demo).
+    let connected: Bool
+}
+
+/// The Watch's answer. A repeated `requestID` returns the first outcome instead of answering twice.
+struct WatchSubmit: Codable, Equatable, Sendable {
+    let requestID: String
+    let messageID: String
+    let choice: String
+}
+
+enum WatchOutcome: Codable, Equatable, Sendable {
+    /// The server accepted the answer.
+    case sent
+    /// The decision was already answered, expired or withdrawn; nothing was sent.
+    case closed
+    /// Another answer to this decision is in flight on the iPhone; nothing was sent.
+    case busy
+    /// The iPhone has no connected account; nothing was sent.
+    case signedOut
+    /// Sending failed; the Watch may retry with the same request.
+    case failed(String)
+}
+
+enum WatchWire {
+    static let kindKey = "kind"
+    static let payloadKey = "payload"
+    static let snapshotKey = "snapshot"
+    /// A reply that carries no payload: the request could not be read or the load failed.
+    static let errorKey = "error"
+    static let excerptLimit = 600
+    /// Keeps the application context well under WatchConnectivity's size limit.
+    static let decisionLimit = 20
+
+    enum Kind: String {
+        case submit, refresh
+    }
+
+    static func encode<Value: Encodable>(_ value: Value) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .millisecondsSince1970
+        return try encoder.encode(value)
+    }
+
+    static func decode<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .millisecondsSince1970
+        return try decoder.decode(type, from: data)
+    }
+}

@@ -47,6 +47,7 @@ targets:
       - path: Shared
       - path: ShareCore
       - path: PushRelay
+      - path: WatchShared
       # Catalog examples, the demo session cards' specs (DemoSessionCards).
       - path: ../panel-runtime/fixtures/examples
         buildPhase: resources

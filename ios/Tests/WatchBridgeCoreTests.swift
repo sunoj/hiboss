@@ -1,0 +1,118 @@
+// Watch bridge: one answer per Watch request, outcome mapping and the decision snapshot.
+
+import HibossKit
+import XCTest
+@testable import HiBoss
+
+@MainActor
+final class WatchBridgeCoreTests: XCTestCase {
+    private let request = WatchSubmit(requestID: "req-1", messageID: "msg-1", choice: "Ship")
+
+    func testARepeatedRequestWhileSendingAnswersOnce() async {
+        var calls = 0
+        let gate = AsyncGate()
+        let core = WatchBridgeCore(submit: { _, _ in
+            calls += 1
+            await gate.wait()
+            return .accepted
+        }, fetch: { [] })
+        let request = request
+        let first = Task { @MainActor in await core.handle(request) }
+        let second = Task { @MainActor in await core.handle(request) }
+        await Task.yield()
+        gate.open()
+        let outcomes = [await first.value, await second.value]
+        XCTAssertEqual(outcomes, [.sent, .sent])
+        XCTAssertEqual(calls, 1)
+    }
+
+    func testARepeatAfterSendingReturnsTheFirstOutcome() async {
+        var calls = 0
+        let core = WatchBridgeCore(submit: { _, _ in calls += 1; return .accepted }, fetch: { [] })
+        _ = await core.handle(request)
+        let again = await core.handle(request)
+        XCTAssertEqual(again, .sent)
+        XCTAssertEqual(calls, 1)
+    }
+
+    func testARetryAfterAFailureSendsAgain() async {
+        var results: [DecisionSubmission] = [.failed("offline"), .accepted]
+        let core = WatchBridgeCore(submit: { _, _ in results.removeFirst() }, fetch: { [] })
+        let first = await core.handle(request)
+        let retry = await core.handle(request)
+        XCTAssertEqual(first, .failed("offline"))
+        XCTAssertEqual(retry, .sent)
+    }
+
+    func testOutcomeMapping() {
+        let device = AnsweringDevice(clientID: "c", kind: "ios", label: "iPhone")
+        XCTAssertEqual(WatchBridgeCore.outcome(nil), .signedOut)
+        XCTAssertEqual(WatchBridgeCore.outcome(.accepted), .sent)
+        XCTAssertEqual(WatchBridgeCore.outcome(.acceptedOn(device)), .sent)
+        XCTAssertEqual(WatchBridgeCore.outcome(.alreadyResolved), .closed)
+        XCTAssertEqual(WatchBridgeCore.outcome(.busy), .busy)
+        XCTAssertEqual(WatchBridgeCore.outcome(.failed("x")), .failed("x"))
+    }
+
+    func testSnapshotCarriesWhatTheWatchShows() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let deadline = now.addingTimeInterval(600)
+        let long = String(repeating: "a", count: WatchWire.excerptLimit + 50)
+        let snapshot = WatchBridgeCore.snapshot([ask("ship", now: now, deadline: deadline, content: long)],
+                                                connected: true, now: now)
+        let decision = try XCTUnwrap(snapshot.decisions.first)
+        XCTAssertEqual(decision.id, "ship")
+        XCTAssertEqual(decision.options, ["Ship", "Hold"])
+        XCTAssertEqual(decision.defaultOption, "Hold")
+        XCTAssertEqual(decision.deadline, deadline)
+        XCTAssertTrue(decision.urgent)
+        XCTAssertEqual(decision.kind, .choice)
+        XCTAssertEqual(decision.origin, "Build Agent · hiboss/main")
+        XCTAssertEqual(decision.excerpt?.count, WatchWire.excerptLimit + 1, "Cut with an ellipsis")
+        XCTAssertEqual(snapshot.generatedAt, now)
+    }
+
+    func testSnapshotSurvivesTheWire() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let snapshot = WatchBridgeCore.snapshot([ask("ship", now: now, deadline: now.addingTimeInterval(60))],
+                                                connected: true, now: now)
+        let decoded = try WatchWire.decode(WatchSnapshot.self, from: WatchWire.encode(snapshot))
+        XCTAssertEqual(decoded, snapshot)
+        let outcome = WatchOutcome.failed("offline")
+        XCTAssertEqual(try WatchWire.decode(WatchOutcome.self, from: WatchWire.encode(outcome)), outcome)
+    }
+
+    func testRefreshWithoutAnAccountIsEmptyAndDisconnected() async throws {
+        let core = WatchBridgeCore(submit: { _, _ in nil }, fetch: { nil })
+        let snapshot = try await core.refresh()
+        XCTAssertFalse(snapshot.connected)
+        XCTAssertTrue(snapshot.decisions.isEmpty)
+    }
+
+    private func ask(_ id: String, now: Date, deadline: Date, content: String? = nil) -> HistoryMessage {
+        HistoryMessage(
+            id: MessageID(rawValue: id), body: "Ship the release?", agentName: "Build Agent",
+            direction: "agent_to_boss", status: "delivered", priority: "high", mode: "blocking",
+            metadata: MessageMetadata(options: ["Ship", "Hold"], defaultOption: "Hold", content: content),
+            expiresAt: deadline.ISO8601Format(), createdAt: now.addingTimeInterval(-60).ISO8601Format(),
+            sessionId: "session-\(id)", sessionLabel: "hiboss/main")
+    }
+}
+
+/// Holds a fake submission until the test opens it.
+@MainActor
+private final class AsyncGate {
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var isOpen = false
+
+    func wait() async {
+        guard !isOpen else { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        waiters.forEach { $0.resume() }
+        waiters = []
+    }
+}
