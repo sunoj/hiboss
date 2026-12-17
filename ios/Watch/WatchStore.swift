@@ -1,0 +1,158 @@
+// The Watch app's view of open decisions and its answers, over WatchConnectivity to the iPhone.
+// Exports WatchStore. Dependencies: WatchConnectivity, Observation, WatchShared wire types.
+
+import Foundation
+import Observation
+import WatchConnectivity
+
+@MainActor
+@Observable
+final class WatchStore: NSObject {
+    private(set) var snapshot: WatchSnapshot?
+    private(set) var reachable = false
+    private(set) var refreshing = false
+    private(set) var answers: [String: WatchAnswer] = [:]
+    /// The time of the last answer this Watch sent, for the empty queue.
+    private(set) var lastAnswered: Date?
+    /// One request per decision and choice, so a retry is answered once by the iPhone.
+    @ObservationIgnored private var requests: [String: String] = [:]
+
+    var decisions: [WatchDecision] { snapshot?.decisions ?? [] }
+
+    func activate() {
+        if WatchDemo.isActive {
+            snapshot = WatchDemo.snapshot()
+            reachable = ProcessInfo.processInfo.environment["HIBOSS_WATCH_DEMO_UNREACHABLE"] != "1"
+            if let choice = WatchDemo.answer, let id = ProcessInfo.processInfo.environment["HIBOSS_WATCH_DEMO_OPEN"],
+               let decision = decision(id) {
+                answerInDemo(choice, to: decision)
+            }
+            return
+        }
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    func decision(_ id: String) -> WatchDecision? { decisions.first { $0.id == id } }
+
+    /// Asks the iPhone for the open decisions; it also wakes an iPhone app that is not running.
+    func refresh() {
+        guard WCSession.default.activationState == .activated, WCSession.default.isReachable,
+              !refreshing else { return }
+        refreshing = true
+        send([WatchWire.kindKey: WatchWire.Kind.refresh.rawValue]) { [weak self] reply in
+            self?.refreshing = false
+            guard let data = reply?[WatchWire.payloadKey] as? Data,
+                  let snapshot = try? WatchWire.decode(WatchSnapshot.self, from: data) else { return }
+            self?.apply(snapshot)
+        }
+    }
+
+    /// Hands one confirmed answer to the iPhone. Nothing is queued: an unreachable iPhone fails now.
+    func answer(_ choice: String, to decision: WatchDecision) {
+        guard answers[decision.id]?.isSending != true else { return }
+        if WatchDemo.isActive { return answerInDemo(choice, to: decision) }
+        guard WCSession.default.activationState == .activated, WCSession.default.isReachable else {
+            answers[decision.id] = .failed(choice, reason: .unreachable)
+            return
+        }
+        let key = decision.id + "\u{1F}" + choice
+        let requestID = requests[key] ?? UUID().uuidString
+        requests[key] = requestID
+        let request = WatchSubmit(requestID: requestID, messageID: decision.id, choice: choice)
+        guard let payload = try? WatchWire.encode(request) else { return }
+        answers[decision.id] = .sending(choice, since: .now)
+        send([WatchWire.kindKey: WatchWire.Kind.submit.rawValue, WatchWire.payloadKey: payload]) { [weak self] reply in
+            self?.settle(choice, for: decision.id, reply: reply)
+        }
+    }
+
+    private func answerInDemo(_ choice: String, to decision: WatchDecision) {
+        guard reachable else {
+            answers[decision.id] = .failed(choice, reason: .unreachable)
+            return
+        }
+        answers[decision.id] = .sending(choice, since: .now)
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            settle(choice, for: decision.id, reply: [WatchWire.payloadKey: try WatchWire.encode(WatchOutcome.sent)])
+        }
+    }
+
+    func dismissAnswer(for id: String) {
+        answers[id] = nil
+    }
+
+    private func settle(_ choice: String, for id: String, reply: [String: Any]?) {
+        let outcome: WatchOutcome
+        if let data = reply?[WatchWire.payloadKey] as? Data,
+           let decoded = try? WatchWire.decode(WatchOutcome.self, from: data) {
+            outcome = decoded
+        } else if let error = reply?[WatchWire.errorKey] as? String {
+            outcome = .failed(error)
+        } else {
+            answers[id] = .failed(choice, reason: .unreachable)
+            return
+        }
+        answers[id] = WatchAnswer.settled(choice, by: outcome, at: .now)
+        if outcome == .sent { lastAnswered = .now }
+    }
+
+    private func apply(_ next: WatchSnapshot) {
+        guard next.generatedAt >= snapshot?.generatedAt ?? .distantPast else { return }
+        snapshot = next
+    }
+
+    /// Sends one message; `done` gets the reply, or nil when it could not be delivered.
+    private func send(_ message: [String: Any], done: @escaping @MainActor ([String: Any]?) -> Void) {
+        let completion = Completion(done: done)
+        WCSession.default.sendMessage(message, replyHandler: { reply in
+            let payload = Reply(values: reply)
+            Task { @MainActor in completion.done(payload.values) }
+        }, errorHandler: { _ in
+            Task { @MainActor in completion.done(nil) }
+        })
+    }
+}
+
+/// WatchConnectivity's handlers run off the main actor; these carry their values across once.
+private struct Completion: @unchecked Sendable {
+    let done: @MainActor ([String: Any]?) -> Void
+}
+
+private struct Reply: @unchecked Sendable {
+    let values: [String: Any]
+}
+
+extension WatchStore: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState,
+                             error: Error?) {
+        let context = Reply(values: session.receivedApplicationContext)
+        let reachable = session.isReachable
+        Task { @MainActor in
+            self.receive(context.values)
+            self.reachable = reachable
+            self.refresh()
+        }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
+        Task { @MainActor in
+            self.reachable = reachable
+            if reachable { self.refresh() }
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+        let values = Reply(values: context)
+        Task { @MainActor in self.receive(values.values) }
+    }
+
+    private func receive(_ context: [String: Any]) {
+        guard let data = context[WatchWire.snapshotKey] as? Data,
+              let snapshot = try? WatchWire.decode(WatchSnapshot.self, from: data) else { return }
+        apply(snapshot)
+    }
+}

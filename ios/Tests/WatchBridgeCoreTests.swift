@@ -89,6 +89,30 @@ final class WatchBridgeCoreTests: XCTestCase {
         XCTAssertTrue(snapshot.decisions.isEmpty)
     }
 
+    func testDeadlineNeverPresentsADefaultAsAnAnswer() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func decision(deadline: Date?, defaultOption: String?) -> WatchDecision {
+            WatchDecision(id: "d", title: "t", excerpt: nil, options: ["A", "B"], defaultOption: defaultOption,
+                          deadline: deadline, urgent: false, origin: "o", kind: .choice)
+        }
+        let later = now.addingTimeInterval(60)
+        XCTAssertEqual(WatchDeadline(decision(deadline: later, defaultOption: "B")), .defaultAt(later, option: "B"))
+        XCTAssertEqual(WatchDeadline(decision(deadline: later, defaultOption: nil)), .expiresAt(later))
+        XCTAssertEqual(WatchDeadline(decision(deadline: nil, defaultOption: "B")), .none,
+                       "A default without a deadline is never taken")
+        XCTAssertTrue(WatchDeadline.expiresAt(now).isPast(at: now))
+        XCTAssertFalse(WatchDeadline.none.isPast(at: now))
+    }
+
+    func testAnswerStateAfterEachOutcome() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(WatchAnswer.settled("Hold", by: .sent, at: now), .sent("Hold", at: now))
+        XCTAssertEqual(WatchAnswer.settled("Hold", by: .closed, at: now), .closed("Hold"))
+        XCTAssertEqual(WatchAnswer.settled("Hold", by: .busy, at: now), .failed("Hold", reason: .busy))
+        XCTAssertEqual(WatchAnswer.settled("Hold", by: .signedOut, at: now), .failed("Hold", reason: .signedOut))
+        XCTAssertEqual(WatchAnswer.settled("Hold", by: .failed("x"), at: now), .failed("Hold", reason: .other("x")))
+    }
+
     private func ask(_ id: String, now: Date, deadline: Date, content: String? = nil) -> HistoryMessage {
         HistoryMessage(
             id: MessageID(rawValue: id), body: "Ship the release?", agentName: "Build Agent",
