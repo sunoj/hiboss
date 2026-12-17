@@ -142,12 +142,14 @@ struct HomePanelDetail: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(verbatim: tile.sourceLabel).font(.callout).foregroundStyle(Theme.ink2)
-            PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model), lostReason: tile.lifecycle.lostReason,
-                                clock: { model.serverNow(for: tile.id) })
-                .font(.caption)
-            PanelPendingNotice(freshness: displayedPanelFreshness(tile, model: model),
-                               retry: { await model.retryLoading() })
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: tile.sourceLabel).font(.callout).foregroundStyle(Theme.ink2)
+                PanelFreshnessLabel(freshness: displayedPanelFreshness(tile, model: model),
+                                    lostReason: tile.lifecycle.lostReason, clock: { model.serverNow(for: tile.id) })
+                    .font(.caption)
+                PanelPendingNotice(freshness: displayedPanelFreshness(tile, model: model),
+                                   retry: { await model.retryLoading() })
+            }
             PanelOutcomeView(tile: tile)
             PanelQuestionnairesView(tile: tile, panels: model).id(PanelDetailAnchor.questions)
             panelActions

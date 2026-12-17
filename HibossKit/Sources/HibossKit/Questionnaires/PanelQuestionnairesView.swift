@@ -32,7 +32,8 @@ private struct PanelQuestionnairesContent: View {
         VStack(alignment: .leading, spacing: 16) {
             #if os(iOS)
             NativeRefreshStatus(isRefreshing: !panels.isDemoMode && isRefreshing,
-                                error: error, title: kitL("Loading questions…"), retry: retry)
+                                error: error, title: kitL("Loading questions…"),
+                                reservesRow: !records.isEmpty || panels.pendingCount(for: tile) > 0, retry: retry)
             #else
             if !hasLoaded && isRefreshing { ProgressView(kitL("Loading questions…")) }
             if let error {

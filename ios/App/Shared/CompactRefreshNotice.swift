@@ -16,6 +16,8 @@ struct CompactRefreshNotice: View {
     var retryTitle: LocalizedStringKey = "Retry"
     /// For surfaces that already show refresh progress: the row appears only at escalation.
     var revealsWhenSlow = false
+    /// A list keeps the row's height while hidden so it never jumps; a detail screen gives it back.
+    var reservesRow = true
     @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = 44
     @State private var visible = false
     @State private var slow = false
@@ -23,9 +25,9 @@ struct CompactRefreshNotice: View {
     private var active: Bool { error != nil || (isRefreshing && (revealsWhenSlow ? slow : visible)) }
 
     var body: some View {
-        // Reserves one row while hidden; a wrapped notice grows past it instead of truncating.
+        // Reserves one row while hidden (unless told not to); a wrapped notice grows past it instead of truncating.
         ZStack {
-            Color.clear.frame(height: rowHeight)
+            Color.clear.frame(height: reservesRow ? rowHeight : 0)
             if active { notice }
         }
         .allowsHitTesting(active)

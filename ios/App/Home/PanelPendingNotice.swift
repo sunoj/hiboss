@@ -34,6 +34,6 @@ struct PanelPendingNotice: View {
     var body: some View {
         CompactRefreshNotice(isRefreshing: freshness.isPending,
                              title: String(localized: "Waiting for panel updates…"),
-                             source: .panels, onRetry: retry)
+                             source: .panels, onRetry: retry, reservesRow: false)
     }
 }
