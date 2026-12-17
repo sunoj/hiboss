@@ -17,7 +17,7 @@ or 2 until apps that render version 3 are released.
 ## Native rendering for every version
 
 `Table`, `LineChart` and `BarChart` render natively on macOS and iOS for all catalog
-versions; the web leaf remains only where questionnaires use it. A version 1 card keeps
+versions, and the web leaf is removed: nothing else mounted a web view. A version 1 card keeps
 its content and gains the native look: names that do not wrap, numbers aligned right, a
 chart that states how many samples it has instead of drawing an empty box.
 
