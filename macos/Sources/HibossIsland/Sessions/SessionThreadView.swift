@@ -12,6 +12,8 @@ struct SessionThreadView: View {
     let connection: ConnectionState
     let onChoose: (String, MessageID) async -> ReplyFeedback?
     @State private var expandedMessages: Set<MessageID> = []
+    /// Whether the end of the conversation is on screen; a new message then keeps it there.
+    @State private var followsNewest = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -23,13 +25,27 @@ struct SessionThreadView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     SessionHeader(context: context)
                     rows(threads: threads, presentation: presentation, reader: reader)
+                    Color.clear.frame(height: 1).id(SessionThreadEnd.id)
+                        .onAppear { followsNewest = true }
+                        .onDisappear { followsNewest = false }
                 }
                 .frame(maxWidth: 900, alignment: .leading)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
             }
-            .defaultScrollAnchor(presentation.needsYou.isEmpty ? .bottom : .top)
+            .openingEdge(presentation.needsYou.isEmpty ? .bottom : .top)
+            // A lazy stack estimates rows it has not drawn, so a bottom anchor can land past the
+            // real end. Scrolling to the end's identity draws the rows that reach it.
+            .task(id: context.id) {
+                guard presentation.needsYou.isEmpty else { return }
+                await Task.yield()
+                reader.scrollTo(SessionThreadEnd.id, anchor: .bottom)
+            }
+            .onChange(of: SessionThreadEnd.signature(threads)) {
+                guard presentation.needsYou.isEmpty, followsNewest else { return }
+                reader.scrollTo(SessionThreadEnd.id, anchor: .bottom)
+            }
             .id(context.id)
             .accessibilityIdentifier("session.thread")
         }
@@ -104,4 +120,26 @@ struct SessionThreadView: View {
 struct SessionRowID: Hashable {
     let thread: MessageID
     let pinned: Bool
+}
+
+/// The end of a session thread: its scroll identity and what changes when a message arrives.
+enum SessionThreadEnd {
+    static let id = "session.thread.end"
+
+    /// Threads and their entries only grow when a message arrives, whichever end it joins.
+    static func signature(_ threads: [MessageThread]) -> [Int] {
+        [threads.count, threads.reduce(0) { $0 + $1.entries.count }]
+    }
+}
+
+private extension View {
+    /// Places the first offset only: re-anchoring on every size change of a lazy stack follows
+    /// estimated heights. macOS 14 has only the all-roles form, corrected by the scroll to the end.
+    @ViewBuilder func openingEdge(_ edge: UnitPoint) -> some View {
+        if #available(macOS 15, *) {
+            defaultScrollAnchor(edge, for: .initialOffset)
+        } else {
+            defaultScrollAnchor(edge)
+        }
+    }
 }
