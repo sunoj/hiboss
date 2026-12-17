@@ -49,8 +49,11 @@ final class StableSurfaceRenderTests: XCTestCase {
         let pending = await height(status(.waitingForFirstUpdate(published: nil)))
         let source = await height(Text(verbatim: "builder@office-arch · rbox/main").font(.callout))
         let row = await height(PanelPendingNotice(freshness: .updated(.now), retry: {}))
+        // The host measures an empty view taller than zero; compare heights above that baseline.
+        let empty = await height(Color.clear.frame(height: 0))
         XCTAssertEqual(pending, settled, accuracy: 1, "The waiting notice does not move the card")
-        XCTAssertLessThanOrEqual(settled, source + 6 + row + 1, "Freshness shares the notice's reserved row")
+        XCTAssertLessThanOrEqual(settled - empty, (source - empty) + 6 + (row - empty) + 1,
+                                 "Freshness shares the notice's reserved row")
     }
 
     func testQuestionnaireStatusTakesNoRowWhenNoQuestionsAreExpected() async {
@@ -62,10 +65,11 @@ final class StableSurfaceRenderTests: XCTestCase {
         let reloading = await height(status(refreshing: true, error: nil, reserves: false))
         let failed = await height(status(refreshing: false, error: "Offline", reserves: false))
         let expected = await height(status(refreshing: false, error: nil, reserves: true))
-        XCTAssertEqual(idle, 0, accuracy: 1)
-        XCTAssertEqual(reloading, 0, accuracy: 1, "A background reload with no questions stays silent")
+        let empty = await height(Color.clear.frame(height: 0))
+        XCTAssertEqual(idle, empty, accuracy: 1)
+        XCTAssertEqual(reloading, empty, accuracy: 1, "A background reload with no questions stays silent")
         XCTAssertEqual(failed, expected, accuracy: 1, "An error still takes its row")
-        XCTAssertGreaterThan(expected, 40)
+        XCTAssertGreaterThan(expected - empty, 40)
     }
 
     func testListRefreshDoesNotShrinkTheContentViewport() async {
