@@ -6,6 +6,7 @@ import HibossKit
 import XCTest
 @testable import HibossIsland
 
+@MainActor
 final class SessionPeersTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -15,11 +16,9 @@ final class SessionPeersTests: XCTestCase {
         XCTAssertEqual(peers.map(\.id), ["fresh", "edge"])
     }
 
-    func testDedupeKeepsNewestEntrySortsAndCapsFiveUntilShowAll() {
-        let peers = recent((1...7).map { session("peer-\($0)", age: Double($0)) }
-            + [session("peer-1", age: 100)])
+    func testSortsNewestFirstAndCapsFiveUntilShowAll() {
+        let peers = recent((1...7).reversed().map { session("peer-\($0)", age: Double($0)) })
         XCTAssertEqual(peers.map(\.id), (1...7).map { "peer-\($0)" })
-        XCTAssertEqual(peers.first?.session.lastSeenAt, session("peer-1", age: 1).lastSeenAt)
         XCTAssertEqual(SessionPeers.visible(peers, showAll: false).map(\.id),
             (1...5).map { "peer-\($0)" })
         XCTAssertEqual(SessionPeers.visible(peers, showAll: true).count, 7)
@@ -38,9 +37,9 @@ final class SessionPeersTests: XCTestCase {
     }
 
     func testContextPeersExcludeStaleSessionsAndDuplicateIDs() {
-        let context = SessionContext(id: "self", snapshot: snapshot([]), inventory: [
+        let context = SessionContext(id: "self", snapshot: snapshot([]), inventory: SessionInventory(sessions: [
             session("self", age: 0), session("peer", age: 30), session("old", age: 90_000),
-            session("peer", age: 60)])
+            session("peer", age: 60)]))
         XCTAssertEqual(context.peers.map(\.id), ["peer"])
     }
 
@@ -73,13 +72,13 @@ final class SessionPeersTests: XCTestCase {
         let unnamed = ProjectSession(id: "self", projectId: nil, projectSlug: "hiboss", branch: "main",
             nickname: " ")
         XCTAssertEqual(unnamed.namedLabel, "hiboss/main")
-        let context = SessionContext(id: "self", snapshot: snapshot([]), inventory: [named])
+        let context = SessionContext(id: "self", snapshot: snapshot([]), inventory: SessionInventory(sessions: [named]))
         XCTAssertEqual(context.title, "hiboss/custom · otter-2")
     }
 
     private func recent(_ inventory: [ProjectSession], history: [HistoryMessage] = []) -> [SessionPeer] {
         SessionPeers.recent(context: SessionContext(id: "self", snapshot: snapshot(history),
-            inventory: [session("self", age: 0)] + inventory), now: now)
+            inventory: SessionInventory(sessions: [session("self", age: 0)] + inventory)), now: now)
     }
 
     private func snapshot(_ history: [HistoryMessage]) -> OverviewSnapshot {

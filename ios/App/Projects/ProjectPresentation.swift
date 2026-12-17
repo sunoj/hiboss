@@ -68,7 +68,7 @@ struct ProjectInventoryModifier: ViewModifier {
             return
         }
         do {
-            let loaded = try await api.projectSessions()
+            let loaded = try await api.sessionInventory().sessions
             guard !Task.isCancelled else { return }
             sessions = loaded
         } catch { /* Cached identity remains usable until the next inventory refresh. */ }

@@ -23,7 +23,7 @@ struct MainView: View {
     @StateObject var sessionBox: BoxBrowserStore
     private let identity: AccountAuthorization
     private let onPaired: (ConnectionConfig) -> Void
-    private let previewSessions: [ProjectSession]?
+    private let previewInventory: SessionInventory?
     @State var destination: OverviewDestination = .today
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var showsCompactOverview = false
@@ -57,7 +57,7 @@ struct MainView: View {
             ?? OverviewStore(identity: accountIdentity))
         _reply = StateObject(wrappedValue: AttentionReplyState(identity: accountIdentity))
         self.settings = settings
-        self.previewSessions = previewSessions
+        self.previewInventory = previewSessions.map { SessionInventory(sessions: $0) }
         _previewHistory = State(initialValue: previewHistory)
         _destination = State(initialValue: initialDestination)
         self.flow = flow
@@ -118,7 +118,7 @@ struct MainView: View {
         .modifier(SessionReadTracking(reads: sessionReads,
             account: settings.activeClientConfig.map { SessionReadAccount(config: $0) },
             destination: destination, overview: overviewStore, windowIsKey: sessionWindowIsKey))
-        .environment(\.projectSessions, previewSessions ?? flow.projectSessions)
+        .environment(\.sessionInventory, previewInventory ?? flow.sessionInventory)
         .environment(\.askFormAnswer, AskFormAnswerAction { answers, summary, id in
             await answerForm(answers, summary, for: id)
         })
@@ -263,7 +263,7 @@ struct MainView: View {
 
     private func sessionSurface(id: String, snapshot: OverviewSnapshot) -> some View {
         SessionView(context: SessionContext(id: id, snapshot: snapshot,
-            inventory: previewSessions ?? flow.projectSessions,
+            inventory: previewInventory ?? flow.sessionInventory,
             pin: sessionPins[pinScope].first { $0.id == id }), flow: flow, reply: reply,
             panels: panels, box: sessionBox, media: boxMedia, isPreview: previewHistory != nil,
             onChoose: answer,

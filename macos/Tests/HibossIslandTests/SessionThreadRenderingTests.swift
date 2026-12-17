@@ -17,7 +17,7 @@ final class SessionThreadRenderingTests: XCTestCase {
         let snapshot = OverviewSnapshot(history: history, live: nil, now: now,
             requiredInputs: history, requiredInputLoaded: true)
         let host = NSHostingView(rootView: SessionThreadView(
-            context: SessionContext(id: "thread-demo", snapshot: snapshot, inventory: []),
+            context: SessionContext(id: "thread-demo", snapshot: snapshot, inventory: SessionInventory()),
             flow: OptionFlowStore(), reply: AttentionReplyState(), connection: .connected,
             onChoose: { _, _ in nil })
             // SessionView paints the ground behind this surface in the app.

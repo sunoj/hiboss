@@ -18,9 +18,9 @@ extension AttentionItem {
     }
 
     var body: String { message.body }
-    func project(in inventory: [ProjectSession]) -> ProjectIdentity {
+    @MainActor func project(in inventory: SessionInventory?) -> ProjectIdentity {
         let id = SessionGrouping.sessionKey(for: message)
-        return inventory.first { $0.id == id }?.avatarProject
+        return inventory?.session(id: id)?.avatarProject
             ?? ProjectIdentity(id: id, slug: projectTitle, displayName: projectTitle)
     }
 

@@ -18,10 +18,10 @@ final class ProgressPolishTests: XCTestCase {
             branch: "main", projectRef: identity)
         for name in ["HOUSE", "HOUSE-SLUG"] {
             let fallback = ProjectIdentity(id: name, slug: name, displayName: name)
-            XCTAssertEqual(ProgressProjectIdentity.resolve(fallback, sessions: [session]), identity)
+            XCTAssertEqual(ProgressProjectIdentity.resolve(fallback, inventory: SessionInventory(sessions: [session])), identity)
         }
         let unrelated = ProjectIdentity(id: "other", slug: "other", displayName: "Other")
-        XCTAssertEqual(ProgressProjectIdentity.resolve(unrelated, sessions: [session]), unrelated)
+        XCTAssertEqual(ProgressProjectIdentity.resolve(unrelated, inventory: SessionInventory(sessions: [session])), unrelated)
     }
 
     func testIdentityPrefersAvatarAcrossMultipleSessionsAndPreservesPostAvatar() {
@@ -30,9 +30,9 @@ final class ProgressPolishTests: XCTestCase {
             avatarURL: URL(string: "https://example.com/house.png"))
         let current = ProjectSession(id: "new", projectId: "house", projectSlug: "house", branch: nil,
             projectRef: identity)
-        XCTAssertEqual(ProgressProjectIdentity.resolve(identity, sessions: [placeholder]), identity)
+        XCTAssertEqual(ProgressProjectIdentity.resolve(identity, inventory: SessionInventory(sessions: [placeholder])), identity)
         XCTAssertEqual(ProgressProjectIdentity.resolve(placeholder.avatarProject,
-            sessions: [placeholder, current]), identity)
+            inventory: SessionInventory(sessions: [placeholder, current])), identity)
     }
 
     func testMediaReservesDeclaredAspectRatioAndCapsColumnsAndHeight() {

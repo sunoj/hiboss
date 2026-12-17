@@ -261,10 +261,10 @@ final class SessionsV4Tests: XCTestCase {
 
 private struct InventoryAPI: SessionsServing {
     let fails: Bool
-
-    func projectSessions() async throws -> [ProjectSession] {
+    var sessionInventoryKey: String { "\(Self.self)-\(fails)" }
+    func sessionPage(after cursor: String?) async throws -> SessionInventoryPage {
         if fails { throw HibossAPIError.invalidResponse }
-        return [ProjectSession(id: "session", projectId: nil, projectSlug: "hiboss", branch: "main")]
+        return SessionInventoryPage(sessions: [ProjectSession(id: "session", projectId: nil, projectSlug: "hiboss", branch: "main")])
     }
 }
 

@@ -110,7 +110,7 @@ final class SessionLayoutTests: XCTestCase {
         let id = history.first.map { SessionGrouping.sessionKey(for: $0) } ?? "session"
         return SessionContext(id: id,
             snapshot: OverviewSnapshot(history: history, live: nil, now: .now, requiredInputLoaded: true),
-            inventory: [])
+            inventory: SessionInventory())
     }
 
     private func sendShortcut(_ window: NSWindow) async throws {

@@ -160,7 +160,7 @@ final class SessionComposerTargetTests: XCTestCase {
     private func context(_ history: [HistoryMessage], requiredInputs: [HistoryMessage] = [])
         -> SessionContext {
         SessionContext(id: "session", snapshot: OverviewSnapshot(history: history, live: nil, now: now,
-            requiredInputs: requiredInputs, requiredInputLoaded: true), inventory: [])
+            requiredInputs: requiredInputs, requiredInputLoaded: true), inventory: SessionInventory())
     }
 
     private func message(_ id: MessageID, body: String, at seconds: TimeInterval = 0,

@@ -15,7 +15,7 @@ final class ProjectIdentityTests: XCTestCase {
             await Task.yield()
         }
         XCTAssertEqual(store.historyState, .loaded)
-        XCTAssertTrue(store.projectSessions.isEmpty)
+        XCTAssertEqual(store.sessionInventory.count, 0)
     }
 
     func testPostDecodesIdentityAndRetainsItWhenLiked() throws {
@@ -80,5 +80,8 @@ private struct FailedSessionInventory: BossServing, SessionsServing {
         throw HibossAPIError.invalidResponse
     }
     func reply(to messageID: MessageID, with choice: String) async throws -> ReplyOutcome { .accepted }
-    func projectSessions() async throws -> [ProjectSession] { throw HibossAPIError.invalidResponse }
+    var sessionInventoryKey: String { "failed-inventory" }
+    func sessionPage(after cursor: String?) async throws -> SessionInventoryPage {
+        throw HibossAPIError.invalidResponse
+    }
 }

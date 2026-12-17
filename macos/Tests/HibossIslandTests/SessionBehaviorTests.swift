@@ -162,7 +162,7 @@ final class SessionBehaviorTests: XCTestCase {
                          requiredInputs: [HistoryMessage] = []) -> SessionContext {
         SessionContext(id: "session", snapshot: OverviewSnapshot(history: history, live: nil, now: .now,
             requiredInputs: requiredInputs, requiredInputLoaded: true),
-            inventory: inventory)
+            inventory: SessionInventory(sessions: inventory))
     }
 
     private func session(_ id: String, project: String? = nil, projectID: String? = nil) -> ProjectSession {

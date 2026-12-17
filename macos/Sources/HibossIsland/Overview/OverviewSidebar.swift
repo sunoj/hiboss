@@ -21,7 +21,7 @@ struct OverviewSidebar: View {
     var boxScope: BoxBrowserScope = .all
     var boxScopes: AnyView? = nil
     var onSelectBoxScope: (BoxBrowserScope) -> Void = { _ in }
-    @Environment(\.projectSessions) private var inventory
+    @Environment(\.sessionInventory) private var inventory
     @State private var sessionSearch = ""
     @Environment(\.openWindow) private var openWindow
     @Environment(\.agentAvatars) private var agents
@@ -94,9 +94,8 @@ struct OverviewSidebar: View {
     }
 
     private var sessions: some View {
-        let facts = Dictionary(inventory.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let rows = SidebarSessionRow.rows(snapshot.sidebarSessions, pins: pinnedSessions, query: sessionSearch) {
-            facts[$0.id]?.namedLabel ?? $0.projectLabel
+            inventory?.session(id: $0.id)?.namedLabel ?? $0.projectLabel
         }
         return Section {
             SessionSearchField(text: $sessionSearch)
@@ -193,7 +192,7 @@ struct OverviewSidebar: View {
     }
 
     private func sessionRow(_ session: TodaySession) -> some View {
-        let fact = inventory.first { $0.id == session.id }
+        let fact = inventory?.session(id: session.id)
         let text = SidebarSessionText(session: session, facts: fact)
         let project = fact?.avatarProject ?? ProjectIdentity(id: session.id,
             slug: session.projectLabel, displayName: session.projectLabel)

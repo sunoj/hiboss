@@ -7,7 +7,7 @@ import SwiftUI
 
 struct AttentionDetail: View {
     @Environment(\.surfaceIsVisible) private var isVisible
-    @Environment(\.projectSessions) private var inventory
+    @Environment(\.sessionInventory) private var inventory
     let item: AttentionItem
     let now: Date
     var earlier: [HistoryMessage] = []

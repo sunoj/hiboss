@@ -8,16 +8,21 @@ import HibossKit
 struct SessionContext {
     let id: String
     let snapshot: OverviewSnapshot
-    let inventory: [ProjectSession]
+    /// The live account inventory, shared by reference: a cached context never pins a stale copy.
+    let inventory: SessionInventory
     let decisions: [AttentionItem]
     let replyTargets: [HistoryMessage]
     let newestAgentMessage: HistoryMessage?
     private let replyIndices: [MessageID: Int]
 
     let pin: PinnedSession?
+    /// Read in the creating view's body, which therefore redraws when the inventory changes.
+    let facts: ProjectSession?
 
-    init(id: String, snapshot: OverviewSnapshot, inventory: [ProjectSession], pin: PinnedSession? = nil) {
+    @MainActor
+    init(id: String, snapshot: OverviewSnapshot, inventory: SessionInventory, pin: PinnedSession? = nil) {
         self.pin = pin
+        facts = inventory.session(id: id)
         self.id = id
         self.snapshot = snapshot
         self.inventory = inventory
@@ -37,7 +42,6 @@ struct SessionContext {
         }
     }
 
-    var facts: ProjectSession? { inventory.first { $0.id == id } }
     var summary: TodaySession? {
         let directory = snapshot.today.sessionDirectory
         return (directory.needsYou + directory.working + directory.idle).first { $0.id == id }
@@ -60,7 +64,7 @@ struct SessionContext {
         let firstLine = message.body.components(separatedBy: .newlines).first ?? message.body
         return L("Replying to: \(firstLine)")
     }
-    var peers: [ProjectSession] {
+    @MainActor var peers: [ProjectSession] {
         SessionPeers.recent(context: self, now: snapshot.now).map(\.session)
     }
 }

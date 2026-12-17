@@ -41,7 +41,7 @@ final class RequiredInputFlowTests: XCTestCase {
         XCTAssertEqual(IslandAttention.presentation(snapshot: snapshot.today)?.message.id,
             snapshot.today.decisions.first?.id)
         XCTAssertEqual(snapshot.today.sessionDirectory.needsYou.count, 3)
-        XCTAssertEqual(SessionContext(id: "blocked", snapshot: snapshot, inventory: []).decisions
+        XCTAssertEqual(SessionContext(id: "blocked", snapshot: snapshot, inventory: SessionInventory()).decisions
             .map(\.id), ["blocked"])
         let button = NSButton()
         AppIdentity.configure(button, count: snapshot.today.decisions.count)

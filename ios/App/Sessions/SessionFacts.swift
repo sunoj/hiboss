@@ -28,7 +28,7 @@ final class SessionFactsStore: ObservableObject {
         if session?.id != id { session = nil }
         guard let api else { return }
         do {
-            let sessions = try await api.projectSessions()
+            let sessions = try await api.sessionInventory().sessions
             guard !Task.isCancelled else { return }
             self.sessions = sessions
             session = sessions.first { $0.id == id }

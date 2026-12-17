@@ -112,7 +112,7 @@ struct HistoryView: View {
         if case .session = scope {
             EmptyView()
         } else {
-            SessionGroupHeader(group: group, session: flow.projectSessions.first { $0.id == group.id })
+            SessionGroupHeader(group: group, session: flow.sessionInventory.session(id: group.id))
                 .padding(.vertical, 12)
                 .background(Color(nsColor: .windowBackgroundColor))
         }

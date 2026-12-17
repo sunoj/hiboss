@@ -5,9 +5,11 @@
 import HibossKit
 
 enum ProgressProjectIdentity {
-    static func resolve(_ fallback: ProjectIdentity, sessions: [ProjectSession]) -> ProjectIdentity {
+    @MainActor
+    static func resolve(_ fallback: ProjectIdentity, inventory: SessionInventory?) -> ProjectIdentity {
         let names = [fallback.slug, fallback.displayName]
-        let matches = sessions.filter { session in
+        let candidates = inventory?.sessions(named: [fallback.id] + names) ?? []
+        let matches = candidates.filter { session in
             let project = session.avatarProject
             return project.id == fallback.id || [project.slug, project.displayName].contains { name in
                 names.contains { $0.caseInsensitiveCompare(name) == .orderedSame }

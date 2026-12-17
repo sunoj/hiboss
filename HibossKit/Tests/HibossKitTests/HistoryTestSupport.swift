@@ -34,9 +34,10 @@ actor HistoryTestAPI: BossServing, SessionsServing {
         if let eventContinuation { eventContinuation.yield(event) } else { queuedEvents.append(event) }
     }
     func observeInventory(_ observer: @escaping @Sendable () -> Void) { inventoryObserver = observer }
-    func projectSessions() async throws -> [ProjectSession] {
+    nonisolated var sessionInventoryKey: String { "history-test-\(ObjectIdentifier(self).hashValue)" }
+    func sessionPage(after cursor: String?) async throws -> SessionInventoryPage {
         inventoryObserver?()
-        return []
+        return SessionInventoryPage(sessions: [])
     }
     func feedStream() async -> AsyncThrowingStream<HistoryMessage, Error> { AsyncThrowingStream { _ in } }
 

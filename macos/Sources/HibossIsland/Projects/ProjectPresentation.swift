@@ -1,5 +1,5 @@
 // macOS project identity lookup and session names without changing shared models.
-// Exports: ProjectSession presentation helpers, projectSessions environment, ProjectLabelView.
+// Exports: ProjectSession presentation helpers, sessionInventory environment, ProjectLabelView.
 // Dependencies: SwiftUI and HibossKit project inventory.
 
 import HibossKit
@@ -19,23 +19,25 @@ extension ProjectSession {
     }
 }
 
-private struct ProjectSessionsKey: EnvironmentKey {
-    static let defaultValue: [ProjectSession] = []
+private struct SessionInventoryKey: EnvironmentKey {
+    static let defaultValue: SessionInventory? = nil
 }
 
 extension EnvironmentValues {
-    var projectSessions: [ProjectSession] {
-        get { self[ProjectSessionsKey.self] }
-        set { self[ProjectSessionsKey.self] = newValue }
+    /// The account's session inventory; views look sessions up by id instead of scanning a list.
+    var sessionInventory: SessionInventory? {
+        get { self[SessionInventoryKey.self] }
+        set { self[SessionInventoryKey.self] = newValue }
     }
 }
 
 struct ProjectLabelView: View {
     let slug: String
-    @Environment(\.projectSessions) private var sessions
+    @Environment(\.sessionInventory) private var inventory
 
     var body: some View {
-        let project = sessions.first { ($0.projectRef?.slug ?? $0.projectSlug) == slug }?.avatarProject
+        let project = inventory?.sessions(named: [slug])
+            .first { ($0.projectRef?.slug ?? $0.projectSlug) == slug }?.avatarProject
             ?? ProjectIdentity(id: slug, slug: slug, displayName: slug)
         HStack(spacing: 6) {
             ProjectAvatarView(project: project, size: 20)

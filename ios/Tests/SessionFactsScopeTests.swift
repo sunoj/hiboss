@@ -29,8 +29,10 @@ final class SessionFactsScopeTests: XCTestCase {
 private struct ScopedInventoryAPI: SessionsServing {
     let fails: Bool
 
-    func projectSessions() async throws -> [ProjectSession] {
+    var sessionInventoryKey: String { "\(Self.self)-\(fails)" }
+
+    func sessionPage(after cursor: String?) async throws -> SessionInventoryPage {
         if fails { throw HibossAPIError.invalidResponse }
-        return [ProjectSession(id: "aich-session", projectId: "aich", projectSlug: "aich", branch: "main")]
+        return SessionInventoryPage(sessions: [ProjectSession(id: "aich-session", projectId: "aich", projectSlug: "aich", branch: "main")])
     }
 }

@@ -89,7 +89,14 @@ extension DemoBossAPI {
 
 // Inventory facts use the same service boundary as production.
 extension DemoBossAPI: SessionsServing {
-    func projectSessions() async throws -> [ProjectSession] {
+    nonisolated var sessionInventoryKey: String { "demo" }
+
+    /// The demo has no cursor, so every read replaces the whole (small) inventory.
+    func sessionPage(after cursor: String?) async throws -> SessionInventoryPage {
+        SessionInventoryPage(sessions: try await demoSessions())
+    }
+
+    private func demoSessions() async throws -> [ProjectSession] {
         if ProcessInfo.processInfo.environment["HIBOSS_DEMO_TRANSCRIPT_UNAVAILABLE"] == "1" { return [] }
         if ProcessInfo.processInfo.environment["HIBOSS_DEMO_PEERS"] == "1" {
             return DemoProjectPeers.sessions

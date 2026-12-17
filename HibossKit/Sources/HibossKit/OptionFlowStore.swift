@@ -46,6 +46,9 @@ public final class OptionFlowStore: ObservableObject {
     public func connect(api: any BossServing) {
         disconnect()
         self.api = api
+        if let sessions = api as? any SessionsServing {
+            sessionInventory = SessionInventory.shared(for: sessions.sessionInventoryKey)
+        }
         agentAvatars.connect(api: api as? any AgentsServing)
         channelAlerts.connect(api: api as? any ChannelAlertsServing)
         connectionState = .connecting
@@ -76,7 +79,7 @@ public final class OptionFlowStore: ObservableObject {
         seenMessageIDs.removeAll()
         presentationState = .idle
         historyMessages.removeAll()
-        projectSessions.removeAll()
+        sessionInventory = SessionInventory()
         historyState = .idle
         historyLoadedAt = nil
         isRefreshingHistory = false
@@ -84,7 +87,8 @@ public final class OptionFlowStore: ObservableObject {
         connectionState = .disconnected
     }
 
-    @Published public internal(set) var projectSessions: [ProjectSession] = []
+    /// The connected account's shared inventory; an empty one while disconnected.
+    @Published public internal(set) var sessionInventory = SessionInventory()
 
     /// `messageID` is the message the caller was looking at: a skip or a stream resolution can
     /// advance `activeMessage` between the click and this call, and the answer must not follow.
