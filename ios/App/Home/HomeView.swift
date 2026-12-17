@@ -15,7 +15,8 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// The shell owns the selection, so it survives a switch between one and two columns.
     @Binding var decisionID: MessageID?
-    @Binding var showingDecision: Bool
+    /// The decision pushed in one column. It is not the deck's card, which advances once answered.
+    @Binding var openedDecision: MessageID?
     /// Two columns show the decision beside the cards.
     let showsDecisionInline: Bool
     @Binding var watchingVisible: Bool
@@ -26,8 +27,8 @@ struct HomeView: View {
 
     var body: some View {
         HomeContent(inbox: inbox, panels: panels, actionNote: $actionNote, decisionID: $decisionID,
-                    showingDecision: $showingDecision, resultRoute: $resultRoute, isSplit: showsDecisionInline)
-            .accessibilityHidden(presentsDecision.wrappedValue)
+                    openedDecision: $openedDecision, resultRoute: $resultRoute, isSplit: showsDecisionInline)
+            .accessibilityHidden(pushedDecision.wrappedValue != nil)
             .background(Theme.paper)
             .measuresSideRail($drawsRail)
             .navigationBarTitleDisplayMode(.inline)
@@ -66,20 +67,18 @@ struct HomeView: View {
             .navigationDestination(item: compactResult) { route in
                 route.destination(inbox: inbox, panels: panels, api: sessionAPI, inline: false)
             }
-            .navigationDestination(isPresented: presentsDecision) {
-                if let decisionID {
-                    MessageDetailView(store: inbox, messageID: decisionID, fromToday: true,
-                                      openSession: { detailSession = $0 })
-                        .navigationDestination(item: $detailSession) { route in
-                            SessionMessagesView(route: route, api: sessionAPI, store: inbox, panels: panels)
-                        }
-                        .toolbar(.visible, for: .tabBar)
-                }
+            .navigationDestination(item: pushedDecision) { id in
+                MessageDetailView(store: inbox, messageID: id, fromToday: true,
+                                  openSession: { detailSession = $0 })
+                    .navigationDestination(item: $detailSession) { route in
+                        SessionMessagesView(route: route, api: sessionAPI, store: inbox, panels: panels)
+                    }
+                    .toolbar(.visible, for: .tabBar)
             }
             .closesOnRouteTakeover {
                 resultRoute = nil
                 detailSession = nil
-                showingDecision = false
+                openedDecision = nil
             }
             .alert(
                 "Heads up",
@@ -115,7 +114,7 @@ struct HomeView: View {
         .accessibilityIdentifier("today-settings")
     }
 
-    private var presentsDecision: Binding<Bool> {
-        Binding(get: { showingDecision && !showsDecisionInline }, set: { showingDecision = $0 })
+    private var pushedDecision: Binding<MessageID?> {
+        Binding(get: { showsDecisionInline ? nil : openedDecision }, set: { openedDecision = $0 })
     }
 }

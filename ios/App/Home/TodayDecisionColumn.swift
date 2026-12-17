@@ -79,25 +79,25 @@ struct TodayColumnTicket: View {
 private struct DecisionHandoff: ViewModifier {
     let isSplit: Bool
     @Binding var decisionID: MessageID?
-    @Binding var showingDecision: Bool
+    @Binding var openedDecision: MessageID?
     @Binding var columnDecision: MessageID?
 
     func body(content: Content) -> some View {
         content
             .onChange(of: isSplit) { _, split in
                 if split {
-                    columnDecision = showingDecision ? decisionID : nil
-                    showingDecision = false
+                    columnDecision = openedDecision
+                    openedDecision = nil
                 } else if let columnDecision {
                     decisionID = columnDecision
-                    showingDecision = true
+                    openedDecision = columnDecision
                 }
             }
             // Split, a card's open request lands in the column; the compact stack stays at its root.
-            .onChange(of: showingDecision) { _, showing in
-                guard isSplit, showing else { return }
-                columnDecision = decisionID
-                showingDecision = false
+            .onChange(of: openedDecision) { _, opened in
+                guard isSplit, let opened else { return }
+                columnDecision = opened
+                openedDecision = nil
             }
     }
 }
@@ -115,9 +115,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-    func handsOffDecision(isSplit: Bool, decisionID: Binding<MessageID?>, showingDecision: Binding<Bool>,
+    func handsOffDecision(isSplit: Bool, decisionID: Binding<MessageID?>, openedDecision: Binding<MessageID?>,
                           columnDecision: Binding<MessageID?>) -> some View {
-        modifier(DecisionHandoff(isSplit: isSplit, decisionID: decisionID, showingDecision: showingDecision,
+        modifier(DecisionHandoff(isSplit: isSplit, decisionID: decisionID, openedDecision: openedDecision,
                                  columnDecision: columnDecision))
     }
 }
