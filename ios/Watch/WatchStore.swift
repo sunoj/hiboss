@@ -121,12 +121,15 @@ final class WatchStore: NSObject {
     }
 
     /// Sends one message; `done` learns whether the iPhone replied, never got it, or may have.
+    /// WatchConnectivity calls both handlers on its own queue. Written here without `@Sendable`
+    /// they would be main-actor closures, and Swift 6's isolation check stops the app on the first
+    /// reply.
     private func send(_ message: [String: Any], done: @escaping @MainActor (Delivery) -> Void) {
         let completion = Completion(done: done)
-        WCSession.default.sendMessage(message, replyHandler: { reply in
+        WCSession.default.sendMessage(message, replyHandler: { @Sendable reply in
             let payload = Reply(values: reply)
             Task { @MainActor in completion.done(.replied(payload.values)) }
-        }, errorHandler: { error in
+        }, errorHandler: { @Sendable error in
             let delivery = Delivery(error)
             Task { @MainActor in completion.done(delivery) }
         })
