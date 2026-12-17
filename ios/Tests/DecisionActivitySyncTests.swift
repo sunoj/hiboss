@@ -135,6 +135,25 @@ final class DecisionActivitySyncTests: XCTestCase {
         XCTAssertEqual(state.askedAt, Date(timeIntervalSince1970: 1_791_331_200))
     }
 
+    /// The Watch reads an empty list as "Nothing waiting", so even with alerts off it waits for inputs.
+    func testWatchHearsOnlyLoadedInputsEvenWithAlertsOff() async {
+        let api = ControlledInputAPI()
+        await api.holdNextFetch(returning: [Self.ask])
+        var published: [[MessageID]] = []
+        let store = InboxStore(decisionAlertsEnabled: false, decisionActivitySync: { _, _ in },
+                               watchSync: { inputs, _ in published.append(inputs.map(\.id)) })
+        store.api = api
+        defer { store.stop() }
+        let fetch = Task { await store.refreshRequiredInputs() }
+        await api.waitForHeldFetch()
+        await store.syncDecisionActivity()
+        XCTAssertTrue(published.isEmpty, "inputs still loading are not an empty list")
+        await api.releaseFetch()
+        await fetch.value
+        await store.syncDecisionActivity()
+        XCTAssertEqual(published.last, [Self.ask.id])
+    }
+
     private func waitFor(_ publisher: Published<Bool>.Publisher) async {
         let loaded = expectation(description: "store snapshot loaded")
         let observation = publisher.filter { $0 }.prefix(1).sink { _ in loaded.fulfill() }

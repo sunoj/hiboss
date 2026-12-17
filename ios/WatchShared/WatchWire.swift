@@ -63,8 +63,11 @@ enum WatchOutcome: Codable, Equatable, Sendable {
     case busy
     /// The iPhone has no connected account; nothing was sent.
     case signedOut
-    /// Sending failed; the Watch may retry with the same request.
+    /// Sending failed before the server could record it; the Watch may retry with the same request.
     case failed(String)
+    /// Sending failed after the answer may have reached the server. The Watch says it is not
+    /// confirmed, and its retry with the same request checks the decision before sending.
+    case unconfirmed
 }
 
 enum WatchWire {
