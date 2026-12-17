@@ -1,4 +1,4 @@
-// Native, accessible sparkline summaries for the dashboard; null samples split lines.
+// Native, accessible sparkline summaries for the dashboard; a gap inside a series is a dashed bridge.
 // Exports: PanelDashboardChart and PanelDashboardTable inside HibossKit.
 // Dependencies: SwiftUI, Charts, PanelDashboardSeries and PanelChartModel's gap segments.
 
@@ -29,23 +29,40 @@ struct PanelDashboardChart: View {
     }
 
     private var plot: some View {
-        Chart(samples) { sample in
-            if series.isBar {
-                BarMark(x: .value(kitL("Sample"), sample.id + 1), y: .value(series.unit ?? kitL("Value"), sample.value), width: .fixed(16))
-                    .foregroundStyle(accent).cornerRadius(3)
-            } else {
-                LineMark(x: .value(kitL("Sample"), sample.id + 1), y: .value(series.unit ?? kitL("Value"), sample.value),
-                         series: .value(kitL("Segment"), sample.segment))
-                    .foregroundStyle(accent).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                PointMark(x: .value(kitL("Sample"), sample.id + 1), y: .value(series.unit ?? kitL("Value"), sample.value))
-                    .foregroundStyle(accent).symbolSize(14)
+        let unit = series.unit ?? kitL("Value")
+        return Chart {
+            if !series.isBar {
+                // A gap inside the series is bridged by a faint dashed line, which claims no values.
+                ForEach(Array(PanelChartModel.bridges(samples).enumerated()), id: \.offset) { index, bridge in
+                    ForEach([bridge.from, bridge.to]) { end in
+                        LineMark(x: .value(kitL("Sample"), end.id + 1), y: .value(unit, end.value),
+                                 series: .value(kitL("Segment"), "gap-\(index)"))
+                            .foregroundStyle(accent.opacity(0.55))
+                            .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4]))
+                    }
+                }
             }
+            ForEach(samples) { sample in mark(sample, unit: unit) }
         }
         .chartXScale(domain: 0.5...Double(max(1, series.values.count)) + 0.5)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .accessibilityLabel(series.label)
         .accessibilityValue(series.values.map { $0.map { $0.formatted() } ?? kitL("gap") }.formatted(.list(type: .and, width: .narrow)))
+    }
+
+    @ChartContentBuilder
+    private func mark(_ sample: PanelChartSample, unit: String) -> some ChartContent {
+            if series.isBar {
+                BarMark(x: .value(kitL("Sample"), sample.id + 1), y: .value(series.unit ?? kitL("Value"), sample.value), width: .fixed(16))
+                    .foregroundStyle(accent).cornerRadius(3)
+            } else {
+                LineMark(x: .value(kitL("Sample"), sample.id + 1), y: .value(series.unit ?? kitL("Value"), sample.value),
+                         series: .value(kitL("Segment"), "line-\(sample.segment)"))
+                    .foregroundStyle(accent).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                PointMark(x: .value(kitL("Sample"), sample.id + 1), y: .value(series.unit ?? kitL("Value"), sample.value))
+                    .foregroundStyle(accent).symbolSize(14)
+            }
     }
 }
 
