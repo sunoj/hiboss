@@ -58,6 +58,8 @@ public struct PanelMiniChartView: View {
                     Sparkline(values: values, closed: true)
                         .fill(LinearGradient(colors: [tint.opacity(0.28), tint.opacity(0)],
                                              startPoint: .top, endPoint: .bottom))
+                    Sparkline(values: values, closed: false, bridges: true)
+                        .stroke(tint.opacity(0.55), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [3, 3]))
                     Sparkline(values: values, closed: false).stroke(tint, lineWidth: 1.5)
                 }
                 .frame(height: 26)
@@ -101,17 +103,20 @@ private struct RowStrip: View {
     }
 }
 
-/// A line through the readings; a gap is a break in the line, never a drop to zero.
+/// A line through the readings; a gap is a break in the line, never a drop to zero. With
+/// `bridges` the shape is instead the dashed links across gaps inside the series.
 private struct Sparkline: Shape {
     let values: [Double?]
     /// A closed path fills the area under the line; gaps split it into separate areas.
     let closed: Bool
+    var bridges = false
 
     func path(in rect: CGRect) -> Path {
         let readings = values.compactMap { $0 }.filter(\.isFinite)
         guard let low = readings.min(), let high = readings.max(), !values.isEmpty else { return Path() }
         var path = Path()
         var run: [CGPoint] = []
+        var lastPoint: CGPoint?
         func flush() {
             guard let first = run.first, let last = run.last else { return }
             if run.count == 1 {
@@ -130,13 +135,24 @@ private struct Sparkline: Shape {
             }
             run.removeAll()
         }
+        var broken = false
         for (index, reading) in values.enumerated() {
-            guard let reading, reading.isFinite else { flush(); continue }
+            guard let reading, reading.isFinite else {
+                if bridges { broken = lastPoint != nil } else { flush() }
+                continue
+            }
             let x = values.count == 1 ? rect.midX : rect.width * CGFloat(index) / CGFloat(values.count - 1)
             let fraction = high == low ? 0.5 : (reading - low) / (high - low)
-            run.append(CGPoint(x: x, y: rect.height * (1 - fraction)))
+            let point = CGPoint(x: x, y: rect.height * (1 - fraction))
+            if bridges {
+                if broken, let lastPoint { path.move(to: lastPoint); path.addLine(to: point) }
+                broken = false
+                lastPoint = point
+            } else {
+                run.append(point)
+            }
         }
-        flush()
+        if !bridges { flush() }
         return path
     }
 }
