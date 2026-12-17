@@ -7,11 +7,13 @@ import { validatePanelSummary } from './summary.js';
 import { hasVisualization } from './visualization.js';
 import { validateChecklist } from './checklist.js';
 import { z } from 'zod';
+import { isSeriesSchema, v3BindingIssue, validateTile } from './display-v3.js';
 import {
   CATALOG_VERSIONS,
-  componentPropSchemas,
+  introducedIn,
   isActionName,
   isComponentType,
+  propSchemaFor,
   type CatalogVersion,
   registeredActions,
   type ActionName,
@@ -38,10 +40,12 @@ export interface PanelAction {
 export interface PanelSpec {
   readonly root: string;
   readonly elements: Readonly<Record<string, PanelElement>>;
+  /** Catalog v3: the element ids the wall tile shows, hero first. */
+  readonly tile?: readonly string[];
 }
 
 export interface SpecValidationOptions {
-  /** The publication's declared catalog version; v2 components need 2. Defaults to 1. */
+  /** The publication's declared catalog version; newer components and props need it. Defaults to 1. */
   readonly catalogVersion?: CatalogVersion;
   readonly declaredPaths?: readonly string[];
   readonly stateSchema?: unknown;
@@ -59,7 +63,7 @@ function pointerPath(path: readonly (string | number)[]): string {
 function zodIssuePath(error: z.ZodError, base: string): string {
   const issue = error.issues[0];
   if (issue === undefined) return base;
-  if (issue.code === 'unrecognized_keys' && issue.keys[0] !== undefined) return `${base}/${issue.keys[0]}`;
+  if (issue.code === 'unrecognized_keys' && issue.keys[0] !== undefined) return `${base}${pointerPath(issue.path.map(String))}/${issue.keys[0]}`;
   return `${base}${pointerPath(issue.path.map(String))}`;
 }
 
@@ -109,23 +113,13 @@ function validateBinding(value: unknown, path: string, declaredPaths: ReadonlySe
   return { ok: true, value: expression };
 }
 
-function isChartSeriesSchema(value: unknown): boolean {
-  if (!isRecord(value) || value.type !== 'array' || !isRecord(value.items)) return false;
-  const itemType = value.items.type;
-  if (itemType === 'number') return true;
-  return Array.isArray(itemType)
-    && itemType.length === 2
-    && itemType.includes('number')
-    && itemType.includes('null');
-}
-
 function validateChartBinding(value: unknown, path: string, declaredPaths: ReadonlySet<string>, stateSchema: unknown): ValidationResult<BindingExpression> {
   const bindingResult = validateBinding(value, path, declaredPaths);
   if (!bindingResult.ok) return bindingResult;
   if (!isRecord(value) || typeof value.$state !== 'string') return failure('invalid_spec', path, 'Chart values must use a $state binding');
   const decoded = decodePointer(value.$state);
   if (!Array.isArray(decoded)) return { ok: false, error: { ...decoded, path: `${path}/$state` } };
-  if (!isChartSeriesSchema(schemaAtPath(stateSchema, decoded))) return failure('invalid_spec', `${path}/$state`, 'Chart binding must point to an array of numbers or nulls');
+  if (!isSeriesSchema(schemaAtPath(stateSchema, decoded))) return failure('invalid_spec', `${path}/$state`, 'Chart binding must point to an array of numbers or nulls');
   return bindingResult;
 }
 
@@ -148,10 +142,10 @@ function validateElement(value: unknown, path: string, declaredPaths: ReadonlySe
   const unknownKey = Object.keys(value).find((key) => !elementKeys.has(key));
   if (unknownKey !== undefined) return failure('invalid_spec', `${path}/${unknownKey}`, 'Unknown element property');
   if (typeof value.type !== 'string' || !isComponentType(value.type)) return failure('invalid_spec', `${path}/type`, `Unknown component "${String(value.type)}"`);
-  if (!isComponentType(value.type, version)) return failure('invalid_spec', `${path}/type`, `"${value.type}" needs catalogVersion 2`);
+  if (!isComponentType(value.type, version)) return failure('invalid_spec', `${path}/type`, `"${value.type}" needs catalogVersion ${introducedIn(value.type)}`);
   if (!isRecord(value.props)) return failure('invalid_spec', `${path}/props`, 'Component props must be an object');
-  const props = componentPropSchemas[value.type].safeParse(value.props);
-  if (!props.success) return failure('invalid_spec', zodIssuePath(props.error, `${path}/props`), props.error.issues[0]?.message ?? 'Invalid component props');
+  const propsIssue = validateProps(value.type, value.props, version, `${path}/props`);
+  if (propsIssue !== undefined) return propsIssue;
   if ((value.type === 'LineChart' || value.type === 'BarChart') && isRecord(value.props) && isRecord(value.props.values)) {
     const bindingResult = validateChartBinding(value.props.values, `${path}/props/values`, declaredPaths, stateSchema);
     if (!bindingResult.ok) return bindingResult;
@@ -172,9 +166,27 @@ function validateElement(value: unknown, path: string, declaredPaths: ReadonlySe
       if (!bindingResult.ok) return bindingResult;
     }
   }
+  const lookup = (pointer: string): unknown => {
+    const decoded = decodePointer(pointer);
+    return Array.isArray(decoded) ? schemaAtPath(stateSchema, decoded) : undefined;
+  };
+  const bound = v3BindingIssue(value.type, value.props, lookup);
+  if (bound !== undefined) return failure('invalid_spec', `${path}/props/${bound.prop}/$state`, bound.message);
   return value.on === undefined
     ? { ok: true, value: { type: value.type, props: value.props, children: value.children } }
     : { ok: true, value: { type: value.type, props: value.props, children: value.children, on: actions } };
+}
+
+/** A prop that only a newer catalog version has is named as such, not as an unknown key. */
+function validateProps(type: ComponentType, props: Record<string, unknown>, version: CatalogVersion, path: string): ValidationResult<never> | undefined {
+  const parsed = propSchemaFor(type, version).safeParse(props);
+  if (parsed.success) return undefined;
+  const issue = parsed.error.issues[0];
+  const issuePath = zodIssuePath(parsed.error, path);
+  if (version < 3 && issue?.code === 'unrecognized_keys' && propSchemaFor(type, 3).safeParse(props).success) {
+    return failure('invalid_spec', issuePath, `"${issue.keys[0] ?? ''}" needs catalogVersion 3`);
+  }
+  return failure('invalid_spec', issuePath, issue?.message ?? 'Invalid component props');
 }
 
 function checkTree(spec: PanelSpec, pathPrefix = ''): ValidationResult<PanelSpec> {
@@ -214,7 +226,9 @@ export function validatePanelSpec(value: unknown, options: SpecValidationOptions
     if (!result.ok) return result;
     elements[id] = result.value;
   }
-  const spec: PanelSpec = { root: value.root, elements };
+  const tile = validateTile(value.tile, elements, options.catalogVersion ?? 1, `${pathPrefix}/tile`);
+  if (!tile.ok) return tile;
+  const spec: PanelSpec = tile.value === undefined ? { root: value.root, elements } : { root: value.root, elements, tile: tile.value };
   if (elements[spec.root] === undefined) return failure('invalid_spec', pathPrefix ? `${pathPrefix}/elements/${spec.root}/children` : '/root', `Root element "${spec.root}" does not exist`);
   return checkTree(spec, pathPrefix);
 }

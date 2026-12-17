@@ -3,9 +3,9 @@
 Catalog `hiboss.panel` version 3 is version 2 plus the display features below. They let a
 monitor card say what it shows, instead of the renderer guessing from a sentence and a
 web-drawn table. The design is the "HiBoss live cards v3" canvas (Watching board and
-Catalog v3 components board); the fixture `panel-runtime/fixtures/v3/fleet-monitor-v3.json`
-is the reference publication every validator and renderer is tested against. It lives outside
-`fixtures/examples/` until the validators accept version 3, because every file there must validate.
+Catalog v3 components board); the fixture `panel-runtime/fixtures/examples/fleet-monitor.json`
+(`hiboss panel example fleet-monitor`) is the reference publication every validator and renderer
+is tested against.
 
 ## Catalog identity
 
@@ -26,7 +26,7 @@ chart that states how many samples it has instead of drawing an empty box.
 
 | Component | Props | Rules |
 | --- | --- | --- |
-| `Distribution` | `label`, `segments` (2–8 `{id, label, tone}`), `values` (bound object keyed by segment id), `headline?` (segment ids), `of?` (label of the whole) | Values are non-negative numbers; a missing id counts as 0 and an unknown id is ignored. `headline` sums those segments as the hero number "N of total". Tones: `positive`, `active`, `warning`, `danger`, `muted` |
+| `Distribution` | `label`, `segments` (2–8 `{id, label, tone}`, distinct ids), `values` (bound object keyed by segment id), `headline?` (segment ids), `of?` (label of the whole) | The bound object's schema declares every segment id as a numeric property (the state-schema subset has no schema-valued `additionalProperties`). Values are non-negative numbers; a missing id counts as 0 and an unknown id is ignored. `headline` sums those segments as the hero number "N of total". Tones: `positive`, `active`, `warning`, `danger`, `muted` |
 
 Tones differ in lightness as well as hue, so a bar still reads without colour.
 
@@ -43,9 +43,9 @@ Tones differ in lightness as well as hue, so a bar still reads without colour.
 | `BarChart` | `categories?` | Bound array of labels, one per value; a length mismatch draws the shorter and states it |
 | `BarChart` | `orientation?` | `vertical` (default) or `horizontal`; horizontal suits long labels |
 | `BarChart` | `scale?` | `linear` (default) or `log`; a log chart says so and draws non-positive values as gaps |
-| `BarChart` | `threshold?` | `{below? or above?, tone}`; bars past it take the tone |
+| `BarChart` | `threshold?` | `{below, tone}` or `{above, tone}`; bars past it take the tone |
 | `Table` column | `kind?` | `key` (bold, never wraps), `text` (default), `number` (right-aligned, tabular), `status` (pill) |
-| `Table` column | `tones?` | For `status`: cell word → tone; other words are `muted` |
+| `Table` column | `tones?` | Only with `kind: status`: cell word → tone; other words are `muted` |
 | `Table` column | `detail?` | Row field shown as a muted second line under the cell |
 
 A row may carry fields that no column shows, so a `detail` field needs no column of its own.

@@ -33,12 +33,15 @@ function spec(type: string, props: unknown) {
 }
 
 describe('catalog v2 identity', () => {
-  it('accepts versions 1 and 2 and lists the new inputs only in 2', () => {
+  it('accepts versions 1 to 3 and lists each component from the version that adds it', () => {
     const v1 = validateCatalogIdentity('hiboss.panel', 1);
     const v2 = validateCatalogIdentity('hiboss.panel', 2);
+    const v3 = validateCatalogIdentity('hiboss.panel', 3);
     expect(v1.ok && v1.value.components.includes('RankedChoice')).toBe(false);
     expect(v2.ok && v2.value.components.includes('ItemReview')).toBe(true);
-    expect(validateCatalogIdentity('hiboss.panel', 3).ok).toBe(false);
+    expect(v2.ok && v2.value.components.includes('Distribution')).toBe(false);
+    expect(v3.ok && v3.value.components.includes('Distribution')).toBe(true);
+    expect(validateCatalogIdentity('hiboss.panel', 4).ok).toBe(false);
   });
 
   it('rejects a v2 input in a v1 spec with an actionable message', () => {

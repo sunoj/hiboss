@@ -1,15 +1,18 @@
-// Zod catalog for hiboss.panel versions 1 and 2 and its registered actions.
-// Exports component schemas, per-version catalog metadata, and catalog identity validation.
-// Dependencies: zod, the v2 input schemas, and shared validation errors.
+// Zod catalog for hiboss.panel versions 1 to 3 and its registered actions.
+// Exports component schemas, per-version prop schemas and catalog metadata, and identity validation.
+// Dependencies: zod, the v2 input and v3 display schemas, and shared validation errors.
 
 import { z } from 'zod';
 import { failure, type ValidationResult } from './errors.js';
 import { inputV2PropSchemas } from './inputs-v2.js';
+import {
+  barChartV3Shape, distributionPropSchema, hasOrderedRange, lineChartV3Shape, metricV3Shape, tableColumnV3,
+} from './display-v3.js';
 
 export const CATALOG_ID = 'hiboss.panel' as const;
 /** The newest catalog version; every older one stays accepted. */
-export const CATALOG_VERSION = 2 as const;
-export const CATALOG_VERSIONS = [1, 2] as const;
+export const CATALOG_VERSION = 3 as const;
+export const CATALOG_VERSIONS = [1, 2, 3] as const;
 export type CatalogVersion = (typeof CATALOG_VERSIONS)[number];
 export const V1_COMPONENT_TYPES = [
   'Stack', 'Grid', 'Section', 'Text', 'Metric', 'Progress', 'Status', 'Table',
@@ -17,7 +20,8 @@ export const V1_COMPONENT_TYPES = [
   'MultiSelect', 'Toggle', 'Slider', 'Button',
 ] as const;
 export const V2_INPUT_TYPES = ['RankedChoice', 'ItemReview'] as const;
-export const COMPONENT_TYPES = [...V1_COMPONENT_TYPES, ...V2_INPUT_TYPES] as const;
+export const V3_DISPLAY_TYPES = ['Distribution'] as const;
+export const COMPONENT_TYPES = [...V1_COMPONENT_TYPES, ...V2_INPUT_TYPES, ...V3_DISPLAY_TYPES] as const;
 export type ComponentType = (typeof COMPONENT_TYPES)[number];
 export type V2InputType = (typeof V2_INPUT_TYPES)[number];
 export const ACTION_NAMES = ['submitRequest', 'openPanel'] as const;
@@ -69,7 +73,28 @@ export const componentPropSchemas = {
   Slider: z.strictObject({ ...sharedLabel, value: binding, min: finiteNumber, max: finiteNumber, step: finiteNumber.positive().optional() }),
   Button: z.strictObject({ label: z.string().min(1), variant: z.enum(['primary', 'secondary', 'danger']).optional(), disabled: z.boolean().optional() }),
   ...inputV2PropSchemas,
+  Distribution: distributionPropSchema,
 } as const;
+
+/** Version 3 widens these components; versions 1 and 2 keep the strict schemas above. */
+const v3PropSchemas = {
+  Metric: componentPropSchemas.Metric.extend(metricV3Shape),
+  LineChart: componentPropSchemas.LineChart.extend(lineChartV3Shape)
+    .refine(hasOrderedRange, { message: 'min must be below max', path: ['max'] }),
+  BarChart: componentPropSchemas.BarChart.extend(barChartV3Shape),
+  Table: componentPropSchemas.Table.extend({ columns: z.array(tableColumnV3).min(1) }),
+} as const;
+
+export function propSchemaFor(type: ComponentType, version: CatalogVersion): z.ZodType {
+  if (version >= 3 && type in v3PropSchemas) return v3PropSchemas[type as keyof typeof v3PropSchemas];
+  return componentPropSchemas[type];
+}
+
+/** The first catalog version that has the component. */
+export function introducedIn(type: ComponentType): CatalogVersion {
+  if ((V3_DISPLAY_TYPES as readonly string[]).includes(type)) return 3;
+  return (V2_INPUT_TYPES as readonly string[]).includes(type) ? 2 : 1;
+}
 
 export const registeredActions = {
   submitRequest: z.strictObject({}),
@@ -87,7 +112,7 @@ export function catalogManifestFor(version: CatalogVersion): CatalogManifest {
   return {
     catalogId: CATALOG_ID,
     catalogVersion: version,
-    components: version === 1 ? V1_COMPONENT_TYPES : COMPONENT_TYPES,
+    components: COMPONENT_TYPES.filter((type) => introducedIn(type) <= version),
     actions: ACTION_NAMES,
   };
 }

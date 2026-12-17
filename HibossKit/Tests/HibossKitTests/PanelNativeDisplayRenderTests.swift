@@ -61,7 +61,7 @@ final class PanelNativeDisplayRenderTests: XCTestCase {
 
     /// The catalog v3 reference publication shared with panel-runtime and the server.
     nonisolated static let v3Example = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .appendingPathComponent("../../../panel-runtime/fixtures/v3/fleet-monitor-v3.json").standardized
+        .appendingPathComponent("../../../panel-runtime/fixtures/examples/fleet-monitor.json").standardized
 
     private func write(_ image: CGImage, name: String) throws {
         guard let directory = ProcessInfo.processInfo.environment["HIBOSS_PANEL_SHOTS"] else { return }

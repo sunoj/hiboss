@@ -21,21 +21,24 @@ function numeric(node?: Record<string, unknown>): boolean {
     && types.every(t => t === 'number' || t === 'integer' || t === 'null');
 }
 
+function textual(node: unknown): boolean {
+  if (!isRecord(node)) return false;
+  return Array.isArray(node.type) ? node.type.includes('string') : node.type === 'string';
+}
+
 function statusTable(props: PanelElement['props'], schema: unknown): boolean {
   const names = new Set(['status', 'state', 'result', '状态', '结果']);
   if (!Array.isArray(props.columns)) return false;
   return props.columns.some(column => {
     if (!isRecord(column) || typeof column.id !== 'string') return false;
-    if (![column.id, column.label].some(name => typeof name === 'string' && names.has(name.toLowerCase()))) {
-      return false;
-    }
+    const named = [column.id, column.label].some(name => typeof name === 'string' && names.has(name.toLowerCase()));
+    if (!named && column.kind !== 'status') return false;
     const key = column.id;
     if (Array.isArray(props.rows)) {
-      return props.rows.some(row => isRecord(row) && boundSchema(row[key], schema)?.type === 'string');
+      return props.rows.some(row => isRecord(row) && textual(boundSchema(row[key], schema)));
     }
     const items = boundSchema(props.rowsBinding, schema)?.items;
-    return isRecord(items) && isRecord(items.properties) && isRecord(items.properties[key])
-      && items.properties[key].type === 'string';
+    return isRecord(items) && isRecord(items.properties) && textual(items.properties[key]);
   });
 }
 
@@ -46,6 +49,7 @@ function visual(element: PanelElement, schema: unknown): boolean {
     return numeric(boundSchema(props.value, schema)) && Number(props.max ?? 1) > Number(props.min ?? 0);
   }
   if (type === 'Table') return statusTable(props, schema);
+  if (type === 'Distribution') return boundSchema(props.values, schema)?.type === 'object';
   return (type === 'BarChart' || type === 'LineChart') && boundSchema(props.values, schema) !== undefined;
 }
 

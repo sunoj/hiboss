@@ -26,17 +26,17 @@ the delivery failure here and continue work independent of the missing answer.
 | A value over time | `LineChart` or `BarChart`, with `values` bound to a state array; a gap is explicit `null`, never 0. Resend the whole array each update (`update` merges objects and replaces arrays); keep a bounded window such as the last 60 points |
 | A stage or health word | `Status` (its props are literal; put the changing word in a `Metric` or `Text`) |
 | Per-item outcomes | `Table` with `rowsBinding: {"$state": "/task/rows"}` bound to a state array of row objects keyed by column id; literal `rows` never change after publication |
+| Counts that make up a whole (catalog 3) | `Distribution`: literal `segments` (2–8 `{id, label, tone}`), `values` bound to an object declaring each segment id as a number |
 
-No `Progress` without a real denominator; never invent a completion percentage.
-Live `$state` bindings reach the boss through `Metric.value`, `Text.text`, `Progress.value`,
-chart `values` and `Table.rowsBinding`; input elements bind through `$bindState` for
-questionnaires. Labels, `Status` props and table columns are literal. Series and tables use a wide wall tile.
+No `Progress` without a real denominator; never invent a completion percentage. Catalog 3 (`catalogVersion: 3`; apps 1.10.0/TestFlight 64 and later) adds `Distribution`, Metric `trend`/`note`/`tone`, LineChart `window`/`min`/`max`/`markLast`,
+BarChart `categories`/`orientation`/`scale`/`threshold`, Table column `kind`/`tones`/`detail` and `spec.tile` (1–3 element ids for the wall tile): see `hiboss panel example fleet-monitor`.
+Live `$state` bindings reach the boss through `Metric.value`, `Text.text`, `Progress.value`, chart `values`
+and `Table.rowsBinding`; input elements bind through `$bindState` for questionnaires. Labels, `Status` props and table columns are literal. Series and tables use a wide wall tile.
 For session checklists, export `hiboss panel example todo`. Build `initialState.task` and later snapshots
 with `hiboss panel todo-state items.json`. The template declares `summary.completion: "checklist"`.
 Updates recalculate the fraction from the merged rows. An empty list has no percentage. Apply each snapshot with `hiboss panel update ID --keep-deadline --file task.json`.
-Run `hiboss panel example` for names and descriptions. Set the exported panel's `taskKey` and replace
-illustrative values with observed state. The registered session supplies `sessionId`; set `targetBossId`
-when needed. Bind chart and table data to state for live updates.
+Run `hiboss panel example` for names and descriptions. Set the exported panel's `taskKey` and replace illustrative
+values with observed state. The registered session supplies `sessionId`; set `targetBossId` when needed. Bind chart and table data to state for live updates.
 
 ## Discover the installed interface
 
