@@ -155,9 +155,14 @@ observation. Producers must not emit `state.unchanged` merely because a timer fi
 For a connected client observing a running task, evaluate in this order:
 
 1. Without any accepted observation: `awaiting_data` (show retained initial values).
-2. Without an unexpired producer lease: `offline` (retain the latest values).
-3. Server time at or after the checkpoint's `staleAt`: `stale`.
-4. Otherwise: `live`.
+2. Server time at or after the checkpoint's `staleAt`: `stale`.
+3. Otherwise: `live`.
+
+The lease is not part of freshness. A periodic publisher (`hiboss panel update`) claims and
+releases a lease for each update, and a release reaches no viewer, so the declared
+`expectedUpdateIntervalSeconds` alone decides how long an observation stays live: twice the
+interval, so one late update does not flap the card. A producer that dies shows `stale` at
+`staleAt`, which for the default 15-second interval is earlier than the 45-second lease.
 
 A disconnected/resyncing viewer shows its local connection status and cached time,
 even if its cached lease would otherwise imply live. Server timestamps are UTC;

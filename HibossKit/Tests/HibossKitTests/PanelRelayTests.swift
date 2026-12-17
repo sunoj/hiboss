@@ -185,6 +185,22 @@ final class PanelRelayTests: XCTestCase {
         XCTAssertEqual(model.freshness(for: tile, at: Date().addingTimeInterval(20)), .quiet(since: observed))
     }
 
+    /// A periodic publisher releases its lease after each update; its declared interval
+    /// (through `staleAt`) alone decides how long the observation stays live.
+    @MainActor func testReleasedLeaseStaysLiveUntilTheDeclaredDeadline() throws {
+        let model = PanelsModel(demoMode: false, autoload: false)
+        let tile = try wallTile(.running, observed: "2026-01-01T00:00:00Z")
+        let observed = try XCTUnwrap(panelDate(tile.lifecycle.lastObservedAt))
+        model.tiles = [tile]
+        model.liveSubscriptions.insert(tile.id)
+        model.receive(.snapshot(PanelRelaySnapshot(panelID: tile.id, definitionRevision: 1, epoch: "e",
+            sequence: 1, task: .null, lastObservedAt: observed.ISO8601Format(),
+            staleAt: observed.addingTimeInterval(120).ISO8601Format(), leaseExpiresAt: nil,
+            serverTime: Int64(observed.timeIntervalSince1970 * 1000))), for: tile.id)
+        XCTAssertEqual(model.freshness(for: tile, at: Date().addingTimeInterval(90)), .updated(observed))
+        XCTAssertEqual(model.freshness(for: tile, at: Date().addingTimeInterval(121)), .quiet(since: observed))
+    }
+
     func testPhraseTextUsesReferenceClockAndDatesOlderEndings() throws {
         let now = try XCTUnwrap(Calendar.current.date(from:
             DateComponents(year: 2027, month: 1, day: 15, hour: 12)))

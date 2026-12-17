@@ -149,9 +149,11 @@ extension PanelsModel {
         // Without a receiving subscription this client is offline for the card: it shows what it
         // last saw ("as of"), never "Updated" from an unexpired lease, nor a producer silence it
         // cannot observe ("No update for").
+        // The producer's declared interval decides how long an observation stays live: the server
+        // sets `staleAt` from it. The lease is not consulted, because a periodic publisher releases
+        // it after every update.
         guard liveSubscriptions.contains(tile.id) else { return .asOf(observed) }
-        guard let lease = panelDate(checkpoint?.leaseExpiresAt), lease > now,
-              let stale = panelDate(checkpoint?.staleAt), stale > now else { return .quiet(since: observed) }
+        guard let stale = panelDate(checkpoint?.staleAt), stale > now else { return .quiet(since: observed) }
         return .updated(observed)
     }
 
