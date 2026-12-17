@@ -24,6 +24,7 @@ beforeAll(async () => {
   await seedDatabase();
   await seedBossToken('Panels v3 Boss', 'admin', BOSS_TOKEN, BOSS_ID);
   await env.DB.prepare('INSERT OR IGNORE INTO boss_agent_access (boss_id, agent_id) VALUES (?, ?)').bind(BOSS_ID, getTestAgentId()).run();
+  await env.DB.prepare('INSERT OR REPLACE INTO sessions (id, agent_id, label) VALUES (?, ?, ?)').bind('panels-v3-session', getTestAgentId(), 'panels v3 test').run();
 });
 
 describe('catalog v3 publication', () => {
