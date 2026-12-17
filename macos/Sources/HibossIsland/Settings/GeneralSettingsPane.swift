@@ -1,6 +1,6 @@
-// General pane for this Mac's app-level startup, Dock and menu bar visibility preferences.
+// General pane for this Mac's startup, Dock, menu bar and notch drop target preferences.
 // Exports: GeneralSettingsPane.
-// Dependencies: AppKit, SwiftUI, AppSettings, and LaunchAtLoginController.
+// Dependencies: AppKit, SwiftUI, AppSettings, LaunchAtLoginController and IslandDropToggle.
 
 import AppKit
 import SwiftUI
@@ -35,6 +35,12 @@ struct GeneralSettingsPane: View {
                     .disabled(!settings.showsInDock)
             } footer: {
                 Text(L("HiBoss stays reachable from the Dock or the menu bar, so one of them stays on."))
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                IslandDropToggle(preference: settings.islandDrop)
+            } footer: {
+                Text(L("Rest the pointer on the middle of the notch for a second to show a target for dropping files into the Box."))
                     .foregroundStyle(.secondary)
             }
         }

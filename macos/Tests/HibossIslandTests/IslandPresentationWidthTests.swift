@@ -64,6 +64,7 @@ private func widthTestController(mode: OptionPresentationMode,
     let defaults = try XCTUnwrap(UserDefaults(suiteName: "PresentationWidth.\(UUID().uuidString)"))
     let settings = AppSettings(defaults: defaults)
     settings.playsSound = false
+    settings.islandDrop.isEnabled = true
     settings.presentationMode = mode
     let flow = OptionFlowStore(reconnectDelay: .seconds(60))
     return (IslandPanelController(flow: flow, settings: settings,

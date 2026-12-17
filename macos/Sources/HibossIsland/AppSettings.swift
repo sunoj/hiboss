@@ -94,6 +94,7 @@ final class AppSettings: ObservableObject {
     }
 
     private let defaults: UserDefaults
+    private(set) lazy var islandDrop = IslandDropPreference(defaults: defaults)
     private let keychain: any TokenStoring
     private let clientsAPI: (ConnectionConfig) -> any BossClientsServing
     private let redeemer: any PairingRedeeming

@@ -108,6 +108,7 @@ final class BoxDropPopoverTests: XCTestCase {
         addTeardownBlock { defaults.removePersistentDomain(forName: name) }
         let settings = AppSettings(defaults: defaults, keychain: DropNoTokenStore())
         settings.playsSound = false
+        settings.islandDrop.isEnabled = true
         let screen = try XCTUnwrap(NSScreen.screens.first)
         let point = NSPoint(x: screen.frame.midX, y: screen.frame.maxY - 10)
         let controller = IslandPanelController(

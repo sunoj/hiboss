@@ -13200,6 +13200,146 @@
         }
       }
     },
+    "Drop into Box from the notch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop into Box from the notch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从刘海拖入 Box"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノッチから Box にドロップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노치에서 Box에 놓기"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วางลง Box จากรอยบาก"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastrar a Box desde la muesca"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नॉच से Box में छोड़ें"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإفلات في Box من الشق"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soltar no Box pelo notch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déposer dans Box depuis l’encoche"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетаскивать в Box через вырез"
+          }
+        }
+      }
+    },
+    "Rest the pointer on the middle of the notch for a second to show a target for dropping files into the Box.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest the pointer on the middle of the notch for a second to show a target for dropping files into the Box."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把指针停在刘海正中间一秒，会出现一个可把文件拖入 Box 的目标。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポインタをノッチの中央に 1 秒置くと、ファイルを Box にドロップする場所が表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "포인터를 노치 가운데에 1초 동안 두면 파일을 Box에 놓을 수 있는 영역이 나타납니다."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วางตัวชี้ไว้ที่กลางรอยบากหนึ่งวินาทีเพื่อแสดงจุดสำหรับวางไฟล์ลง Box"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja el puntero en el centro de la muesca un segundo para mostrar una zona donde soltar archivos en Box."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइलें Box में छोड़ने का स्थान दिखाने के लिए पॉइंटर को नॉच के बीच में एक सेकंड रखें।"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اترك المؤشر في منتصف الشق لثانية واحدة لإظهار منطقة لإفلات الملفات في Box."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixe o ponteiro no meio do notch por um segundo para mostrar uma área para soltar arquivos no Box."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laissez le pointeur au milieu de l’encoche une seconde pour afficher une zone où déposer des fichiers dans Box."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задержите указатель в центре выреза на секунду, чтобы появилась зона для перетаскивания файлов в Box."
+          }
+        }
+      }
+    },
     "Drop into Box": {
       "localizations": {
         "en": {

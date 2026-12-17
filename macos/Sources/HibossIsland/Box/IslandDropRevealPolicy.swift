@@ -11,7 +11,12 @@ struct IslandDropRevealPolicy {
         case activity(popover: Bool, uploading: Bool)
         case presentation(island: Bool, question: Bool)
         case deadline
+        /// The feature was switched off: forget the dwell and hide a shown drop target.
+        case dismiss
     }
+
+    /// How long the pointer rests in the hot zone before the drop target appears.
+    static let dwell: TimeInterval = 1
 
     private(set) var visibility: Visibility = .hidden
     private(set) var nextDeadline: TimeInterval?
@@ -48,6 +53,11 @@ struct IslandDropRevealPolicy {
             held = popover || uploading
         case .deadline:
             break
+        case .dismiss:
+            inside = false
+            revealed = false
+            enteredAt = nil
+            leftAt = nil
         }
         evaluate(at: now)
     }
@@ -63,7 +73,7 @@ struct IslandDropRevealPolicy {
             return
         }
         if inside, let enteredAt, !revealed {
-            let deadline = enteredAt + 0.3
+            let deadline = enteredAt + Self.dwell
             if now >= deadline { revealed = true } else { nextDeadline = deadline }
         }
         if revealed, !inside, !held {

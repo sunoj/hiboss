@@ -1,8 +1,9 @@
 // Observes mouse events to reveal an ordered-out Island without intercepting input.
 // Exports IslandDropRevealController, using one-shot dwell and hide deadlines.
-// Dependencies: AppKit, IslandDropRevealPolicy and BoxDropHostingView.
+// Dependencies: AppKit, Combine, IslandDropRevealPolicy, BoxDropHostingView and IslandDropPreference.
 
 import AppKit
+import Combine
 import HibossKit
 
 @MainActor
@@ -17,6 +18,8 @@ final class IslandDropRevealController {
     private var scheduledDeadline: TimeInterval?
     private var geometry: IslandGeometry?
     private var pointerIsInside = false
+    private var enabledObservation: AnyCancellable?
+    private(set) var isEnabled = false
 
     init(
         panel: NSPanel,
@@ -30,17 +33,27 @@ final class IslandDropRevealController {
         self.screens = screens
         self.screenDidChange = screenDidChange
         panel.acceptsMouseMovedEvents = true
-        let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .leftMouseUp]
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
-            self?.pointerMoved(to: pointerLocation())
-        }) { monitors.append(global) }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
-            self?.pointerMoved(to: pointerLocation())
-            return event
-        }) { monitors.append(local) }
         host.activityDidChange = { [weak self] popover, uploading in
             self?.send(.activity(popover: popover, uploading: uploading))
         }
+        enabledObservation = host.settings.islandDrop.$isEnabled.removeDuplicates()
+            .sink { [weak self] in self?.setEnabled($0) }
+    }
+
+    /// Mouse monitors exist only while the feature is on, so an idle Mac pays nothing for it.
+    private func setEnabled(_ enabled: Bool) {
+        for monitor in monitors { NSEvent.removeMonitor(monitor) }
+        monitors = []
+        isEnabled = enabled
+        guard enabled else { return send(.dismiss) }
+        let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .leftMouseUp]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
+            self?.refreshPointer()
+        }) { monitors.append(global) }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            self?.refreshPointer()
+            return event
+        }) { monitors.append(local) }
     }
 
     isolated deinit {
@@ -61,6 +74,7 @@ final class IslandDropRevealController {
     }
 
     func pointerMoved(to point: NSPoint) {
+        guard isEnabled else { return }
         let target = IslandGeometry.screen(containing: point, in: screens())
         pointerIsInside = false
         if geometry != target {

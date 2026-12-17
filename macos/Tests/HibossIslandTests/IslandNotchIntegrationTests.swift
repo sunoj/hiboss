@@ -250,6 +250,7 @@ final class IslandNotchIntegrationTests: XCTestCase {
         addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
         let settings = AppSettings(defaults: defaults, keychain: NotchTokenStore())
         settings.playsSound = false
+        settings.islandDrop.isEnabled = true
         return settings
     }
 

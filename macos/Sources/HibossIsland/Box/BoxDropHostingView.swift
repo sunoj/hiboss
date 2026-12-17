@@ -8,7 +8,7 @@ import HibossKit
 import SwiftUI
 
 final class BoxDropHostingView: NSHostingView<IslandView>, NSPopoverDelegate {
-    private let settings: AppSettings
+    let settings: AppSettings
     let popover = NSPopover()
     private(set) var dropStore: BoxDropStore?
     var activityDidChange: ((Bool, Bool) -> Void)?

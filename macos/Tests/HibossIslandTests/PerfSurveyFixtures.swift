@@ -58,6 +58,7 @@ enum PerfSurveyFixtures {
         defaults.removePersistentDomain(forName: "PerfSurveyFixtures")
         let settings = AppSettings(defaults: defaults)
         settings.playsSound = false
+        settings.islandDrop.isEnabled = true
         return settings
     }
 

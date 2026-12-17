@@ -47,10 +47,15 @@ struct IslandGeometry: Equatable {
         )
     }
 
-    /// A notched display reveals the drop target from the notch alone; others use the bar.
+    /// The drop target is revealed only from the middle of the notch (or of the bar on a display
+    /// without one), so passing the pointer along the menu bar does not open it.
     var hotZone: CGRect {
-        notchFrame ?? collapsedFrame
+        let base = notchFrame ?? collapsedFrame
+        let width = min(Self.dropZoneWidth, base.width)
+        return CGRect(x: base.midX - width / 2, y: base.minY, width: width, height: base.height)
     }
+
+    static let dropZoneWidth: CGFloat = 80
 
     /// Once shown, the whole drop target (which covers the notch) keeps it revealed.
     func revealZone(dropTargetShown: Bool) -> CGRect {

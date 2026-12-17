@@ -10,14 +10,14 @@ import XCTest
 @testable import HibossIsland
 
 final class IslandDropRevealPolicyTests: XCTestCase {
-    func testDwellRevealsOnlyAfterThreeTenthsOfASecond() {
+    func testDwellRevealsOnlyAfterOneSecond() {
         var policy = idle()
         policy.send(.pointer(inHotZone: true), at: 10)
         XCTAssertEqual(policy.visibility, .hidden)
-        XCTAssertEqual(policy.nextDeadline, 10.3)
-        policy.send(.deadline, at: 10.29)
+        XCTAssertEqual(policy.nextDeadline, 11)
+        policy.send(.deadline, at: 10.99)
         XCTAssertEqual(policy.visibility, .hidden)
-        policy.send(.deadline, at: 10.3)
+        policy.send(.deadline, at: 11)
         XCTAssertEqual(policy.visibility, .dropTarget)
         XCTAssertNil(policy.nextDeadline)
     }
@@ -30,7 +30,7 @@ final class IslandDropRevealPolicyTests: XCTestCase {
         XCTAssertEqual(policy.visibility, .hidden)
         XCTAssertNil(policy.nextDeadline)
         policy.send(.pointer(inHotZone: true), at: 12)
-        XCTAssertEqual(policy.nextDeadline, 12.3)
+        XCTAssertEqual(policy.nextDeadline, 13)
     }
 
     func testDragThroughZoneShorterThanDwellNeverReveals() {
@@ -38,7 +38,7 @@ final class IslandDropRevealPolicyTests: XCTestCase {
         policy.send(.pointer(inHotZone: true), at: 10)
         XCTAssertEqual(policy.visibility, .hidden)
         policy.send(.pointer(inHotZone: true), at: 10.2)
-        policy.send(.pointer(inHotZone: false), at: 10.29)
+        policy.send(.pointer(inHotZone: false), at: 10.99)
         policy.send(.deadline, at: 11)
         XCTAssertEqual(policy.visibility, .hidden)
         XCTAssertNil(policy.nextDeadline)
@@ -48,8 +48,8 @@ final class IslandDropRevealPolicyTests: XCTestCase {
         var policy = idle()
         policy.send(.pointer(inHotZone: true), at: 10)
         XCTAssertEqual(policy.visibility, .hidden)
-        XCTAssertEqual(policy.nextDeadline, 10.3)
-        policy.send(.deadline, at: 10.3)
+        XCTAssertEqual(policy.nextDeadline, 11)
+        policy.send(.deadline, at: 11)
         XCTAssertEqual(policy.visibility, .dropTarget)
     }
 
@@ -124,7 +124,7 @@ final class IslandDropRevealPolicyTests: XCTestCase {
     private func revealed() -> IslandDropRevealPolicy {
         var policy = idle()
         policy.send(.pointer(inHotZone: true), at: 10)
-        policy.send(.deadline, at: 10.3)
+        policy.send(.deadline, at: 11)
         return policy
     }
 }
@@ -147,11 +147,12 @@ final class IslandDropRevealIntegrationTests: XCTestCase {
         for frame in [NSRect(x: 0, y: 0, width: 1440, height: 900),
             NSRect(x: -1920, y: 300, width: 1920, height: 1080)] {
             let zone = IslandDropRevealController.hotZone(on: frame)
-            XCTAssertEqual(zone.size, NSSize(width: 184, height: 36))
+            XCTAssertEqual(zone.size, NSSize(width: 80, height: 36))
             XCTAssertEqual(zone.midX, frame.midX)
             XCTAssertEqual(zone.maxY, frame.maxY)
             XCTAssertTrue(zone.contains(NSPoint(x: frame.midX, y: frame.maxY - 1)))
             XCTAssertFalse(zone.contains(NSPoint(x: frame.midX, y: frame.maxY - 37)))
+            XCTAssertFalse(zone.contains(NSPoint(x: frame.midX - 41, y: frame.maxY - 1)))
         }
     }
 
@@ -185,7 +186,7 @@ final class IslandDropRevealIntegrationTests: XCTestCase {
         XCTAssertFalse(controller.panel.isVisible)
         try await waitForCondition { controller.panel.isVisible }
         let dwell = ProcessInfo.processInfo.systemUptime - start
-        XCTAssertGreaterThanOrEqual(dwell, 0.3)
+        XCTAssertGreaterThanOrEqual(dwell, 1)
         point.y -= 100
         let left = ProcessInfo.processInfo.systemUptime
         reveal.pointerMoved(to: point)
@@ -251,7 +252,7 @@ final class IslandDropRevealIntegrationTests: XCTestCase {
         flow.skip()
         try await waitForCondition { flow.activeMessage == nil }
         XCTAssertFalse(controller.panel.isVisible)
-        try await Task.sleep(for: .milliseconds(350))
+        try await Task.sleep(for: .milliseconds(1100))
         XCTAssertFalse(controller.panel.isVisible)
     }
 
@@ -260,7 +261,7 @@ final class IslandDropRevealIntegrationTests: XCTestCase {
         return NSPoint(x: screen.frame.midX, y: screen.frame.maxY - 10)
     }
 
-    private func controller(flow: OptionFlowStore = OptionFlowStore()) throws
+    private func controller(flow: OptionFlowStore = OptionFlowStore(), enabled: Bool = true) throws
         -> (IslandPanelController, AppSettings) {
         _ = NSApplication.shared
         let suite = "IslandDropRevealTests.\(UUID().uuidString)"
@@ -268,6 +269,7 @@ final class IslandDropRevealIntegrationTests: XCTestCase {
         addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
         let settings = AppSettings(defaults: defaults, keychain: RevealTokenStore())
         settings.playsSound = false
+        settings.islandDrop.isEnabled = enabled
         return (IslandPanelController(flow: flow, settings: settings,
             overview: islandTestOverview(flow: flow), pointerLocation: { [unowned self] in pointer }), settings)
     }

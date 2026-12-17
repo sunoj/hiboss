@@ -16,7 +16,7 @@ final class IslandGeometryTests: XCTestCase {
             XCTAssertEqual(geometry.expandedTopInset, 0)
             XCTAssertEqual(geometry.collapsedFrame,
                 CGRect(x: frame.midX - 92, y: frame.maxY - 36, width: 184, height: 36))
-            XCTAssertEqual(geometry.hotZone, geometry.collapsedFrame)
+            XCTAssertEqual(geometry.hotZone, CGRect(x: frame.midX - 40, y: frame.maxY - 36, width: 80, height: 36))
             XCTAssertEqual(geometry.revealZone(dropTargetShown: true), geometry.collapsedFrame)
             XCTAssertEqual(geometry.expandedFrame(contentHeight: 300),
                 CGRect(x: frame.midX - 210, y: frame.maxY - 300, width: 420, height: 300))
@@ -100,7 +100,8 @@ final class IslandGeometryTests: XCTestCase {
     func testDragBesideOrBelowNotchNeverReveals() throws {
         for geometry in [IslandNotchFixtures.macBook14, IslandNotchFixtures.macBook16] {
             let notch = try XCTUnwrap(geometry.notchFrame)
-            for point in [CGPoint(x: notch.minX - 1, y: notch.midY),
+            for point in [CGPoint(x: notch.minX - 1, y: notch.midY), CGPoint(x: notch.minX + 5, y: notch.midY),
+                CGPoint(x: notch.midX + 41, y: notch.midY),
                 CGPoint(x: notch.maxX + 1, y: notch.midY), CGPoint(x: notch.midX, y: notch.minY - 1)] {
                 XCTAssertTrue(geometry.collapsedFrame.contains(point))
                 var policy = Self.idlePolicy()
@@ -120,7 +121,7 @@ final class IslandGeometryTests: XCTestCase {
             policy.send(.pointer(inHotZone: zone.contains(point)), at: time)
         }
         move(to: CGPoint(x: notch.midX, y: notch.midY), at: 10)
-        policy.send(.deadline, at: 10.3)
+        policy.send(.deadline, at: 11)
         XCTAssertEqual(policy.visibility, .dropTarget)
         let bar = geometry.collapsedFrame
         for (index, point) in [CGPoint(x: bar.minX + 1, y: bar.minY + 1),
@@ -160,8 +161,8 @@ final class IslandGeometryTests: XCTestCase {
         XCTAssertEqual(notch.minY - bar.minY, AppConstants.Island.collapsedHeight)
         XCTAssertGreaterThanOrEqual(notch.minX - bar.minX, 18)
         XCTAssertGreaterThanOrEqual(bar.maxX - notch.maxX, 18)
-        XCTAssertEqual(geometry.hotZone, notch)
-        XCTAssertEqual(geometry.revealZone(dropTargetShown: false), notch)
+        XCTAssertEqual(geometry.hotZone, CGRect(x: notch.midX - 40, y: notch.minY, width: 80, height: notch.height))
+        XCTAssertEqual(geometry.revealZone(dropTargetShown: false), geometry.hotZone)
         XCTAssertEqual(geometry.revealZone(dropTargetShown: true), bar)
         XCTAssertTrue(bar.contains(notch))
     }
