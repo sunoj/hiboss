@@ -27,6 +27,26 @@
         }
       }
     },
+    "“%@” may have reached HiBoss; the iPhone didn't confirm it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”可能已送达 HiBoss，但 iPhone 没有确认。"
+          }
+        }
+      }
+    },
+    "“%@” was not sent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”没有发送。"
+          }
+        }
+      }
+    },
     "Agents' questions show up here and on the wrist as they arrive." : {
       "localizations" : {
         "zh-Hans" : {
@@ -57,6 +77,26 @@
         }
       }
     },
+    "Answered" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已回答"
+          }
+        }
+      }
+    },
+    "Answered on %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在%@上回答"
+          }
+        }
+      }
+    },
     "Answers can't be sent until the iPhone is back. They aren't queued." : {
       "localizations" : {
         "zh-Hans" : {
@@ -83,6 +123,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "Check again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次确认"
           }
         }
       }
@@ -133,6 +183,16 @@
         }
       }
     },
+    "Expired" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已过期"
+          }
+        }
+      }
+    },
     "Expires %@ · no default" : {
       "localizations" : {
         "zh-Hans" : {
@@ -173,12 +233,12 @@
         }
       }
     },
-    "It was answered, expired or withdrawn first. “%@” was not sent." : {
+    "It was answered, expired or withdrawn. The iPhone shows the answer." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它已先被回答、过期或撤回，“%@”没有发送。"
+            "value" : "它已被回答、过期或撤回。iPhone 上可以看到回答。"
           }
         }
       }
@@ -219,6 +279,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已不再开放"
+          }
+        }
+      }
+    },
+    "Nobody answered in time. “%@” was not sent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有人及时回答。“%@”没有发送。"
+          }
+        }
+      }
+    },
+    "Nobody answered in time. The default “%@” was taken automatically." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有人及时回答，已自动采用默认选项“%@”。"
+          }
+        }
+      }
+    },
+    "Not an answer from the boss" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是老板的回答"
+          }
+        }
+      }
+    },
+    "Not confirmed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未确认"
           }
         }
       }

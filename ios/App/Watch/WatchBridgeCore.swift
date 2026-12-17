@@ -12,18 +12,22 @@ final class WatchBridgeCore {
     typealias Submit = @MainActor (_ choice: String, _ id: MessageID) async -> DecisionSubmission?
     /// Loads the open decisions; nil when the iPhone has no connected account.
     typealias Fetch = @MainActor () async throws -> [HistoryMessage]?
+    /// Who answered a decision that was already closed; nil when that cannot be loaded.
+    typealias Lookup = @MainActor (_ id: MessageID) async -> WatchClosure?
 
     static let rememberedRequests = 64
 
     private let submitAnswer: Submit
     private let fetchOpen: Fetch
+    private let lookUp: Lookup
     private var outcomes: [String: WatchOutcome] = [:]
     private var remembered: [String] = []
     private var inFlight: [String: Task<WatchOutcome, Never>] = [:]
 
-    init(submit: @escaping Submit, fetch: @escaping Fetch) {
+    init(submit: @escaping Submit, fetch: @escaping Fetch, lookup: @escaping Lookup = { _ in nil }) {
         submitAnswer = submit
         fetchOpen = fetch
+        lookUp = lookup
     }
 
     /// Answers a Watch request once. A repeat while it runs waits for the same answer; a repeat
@@ -32,14 +36,22 @@ final class WatchBridgeCore {
     func handle(_ request: WatchSubmit) async -> WatchOutcome {
         if let outcome = outcomes[request.requestID] { return outcome }
         if let running = inFlight[request.requestID] { return await running.value }
-        let task = Task { @MainActor in
-            Self.outcome(await self.submitAnswer(request.choice, MessageID(rawValue: request.messageID)))
-        }
+        let task = Task { @MainActor in await self.submit(request) }
         inFlight[request.requestID] = task
         let outcome = await task.value
         inFlight[request.requestID] = nil
-        if outcome == .sent || outcome == .closed { remember(outcome, for: request.requestID) }
+        switch outcome {
+        case .sent, .closed: remember(outcome, for: request.requestID)
+        case .busy, .signedOut, .failed: break
+        }
         return outcome
+    }
+
+    private func submit(_ request: WatchSubmit) async -> WatchOutcome {
+        let id = MessageID(rawValue: request.messageID)
+        let outcome = Self.outcome(await submitAnswer(request.choice, id))
+        guard outcome == .closed(nil) else { return outcome }
+        return .closed(await lookUp(id))
     }
 
     /// A fresh snapshot for a Watch that asked; a failed load reports what the error says.
@@ -52,7 +64,7 @@ final class WatchBridgeCore {
         switch submission {
         case nil: .signedOut
         case .accepted, .acceptedOn: .sent
-        case .alreadyResolved: .closed
+        case .alreadyResolved: .closed(nil)
         case .busy: .busy
         case let .failed(reason): .failed(reason)
         }
@@ -74,6 +86,15 @@ final class WatchBridgeCore {
             deadline: message.expirationDate, urgent: message.priorityValue.rank >= MessagePriority.high.rank,
             origin: [message.displayName, message.project].compactMap { $0 }.joined(separator: " · "),
             kind: kind)
+    }
+
+    /// The answer a closed decision's detail records: the last boss reply, and the device or
+    /// automatic default it came from.
+    static func closure(_ detail: MessageDetail) -> WatchClosure {
+        let reply = detail.replies.last { $0.direction == "boss_to_agent" }
+        let metadata = reply?.metadata ?? detail.message.metadata
+        return WatchClosure(answer: reply?.body, device: metadata?.sourceLabel,
+                            automatic: metadata?.isAutoDefault ?? false)
     }
 
     private static func excerpt(_ content: String?) -> String? {

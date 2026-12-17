@@ -43,11 +43,22 @@ struct WatchSubmit: Codable, Equatable, Sendable {
     let choice: String
 }
 
+/// How a decision closed before this answer: who answered and with what, when the server says.
+struct WatchClosure: Codable, Equatable, Sendable {
+    /// The recorded answer; nil when the decision closed unanswered.
+    let answer: String?
+    /// The device the answer came from, such as "iPhone" or "Mac mini".
+    let device: String?
+    /// The server took the default when the deadline passed: not an answer from the boss.
+    let automatic: Bool
+}
+
 enum WatchOutcome: Codable, Equatable, Sendable {
     /// The server accepted the answer.
     case sent
-    /// The decision was already answered, expired or withdrawn; nothing was sent.
-    case closed
+    /// The decision was already answered, expired or withdrawn; this request sent nothing.
+    /// A repeat of a request whose first reply was lost also lands here, with its own answer.
+    case closed(WatchClosure?)
     /// Another answer to this decision is in flight on the iPhone; nothing was sent.
     case busy
     /// The iPhone has no connected account; nothing was sent.

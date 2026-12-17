@@ -16,9 +16,11 @@ final class WatchBridge: NSObject {
 
     private let core: WatchBridgeCore
     private var lastPublished: WatchSnapshot?
+    /// The newest snapshot, kept until the session can carry it.
+    private var latest: WatchSnapshot?
 
     override private init() {
-        core = WatchBridgeCore(submit: Self.submit, fetch: Self.fetchOpen)
+        core = WatchBridgeCore(submit: Self.submit, fetch: Self.fetchOpen, lookup: Self.closure)
         super.init()
     }
 
@@ -26,6 +28,11 @@ final class WatchBridge: NSObject {
         guard let api = HiBossStore.replyAPI() else { return nil }
         return await DecisionReplyGate.shared.submit(choice, to: id, via: api,
             onAuthorizationFailure: { AccountAuthorization.shared.reject($0) })
+    }
+
+    private static func closure(of id: MessageID) async -> WatchClosure? {
+        guard let api = HiBossStore.bossAPI(), let detail = try? await api.fetchMessage(id) else { return nil }
+        return WatchBridgeCore.closure(detail)
     }
 
     private static func fetchOpen() async throws -> [HistoryMessage]? {
@@ -43,9 +50,15 @@ final class WatchBridge: NSObject {
     /// Publishes the open decisions whenever the inbox's required inputs change.
     func publish(requiredInputs: [HistoryMessage], connected: Bool) {
         let snapshot = WatchBridgeCore.snapshot(requiredInputs, connected: connected, now: .now)
+        latest = snapshot
         guard snapshot.decisions != lastPublished?.decisions || snapshot.connected != lastPublished?.connected
         else { return }
         send(snapshot)
+    }
+
+    /// A publish before activation completed was dropped; send the newest one now.
+    fileprivate func sessionActivated() {
+        if let latest, latest != lastPublished { send(latest) }
     }
 
     private func send(_ snapshot: WatchSnapshot) {
@@ -92,6 +105,7 @@ extension WatchBridge: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState,
                              error: Error?) {
         if let error { watchLog.error("activation failed: \(error.localizedDescription)") }
+        Task { @MainActor in self.sessionActivated() }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

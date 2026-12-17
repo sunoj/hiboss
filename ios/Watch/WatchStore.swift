@@ -41,9 +41,9 @@ final class WatchStore: NSObject {
         guard WCSession.default.activationState == .activated, WCSession.default.isReachable,
               !refreshing else { return }
         refreshing = true
-        send([WatchWire.kindKey: WatchWire.Kind.refresh.rawValue]) { [weak self] reply in
+        send([WatchWire.kindKey: WatchWire.Kind.refresh.rawValue]) { [weak self] result in
             self?.refreshing = false
-            guard let data = reply?[WatchWire.payloadKey] as? Data,
+            guard case let .replied(reply) = result, let data = reply[WatchWire.payloadKey] as? Data,
                   let snapshot = try? WatchWire.decode(WatchSnapshot.self, from: data) else { return }
             self?.apply(snapshot)
         }
@@ -63,8 +63,8 @@ final class WatchStore: NSObject {
         let request = WatchSubmit(requestID: requestID, messageID: decision.id, choice: choice)
         guard let payload = try? WatchWire.encode(request) else { return }
         answers[decision.id] = .sending(choice, since: .now)
-        send([WatchWire.kindKey: WatchWire.Kind.submit.rawValue, WatchWire.payloadKey: payload]) { [weak self] reply in
-            self?.settle(choice, for: decision.id, reply: reply)
+        send([WatchWire.kindKey: WatchWire.Kind.submit.rawValue, WatchWire.payloadKey: payload]) { [weak self] result in
+            self?.settle(choice, for: decision.id, result: result)
         }
     }
 
@@ -76,7 +76,8 @@ final class WatchStore: NSObject {
         answers[decision.id] = .sending(choice, since: .now)
         Task {
             try? await Task.sleep(for: .seconds(1.5))
-            settle(choice, for: decision.id, reply: [WatchWire.payloadKey: try WatchWire.encode(WatchOutcome.sent)])
+            guard let sent = try? WatchWire.encode(WatchOutcome.sent) else { return }
+            settle(choice, for: decision.id, result: .replied([WatchWire.payloadKey: sent]))
         }
     }
 
@@ -84,19 +85,34 @@ final class WatchStore: NSObject {
         answers[id] = nil
     }
 
-    private func settle(_ choice: String, for id: String, reply: [String: Any]?) {
+    private func settle(_ choice: String, for id: String, result: Delivery) {
         let outcome: WatchOutcome
-        if let data = reply?[WatchWire.payloadKey] as? Data,
-           let decoded = try? WatchWire.decode(WatchOutcome.self, from: data) {
-            outcome = decoded
-        } else if let error = reply?[WatchWire.errorKey] as? String {
-            outcome = .failed(error)
-        } else {
+        switch result {
+        case .undelivered:
             answers[id] = .failed(choice, reason: .unreachable)
             return
+        case .unknown:
+            answers[id] = .unconfirmed(choice)
+            return
+        case let .replied(reply):
+            if let data = reply[WatchWire.payloadKey] as? Data,
+               let decoded = try? WatchWire.decode(WatchOutcome.self, from: data) {
+                outcome = decoded
+            } else if let error = reply[WatchWire.errorKey] as? String {
+                outcome = .failed(error)
+            } else {
+                answers[id] = .unconfirmed(choice)
+                return
+            }
         }
         answers[id] = WatchAnswer.settled(choice, by: outcome, at: .now)
-        if outcome == .sent { lastAnswered = .now }
+        switch outcome {
+        case .sent:
+            lastAnswered = .now
+            refresh()
+        case .closed: refresh()
+        case .busy, .signedOut, .failed: break
+        }
     }
 
     private func apply(_ next: WatchSnapshot) {
@@ -104,21 +120,41 @@ final class WatchStore: NSObject {
         snapshot = next
     }
 
-    /// Sends one message; `done` gets the reply, or nil when it could not be delivered.
-    private func send(_ message: [String: Any], done: @escaping @MainActor ([String: Any]?) -> Void) {
+    /// Sends one message; `done` learns whether the iPhone replied, never got it, or may have.
+    private func send(_ message: [String: Any], done: @escaping @MainActor (Delivery) -> Void) {
         let completion = Completion(done: done)
         WCSession.default.sendMessage(message, replyHandler: { reply in
             let payload = Reply(values: reply)
-            Task { @MainActor in completion.done(payload.values) }
-        }, errorHandler: { _ in
-            Task { @MainActor in completion.done(nil) }
+            Task { @MainActor in completion.done(.replied(payload.values)) }
+        }, errorHandler: { error in
+            let delivery = Delivery(error)
+            Task { @MainActor in completion.done(delivery) }
         })
+    }
+}
+
+/// What became of one message to the iPhone.
+private enum Delivery: @unchecked Sendable {
+    case replied([String: Any])
+    /// It never reached the iPhone app.
+    case undelivered
+    /// It may have reached the iPhone app, which then did not reply in time.
+    case unknown
+
+    init(_ error: Error) {
+        switch (error as? WCError)?.code {
+        case .notReachable?, .deliveryFailed?, .sessionNotActivated?, .sessionInactive?,
+             .companionAppNotInstalled?, .watchAppNotInstalled?, .deviceNotPaired?, .sessionNotSupported?:
+            self = .undelivered
+        default:
+            self = .unknown
+        }
     }
 }
 
 /// WatchConnectivity's handlers run off the main actor; these carry their values across once.
 private struct Completion: @unchecked Sendable {
-    let done: @MainActor ([String: Any]?) -> Void
+    let done: @MainActor (Delivery) -> Void
 }
 
 private struct Reply: @unchecked Sendable {

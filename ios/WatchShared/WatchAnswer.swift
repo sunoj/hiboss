@@ -32,8 +32,11 @@ enum WatchDeadline: Equatable, Sendable {
 enum WatchAnswer: Equatable, Sendable {
     case sending(String, since: Date)
     case sent(String, at: Date)
-    /// Nothing was sent: answered elsewhere, expired or withdrawn first.
-    case closed(String)
+    /// Closed before this answer could count, or by it when an earlier send's reply was lost.
+    case closed(String, WatchClosure?)
+    /// The iPhone got the request but its reply was lost: the answer may or may not be in.
+    /// Checking again resends the same request, which the iPhone answers at most once.
+    case unconfirmed(String)
     /// Nothing was sent; `reason` says why. The decision is still open.
     case failed(String, reason: Failure)
 
@@ -44,7 +47,8 @@ enum WatchAnswer: Equatable, Sendable {
 
     var choice: String {
         switch self {
-        case let .sending(choice, _), let .sent(choice, _), let .closed(choice), let .failed(choice, _): choice
+        case let .sending(choice, _), let .sent(choice, _), let .closed(choice, _), let .unconfirmed(choice),
+             let .failed(choice, _): choice
         }
     }
 
@@ -57,7 +61,7 @@ enum WatchAnswer: Equatable, Sendable {
     static func settled(_ choice: String, by outcome: WatchOutcome, at now: Date) -> WatchAnswer {
         switch outcome {
         case .sent: .sent(choice, at: now)
-        case .closed: .closed(choice)
+        case let .closed(closure): .closed(choice, closure)
         case .busy: .failed(choice, reason: .busy)
         case .signedOut: .failed(choice, reason: .signedOut)
         case let .failed(reason): .failed(choice, reason: .other(reason))

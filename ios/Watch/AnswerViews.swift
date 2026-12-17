@@ -55,11 +55,15 @@ struct AnswerResultView: View {
             Text(verbatim: "“\(choice)”").font(.body.weight(.semibold))
             Text("HiBoss accepted it at \(at.formatted(date: .omitted, time: .shortened)) · answered on this Watch")
                 .font(.footnote).foregroundStyle(.secondary)
-        case let .closed(choice):
-            Image(systemName: "clock").font(.title).foregroundStyle(.secondary)
-            Text("No longer open").font(.headline)
-            Text("It was answered, expired or withdrawn first. “\(choice)” was not sent.")
+        case let .closed(choice, closure):
+            ClosedResult(choice: choice, closure: closure)
+        case let .unconfirmed(choice):
+            Image(systemName: "questionmark.circle.fill").font(.title).foregroundStyle(.orange)
+            Text("Not confirmed").font(.headline)
+            Text("“\(choice)” may have reached HiBoss; the iPhone didn't confirm it.")
                 .font(.footnote).foregroundStyle(.secondary)
+            Button("Check again", action: retry).tint(.orange)
+            Button("Back") { store.dismissAnswer(for: id) }
         case let .failed(choice, reason):
             Image(systemName: "exclamationmark.triangle.fill").font(.title).foregroundStyle(.orange)
             Text("Not sent").font(.headline)
@@ -80,5 +84,42 @@ struct AnswerResultView: View {
         }
         guard let deadline, deadline > .now else { return why }
         return why + " " + String(localized: "Still open until \(deadline.formatted(date: .omitted, time: .shortened)).")
+    }
+}
+
+/// How a decision closed, from the server's record. An automatic default is never shown as an
+/// answer from the boss; a closure nobody can read says only that the decision is closed.
+private struct ClosedResult: View {
+    let choice: String
+    let closure: WatchClosure?
+
+    var body: some View {
+        if let closure, closure.automatic {
+            Image(systemName: "clock").font(.title).foregroundStyle(.secondary)
+            Text("Expired").font(.headline)
+            Text("Nobody answered in time. The default “\(closure.answer ?? "")” was taken automatically.")
+                .font(.footnote).foregroundStyle(.secondary)
+            Text("Not an answer from the boss").font(.caption2).padding(.horizontal, 8).padding(.vertical, 3)
+                .background(.white.opacity(0.12), in: Capsule())
+        } else if let closure, let answer = closure.answer {
+            Image(systemName: "checkmark.circle").font(.title).foregroundStyle(.blue)
+            Group {
+                if let device = closure.device { Text("Answered on \(device)") } else { Text("Answered") }
+            }
+            .font(.headline)
+            Text(verbatim: "“\(answer)”").font(.body.weight(.semibold))
+            if answer != choice {
+                Text("“\(choice)” was not sent.").font(.footnote).foregroundStyle(.secondary)
+            }
+        } else if closure != nil {
+            Image(systemName: "clock").font(.title).foregroundStyle(.secondary)
+            Text("Expired").font(.headline)
+            Text("Nobody answered in time. “\(choice)” was not sent.").font(.footnote).foregroundStyle(.secondary)
+        } else {
+            Image(systemName: "clock").font(.title).foregroundStyle(.secondary)
+            Text("No longer open").font(.headline)
+            Text("It was answered, expired or withdrawn. The iPhone shows the answer.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
     }
 }

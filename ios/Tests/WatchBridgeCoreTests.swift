@@ -44,12 +44,43 @@ final class WatchBridgeCoreTests: XCTestCase {
         XCTAssertEqual(retry, .sent)
     }
 
+    /// A lost reply followed by a lost bridge memory: the repeat meets a closed decision, and the
+    /// Watch learns what was recorded instead of being told its answer was not sent.
+    func testAClosedDecisionReportsWhoAnswered() async {
+        let recorded = WatchClosure(answer: "Ship", device: "iPhone", automatic: false)
+        var looked: [MessageID] = []
+        let core = WatchBridgeCore(submit: { _, _ in .alreadyResolved }, fetch: { [] },
+                                   lookup: { looked.append($0); return recorded })
+        let outcome = await core.handle(request)
+        XCTAssertEqual(outcome, .closed(recorded))
+        XCTAssertEqual(looked, [MessageID(rawValue: "msg-1")])
+    }
+
+    func testClosureReadsTheLastBossReply() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let root = ask("ship", now: now, deadline: now)
+        let device = AnsweringDevice(clientID: "c", kind: "macos", label: "Mac mini")
+        let reply = HistoryMessage(
+            id: "ship-reply", body: "Hold", direction: "boss_to_agent", status: "replied", priority: "normal",
+            replyTo: "ship", metadata: MessageMetadata(options: [], answeredBy: device),
+            createdAt: now.ISO8601Format())
+        let automatic = HistoryMessage(
+            id: "ship-auto", body: "Hold", direction: "boss_to_agent", status: "replied", priority: "normal",
+            replyTo: "ship", metadata: MessageMetadata(options: [], isAutoDefault: true),
+            createdAt: now.ISO8601Format())
+        XCTAssertEqual(WatchBridgeCore.closure(MessageDetail(message: root, replies: [reply])),
+                       WatchClosure(answer: "Hold", device: "Mac mini", automatic: false))
+        XCTAssertEqual(WatchBridgeCore.closure(MessageDetail(message: root, replies: [automatic])).automatic, true)
+        XCTAssertEqual(WatchBridgeCore.closure(MessageDetail(message: root, replies: [])),
+                       WatchClosure(answer: nil, device: nil, automatic: false))
+    }
+
     func testOutcomeMapping() {
         let device = AnsweringDevice(clientID: "c", kind: "ios", label: "iPhone")
         XCTAssertEqual(WatchBridgeCore.outcome(nil), .signedOut)
         XCTAssertEqual(WatchBridgeCore.outcome(.accepted), .sent)
         XCTAssertEqual(WatchBridgeCore.outcome(.acceptedOn(device)), .sent)
-        XCTAssertEqual(WatchBridgeCore.outcome(.alreadyResolved), .closed)
+        XCTAssertEqual(WatchBridgeCore.outcome(.alreadyResolved), .closed(nil))
         XCTAssertEqual(WatchBridgeCore.outcome(.busy), .busy)
         XCTAssertEqual(WatchBridgeCore.outcome(.failed("x")), .failed("x"))
     }
@@ -107,7 +138,8 @@ final class WatchBridgeCoreTests: XCTestCase {
     func testAnswerStateAfterEachOutcome() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         XCTAssertEqual(WatchAnswer.settled("Hold", by: .sent, at: now), .sent("Hold", at: now))
-        XCTAssertEqual(WatchAnswer.settled("Hold", by: .closed, at: now), .closed("Hold"))
+        let closure = WatchClosure(answer: "Ship", device: "Mac mini", automatic: false)
+        XCTAssertEqual(WatchAnswer.settled("Hold", by: .closed(closure), at: now), .closed("Hold", closure))
         XCTAssertEqual(WatchAnswer.settled("Hold", by: .busy, at: now), .failed("Hold", reason: .busy))
         XCTAssertEqual(WatchAnswer.settled("Hold", by: .signedOut, at: now), .failed("Hold", reason: .signedOut))
         XCTAssertEqual(WatchAnswer.settled("Hold", by: .failed("x"), at: now), .failed("Hold", reason: .other("x")))
