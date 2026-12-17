@@ -1,5 +1,5 @@
 // Inline attachment preview and native links to public message files.
-// Exports: MessageAttachmentView, with a bounded thumbnail and a persistent filename link.
+// Exports: MessageAttachmentView: a bounded thumbnail and filename; images open in an in-app window.
 // Dependencies: SwiftUI, HibossKit MessageAttachment, and public Markdown attachment metadata.
 
 import HibossKit
@@ -35,7 +35,7 @@ struct MessageAttachmentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if attachment.kind == .image {
-                Link(destination: attachment.url) {
+                Button(action: openImage) {
                     AsyncImage(url: attachment.url) { phase in
                         switch phase {
                         case .success(let image):
@@ -53,16 +53,13 @@ struct MessageAttachmentView: View {
                     .frame(maxWidth: 280)
                     .frame(height: 180)
                     .background(Color(nsColor: .controlBackgroundColor))
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(L("Open image for \(attachment.filename)"))
                 .accessibilityIdentifier("message.attachment.image")
             }
-            Link(destination: attachment.url) {
-                Label(info.filename, systemImage: "paperclip")
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityIdentifier("message.attachment.file")
+            filename.accessibilityIdentifier("message.attachment.file")
             if info.isMarkdown {
                 Button(L("Preview Markdown"), systemImage: "doc.text.magnifyingglass") {
                     previewPresented = true
@@ -77,6 +74,21 @@ struct MessageAttachmentView: View {
         .sheet(isPresented: $previewPresented) {
             MarkdownAttachmentPreview(url: attachment.url, filename: info.filename)
         }
+    }
+
+    @ViewBuilder private var filename: some View {
+        let label = Label(info.filename, systemImage: "paperclip")
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+        if attachment.kind == .image {
+            Button(action: openImage) { label }.buttonStyle(.link)
+        } else {
+            Link(destination: attachment.url) { label }
+        }
+    }
+
+    private func openImage() {
+        AttachmentImageWindow.show(url: attachment.url, title: info.filename)
     }
 
     /// The real name of an extensionless upload, once per URL; a failure keeps whatever is known.
