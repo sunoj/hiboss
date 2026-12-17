@@ -56,6 +56,24 @@ final class StableSurfaceRenderTests: XCTestCase {
                                  "Freshness shares the notice's reserved row")
     }
 
+    func testWaitingNoticeKeepsTheAgeOfStaleData() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let since = now.addingTimeInterval(-300)
+        func detail(_ freshness: PanelFreshnessPhrase) -> String? {
+            PanelPendingNotice.detail(for: freshness, at: now, lostReason: nil)
+        }
+        XCTAssertEqual(detail(.quiet(since: since)), PanelFreshnessPhrase.quiet(since: since).text(at: now))
+        XCTAssertEqual(detail(.asOf(since)), PanelFreshnessPhrase.asOf(since).text(at: now))
+        XCTAssertNil(detail(.waitingForFirstUpdate(published: nil)), "No age to keep before the first update")
+        XCTAssertNil(detail(.updated(since)), "No notice covers fresh data")
+    }
+
+    func testStaleWaitingNoticeFitsItsReservedRow() async {
+        let row = await height(PanelPendingNotice(freshness: .updated(.now), retry: {}))
+        let stale = await height(PanelPendingNotice(freshness: .asOf(.now), detail: "as of 18:20", retry: {}))
+        XCTAssertEqual(stale, row, accuracy: 1, "The age line does not grow the reserved row")
+    }
+
     func testQuestionnaireStatusTakesNoRowWhenNoQuestionsAreExpected() async {
         func status(refreshing: Bool, error: String?, reserves: Bool) -> NativeRefreshStatus {
             NativeRefreshStatus(isRefreshing: refreshing, error: error, title: "Loading questions…",
