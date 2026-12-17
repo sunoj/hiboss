@@ -209,9 +209,10 @@ product range, and server `receivedAt`/`persistedAt`. Keep source observation ti
 separately. A socket ping means connected, not that task data is current. Do not
 use producer wall-clock timestamps as ordering or proof of freshness.
 
-The producer owns its task process. A missing lease marks data offline; it does not
-prove task failure or terminate a pending questionnaire. Another session may resume
-the same panel only through explicit authorized lease takeover.
+The producer owns its task process. A missing lease means no producer is writing now. It does
+not make data stale (only `staleAt` does), prove task failure or terminate a pending
+questionnaire. Another session may resume the same panel only through explicit authorized
+lease takeover.
 
 ## 6. P2P option
 
