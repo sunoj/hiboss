@@ -15,18 +15,21 @@ fn numeric(node: Option<&Value>) -> bool {
         && types.iter().all(|t| matches!(*t, "integer" | "number" | "null"))
 }
 
+fn textual(node: &Value) -> bool {
+    schema_type_list(&node["type"]).is_some_and(|types| types.contains(&"string"))
+}
+
 fn status_column(column: &Value, props: &Value, schema: &Value) -> bool {
     let Some(id) = column["id"].as_str() else { return false };
     let names = ["status", "state", "result", "状态", "结果"];
-    if ![Some(id), column["label"].as_str()].into_iter().flatten()
-        .any(|name| names.contains(&name.to_lowercase().as_str())) { return false; }
+    let named = [Some(id), column["label"].as_str()].into_iter().flatten()
+        .any(|name| names.contains(&name.to_lowercase().as_str()));
+    if !named && column["kind"] != "status" { return false; }
     if let Some(rows) = props["rows"].as_array() {
-        return rows.iter().any(|row| {
-            schema_for(row[id].get("$state"), schema).is_some_and(|node| node["type"] == "string")
-        });
+        return rows.iter().any(|row| schema_for(row[id].get("$state"), schema).is_some_and(textual));
     }
     schema_for(props["rowsBinding"].get("$state"), schema)
-        .is_some_and(|node| node["items"]["properties"][id]["type"] == "string")
+        .is_some_and(|node| textual(&node["items"]["properties"][id]))
 }
 
 fn visual(element: &Value, schema: &Value) -> bool {
@@ -39,6 +42,7 @@ fn visual(element: &Value, schema: &Value) -> bool {
         Some("Table") => props["columns"].as_array()
             .is_some_and(|columns| columns.iter().any(|column| status_column(column, props, schema))),
         Some("BarChart" | "LineChart") => props["values"].get("$state").is_some(),
+        Some("Distribution") => schema_for(props["values"].get("$state"), schema).is_some_and(|node| node["type"] == "object"),
         _ => false,
     }
 }

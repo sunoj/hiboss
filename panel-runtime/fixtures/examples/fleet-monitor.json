@@ -195,10 +195,25 @@
         "properties": {
           "states": {
             "type": "object",
-            "additionalProperties": {
-              "type": "number",
-              "minimum": 0
-            }
+            "properties": {
+              "idle": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "busy": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unreachable": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "offline": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
           },
           "running": {
             "type": "integer",

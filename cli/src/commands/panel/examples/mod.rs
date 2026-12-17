@@ -8,12 +8,13 @@ pub(super) mod completion;
 use std::error::Error;
 
 const TODO: &str = include_str!("../../../../../panel-runtime/fixtures/examples/todo.json");
-const EXAMPLES: [(&str, &str, &str); 5] = [
+const EXAMPLES: [(&str, &str, &str); 6] = [
     ("todo", "Session checklist with ordered tasks and a completed fraction", TODO),
     ("download-progress", "Known-total transfer with progress and throughput", include_str!("../../../../../panel-runtime/fixtures/examples/download-progress.json")),
     ("e2e-test-run", "Test counts and per-test outcomes in a table", include_str!("../../../../../panel-runtime/fixtures/examples/e2e-test-run.json")),
     ("benchmark-sweep", "Bounded sweep with winner metrics and a bar chart", include_str!("../../../../../panel-runtime/fixtures/examples/benchmark-sweep.json")),
     ("service-monitor", "Continuous health and observations without completion", include_str!("../../../../../panel-runtime/fixtures/examples/service-monitor.json")),
+    ("fleet-monitor", "Fleet states, trends, named bars and a typed table (catalog v3)", include_str!("../../../../../panel-runtime/fixtures/examples/fleet-monitor.json")),
 ];
 
 pub fn render(name: Option<&str>) -> Result<String, Box<dyn Error>> {

@@ -3,11 +3,13 @@
 use super::*;
 
 #[test]
-fn catalog_v2_accepts_v1_components_and_rejects_unsupported_versions() {
+fn catalogs_v2_and_v3_accept_v1_components_and_reject_unsupported_versions() {
     let mut value = publication();
-    value["catalogVersion"] = Value::from(2);
-    assert_eq!(validate_publication(&value), Ok(()));
-    value["catalogVersion"] = Value::from(3);
+    for version in [2, 3] {
+        value["catalogVersion"] = Value::from(version);
+        assert_eq!(validate_publication(&value), Ok(()));
+    }
+    value["catalogVersion"] = Value::from(4);
     let issue = validate_publication(&value).expect_err("unsupported version");
     assert_eq!(issue.code, "unsupported_catalog");
     assert_eq!(issue.path, "/catalogVersion");
