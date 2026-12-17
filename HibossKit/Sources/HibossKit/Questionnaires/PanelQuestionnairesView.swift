@@ -31,8 +31,10 @@ private struct PanelQuestionnairesContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             #if os(iOS)
+            // Only the first load of expected questions holds a row; later reloads stay silent.
             NativeRefreshStatus(isRefreshing: !panels.isDemoMode && isRefreshing,
-                                error: error, title: kitL("Loading questions…"), retry: retry)
+                                error: error, title: kitL("Loading questions…"),
+                                reservesRow: !hasLoaded && panels.pendingCount(for: tile) > 0, retry: retry)
             #else
             if !hasLoaded && isRefreshing { ProgressView(kitL("Loading questions…")) }
             if let error {
