@@ -47,8 +47,8 @@ final class IntermediatePanelUITests: IntermediateCaptureCase {
 
     /// A running card with no questionnaire, after its update settled: no empty status rows.
     func testSettledPanelWithoutQuestions() {
-        launch(["HIBOSS_PANELS_DEMO": "1", "HIBOSS_DEMO_PANEL_OPEN": "fleet-monitor.json"])
-        XCTAssertTrue(app.navigationBars["rbox fleet"].appears(timeout: 10))
+        launch(["HIBOSS_PANELS_DEMO": "1", "HIBOSS_DEMO_PANEL_OPEN": "download-progress.json"])
+        XCTAssertTrue(app.staticTexts["Downloading signed release artifacts"].firstMatch.appears(timeout: 10))
         holdAndCapture("panel-settled")
     }
 
