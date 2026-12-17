@@ -9,6 +9,8 @@ struct CompactRefreshNotice: View {
     let isRefreshing: Bool
     var error: String? = nil
     let title: String
+    /// A second line the notice keeps visible, such as the age of the data it is waiting to replace.
+    var detail: String? = nil
     var source: PendingNoticeSource? = nil
     var onRetry: (() async -> Void)? = nil
     var statusIdentifier = "refresh-status"
@@ -46,12 +48,19 @@ struct CompactRefreshNotice: View {
         HStack(spacing: 8) {
             ProgressView().opacity(isRefreshing && visible && error == nil && !slow ? 1 : 0)
                 .accessibilityHidden(!isRefreshing || !visible || error != nil || slow)
-            Text(verbatim: error ?? (slow
-                ? (source?.slowTitle ?? title + " " + PendingNoticeSource.refresh.slowTitle) : title))
-                .font(.footnote).foregroundStyle(Theme.ink2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier(statusIdentifier)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: error ?? (slow
+                    ? (source?.slowTitle ?? title + " " + PendingNoticeSource.refresh.slowTitle) : title))
+                    .font(.footnote).foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier(statusIdentifier)
+                if let detail {
+                    Text(verbatim: detail).font(.caption).foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier(statusIdentifier + "-detail")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let onRetry {
                 RetryButton(title: retryTitle, compact: true, action: onRetry)
                     .accessibilityIdentifier(retryIdentifier)
