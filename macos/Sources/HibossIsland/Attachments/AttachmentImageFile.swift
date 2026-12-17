@@ -8,7 +8,8 @@ import Foundation
 enum AttachmentImageFile {
     static var folder: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("HiBoss Island/attachments", isDirectory: true)
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "HibossIsland", isDirectory: true)
+            .appendingPathComponent("attachment-images", isDirectory: true)
     }
 
     /// The cached copy named after the URL's hash, so the same attachment is fetched once;
@@ -29,7 +30,8 @@ enum AttachmentImageFile {
     }
 
     static func path(for url: URL) -> URL {
-        let digest = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        let digest = Data(SHA256.hash(data: Data(url.absoluteString.utf8))).base64EncodedString()
+            .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "+", with: "-")
         let ext = url.pathExtension.isEmpty ? "img" : url.pathExtension.lowercased()
         return folder.appendingPathComponent("\(digest.prefix(32)).\(ext)")
     }
