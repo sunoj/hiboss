@@ -15,7 +15,7 @@ update-required state and cannot submit (protocol §2).
 
 ## Components
 
-Both are native and carry an input, so neither may be a web leaf.
+Both are native and carry an input.
 
 | Component | Props | Answer at its `$bindState` path |
 | --- | --- | --- |

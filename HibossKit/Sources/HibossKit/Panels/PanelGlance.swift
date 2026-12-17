@@ -70,7 +70,7 @@ public struct PanelGlance: Equatable, Sendable {
 
     static func measurement(_ elements: [PanelElement], state: PanelValue) -> PanelMiniChart? {
         for element in elements where element.type == "Metric" {
-            let props = resolvedWebLeafDefinition(element.props, state: state)
+            let props = resolvedElementProps(element.props, state: state)
             if let value = props["value"]?.number, value.isFinite {
                 return .measurement(value, label: props["label"]?.string ?? kitL("Metric"), unit: props["unit"]?.string)
             }
@@ -81,7 +81,7 @@ public struct PanelGlance: Equatable, Sendable {
     /// Row statuses from the first table that has a status column.
     static func rowStatuses(_ elements: [PanelElement], state: PanelValue) -> [PanelRowStatus]? {
         for element in elements where element.type == "Table" {
-            let props = resolvedWebLeafDefinition(element.props, state: state)
+            let props = resolvedElementProps(element.props, state: state)
             guard let column = statusColumn(props["columns"]?.array) else { continue }
             let rows = props["rows"]?.array ?? []
             return rows.map { PanelRowStatus(word: $0.object?[column]?.string ?? "") }
@@ -100,7 +100,7 @@ public struct PanelGlance: Equatable, Sendable {
 
     private static func firstText(_ elements: [PanelElement], state: PanelValue) -> String? {
         for element in elements where element.type == "Text" {
-            let props = resolvedWebLeafDefinition(element.props, state: state)
+            let props = resolvedElementProps(element.props, state: state)
             if let text = props["text"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines),
                !text.isEmpty { return text }
         }

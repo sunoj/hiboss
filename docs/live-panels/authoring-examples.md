@@ -83,9 +83,9 @@ Guessing at the limits wastes authoring time, so the contracts are explicit:
   `panel-runtime/src/catalog.ts`, mirrored by the protocol in `docs/live-panels/protocol.md`.
 - Supported expressions are `$state`, `$bindState`, `$item`, `$index`, and `$bindItem`,
   defined in `panel-runtime/src/catalog.ts` and checked in `panel-runtime/src/spec.ts`.
-- The renderer split is implemented in `HibossKit/Sources/HibossKit/`: native
-  controls live in `PanelRenderer.swift`; `Table`, `LineChart`, and `BarChart` are
-  display-only web leaves in `PanelWebLeaf.swift`.
+- Every component renders natively in `HibossKit/Sources/HibossKit/`: controls in
+  `PanelRenderer.swift`; `Table`, `LineChart`, and `BarChart` in `Panels/PanelNativeTable.swift`
+  and `Panels/PanelNativeChart.swift`, drawn from the models in `Panels/PanelDisplayModels.swift`.
 - Validation bounds are the catalog prop schemas plus the bounded answer-schema subset
   in `panel-runtime/src/answer-schema.ts`; tree element and depth limits are named in
   `panel-runtime/src/spec.ts`.

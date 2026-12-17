@@ -14,7 +14,7 @@ public struct CardMetricReading: Equatable, Sendable {
     public var text: String { [value, unit].compactMap { $0 }.joined(separator: " ") }
 
     init(_ element: PanelElement, state: PanelValue) {
-        let props = resolvedWebLeafDefinition(element.props, state: state)
+        let props = resolvedElementProps(element.props, state: state)
         label = element.props["label"]?.string ?? kitL("Metric")
         unit = element.props["unit"]?.string
         let raw = props["value"]
@@ -128,6 +128,6 @@ public enum SessionCardDigest: Equatable, Sendable {
         let status = elements.first {
             $0.type == "Status" && $0.props["label"]?.string?.lowercased() != "freshness"
         }
-        return status.flatMap { resolvedWebLeafDefinition($0.props, state: state)["message"]?.string }
+        return status.flatMap { resolvedElementProps($0.props, state: state)["message"]?.string }
     }
 }

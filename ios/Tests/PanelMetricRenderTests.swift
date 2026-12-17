@@ -27,7 +27,7 @@ final class PanelMetricRenderTests: XCTestCase {
         for size in [DynamicTypeSize.large, .accessibility2] {
             let views = [
                 AnyView(PanelTilePreview(tile: tile)),
-                AnyView(PanelRenderer(spec: fixture.spec, store: store, webModel: PanelWebModel(),
+                AnyView(PanelRenderer(spec: fixture.spec, store: store,
                                       elementID: "metrics")),
             ]
             for (index, view) in views.enumerated() {
@@ -52,7 +52,7 @@ final class PanelMetricRenderTests: XCTestCase {
         }
         for (id, label) in [("construction", "Construction P50"), ("house", "House P50 (target)")] {
             let view = PanelRenderer(spec: fixture.spec, store: PanelStore(fixture: fixture),
-                                     webModel: PanelWebModel(), elementID: id)
+                                     elementID: id)
             let lines = try recognize(view, width: 110, name: "metric-label-\(id)")
             XCTAssertTrue(lines.joined(separator: " ").contains(label), "\(lines)")
             XCTAssertFalse(lines.contains { $0.contains("…") })

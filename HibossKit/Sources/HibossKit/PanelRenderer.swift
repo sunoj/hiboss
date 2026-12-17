@@ -1,6 +1,6 @@
 // Shared native renderer for interactive panels and the chart display seam.
 // Exports: PanelRenderer and PanelRenderMode.
-// Dependencies: SwiftUI, shared panel contracts, PanelStore, and PanelWebLeafSlot.
+// Dependencies: SwiftUI, shared panel contracts, PanelStore, PanelNativeTable and PanelNativeChart.
 
 import SwiftUI
 
@@ -13,7 +13,6 @@ public enum PanelRenderMode: Sendable {
 public struct PanelRenderer: View {
     let spec: PanelSpec
     @ObservedObject var store: PanelStore
-    @ObservedObject var webModel: PanelWebModel
     let mode: PanelRenderMode
     private let elementID: String
     #if os(iOS)
@@ -21,12 +20,11 @@ public struct PanelRenderer: View {
     #endif
 
     public init(
-        spec: PanelSpec, store: PanelStore, webModel: PanelWebModel, mode: PanelRenderMode = .interactive,
+        spec: PanelSpec, store: PanelStore, mode: PanelRenderMode = .interactive,
         elementID: String? = nil
     ) {
         self.spec = spec
         self.store = store
-        self.webModel = webModel
         self.mode = mode
         self.elementID = elementID ?? spec.root
     }
@@ -53,7 +51,8 @@ public struct PanelRenderer: View {
         case "Metric": return renderMetric(element)
         case "Progress": return renderProgress(element)
         case "Status": return renderStatus(element)
-        case "Table", "LineChart", "BarChart": return renderWebLeaf(element)
+        case "Table": return renderTable(element)
+        case "LineChart", "BarChart": return renderChart(element)
         default:
             return AnyView(Text(kitL("Unsupported component: \(element.type)")).foregroundStyle(.secondary))
         }
@@ -136,7 +135,7 @@ public struct PanelRenderer: View {
     @ViewBuilder
     private func children(of element: PanelElement) -> some View {
         ForEach(element.children, id: \.self) { id in
-            PanelRenderer(spec: spec, store: store, webModel: webModel, mode: mode, elementID: id)
+            PanelRenderer(spec: spec, store: store, mode: mode, elementID: id)
         }
     }
 

@@ -75,6 +75,9 @@ The server repeats action authorization regardless of client-side checks.
 
 ### Native fidelity and renderer selection
 
+As shipped, every catalog component renders natively in SwiftUI on macOS and iOS, and no
+web view is mounted; the rest of this section records the original proposal.
+
 Keep native previews on Home and the desktop collapsed rail. Initially mount only
 the selected expanded panel. Start with at most one active web view on iOS and two
 on macOS; additional panels retain data without active rendering. These are proposed

@@ -93,7 +93,7 @@ struct DashboardPanelDetail: View {
             PanelOutcomeView(tile: tile)
             PanelQuestionnairesView(tile: tile, panels: model).id(Anchor.questions)
             Menu(L("Panel actions")) { PanelLifecycleMenu(tile: tile, model: model) }
-            PanelRenderer(spec: tile.fixture.spec, store: tile.store, webModel: model.webModel)
+            PanelRenderer(spec: tile.fixture.spec, store: tile.store)
                 .disabled(tile.lifecycle.taskState != .running)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .id(Anchor.content)

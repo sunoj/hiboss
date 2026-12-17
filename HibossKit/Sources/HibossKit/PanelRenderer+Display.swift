@@ -1,6 +1,6 @@
 // Display components and preview labels for the shared native panel renderer.
 // Exports internal PanelRenderer display helpers; interactive controls stay in PanelRenderer.
-// Dependencies: SwiftUI, PanelValue, PanelWebLeafSlot and native semantic colours.
+// Dependencies: SwiftUI, PanelValue, PanelDisplayModels, the native table and chart, semantic colours.
 
 import SwiftUI
 
@@ -34,10 +34,15 @@ extension PanelRenderer {
         }.accessibilityElement(children: .combine).accessibilityLabel(kitL("\(label): \(message ?? status)")))
     }
 
-    func renderWebLeaf(_ element: PanelElement) -> AnyView {
-        var definition = element.props
-        definition["type"] = .string(element.type)
-        return AnyView(PanelWebLeafSlot(definition: definition, store: store))
+    func renderTable(_ element: PanelElement) -> AnyView {
+        let props = resolvedElementProps(element.props, state: store.state)
+        return AnyView(PanelNativeTable(model: PanelTableModel(props: props)))
+    }
+
+    func renderChart(_ element: PanelElement) -> AnyView {
+        let props = resolvedElementProps(element.props, state: store.state)
+        let kind: PanelChartModel.Kind = element.type == "BarChart" ? .bar : .line
+        return AnyView(PanelNativeChart(model: PanelChartModel(kind: kind, props: props)))
     }
 
     func renderPreviewControl(_ element: PanelElement) -> AnyView {

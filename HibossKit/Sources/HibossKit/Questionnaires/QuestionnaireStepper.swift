@@ -8,7 +8,6 @@ struct QuestionnaireStepper<Action: View, Status: View>: View {
     @ObservedObject var model: QuestionnaireModel
     @ObservedObject var store: PanelStore
     let steps: QuestionnaireSteps
-    let webModel: PanelWebModel
     let enabled: Bool
     @Binding var index: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,7 +57,7 @@ struct QuestionnaireStepper<Action: View, Status: View>: View {
     private var stepBody: some View {
         let ids = (current == 0 ? steps.intro : []) + steps.steps[current].elementIDs
         return VStack(alignment: .leading, spacing: 8) {
-            QuestionnaireFields(model: model, store: store, webModel: webModel, enabled: enabled,
+            QuestionnaireFields(model: model, store: store, enabled: enabled,
                                 spec: steps.spec, elementIDs: ids)
             if enabled && !steps.isComplete(inStep: current, state: store.state) {
                 Text(kitL("Answer this question to continue.")).font(.caption).foregroundStyle(.secondary)

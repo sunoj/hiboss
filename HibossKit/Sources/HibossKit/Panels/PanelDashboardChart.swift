@@ -1,6 +1,6 @@
 // Native, accessible sparkline summaries for the dashboard; null samples split lines.
 // Exports: PanelDashboardChart and PanelDashboardTable inside HibossKit.
-// Dependencies: SwiftUI, Charts, and PanelDashboardSeries.
+// Dependencies: SwiftUI, Charts, PanelDashboardSeries and PanelChartModel's gap segments.
 
 import Charts
 import SwiftUI
@@ -9,19 +9,7 @@ struct PanelDashboardChart: View {
     let series: PanelDashboardSeries
     let accent: Color
 
-    private struct Sample: Identifiable {
-        let id: Int
-        let value: Double
-        let segment: Int
-    }
-
-    private var samples: [Sample] {
-        var segment = 0
-        return series.values.enumerated().compactMap { index, value in
-            guard let value else { segment += 1; return nil }
-            return Sample(id: index, value: value, segment: segment)
-        }
-    }
+    private var samples: [PanelChartSample] { PanelChartModel.samples(series.values) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

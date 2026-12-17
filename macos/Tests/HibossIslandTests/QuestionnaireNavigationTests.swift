@@ -76,7 +76,7 @@ final class QuestionnaireNavigationTests: XCTestCase {
     private func open(_ record: QuestionnaireRecord, _ api: StableReadAPI,
                       _ scheme: ColorScheme, role: String = "admin") async throws -> NSWindow {
         let editor = QuestionnaireEditor(record: record, bossID: "boss",
-            answerer: BossIdentity(id: "boss", role: role), service: api, webModel: PanelWebModel(),
+            answerer: BossIdentity(id: "boss", role: role), service: api,
             currentTime: { .now }, changed: {})
         let host = NSHostingView(rootView: ScrollView { editor.frame(maxWidth: 560).padding() }
             .environment(\.colorScheme, scheme))
