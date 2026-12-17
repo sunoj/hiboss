@@ -61,7 +61,8 @@ struct NativeRefreshStatus: View {
     let error: String?
     let title: String
     var source: PendingNoticeSource = .questionnaires
-    /// Keep the row's height while hidden; off where nothing is expected to load into it.
+    /// Keep the row's height while hidden. Off where nothing is expected to load: then a background
+    /// reload stays silent and only an error takes a row, so a periodic fetch never jumps the page.
     var reservesRow = true
     let retry: () async -> Void
     @ScaledMetric(relativeTo: .caption) private var rowHeight: CGFloat = 44
@@ -69,7 +70,7 @@ struct NativeRefreshStatus: View {
     @State private var slow = false
     @State private var retrying = false
 
-    private var shown: Bool { error != nil || (isRefreshing && visible) }
+    private var shown: Bool { error != nil || (reservesRow && isRefreshing && visible) }
 
     var body: some View {
         Color.clear.frame(height: reservesRow || shown ? rowHeight : 0)

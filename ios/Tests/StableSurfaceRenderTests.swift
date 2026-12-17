@@ -2,7 +2,7 @@
 // Exports StableSurfaceRenderTests; hosts the real SwiftUI surfaces on the test simulator.
 // Dependencies: XCTest, UIKit, SwiftUI, and the iOS app target.
 
-import HibossKit
+@testable import HibossKit
 import SwiftUI
 import UIKit
 import XCTest
@@ -38,6 +38,34 @@ final class StableSurfaceRenderTests: XCTestCase {
         let settled = await height(PanelPendingNotice(freshness: .updated(.now), retry: {}))
         let pending = await height(PanelPendingNotice(freshness: .waitingForFirstUpdate(published: nil), retry: {}))
         XCTAssertEqual(pending, settled, accuracy: 1)
+    }
+
+    func testPanelDetailStatusHoldsNoEmptyRow() async {
+        func status(_ freshness: PanelFreshnessPhrase) -> PanelDetailStatus {
+            PanelDetailStatus(source: "builder@office-arch · rbox/main", freshness: freshness,
+                              lostReason: nil, clock: { .now }, retry: {})
+        }
+        let settled = await height(status(.updated(.now)))
+        let pending = await height(status(.waitingForFirstUpdate(published: nil)))
+        let source = await height(Text(verbatim: "builder@office-arch · rbox/main").font(.callout))
+        let row = await height(PanelPendingNotice(freshness: .updated(.now), retry: {}))
+        XCTAssertEqual(pending, settled, accuracy: 1, "The waiting notice does not move the card")
+        XCTAssertLessThanOrEqual(settled, source + 6 + row + 1, "Freshness shares the notice's reserved row")
+    }
+
+    func testQuestionnaireStatusTakesNoRowWhenNoQuestionsAreExpected() async {
+        func status(refreshing: Bool, error: String?, reserves: Bool) -> NativeRefreshStatus {
+            NativeRefreshStatus(isRefreshing: refreshing, error: error, title: "Loading questions…",
+                                reservesRow: reserves, retry: {})
+        }
+        let idle = await height(status(refreshing: false, error: nil, reserves: false))
+        let reloading = await height(status(refreshing: true, error: nil, reserves: false))
+        let failed = await height(status(refreshing: false, error: "Offline", reserves: false))
+        let expected = await height(status(refreshing: false, error: nil, reserves: true))
+        XCTAssertEqual(idle, 0, accuracy: 1)
+        XCTAssertEqual(reloading, 0, accuracy: 1, "A background reload with no questions stays silent")
+        XCTAssertEqual(failed, expected, accuracy: 1, "An error still takes its row")
+        XCTAssertGreaterThan(expected, 40)
     }
 
     func testListRefreshDoesNotShrinkTheContentViewport() async {
