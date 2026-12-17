@@ -22,7 +22,10 @@ enum DecisionSubmission: Equatable {
     case accepted
     case acceptedOn(AnsweringDevice)
     case alreadyResolved
+    /// Nothing was recorded: the check or the send failed before the server could act on it.
     case failed(String)
+    /// The send failed after the request may have reached the server, so it may have been recorded.
+    case unconfirmed(String)
     /// Another reply for this decision was still in flight, so nothing was sent.
     case busy
 }
@@ -104,10 +107,14 @@ final class DecisionReplyGate: ObservableObject {
             if state != .open {
                 return state == .closed ? .alreadyResolved : .failed(state.label ?? "")
             } else {
-                switch try await reply(choice, answers: answers, to: id, via: api) {
-                case .accepted: return .accepted
-                case let .acceptedOn(device): return .acceptedOn(device)
-                case .alreadyResolved: return .alreadyResolved
+                do {
+                    switch try await reply(choice, answers: answers, to: id, via: api) {
+                    case .accepted: return .accepted
+                    case let .acceptedOn(device): return .acceptedOn(device)
+                    case .alreadyResolved: return .alreadyResolved
+                    }
+                } catch where Self.mayHaveBeenRecorded(error) {
+                    return .unconfirmed(error.localizedDescription)
                 }
             }
         } catch {
@@ -117,6 +124,22 @@ final class DecisionReplyGate: ObservableObject {
             return .failed(error.localizedDescription)
         }
     }
+
+    /// Whether a send that threw may still have been recorded. Only a refusal (4xx), a request the
+    /// app never sent, or a connection that never opened proves it was not.
+    nonisolated static func mayHaveBeenRecorded(_ error: Error) -> Bool {
+        if case let .requestFailed(status, _)? = error as? HibossAPIError { return status >= 500 }
+        if let error = error as? URLError { return !neverConnected.contains(error.code) }
+        return !(error is CancellationError)
+    }
+
+    private nonisolated static let neverConnected: Set<URLError.Code> = [
+        .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed,
+        .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
+        .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot, .clientCertificateRejected,
+        .clientCertificateRequired, .badURL, .unsupportedURL, .dataNotAllowed, .internationalRoamingOff,
+        .callIsActive, .appTransportSecurityRequiresSecureConnection,
+    ]
 
     private func reply(_ choice: String, answers: PanelValue?, to id: MessageID,
                        via api: any BossServing) async throws -> ReplyOutcome {
