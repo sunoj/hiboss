@@ -8,6 +8,7 @@ import SwiftUI
 @MainActor
 enum AttachmentImageWindow {
     private static var open: [URL: NSWindow] = [:]
+    private static var observers: [URL: NSObjectProtocol] = [:]
 
     /// A plain window works from every surface (main window, Island panel, sheets); a second
     /// click on the same attachment brings its window forward instead of opening another.
@@ -26,13 +27,19 @@ enum AttachmentImageWindow {
         window.contentViewController = NSHostingController(rootView: ImagePreview(
             title: title, identifier: "attachment",
             source: { reload in try await AttachmentImageFile.local(for: url, reload: reload) },
-            close: { [weak window] in window?.close() }))
+            close: { [weak window] in window?.close() },
+            maxSize: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)))
         window.setContentSize(NSSize(width: 900, height: 650))
         window.center()
         open[url] = window
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window,
-                                               queue: .main) { _ in
-            MainActor.assumeIsolated { _ = open.removeValue(forKey: url) }
+        observers[url] = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+            // Released on the next turn: dropping the last reference inside close() frees the
+            // window while AppKit is still closing it.
+            Task { @MainActor in
+                open[url] = nil
+                if let token = observers.removeValue(forKey: url) { NotificationCenter.default.removeObserver(token) }
+            }
         }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()

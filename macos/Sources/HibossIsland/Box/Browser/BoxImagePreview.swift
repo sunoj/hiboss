@@ -12,7 +12,6 @@ struct BoxImagePreview: View {
 
     var body: some View {
         ImagePreview(title: item.text ?? L("Image"), identifier: "box", source: original) { dismiss() }
-            .frame(maxWidth: 1200, maxHeight: 900)
     }
 
     private func original(reload: Bool) async throws -> URL {

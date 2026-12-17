@@ -18,6 +18,8 @@ struct ImagePreview: View {
     /// The local original; `reload` is true on Retry, when a cached copy may be the broken one.
     let source: (_ reload: Bool) async throws -> URL
     let close: () -> Void
+    /// A sheet keeps the viewer bounded; a window of its own lets it grow with the window.
+    var maxSize = CGSize(width: 1200, height: 900)
     @State private var image: NSImage?
     @State private var file: URL?
     @State private var error: String?
@@ -31,8 +33,8 @@ struct ImagePreview: View {
             Divider()
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minWidth: 480, idealWidth: 900, maxWidth: .infinity,
-               minHeight: 360, idealHeight: 650, maxHeight: .infinity)
+        .frame(minWidth: 480, idealWidth: 900, maxWidth: maxSize.width,
+               minHeight: 360, idealHeight: 650, maxHeight: maxSize.height)
         .background(TodayStyle.surface)
         .task(id: attempt) { await load() }
         .accessibilityIdentifier("\(identifier).image.preview")
