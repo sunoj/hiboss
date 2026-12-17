@@ -17,7 +17,7 @@ struct TodayColumns: View {
     @Binding var todayResult: TodayResultRoute?
     @State private var watchingVisible = false
     @State private var decisionID: MessageID?
-    @State private var showingDecision = false
+    @State private var openedDecision: MessageID?
     @State private var columnDecision: MessageID?
 
     var body: some View {
@@ -29,7 +29,7 @@ struct TodayColumns: View {
                     sessionAPI: sessionStreamAPI,
                     panels: panels,
                     decisionID: $decisionID,
-                    showingDecision: $showingDecision,
+                    openedDecision: $openedDecision,
                     showsDecisionInline: listWidth != nil, watchingVisible: $watchingVisible,
                     resultRoute: $todayResult
                 )
@@ -57,6 +57,6 @@ struct TodayColumns: View {
             if id != nil { todayResult = nil }
         }
         .handsOffDecision(isSplit: listWidth != nil, decisionID: $decisionID,
-                          showingDecision: $showingDecision, columnDecision: $columnDecision)
+                          openedDecision: $openedDecision, columnDecision: $columnDecision)
     }
 }

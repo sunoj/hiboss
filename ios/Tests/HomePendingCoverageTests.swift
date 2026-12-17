@@ -25,7 +25,7 @@ final class HomePendingCoverageTests: XCTestCase {
         panels.loadState = .loaded
         XCTAssertFalse(panels.tiles.isEmpty)
         let home = HomeContent(inbox: inbox, panels: panels, actionNote: .constant(nil),
-                               decisionID: .constant(nil), showingDecision: .constant(false),
+                               decisionID: .constant(nil), openedDecision: .constant(nil),
                                resultRoute: .constant(nil), isSplit: false)
         XCTAssertNil(home.attentionStatus, "no panel holds a questionnaire, so none can change the verdict")
     }
@@ -47,7 +47,7 @@ final class HomePendingCoverageTests: XCTestCase {
         panels.loadState = .loaded
         panels.hasCompleteQuestionnaires = true
         let home = HomeContent(inbox: inbox, panels: panels, actionNote: .constant(nil),
-                               decisionID: .constant(nil), showingDecision: .constant(false),
+                               decisionID: .constant(nil), openedDecision: .constant(nil),
                                resultRoute: .constant(nil), isSplit: false)
         XCTAssertNil(home.attentionStatus, "A panel without a questionnaire does not hold Today")
         let now = Date()
