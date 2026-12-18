@@ -1,5 +1,5 @@
-// The Watch bridge's decisions without WatchConnectivity: snapshots of open decisions, and
-// answers submitted once per Watch request.
+// The Watch bridge's decisions without WatchConnectivity: snapshots of open decisions, answers
+// submitted once per Watch request, and single messages the Watch opens.
 // Exports WatchBridgeCore. Dependencies: HibossKit, DecisionReplyGate's DecisionSubmission,
 // DecisionActivityManager ranking, MessageDisplay, WatchShared wire types.
 
@@ -14,20 +14,25 @@ final class WatchBridgeCore {
     typealias Fetch = @MainActor () async throws -> [HistoryMessage]?
     /// Who answered a decision that was already closed; nil when that cannot be loaded.
     typealias Lookup = @MainActor (_ id: MessageID) async -> WatchClosure?
+    /// Loads one message; nil when the iPhone has no connected account.
+    typealias Load = @MainActor (_ id: MessageID) async throws -> HistoryMessage?
 
     static let rememberedRequests = 64
 
     private let submitAnswer: Submit
     private let fetchOpen: Fetch
     private let lookUp: Lookup
+    private let load: Load
     private var outcomes: [String: WatchOutcome] = [:]
     private var remembered: [String] = []
     private var inFlight: [String: Task<WatchOutcome, Never>] = [:]
 
-    init(submit: @escaping Submit, fetch: @escaping Fetch, lookup: @escaping Lookup = { _ in nil }) {
+    init(submit: @escaping Submit, fetch: @escaping Fetch, lookup: @escaping Lookup = { _ in nil },
+         load: @escaping Load = { _ in nil }) {
         submitAnswer = submit
         fetchOpen = fetch
         lookUp = lookup
+        self.load = load
     }
 
     /// Answers a Watch request once. A repeat while it runs waits for the same answer; a repeat
@@ -60,6 +65,11 @@ final class WatchBridgeCore {
         return Self.snapshot(open, connected: true, now: now)
     }
 
+    /// One message for a Watch that opened it; nil when the iPhone has no connected account.
+    func message(_ request: WatchMessageRequest) async throws -> WatchMessage? {
+        try await load(MessageID(rawValue: request.messageID)).map(Self.message)
+    }
+
     static func outcome(_ submission: DecisionSubmission?) -> WatchOutcome {
         switch submission {
         case nil: .signedOut
@@ -82,11 +92,21 @@ final class WatchBridgeCore {
         let kind: WatchDecision.Kind = !message.options.isEmpty ? .choice
             : message.metadata?.form != nil ? .form : .text
         return WatchDecision(
-            id: message.id.rawValue, title: message.body, excerpt: excerpt(message.content),
+            id: message.id.rawValue, title: message.body,
+            excerpt: WatchWire.clip(message.content, to: WatchWire.excerptLimit),
             options: message.options, defaultOption: message.defaultOption,
             deadline: message.expirationDate, urgent: message.priorityValue.rank >= MessagePriority.high.rank,
-            origin: [message.displayName, message.project].compactMap { $0 }.joined(separator: " · "),
-            kind: kind)
+            origin: origin(message), kind: kind)
+    }
+
+    static func message(_ message: HistoryMessage) -> WatchMessage {
+        WatchMessage(id: message.id.rawValue, title: message.body,
+                     content: WatchWire.clip(message.content, to: WatchWire.contentLimit),
+                     origin: origin(message), sentAt: ISODate.parse(message.createdAt), complete: true)
+    }
+
+    private static func origin(_ message: HistoryMessage) -> String {
+        [message.displayName, message.project].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// The answer a closed decision's detail records: the last boss reply, and the device or
@@ -96,13 +116,6 @@ final class WatchBridgeCore {
         let metadata = reply?.metadata ?? detail.message.metadata
         return WatchClosure(answer: reply?.body, device: metadata?.sourceLabel,
                             automatic: metadata?.isAutoDefault ?? false)
-    }
-
-    private static func excerpt(_ content: String?) -> String? {
-        guard let text = content?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
-            return nil
-        }
-        return text.count <= WatchWire.excerptLimit ? text : String(text.prefix(WatchWire.excerptLimit)) + "…"
     }
 
     private func remember(_ outcome: WatchOutcome, for requestID: String) {

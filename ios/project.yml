@@ -136,6 +136,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: HiBoss
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: ai.hiboss.app
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
+        # Tapping a decision Live Activity in the Smart Stack opens this app, not "Open on iPhone".
+        INFOPLIST_KEY_WKSupportsLiveActivityLaunchAttributeTypes: DecisionActivityAttributes
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES

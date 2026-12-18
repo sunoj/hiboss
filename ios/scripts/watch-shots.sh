@@ -40,5 +40,6 @@ WAIT=1 shot sending HIBOSS_WATCH_DEMO_OPEN=demo-deploy HIBOSS_WATCH_DEMO_ANSWER=
 WAIT=4 shot sent HIBOSS_WATCH_DEMO_OPEN=demo-deploy HIBOSS_WATCH_DEMO_ANSWER=Hold
 shot unreachable HIBOSS_WATCH_DEMO_OPEN=demo-deploy HIBOSS_WATCH_DEMO_UNREACHABLE=1 HIBOSS_WATCH_DEMO_SCROLL=options
 shot failed HIBOSS_WATCH_DEMO_OPEN=demo-deploy HIBOSS_WATCH_DEMO_UNREACHABLE=1 HIBOSS_WATCH_DEMO_ANSWER=Hold
+shot message HIBOSS_WATCH_DEMO_MESSAGE=demo-note
 xcrun simctl terminate "$udid" "$bundle" 2>/dev/null || true
 rm -rf "$out/dd"

@@ -1,6 +1,7 @@
 #!/bin/bash
-# Fails when a Watch app closure that WatchConnectivity calls on its own queue carries Swift's
-# main-actor check, which stops the app on the first reply from the iPhone. Simulators never
+# Fails when a Watch app closure that WatchConnectivity or the notification center calls on its own
+# queue carries Swift's main-actor check, which stops the app on the first reply from the iPhone
+# or the first notification tap. Simulators never
 # deliver that reply (the pair does not see the Watch app as installed), so no run catches it.
 # Usage: scripts/watch-handler-isolation.sh [out-dir]
 set -euo pipefail
@@ -12,10 +13,11 @@ xcodebuild build -project HiBoss.xcodeproj -scheme HiBossWatch -destination 'gen
 dylib=$(find "$out/dd/Build/Products" -name HiBossWatch.debug.dylib | head -1)
 checked=$(xcrun otool -arch arm64 -tV "$dylib" | awk '/^_\$s.*:$/ {fn = $0} /swift_task_isCurrentExecutor/ {print fn}' \
   | sort -u | xcrun swift-demangle)
-handlers=$(grep -E 'in HiBossWatch\.WatchStore\.\(send in|WatchStore\.session\(' <<< "$checked" || true)
+handlers=$(grep -E 'in HiBossWatch\.WatchStore\.\(send in|WatchStore\.session\(|WatchAppDelegate\.userNotificationCenter\(' \
+  <<< "$checked" || true)
 if [ -n "$handlers" ]; then
-  echo "WatchConnectivity handlers isolated to the main actor (they trap off the main queue):"
+  echo "Watch handlers isolated to the main actor (they trap off the main queue):"
   echo "$handlers"
   exit 1
 fi
-echo "WatchConnectivity handlers carry no main-actor check"
+echo "WatchConnectivity and notification handlers carry no main-actor check"

@@ -55,9 +55,19 @@ W1 and W2 together are the first shippable slice: answering from the Watch app.
   answer), or an unanswered expiry.
 - Locked iPhone: the signing key and the keychain items are `AfterFirstUnlockThisDeviceOnly`
   with no user-presence flag, so the iPhone signs while locked after its first unlock.
+- A tapped notification opens the Watch app on that message. An open decision shows its
+  options; any other message shows its whole text, which the iPhone loads with `fetchMessage`
+  (a `message` request). Until it arrives the Watch shows the push's message snapshot, or the
+  notification's shortened text, marked as partial when the iPhone is out of reach. The
+  notification's Approve button opens the confirm sheet on the first option and never sends.
+- Tapping a decision Live Activity in the Smart Stack opens the Watch app
+  (`WKSupportsLiveActivityLaunchAttributeTypes` = `DecisionActivityAttributes`) instead of the
+  system's "Open on iPhone" view. watchOS does not document how it names the tapped activity:
+  the app opens that decision when it receives the `hiboss://message?id=` link, and otherwise
+  shows the queue. It logs what arrives (subsystem `ai.hiboss.app.watchkitapp`, category `Open`).
 - Not built yet: Reply… (typed answers), Open on iPhone (hand-off), and the Always On
-  "Raise wrist to read" hiding. Until W3, an iPhone notification mirrored to the Watch keeps
-  today's one-tap Approve/Reject buttons.
+  "Raise wrist to read" hiding. Until W3, the notification keeps the iPhone's Approve/Reject
+  buttons.
 
 ## Verification
 

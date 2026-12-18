@@ -1,5 +1,6 @@
 // Small pieces the Watch screens share: priority chip, deadline line, unreachable banner, notices.
-// Exports DecisionHeader, PriorityChip, DeadlineLine, UnreachableBanner, WatchNotice. Dependencies: SwiftUI, WatchShared.
+// Exports DecisionHeader, PriorityChip, DeadlineLine, UnreachableBanner, WatchNotice, watchMarkdown.
+// Dependencies: SwiftUI, WatchShared.
 
 import SwiftUI
 
@@ -64,6 +65,12 @@ struct UnreachableBanner: View {
         }
         .listRowBackground(Color.orange.opacity(0.16).clipShape(RoundedRectangle(cornerRadius: 12)))
     }
+}
+
+/// Inline Markdown (bold, links, code) with its line breaks kept; plain text when it does not parse.
+func watchMarkdown(_ text: String) -> AttributedString {
+    let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+    return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
 }
 
 struct WatchNotice: View {

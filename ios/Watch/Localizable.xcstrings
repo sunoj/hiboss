@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Message unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消息无法显示"
+          }
+        }
+      }
+    },
+    "Open it in HiBoss on the iPhone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 iPhone 上的 HiBoss 中打开。"
+          }
+        }
+      }
+    },
+    "Only the notification's text. The whole message shows once the iPhone is reachable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里只有通知里的文字。iPhone 恢复连接后会显示完整消息。"
+          }
+        }
+      }
+    },
     "“%@” didn't reach HiBoss: %@" : {
       "localizations" : {
         "en" : {

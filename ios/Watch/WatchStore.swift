@@ -1,5 +1,5 @@
-// The Watch app's view of open decisions and its answers, over WatchConnectivity to the iPhone.
-// Exports WatchStore. Dependencies: WatchConnectivity, Observation, WatchShared wire types.
+// The Watch app's view of open decisions, its answers and the messages it opened, over
+// WatchConnectivity to the iPhone. Exports WatchStore and MessageLoad. Dependencies: WatchConnectivity, Observation, WatchShared wire types.
 
 import Foundation
 import Observation
@@ -10,10 +10,15 @@ import WatchConnectivity
 final class WatchStore: NSObject {
     private(set) var snapshot: WatchSnapshot?
     private(set) var reachable = false
+    /// The session finished activating; until then reachability is not known.
+    private(set) var activated = false
     private(set) var refreshing = false
     private(set) var answers: [String: WatchAnswer] = [:]
     /// The time of the last answer this Watch sent, for the empty queue.
     private(set) var lastAnswered: Date?
+    /// Messages opened from a notification or a Live Activity, by id.
+    private(set) var messages: [String: WatchMessage] = [:]
+    private(set) var messageLoads: [String: MessageLoad] = [:]
     /// One request per decision and choice, so a retry is answered once by the iPhone.
     @ObservationIgnored private var requests: [String: String] = [:]
 
@@ -27,6 +32,7 @@ final class WatchStore: NSObject {
                let decision = decision(id) {
                 answerInDemo(choice, to: decision)
             }
+            if let message = WatchDemo.message { messages[message.id] = message }
             return
         }
         guard WCSession.isSupported() else { return }
@@ -46,6 +52,38 @@ final class WatchStore: NSObject {
             guard case let .replied(reply) = result, let data = reply[WatchWire.payloadKey] as? Data,
                   let snapshot = try? WatchWire.decode(WatchSnapshot.self, from: data) else { return }
             self?.apply(snapshot)
+        }
+    }
+
+    /// Shows a tapped notification's text at once, loads the message again and checks whether it
+    /// is an open decision. A complete copy is never replaced by a partial seed.
+    func open(_ opening: WatchOpening) {
+        if let seed = opening.seed, seed.complete || messages[seed.id]?.complete != true {
+            messages[seed.id] = seed
+        }
+        if messageLoads[opening.messageID] != .loading { messageLoads[opening.messageID] = nil }
+        refresh()
+    }
+
+    /// Asks the iPhone for the whole message; a failure is retried on the next call. Before the
+    /// session is active nothing is decided yet: the call made when it is reachable loads it.
+    func loadMessage(_ id: String) {
+        guard !WatchDemo.isActive, messageLoads[id] != .loading, messageLoads[id] != .loaded,
+              WCSession.default.activationState == .activated else { return }
+        guard WCSession.default.isReachable,
+              let payload = try? WatchWire.encode(WatchMessageRequest(messageID: id)) else {
+            messageLoads[id] = .failed
+            return
+        }
+        messageLoads[id] = .loading
+        send([WatchWire.kindKey: WatchWire.Kind.message.rawValue, WatchWire.payloadKey: payload]) { [weak self] result in
+            guard case let .replied(reply) = result, let data = reply[WatchWire.payloadKey] as? Data,
+                  let message = try? WatchWire.decode(WatchMessage.self, from: data) else {
+                self?.messageLoads[id] = .failed
+                return
+            }
+            self?.messages[id] = message
+            self?.messageLoads[id] = .loaded
         }
     }
 
@@ -136,6 +174,10 @@ final class WatchStore: NSObject {
     }
 }
 
+enum MessageLoad: Equatable {
+    case loading, loaded, failed
+}
+
 /// What became of one message to the iPhone.
 private enum Delivery: @unchecked Sendable {
     case replied([String: Any])
@@ -172,6 +214,7 @@ extension WatchStore: WCSessionDelegate {
         Task { @MainActor in
             self.receive(context.values)
             self.reachable = reachable
+            self.activated = true
             self.refresh()
         }
     }

@@ -1,6 +1,7 @@
 // What the iPhone app and the HiBoss Watch app exchange over WatchConnectivity.
-// Exports WatchDecision, WatchSnapshot, WatchSubmit, WatchOutcome and WatchWire (dictionary keys
-// and JSON coding). Compiled into both apps; depends only on Foundation.
+// Exports WatchDecision, WatchSnapshot, WatchSubmit, WatchOutcome and WatchWire (dictionary keys,
+// size limits and JSON coding); WatchMessage.swift holds the message types.
+// Compiled into both apps; depends only on Foundation.
 
 import Foundation
 
@@ -77,11 +78,19 @@ enum WatchWire {
     /// A reply that carries no payload: the request could not be read or the load failed.
     static let errorKey = "error"
     static let excerptLimit = 600
+    /// A message's details sent to the Watch; keeps a reply well under WatchConnectivity's limit.
+    static let contentLimit = 8_000
     /// Keeps the application context well under WatchConnectivity's size limit.
     static let decisionLimit = 20
 
     enum Kind: String {
-        case submit, refresh
+        case submit, refresh, message
+    }
+
+    /// Trimmed text, cut at `limit` characters with an ellipsis; nil when empty.
+    static func clip(_ text: String?, to limit: Int) -> String? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text.count <= limit ? text : String(text.prefix(limit)) + "…"
     }
 
     static func encode<Value: Encodable>(_ value: Value) throws -> Data {

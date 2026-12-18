@@ -1,5 +1,5 @@
 // Connects WatchBridgeCore to WatchConnectivity: publishes open decisions as the application
-// context and answers the Watch's submit and refresh messages, also when a Watch message
+// context and answers the Watch's submit, refresh and message requests, also when a Watch message
 // launches the app in the background.
 // Exports WatchBridge. Dependencies: WatchConnectivity, HiBossStore, DecisionReplyGate, WatchShared.
 
@@ -20,7 +20,7 @@ final class WatchBridge: NSObject {
     private var latest: WatchSnapshot?
 
     override private init() {
-        core = WatchBridgeCore(submit: Self.submit, fetch: Self.fetchOpen, lookup: Self.closure)
+        core = WatchBridgeCore(submit: Self.submit, fetch: Self.fetchOpen, lookup: Self.closure, load: Self.load)
         super.init()
     }
 
@@ -33,6 +33,11 @@ final class WatchBridge: NSObject {
     private static func closure(of id: MessageID) async -> WatchClosure? {
         guard let api = HiBossStore.bossAPI(), let detail = try? await api.fetchMessage(id) else { return nil }
         return WatchBridgeCore.closure(detail)
+    }
+
+    private static func load(_ id: MessageID) async throws -> HistoryMessage? {
+        guard let api = HiBossStore.bossAPI() else { return nil }
+        return try await api.fetchMessage(id).message
     }
 
     private static func fetchOpen() async throws -> [HistoryMessage]? {
@@ -86,6 +91,10 @@ final class WatchBridge: NSObject {
                 let snapshot = try await core.refresh()
                 send(snapshot)
                 return [WatchWire.payloadKey: try WatchWire.encode(snapshot)]
+            case .message:
+                let request = try WatchWire.decode(WatchMessageRequest.self, from: payload ?? Data())
+                guard let message = try await core.message(request) else { return [WatchWire.errorKey: "signed out"] }
+                return [WatchWire.payloadKey: try WatchWire.encode(message)]
             case nil:
                 return [:]
             }
