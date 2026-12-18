@@ -21,6 +21,9 @@ Global Claude hook setup covers `$CLAUDE_CONFIG_DIR`, `~/.claude`, and each
 `~/.claude-*` directory containing `projects/`. It reports one
 result per directory; `--config-dir <path>` limits setup or removal to that profile.
 Backup settings files and directories without profile markers are left alone.
+`setup hooks` (Claude or `--runtime codex`) adds the HiBoss guidance block to `CLAUDE.md` or
+`AGENTS.md` only when the file has none; an existing block, possibly edited, is left as it is.
+`hiboss setup agents` and first-time setup refresh it.
 `hiboss doctor` lists hook coverage and repair commands; a missing current profile
 fails the hook check only inside Claude Code. Other doctor health checks still apply.
 Inside Claude Code, `send`, `ask`, and `progress post` warn once per process when no

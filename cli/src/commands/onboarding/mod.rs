@@ -162,7 +162,7 @@ fn install_profiles(plan: &selection::Plan) -> Result<(), Box<dyn Error>> {
                     dir: None,
                     config_dir: None,
                     remove: false,
-                })
+                }, super::setup_hooks::Guidance::Refresh)
             }
             "codex" => {
                 installed_agent_runtime = true;
@@ -172,7 +172,7 @@ fn install_profiles(plan: &selection::Plan) -> Result<(), Box<dyn Error>> {
                     dir: None,
                     config_dir: None,
                     remove: false,
-                })
+                }, super::setup_hooks::Guidance::Refresh)
             }
             "gemini" => guidance_path("", ".gemini", "GEMINI.md", "gemini"),
             _ => Ok(()),

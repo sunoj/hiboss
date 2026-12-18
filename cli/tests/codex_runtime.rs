@@ -226,3 +226,23 @@ fn codex_post_tool_use_emits_exactly_one_context_object_and_no_empty_wrapper() {
         }
     }
 }
+
+#[test]
+fn codex_hook_installation_keeps_an_edited_guidance_block_and_adds_a_missing_one() {
+    let fixture = Fixture::new("house", "https://example.test");
+    let directory = fixture.root.join("codex-guidance");
+    std::fs::create_dir(&directory).expect("directory");
+    let agents = directory.join("AGENTS.md");
+    let edited = "# Rules\n\n<!-- hiboss:panels:begin -->\n## HiBoss\nUse the codex profile.\n<!-- hiboss:panels:end -->\n";
+    std::fs::write(&agents, edited).expect("guidance");
+    let environment = [("CODEX_HOME", directory.to_str().expect("directory"))];
+    let command = ["setup", "hooks", "--runtime", "codex", "--global"];
+    let installed = fixture.run(&fixture.repo, &command, &environment);
+    assert_eq!(installed.code, 0, "{}", installed.stderr);
+    assert_eq!(std::fs::read_to_string(&agents).expect("kept"), edited);
+    std::fs::write(&agents, "# Rules\n").expect("no block");
+    let added = fixture.run(&fixture.repo, &command, &environment);
+    assert_eq!(added.code, 0, "{}", added.stderr);
+    let guidance = std::fs::read_to_string(&agents).expect("added");
+    assert!(guidance.starts_with("# Rules") && guidance.contains("HIBOSS_PROFILE=codex"), "{guidance}");
+}

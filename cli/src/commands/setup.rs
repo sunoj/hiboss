@@ -10,7 +10,7 @@ pub use arguments::{SetupArgs, SetupCommand};
 
 pub fn run(args: &SetupArgs) -> Result<(), Box<dyn Error>> {
     match &args.command {
-        Some(SetupCommand::Hooks(a)) => setup_hooks::run_setup_hooks(a),
+        Some(SetupCommand::Hooks(a)) => setup_hooks::run_setup_hooks(a, setup_hooks::Guidance::KeepExisting),
         Some(SetupCommand::Agents(a)) => crate::commands::setup_agents::run(a),
         None => unreachable!("bare setup is handled by onboarding"),
     }
