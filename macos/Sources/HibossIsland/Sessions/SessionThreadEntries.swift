@@ -31,7 +31,7 @@ struct SessionThreadEntries: View {
     var isContinuation = false
 
     var body: some View {
-        // Keep each update a direct child of the conversation's lazy stack.
+        // Keep each update a direct child of the conversation's stack.
         ForEach(entries) { entry in
             member(entry)
                 .padding(.leading, 12 + (isContinuation ? 0 : HistoryThreadRow.textInset))

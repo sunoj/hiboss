@@ -1,5 +1,6 @@
 // Measures a sidebar selection into one long group of consecutive agent updates.
-// The row probes verify that offscreen Markdown is deferred while the latest update is visible.
+// The row probes verify that only the newest page is drawn, the latest update is visible, and the
+// earlier ones wait behind their button.
 
 import AppKit
 import HibossKit
@@ -39,13 +40,9 @@ final class SessionSwitchPerformanceTests: XCTestCase {
         let latest = try XCTUnwrap(probe.anchors["session.entry.update-99"])
         XCTAssertFalse(latest.visibleRect.isEmpty, "Visible anchors: \(visible)")
         XCTAssertLessThan(attached, 50, "The entire merged conversation was laid out on selection")
-        let scroll = try XCTUnwrap(latest.enclosingScrollView)
         try await captureAppearances(window)
-        scroll.contentView.scroll(to: .zero)
-        scroll.reflectScrolledClipView(scroll.contentView)
-        try await waitForCondition {
-            probe.anchors["session.entry.update-1"]?.visibleRect.isEmpty == false
-        }
+        XCTAssertNil(probe.anchors["session.entry.update-1"], "Earlier updates wait behind their button")
+        XCTAssertNotNil(probe.anchors["session.thread.earlier"], "No way to show the earlier updates")
     }
 
     private func captureAppearances(_ window: NSWindow) async throws {

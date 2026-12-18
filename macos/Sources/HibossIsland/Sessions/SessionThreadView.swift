@@ -1,6 +1,8 @@
 // Session thread: header and the session's messages in one plain scroll surface like Today.
 // Exports: SessionThreadView; no search, filter, title or toolbar items of its own.
-// Dependencies: SwiftUI, HibossKit, SessionHeader, HistoryThreadRow, and SessionContext.
+// A long conversation draws its newest messages in full (SessionThreadWindow) instead of a lazy
+// stack, whose estimated row heights put the bottom anchor past the real end and left it blank.
+// Dependencies: SwiftUI, HibossKit, SessionHeader, HistoryThreadRow, SessionThreadWindow, SessionContext.
 
 import HibossKit
 import SwiftUI
@@ -16,6 +18,8 @@ struct SessionThreadView: View {
     /// Keyed by session because after a switch the previous session's end can report leaving
     /// the screen after the new one reports arriving.
     @State private var followingSession: String?
+    /// Where the drawn conversation starts, fixed when the session's thread opens.
+    @State private var window: SessionThreadWindow?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -27,11 +31,13 @@ struct SessionThreadView: View {
         let opening = SessionThreadOpening(session: context.id,
             known: context.snapshot.answerability.isLoaded && !threads.isEmpty)
         let atEnd = presentation.needsYou.isEmpty
+        let window = self.window.flatMap { $0.session == context.id ? $0 : nil }
+            ?? .opening(context.id, cards: presentation.conversation)
         ScrollViewReader { reader in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     SessionHeader(context: context)
-                    rows(threads: threads, presentation: presentation, reader: reader)
+                    rows(threads: threads, presentation: presentation, window: window, reader: reader)
                     endMarker(session: context.id)
                 }
                 .frame(maxWidth: 900, alignment: .leading)
@@ -40,9 +46,9 @@ struct SessionThreadView: View {
                 .frame(maxWidth: .infinity)
             }
             .openingEdge(opening.known && atEnd ? .bottom : .top)
-            // A lazy stack estimates rows it has not drawn, so a bottom anchor can land past the
-            // real end. Scrolling to the end's identity draws the rows that reach it.
-            // Keyed without `atEnd`: answering the last pinned decision does not jump to the end.
+            // The opening edge is decided once the open decisions are known, which can be after
+            // the first layout. Keyed without `atEnd`: answering the last pinned decision does
+            // not jump to the end.
             .task(id: opening) {
                 guard opening.known, atEnd else { return }
                 await Task.yield()
@@ -52,20 +58,33 @@ struct SessionThreadView: View {
                 guard presentation.needsYou.isEmpty, followingSession == context.id else { return }
                 reader.scrollTo(SessionThreadEnd.id, anchor: .bottom)
             }
+            .onChange(of: opening, initial: true) {
+                guard opening.known, self.window?.session != context.id else { return }
+                self.window = .opening(context.id, cards: presentation.conversation)
+            }
             .id(context.id)
+            .layoutProbe("session.thread")
             .accessibilityIdentifier("session.thread")
         }
     }
 
+    /// Follows new messages only while the end is in the viewport. A plain stack keeps every row,
+    /// so appearing and disappearing say nothing about scrolling; the scroll geometry does.
     private func endMarker(session: String) -> some View {
         Color.clear.frame(height: 1).id(SessionThreadEnd.id)
-            .onAppear { followingSession = session }
-            .onDisappear { if followingSession == session { followingSession = nil } }
+            .onGeometryChange(for: Bool.self) { geometry in
+                guard let viewport = geometry.bounds(of: .scrollView) else { return false }
+                return viewport.insetBy(dx: 0, dy: -8)
+                    .intersects(CGRect(x: 0, y: 0, width: max(geometry.size.width, 1), height: 1))
+            } action: { visible in
+                if visible { followingSession = session }
+                else if followingSession == session { followingSession = nil }
+            }
     }
 
     @ViewBuilder
     private func rows(threads: [MessageThread], presentation: SessionThreadLogic,
-                      reader: ScrollViewProxy) -> some View {
+                      window: SessionThreadWindow, reader: ScrollViewProxy) -> some View {
         if threads.isEmpty, flow.historyState == .loading, flow.historyLoadedAt == nil {
             ProgressView(L("Loading messages…")).padding(24).frame(maxWidth: .infinity)
         } else if threads.isEmpty {
@@ -82,13 +101,23 @@ struct SessionThreadView: View {
                 }
             }
             Text(L("Conversation")).font(.headline).padding(.top, 10).padding(.bottom, 8)
-            conversation(presentation: presentation, reader: reader)
+            conversation(presentation: presentation, window: window, reader: reader)
         }
     }
 
     @ViewBuilder
-    private func conversation(presentation: SessionThreadLogic, reader: ScrollViewProxy) -> some View {
-        ForEach(presentation.days()) { day in
+    private func conversation(presentation: SessionThreadLogic, window: SessionThreadWindow,
+                              reader: ScrollViewProxy) -> some View {
+        let drawn = window.cards(presentation.conversation)
+        if drawn.hidden > 0 {
+            Button(L("Show \(drawn.hidden) earlier messages")) {
+                self.window = window.earlier(in: presentation.conversation)
+            }
+            .buttonStyle(.link)
+            .padding(.vertical, 6)
+            .layoutProbe("session.thread.earlier")
+        }
+        ForEach(presentation.days(drawn.shown)) { day in
             Text(SessionThreadLogic.dayTitle(day.id, now: context.snapshot.now))
                 .font(.subheadline).foregroundStyle(.secondary).padding(.top, 12)
             ForEach(day.cards) { card in
