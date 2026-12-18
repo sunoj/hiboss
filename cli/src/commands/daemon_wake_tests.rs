@@ -74,9 +74,9 @@ async fn push_writes_auth_then_one_user_turn_and_probe_tells_gone() {
     assert_eq!(lines[1]["type"], "user");
     assert_eq!(lines[1]["message"], json!({"role": "user", "content": "hello"}));
     // The listener is closed and the file left behind, as after a Claude Code crash.
-    assert_eq!(inbox.probe(), Probe::Gone);
+    assert_eq!(inbox.probe().await, Probe::Gone);
     std::fs::remove_file(&socket).unwrap();
-    assert_eq!(inbox.probe(), Probe::Gone);
+    assert_eq!(inbox.probe().await, Probe::Gone);
     assert!(inbox.push("again".into()).await.is_err_and(|err| is_gone(&err)));
 }
 

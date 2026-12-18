@@ -1,4 +1,4 @@
-// Wakes an idle Claude Code session for a boss note (留言) the way a reply does: once per note,
+// Wakes an idle session (Claude Code or terminal Codex) for a boss note (留言) the way a reply does: once per note,
 // with a count and a command only, never a note's text. Polls under the hook's 15 s notes TTL.
 // Exports spawn and notice; deps: hook_notes, daemon_wake::Inbox, session markers.
 
@@ -33,9 +33,10 @@ async fn run(client: HiBossClient, inbox: Inbox) {
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         tick.tick().await;
-        if let Some(sid) = session::read_session_id()
-            && check(&client, &inbox, &sid).await
-        {
+        let Some(sid) = session::read_session_id() else { continue };
+        // A Codex wake refused while its turn ran is retried here, once the turn has ended.
+        let gone = session::is_idle() && super::daemon_wake::wake_for_unread_spool(&inbox, Some(&sid)).await;
+        if gone || check(&client, &inbox, &sid).await {
             // The session is gone: end the whole daemon now, as the reply path does.
             super::daemon::exit_with_session();
             std::process::exit(0);
@@ -61,6 +62,11 @@ async fn check(client: &HiBossClient, inbox: &Inbox, session_id: &str) -> bool {
         // Recorded only once delivered: a refused write leaves the notes for the next Stop.
         Ok(()) => {
             let _ = session::write_state(NOTE_WOKEN, &pending.join("\n"));
+            false
+        }
+        // A Codex turn is still running: re-arm, so a later tick wakes once it has ended.
+        Err(err) if err.kind() == std::io::ErrorKind::ResourceBusy => {
+            session::mark_idle();
             false
         }
         Err(err) => {

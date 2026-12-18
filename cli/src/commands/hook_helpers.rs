@@ -33,18 +33,18 @@ pub(crate) fn start_daemon_if_needed() -> Result<u32, Box<dyn Error>> {
         let _ = child.wait();
         return Err(err.into());
     }
-    match Inbox::socket_from_env() {
+    match Inbox::target_from_env() {
         Some(socket) => session::write_state(session::DAEMON_SOCKET, &socket)?,
         None => session::remove_state(session::DAEMON_SOCKET),
     }
     Ok(child.id())
 }
 
-/// Start this session's daemon, first replacing one that pushes to another process's socket:
-/// a resumed session keeps its state directory but Claude Code gives it a new socket.
+/// Start this session's daemon, first replacing one that wakes another target: a resumed
+/// session keeps its state directory but Claude Code gives it a new socket.
 pub(crate) fn ensure_session_daemon() -> Result<u32, Box<dyn Error>> {
     let recorded = session::read_state(session::DAEMON_SOCKET).unwrap_or_default();
-    if recorded != Inbox::socket_from_env().unwrap_or_default() {
+    if recorded != Inbox::target_from_env().unwrap_or_default() {
         stop_daemon();
     }
     start_daemon_if_needed()

@@ -101,6 +101,13 @@ pub fn record_woken(id: &str) {
     let _ = append_state(WOKEN, &format!("{id}\n"));
 }
 
+/// Forget one woken message whose wake was refused, so the next Stop wakes for it again.
+pub fn forget_woken(id: &str) {
+    let Some(ids) = read_state(WOKEN) else { return };
+    let kept: String = ids.lines().filter(|line| *line != id).map(|line| format!("{line}\n")).collect();
+    let _ = write_state(WOKEN, &kept);
+}
+
 /// Forget the woken messages once the hook has shown them to the agent.
 pub fn clear_woken() {
     remove_state(WOKEN);

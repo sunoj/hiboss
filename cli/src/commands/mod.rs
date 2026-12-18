@@ -35,6 +35,7 @@ mod hook_notes;
 mod note_wake;
 pub mod note;
 mod codex_hook;
+mod codex_wake;
 mod setup_hook_files;
 mod setup_hook_commands;
 mod setup_hook_install;
