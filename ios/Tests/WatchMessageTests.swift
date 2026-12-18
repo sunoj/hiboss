@@ -57,7 +57,8 @@ final class WatchMessageTests: XCTestCase {
                 status: "delivered", priority: "normal", metadata: MessageMetadata(options: [], content: long),
                 createdAt: self.tapped.ISO8601Format(), sessionLabel: "ops/main")
         })
-        let message = try await XCTUnwrap(core.message(WatchMessageRequest(messageID: "msg-1")))
+        let loaded = try await core.message(WatchMessageRequest(messageID: "msg-1"))
+        let message = try XCTUnwrap(loaded)
         XCTAssertEqual(message.title, "Backup finished")
         XCTAssertEqual(message.origin, "claude · ops/main")
         XCTAssertEqual(message.sentAt, tapped)
