@@ -54,7 +54,7 @@ final class WatchMessageTests: XCTestCase {
         let core = WatchBridgeCore(submit: { _, _ in nil }, fetch: { [] }, load: { id in
             HistoryMessage(
                 id: id, body: "Backup finished", agentName: "claude", direction: "agent_to_boss",
-                status: "delivered", priority: "normal", metadata: MessageMetadata(content: long),
+                status: "delivered", priority: "normal", metadata: MessageMetadata(options: [], content: long),
                 createdAt: self.tapped.ISO8601Format(), sessionLabel: "ops/main")
         })
         let message = try await XCTUnwrap(core.message(WatchMessageRequest(messageID: "msg-1")))
