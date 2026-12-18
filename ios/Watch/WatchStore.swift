@@ -1,5 +1,5 @@
-// The Watch app's view of open decisions and its answers, over WatchConnectivity to the iPhone.
-// Exports WatchStore. Dependencies: WatchConnectivity, Observation, WatchShared wire types.
+// The Watch app's view of open decisions, its answers and the messages it opened, over
+// WatchConnectivity to the iPhone. Exports WatchStore and MessageLoad. Dependencies: WatchConnectivity, Observation, WatchShared wire types.
 
 import Foundation
 import Observation
@@ -14,6 +14,9 @@ final class WatchStore: NSObject {
     private(set) var answers: [String: WatchAnswer] = [:]
     /// The time of the last answer this Watch sent, for the empty queue.
     private(set) var lastAnswered: Date?
+    /// Messages opened from a notification or a Live Activity, by id.
+    private(set) var messages: [String: WatchMessage] = [:]
+    private(set) var messageLoads: [String: MessageLoad] = [:]
     /// One request per decision and choice, so a retry is answered once by the iPhone.
     @ObservationIgnored private var requests: [String: String] = [:]
 
@@ -27,6 +30,7 @@ final class WatchStore: NSObject {
                let decision = decision(id) {
                 answerInDemo(choice, to: decision)
             }
+            if let message = WatchDemo.message { messages[message.id] = message }
             return
         }
         guard WCSession.isSupported() else { return }
@@ -46,6 +50,32 @@ final class WatchStore: NSObject {
             guard case let .replied(reply) = result, let data = reply[WatchWire.payloadKey] as? Data,
                   let snapshot = try? WatchWire.decode(WatchSnapshot.self, from: data) else { return }
             self?.apply(snapshot)
+        }
+    }
+
+    /// Shows a tapped notification's text at once and checks whether it is an open decision.
+    func open(_ opening: WatchOpening) {
+        if let seed = opening.seed, messages[seed.id] == nil { messages[seed.id] = seed }
+        refresh()
+    }
+
+    /// Asks the iPhone for the whole message, once it answers; a failure is retried on the next call.
+    func loadMessage(_ id: String) {
+        guard !WatchDemo.isActive, messageLoads[id] != .loading, messageLoads[id] != .loaded else { return }
+        guard WCSession.default.activationState == .activated, WCSession.default.isReachable,
+              let payload = try? WatchWire.encode(WatchMessageRequest(messageID: id)) else {
+            messageLoads[id] = .failed
+            return
+        }
+        messageLoads[id] = .loading
+        send([WatchWire.kindKey: WatchWire.Kind.message.rawValue, WatchWire.payloadKey: payload]) { [weak self] result in
+            guard case let .replied(reply) = result, let data = reply[WatchWire.payloadKey] as? Data,
+                  let message = try? WatchWire.decode(WatchMessage.self, from: data) else {
+                self?.messageLoads[id] = .failed
+                return
+            }
+            self?.messages[id] = message
+            self?.messageLoads[id] = .loaded
         }
     }
 
@@ -134,6 +164,10 @@ final class WatchStore: NSObject {
             Task { @MainActor in completion.done(delivery) }
         })
     }
+}
+
+enum MessageLoad: Equatable {
+    case loading, loaded, failed
 }
 
 /// What became of one message to the iPhone.

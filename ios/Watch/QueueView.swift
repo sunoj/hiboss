@@ -1,5 +1,6 @@
 // The decision queue the Watch app opens on: the iPhone's open decisions in its Home order.
-// Exports QueueView. Dependencies: SwiftUI, WatchStore, DecisionDetailView, WatchStyle.
+// Exports QueueView. Dependencies: SwiftUI, WatchStore, WatchRoute, DecisionDetailView,
+// MessageDetailView, WatchStyle.
 
 import SwiftUI
 
@@ -19,14 +20,19 @@ struct QueueView: View {
         }
         .navigationTitle(store.decisions.isEmpty ? Text("Decisions")
                          : Text("Decisions · \(store.decisions.count)"))
-        .navigationDestination(for: String.self) { DecisionDetailView(id: $0) }
+        .navigationDestination(for: WatchRoute.self) { route in
+            switch route {
+            case let .decision(id): DecisionDetailView(id: id)
+            case let .message(id, choice): MessageDetailView(id: id, choice: choice)
+            }
+        }
     }
 
     private var list: some View {
         List {
             if !store.reachable { UnreachableBanner() }
             ForEach(store.decisions) { decision in
-                NavigationLink(value: decision.id) { QueueRow(decision: decision) }
+                NavigationLink(value: WatchRoute.decision(decision.id)) { QueueRow(decision: decision) }
             }
             if let age = store.snapshot?.generatedAt {
                 SnapshotAge(generatedAt: age).listRowBackground(Color.clear)

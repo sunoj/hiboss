@@ -13,6 +13,24 @@ enum WatchDemo {
     /// The opened decision is answered with this option at launch (HIBOSS_WATCH_DEMO_ANSWER).
     static var answer: String? { isActive ? environment["HIBOSS_WATCH_DEMO_ANSWER"] : nil }
 
+    /// A demo launch can open one decision (HIBOSS_WATCH_DEMO_OPEN=<id>) or the demo message.
+    static var initialPath: [WatchRoute] {
+        guard isActive else { return [] }
+        if let id = environment["HIBOSS_WATCH_DEMO_OPEN"] { return [.decision(id)] }
+        return message.map { [.message($0.id, choice: nil)] } ?? []
+    }
+
+    /// An ordinary message opened as from a notification (HIBOSS_WATCH_DEMO_MESSAGE=demo-note).
+    static var message: WatchMessage? {
+        guard isActive, let id = environment["HIBOSS_WATCH_DEMO_MESSAGE"] else { return nil }
+        return WatchMessage(
+            id: id, title: "Nightly backup finished: 3 databases, 41.2 GB, verified.",
+            content: "**billing** 18.4 GB · **auth** 9.1 GB · **events** 13.7 GB\n"
+                + "Restore test passed on a scratch instance in 6 min 12 s. The oldest snapshot "
+                + "(30 days) was pruned.",
+            origin: "claude · ops-backup", sentAt: .now.addingTimeInterval(-6 * 60), complete: true)
+    }
+
     private static var environment: [String: String] { ProcessInfo.processInfo.environment }
 
     static func snapshot(now: Date = .now) -> WatchSnapshot {

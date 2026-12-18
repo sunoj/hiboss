@@ -6,6 +6,8 @@ import SwiftUI
 
 struct DecisionDetailView: View {
     let id: String
+    /// A notification button's option: the confirm sheet opens on it, and Send is still the boss's.
+    var initialChoice: String?
     @Environment(WatchStore.self) private var store
     @State private var pending: String?
     @State private var lastSeen: WatchDecision?
@@ -25,6 +27,7 @@ struct DecisionDetailView: View {
         .onAppear {
             lastSeen = store.decision(id) ?? lastSeen
             pending = WatchDemo.confirming
+                ?? initialChoice.flatMap { choice in store.decision(id)?.options.contains(choice) == true ? choice : nil }
         }
         .onChange(of: store.decision(id)) { _, decision in lastSeen = decision ?? lastSeen }
         .sheet(item: Binding(get: { pending.map(PendingChoice.init) }, set: { pending = $0?.choice })) { item in
@@ -49,7 +52,7 @@ struct DecisionDetailView: View {
                 DecisionHeader(decision: decision)
                 Text(verbatim: decision.title).font(.body.weight(.semibold))
                 if let excerpt = decision.excerpt {
-                    Text(Self.markdown(excerpt)).font(.footnote).foregroundStyle(.secondary)
+                    Text(watchMarkdown(excerpt)).font(.footnote).foregroundStyle(.secondary)
                 }
                 DeadlineLine(deadline: WatchDeadline(decision))
                 if !store.reachable { UnreachableBanner() }
@@ -58,11 +61,6 @@ struct DecisionDetailView: View {
                 }
                 .id(Self.optionsID)
             }
-    }
-
-    private static func markdown(_ text: String) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 }
 
