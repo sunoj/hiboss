@@ -17,7 +17,7 @@ struct SessionThreadWindow: Equatable {
     static let page = 30
 
     let session: String
-    /// The oldest message drawn; nil draws the whole conversation.
+    /// The oldest message drawn; nil only while the conversation is empty.
     var first: MessageID?
 
     /// The window a thread opens on: its newest `page` messages.
@@ -25,17 +25,20 @@ struct SessionThreadWindow: Equatable {
         SessionThreadWindow(session: session, first: start(of: cards, newest: page))
     }
 
-    /// The same window with one more page of earlier messages.
+    /// The same window with one more page of earlier messages. A start that left the conversation
+    /// counts from the newest page, which is what `cards` drew in its place.
     func earlier(in cards: [SessionConversationCard]) -> SessionThreadWindow {
         let all = cards.flatMap(\.members)
-        guard let first, let index = all.firstIndex(where: { $0.id == first }) else { return self }
+        guard !all.isEmpty else { return self }
+        let index = all.firstIndex { $0.id == first } ?? max(0, all.count - Self.page)
         return SessionThreadWindow(session: session, first: all[max(0, index - Self.page)].id)
     }
 
-    /// The message where the newest `count` begin; nil when the conversation has no more.
+    /// The message where the newest `count` begin: the oldest one when all fit, so history that
+    /// loads later stays behind the button. Nil only for an empty conversation.
     static func start(of cards: [SessionConversationCard], newest count: Int) -> MessageID? {
         let all = cards.flatMap(\.members)
-        return all.count > count ? all[all.count - count].id : nil
+        return all.isEmpty ? nil : all[max(0, all.count - count)].id
     }
 
     /// The cards from `first` on, and how many earlier messages are left out. A card that starts

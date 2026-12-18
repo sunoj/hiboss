@@ -68,10 +68,18 @@ struct SessionThreadView: View {
         }
     }
 
+    /// Follows new messages only while the end is in the viewport. A plain stack keeps every row,
+    /// so appearing and disappearing say nothing about scrolling; the scroll geometry does.
     private func endMarker(session: String) -> some View {
         Color.clear.frame(height: 1).id(SessionThreadEnd.id)
-            .onAppear { followingSession = session }
-            .onDisappear { if followingSession == session { followingSession = nil } }
+            .onGeometryChange(for: Bool.self) { geometry in
+                guard let viewport = geometry.bounds(of: .scrollView) else { return false }
+                return viewport.insetBy(dx: 0, dy: -8)
+                    .intersects(CGRect(x: 0, y: 0, width: max(geometry.size.width, 1), height: 1))
+            } action: { visible in
+                if visible { followingSession = session }
+                else if followingSession == session { followingSession = nil }
+            }
     }
 
     @ViewBuilder

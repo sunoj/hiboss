@@ -37,6 +37,22 @@ final class SessionThreadAnchorTests: XCTestCase {
         XCTAssertGreaterThan(try inkShare(window), 0.01, "A new message left the thread blank")
     }
 
+    /// A reader who scrolled up to older messages stays there when new ones arrive.
+    func testANewMessageLeavesAReaderWhoScrolledUpInPlace() async throws {
+        let now = Date.now
+        let (window, host) = try await show(SessionAnchorFixtures.history(count: 60, now: now), now: now)
+        defer { window.close() }
+        let scroll = try XCTUnwrap(scrollView(in: host))
+        scroll.contentView.scroll(to: .zero)
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await settle(window)
+        for count in 61...63 {
+            host.rootView = view(SessionAnchorFixtures.history(count: count, now: now), now: now)
+            try await settle(window)
+        }
+        XCTAssertEqual(scroll.contentView.bounds.minY, 0, accuracy: 1, "A new message pulled the reader to the end")
+    }
+
     /// After a switch the previous session's end may report leaving the screen late; that must
     /// not stop the new session from following its newest message.
     func testANewMessageAfterASwitchKeepsTheNewestMessagesInView() async throws {

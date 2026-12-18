@@ -27,8 +27,18 @@ final class SessionThreadPagingTests: XCTestCase {
     func testAShortSessionDrawsEverything() {
         let cards = presentation(separate(page)).conversation
         let window = SessionThreadWindow.opening("session", cards: cards)
-        XCTAssertNil(window.first)
+        XCTAssertEqual(window.first?.rawValue, "m0")
         XCTAssertEqual(window.cards(cards).shown.count, page)
+        XCTAssertEqual(window.cards(cards).hidden, 0)
+    }
+
+    /// Older history that loads after a short session opened waits behind the button.
+    func testHistoryLoadedAfterOpeningStaysBehindTheButton() {
+        let all = separate(page + 20)
+        let window = SessionThreadWindow.opening("session", cards: presentation(Array(all.suffix(10))).conversation)
+        let drawn = window.cards(presentation(all).conversation)
+        XCTAssertEqual(drawn.shown.flatMap(\.members).count, 10)
+        XCTAssertEqual(drawn.hidden, page + 10)
     }
 
     /// Consecutive updates merge into one card; the window cuts inside it.
@@ -71,6 +81,9 @@ final class SessionThreadPagingTests: XCTestCase {
         let pinned = try XCTUnwrap(asks.first { $0.id == window.first })
         let cards = presentation(asks, open: [pinned]).conversation
         XCTAssertEqual(window.cards(cards).shown.flatMap(\.members).count, page)
+        let earlier = window.earlier(in: cards)
+        XCTAssertEqual(earlier.cards(cards).shown.flatMap(\.members).count, page + 9,
+                       "Show earlier does nothing after the start was pinned")
     }
 
     /// Messages far enough apart that each is its own card.
