@@ -92,7 +92,8 @@ async fn run_daemon() -> Result<(), Box<dyn Error>> {
             match inbox.probe().await {
                 Probe::Gone => break,
                 // A thread never held by a TUI is a Desktop session: keep spooling for its hook.
-                Probe::NotHosted if hosted => break,
+                // Stop marks idle only after it found the thread held, so idle counts as seen.
+                Probe::NotHosted if hosted || session::is_idle() => break,
                 Probe::Alive => hosted = true,
                 Probe::NotHosted | Probe::Unknown => {}
             }

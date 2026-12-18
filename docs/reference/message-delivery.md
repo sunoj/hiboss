@@ -55,10 +55,12 @@ session, not as user input. aid uses the same socket to report a settled task.
   `codex app-server proxy`, which finds that daemon's socket, and speaks its JSON-RPC over
   WebSocket: `initialize`, `thread/read`, then `turn/start` with the notice, only when the
   status is `idle`. A `turn/start` on an active thread would steer it and cut its output off,
-  so a busy thread is never sent one. A thread the daemon does not hold (`notLoaded`) is a
+  so a thread read as busy is not sent one; the protocol has no conditional start, so a prompt
+  the human submits between the read and the start (milliseconds) can still be steered. A thread the daemon does not hold (`notLoaded`) is a
   Desktop or exec session: Stop stops its daemon as before. A daemon that saw its thread held
   exits once it is no longer, as the TUI has closed. `daemon.socket` records
-  `codex-thread:<id>`. The app-server socket has no token, so the notice is the same fixed
+  `codex-thread:<id>`. A Claude Code session started from a Codex shell inherits the thread id
+  but never targets it, and the Codex hook adapter strips inherited Claude Code variables. The app-server socket has no token, so the notice is the same fixed
   text as for Claude Code. The protocol is marked experimental in Codex.
 - **Reconnects.** The server ends each stream after five minutes, and a new stream carries
   only messages created after it opens. A clean end therefore reconnects after 250 ms. Only

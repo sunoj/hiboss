@@ -65,7 +65,7 @@ async fn check(client: &HiBossClient, inbox: &Inbox, session_id: &str) -> bool {
             false
         }
         // A Codex turn is still running: re-arm, so a later tick wakes once it has ended.
-        Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+        Err(err) if err.kind() == std::io::ErrorKind::ResourceBusy => {
             session::mark_idle();
             false
         }

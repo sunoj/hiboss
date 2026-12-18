@@ -106,7 +106,12 @@ fn claude_from_env() -> Option<Target> {
     Some(Target::Claude { socket: PathBuf::from(socket), token })
 }
 
+/// A Claude Code session started from a Codex shell inherits the thread id; it must never
+/// wake that parent thread, socket or not.
 fn codex_from_env() -> Option<Target> {
+    if std::env::var("CLAUDECODE").as_deref() == Ok("1") {
+        return None;
+    }
     let thread_id = std::env::var(CODEX_THREAD_VAR).ok()?;
     let plain = !thread_id.is_empty() && thread_id.len() <= 64
         && thread_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
@@ -202,7 +207,7 @@ fn settle(result: io::Result<()>, id: &str) -> bool {
         Ok(()) => false,
         // A Codex turn is still running (its Stop hook runs inside it): re-arm, so the daemon's
         // tick wakes for this message once the turn has ended.
-        Err(err) if err.kind() == io::ErrorKind::WouldBlock => {
+        Err(err) if err.kind() == io::ErrorKind::ResourceBusy => {
             session::forget_woken(id);
             session::mark_idle();
             false

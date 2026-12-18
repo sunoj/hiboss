@@ -40,12 +40,13 @@ pub(crate) async fn probe(thread_id: &str) -> Probe {
 }
 
 /// Starts one turn carrying `text`, only while the thread is idle. A busy thread is refused
-/// with WouldBlock; a thread the daemon no longer holds with NotFound.
+/// with ResourceBusy (a Claude socket write timeout is WouldBlock); a thread the daemon no
+/// longer holds with NotFound.
 pub(crate) async fn start_turn(thread_id: &str, text: &str) -> io::Result<()> {
     let mut server = Connection::open().await?;
     match read_status(&mut server, thread_id).await? {
         Status::Idle => {}
-        Status::Busy => return Err(io::Error::new(io::ErrorKind::WouldBlock, "Codex thread is busy")),
+        Status::Busy => return Err(io::Error::new(io::ErrorKind::ResourceBusy, "Codex thread is busy")),
         Status::NotLoaded => return Err(not_loaded()),
     }
     let input = json!([{"type": "text", "text": text}]);

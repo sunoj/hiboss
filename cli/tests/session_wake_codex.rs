@@ -200,3 +200,21 @@ fn a_hung_app_server_never_holds_the_stop_hook() {
     assert!(elapsed < Duration::from_secs(9), "Stop took {elapsed:?}");
     assert!(wait_until(|| !is_hiboss(daemon)), "a session that cannot be reached keeps no daemon");
 }
+
+#[test]
+fn a_claude_session_started_from_a_codex_shell_never_wakes_the_codex_parent() {
+    let http = server(Queue::default());
+    let fixture = Fixture::new("repo", &http.url);
+    let dir = fixture.prepare("claude", "child");
+    let fake = FakeCodex::start(&fixture.root, "child", "idle");
+    let (path, socket) = (fake.path(), fake.socket.to_string_lossy().into_owned());
+    // An older Claude Code exports no messaging socket; the Codex thread id is inherited.
+    let env = [("CLAUDECODE", "1"), ("CLAUDE_CODE_SESSION_ID", "child"), ("HIBOSS_PROFILE", "claude"),
+        ("CODEX_THREAD_ID", THREAD), ("PATH", path.as_str()), ("HBW_CODEX_SOCK", socket.as_str())];
+    for event in ["session-start", "stop"] {
+        let run = fixture.run(&fixture.repo, &["hook", event], &env);
+        assert_eq!(run.code, 0, "{}", run.stderr);
+    }
+    assert!(wait_until(|| !dir.join("daemon.pid").exists()), "Stop kept a daemon aimed at the parent");
+    assert!(fake.turns().is_empty());
+}
