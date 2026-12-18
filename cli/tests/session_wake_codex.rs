@@ -184,3 +184,19 @@ fn a_codex_started_from_a_claude_shell_wakes_codex_not_the_claude_session() {
     assert_eq!(fake.turns().len(), 1, "{:?}", fake.turns());
     assert!(claude.pushes().is_empty(), "the Claude session was woken: {:?}", claude.pushes());
 }
+
+#[test]
+fn a_hung_app_server_never_holds_the_stop_hook() {
+    let http = server(Queue::default());
+    let fixture = Fixture::new("repo", &http.url);
+    let dir = fixture.prepare("codex", THREAD);
+    let fake = FakeCodex::start(&fixture.root, "hung", "idle");
+    codex(&fixture, &["hook", "session-start"], &fake);
+    let daemon = daemon_pid(&dir);
+    fake.hang();
+    let started = std::time::Instant::now();
+    codex(&fixture, &["hook", "stop"], &fake);
+    let elapsed = started.elapsed();
+    assert!(elapsed < Duration::from_secs(9), "Stop took {elapsed:?}");
+    assert!(wait_until(|| !is_hiboss(daemon)), "a session that cannot be reached keeps no daemon");
+}

@@ -7,6 +7,7 @@ use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use std::io;
 use std::process::Stdio;
+use std::time::Duration;
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio_tungstenite::{WebSocketStream, client_async, tungstenite::Message};
 
@@ -21,9 +22,15 @@ enum Status {
     NotLoaded,
 }
 
+/// A probe runs inside every Codex Stop hook, so a proxy that never answers must not hold it.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+
 /// Whether a TUI holds the thread in the daemon, so a wake can reach it.
 pub(crate) async fn probe(thread_id: &str) -> Probe {
-    match status(thread_id).await {
+    let Ok(status) = tokio::time::timeout(PROBE_TIMEOUT, status(thread_id)).await else {
+        return Probe::Unknown;
+    };
+    match status {
         Ok(Status::NotLoaded) => Probe::NotHosted,
         Ok(_) => Probe::Alive,
         // No `codex` binary, or no daemon behind the proxy.

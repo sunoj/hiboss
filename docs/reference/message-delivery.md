@@ -64,7 +64,9 @@ session, not as user input. aid uses the same socket to report a settled task.
   only messages created after it opens. A clean end therefore reconnects after 250 ms. Only
   a failed connect backs off from 5 s up to 60 s.
 - **Cost.** An idle session now keeps its stream open, and the stream polls D1 every 2 s:
-  about 43k polls a day for each open Claude Code session, idle or not.
+  about 43k polls a day for each open Claude Code or terminal Codex session, idle or not.
+  A Codex Stop also runs one bounded (5 s) `thread/read` through the proxy, and a wake
+  refused as busy is retried on the 2 s tick, each retry starting one proxy process.
 
 ## Key Design Decisions
 

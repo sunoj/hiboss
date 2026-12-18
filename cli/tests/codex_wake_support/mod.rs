@@ -73,6 +73,11 @@ impl FakeCodex {
         });
     }
 
+    /// Replaces the fake `codex` with one that never answers, as a hung proxy would.
+    pub fn hang(&self) {
+        std::fs::write(self.bin.join("codex"), "#!/bin/sh\nexec sleep 60\n").unwrap();
+    }
+
     pub fn set_status(&self, status: &str) {
         *self.status.lock().unwrap() = status.into();
     }
