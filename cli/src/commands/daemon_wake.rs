@@ -1,5 +1,6 @@
-// Wakes an idle Claude Code session when the boss writes to it, through the messaging
-// socket Claude Code exports to the session's hooks. Sends fixed fields only, never a body.
+// Wakes an idle agent session when the boss writes to it: Claude Code through the messaging
+// socket it exports to the session's hooks, terminal Codex through its app-server daemon.
+// Sends fixed fields only, never a body.
 // Exports Inbox, Probe, deliver, wake_notice, wake_for_unread_spool; deps: serde_json, sockets.
 
 use crate::session;
@@ -10,71 +11,121 @@ use std::time::Duration;
 
 const SOCKET_VAR: &str = "CLAUDE_CODE_MESSAGING_SOCKET";
 const TOKEN_VAR: &str = "CLAUDE_CODE_MESSAGING_TOKEN";
+const CODEX_THREAD_VAR: &str = "CODEX_THREAD_ID";
 const PUSH_TIMEOUT: Duration = Duration::from_secs(3);
+/// Starting the proxy and a JSON-RPC handshake takes longer than one socket write.
+const CODEX_PUSH_TIMEOUT: Duration = Duration::from_secs(15);
 
-/// The session's messaging socket as Claude Code exported it. The token stays in memory.
+/// Where this session's wake goes, as its runtime exported it. A token stays in memory.
 #[derive(Clone)]
 pub(crate) struct Inbox {
-    pub socket: PathBuf,
-    token: String,
+    target: Target,
 }
 
-/// Whether the socket's owner is still there to be woken.
+#[derive(Clone)]
+enum Target {
+    Claude { socket: PathBuf, token: String },
+    Codex { thread_id: String },
+}
+
+/// Whether the session is still there to be woken.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Probe {
     Alive,
-    /// The socket file is gone or nothing listens on it: the Claude Code process exited.
+    /// The Claude Code process exited.
     Gone,
+    /// No Codex TUI holds the thread: a Desktop or exec session never had one, a TUI session ended.
+    NotHosted,
     Unknown,
 }
 
 impl Inbox {
+    /// Claude Code's socket wins: a Claude session started from a Codex shell inherits the thread id.
     pub fn from_env() -> Option<Self> {
-        let socket = std::env::var_os(SOCKET_VAR).filter(|value| !value.is_empty())?;
-        let token = std::env::var(TOKEN_VAR).ok().filter(|value| !value.is_empty())?;
-        Some(Self { socket: PathBuf::from(socket), token })
+        claude_from_env().or_else(codex_from_env).map(|target| Self { target })
     }
 
-    /// Socket path of the current process's session, for comparing with a running daemon's.
-    pub fn socket_from_env() -> Option<String> {
-        Self::from_env().map(|inbox| inbox.socket.to_string_lossy().into_owned())
+    /// The wake target of the current process's session, for comparing with a running daemon's.
+    pub fn target_from_env() -> Option<String> {
+        Self::from_env().map(|inbox| inbox.describe())
+    }
+
+    fn describe(&self) -> String {
+        match &self.target {
+            Target::Claude { socket, .. } => socket.to_string_lossy().into_owned(),
+            Target::Codex { thread_id } => format!("codex-thread:{thread_id}"),
+        }
     }
 
     #[cfg(test)]
     pub fn new(socket: PathBuf, token: &str) -> Self {
-        Self { socket, token: token.to_owned() }
+        Self { target: Target::Claude { socket, token: token.to_owned() } }
     }
 
-    /// Connects without writing: tells a live session from one whose process has exited.
-    pub fn probe(&self) -> Probe {
-        match std::os::unix::net::UnixStream::connect(&self.socket) {
-            Ok(_) => Probe::Alive,
-            Err(err) if is_gone(&err) => Probe::Gone,
-            Err(_) => Probe::Unknown,
+    /// Whether a wake can reach the session now: a Claude socket always may, a Codex thread
+    /// only while a TUI holds it in the app-server daemon.
+    pub async fn reachable(&self) -> bool {
+        matches!(self.target, Target::Claude { .. }) || self.probe().await == Probe::Alive
+    }
+
+    /// Tells a live session from one that ended, without waking it.
+    pub async fn probe(&self) -> Probe {
+        match &self.target {
+            Target::Claude { socket, .. } => match std::os::unix::net::UnixStream::connect(socket) {
+                Ok(_) => Probe::Alive,
+                Err(err) if is_gone(&err) => Probe::Gone,
+                Err(_) => Probe::Unknown,
+            },
+            Target::Codex { thread_id } => super::codex_wake::probe(thread_id).await,
         }
     }
 
-    /// Writes one user turn to the session, bounded so a stuck socket never holds the daemon.
+    /// Delivers one user turn to the session, bounded so a stuck target never holds the daemon.
     pub async fn push(&self, text: String) -> io::Result<()> {
-        let inbox = self.clone();
-        let write = tokio::task::spawn_blocking(move || inbox.write_notice(&text));
-        match tokio::time::timeout(PUSH_TIMEOUT, write).await {
-            Ok(Ok(result)) => result,
-            Ok(Err(join)) => Err(io::Error::other(join)),
-            Err(_) => Err(io::Error::new(io::ErrorKind::TimedOut, "session socket did not accept the notice")),
+        match &self.target {
+            Target::Claude { socket, token } => {
+                let (socket, token) = (socket.clone(), token.clone());
+                let write = tokio::task::spawn_blocking(move || write_notice(&socket, &token, &text));
+                match tokio::time::timeout(PUSH_TIMEOUT, write).await {
+                    Ok(Ok(result)) => result,
+                    Ok(Err(join)) => Err(io::Error::other(join)),
+                    Err(_) => Err(timed_out()),
+                }
+            }
+            Target::Codex { thread_id } => {
+                let start = super::codex_wake::start_turn(thread_id, &text);
+                tokio::time::timeout(CODEX_PUSH_TIMEOUT, start).await.unwrap_or_else(|_| Err(timed_out()))
+            }
         }
     }
+}
 
-    fn write_notice(&self, text: &str) -> io::Result<()> {
-        use std::io::Write;
-        let mut stream = std::os::unix::net::UnixStream::connect(&self.socket)?;
-        stream.set_write_timeout(Some(PUSH_TIMEOUT))?;
-        let auth = serde_json::json!({"type": "auth", "token": self.token});
-        let user = serde_json::json!({"type": "user", "message": {"role": "user", "content": text}});
-        writeln!(stream, "{auth}")?;
-        writeln!(stream, "{user}")?;
-        stream.shutdown(std::net::Shutdown::Write)
-    }
+fn claude_from_env() -> Option<Target> {
+    let socket = std::env::var_os(SOCKET_VAR).filter(|value| !value.is_empty())?;
+    let token = std::env::var(TOKEN_VAR).ok().filter(|value| !value.is_empty())?;
+    Some(Target::Claude { socket: PathBuf::from(socket), token })
+}
+
+fn codex_from_env() -> Option<Target> {
+    let thread_id = std::env::var(CODEX_THREAD_VAR).ok()?;
+    let plain = !thread_id.is_empty() && thread_id.len() <= 64
+        && thread_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    plain.then_some(Target::Codex { thread_id })
+}
+
+fn timed_out() -> io::Error {
+    io::Error::new(io::ErrorKind::TimedOut, "session did not accept the notice")
+}
+
+fn write_notice(socket: &std::path::Path, token: &str, text: &str) -> io::Result<()> {
+    use std::io::Write;
+    let mut stream = std::os::unix::net::UnixStream::connect(socket)?;
+    stream.set_write_timeout(Some(PUSH_TIMEOUT))?;
+    let auth = serde_json::json!({"type": "auth", "token": token});
+    let user = serde_json::json!({"type": "user", "message": {"role": "user", "content": text}});
+    writeln!(stream, "{auth}")?;
+    writeln!(stream, "{user}")?;
+    stream.shutdown(std::net::Shutdown::Write)
 }
 
 pub(crate) fn is_gone(err: &io::Error) -> bool {
@@ -141,8 +192,21 @@ pub(crate) async fn deliver(data: &str, inbox: Option<&Inbox>, session_id: Optio
     let Some(notice) = wake_notice(&message, session_id) else {
         return false;
     };
-    match inbox.push(notice).await {
+    let id = message["id"].as_str().unwrap_or_default();
+    settle(inbox.push(notice).await, id)
+}
+
+/// Accounts for one wake push. True when the session is gone.
+fn settle(result: io::Result<()>, id: &str) -> bool {
+    match result {
         Ok(()) => false,
+        // A Codex turn is still running (its Stop hook runs inside it): re-arm, so the daemon's
+        // tick wakes for this message once the turn has ended.
+        Err(err) if err.kind() == io::ErrorKind::WouldBlock => {
+            session::forget_woken(id);
+            session::mark_idle();
+            false
+        }
         Err(err) => {
             eprintln!("hiboss: session wake not delivered: {err}");
             is_gone(&err)
@@ -162,17 +226,21 @@ fn spool_line(data: &str) -> Option<String> {
     }
 }
 
-/// Stop: a boss message spooled after the turn's last tool call was never shown, so the
-/// session is woken for it now instead of waiting for the next one.
-pub(crate) async fn wake_for_unread_spool(session_id: Option<&str>) {
-    let (Some(inbox), Some(spool)) = (Inbox::from_env(), session::read_state(session::DAEMON_PENDING)) else {
-        return;
+/// A boss message spooled after the turn's last tool call was never shown, so the session is
+/// woken for it: at Stop, and on the daemon's tick while a refused Codex wake waits for its
+/// turn to end. True when the session is gone.
+pub(crate) async fn wake_for_unread_spool(inbox: &Inbox, session_id: Option<&str>) -> bool {
+    let Some(spool) = session::read_state(session::DAEMON_PENDING) else {
+        return false;
     };
     let mut messages = spool.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok());
-    if let Some(notice) = messages.find_map(|message| wake_notice(&message, session_id))
-        && let Err(err) = inbox.push(notice).await
-    {
-        eprintln!("hiboss: session wake not delivered: {err}");
+    let woken = messages.find_map(|message| {
+        let id = message["id"].as_str()?.to_owned();
+        Some((id, wake_notice(&message, session_id)?))
+    });
+    match woken {
+        Some((id, notice)) => settle(inbox.push(notice).await, &id),
+        None => false,
     }
 }
 

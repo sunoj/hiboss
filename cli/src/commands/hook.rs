@@ -1,4 +1,4 @@
-// Purpose: Provide the Claude Code hook orchestration for hiboss CLI events.
+// Purpose: Provide the Claude Code and Codex hook orchestration for hiboss CLI events.
 // Exports: HookArgs, HookEvent, run_inline(), run().
 // Dependencies: clap, crate::client, crate::config, crate::session, std::fs, std::process, std::time.
 
@@ -253,10 +253,14 @@ async fn run_stop() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// An idle Claude Code session keeps its daemon so a boss message can wake it through the
-/// session socket; without a socket nothing could wake it, so the daemon stops as before.
+/// An idle session keeps its daemon so a boss message can wake it (Claude Code through its
+/// socket, terminal Codex through the app-server); with no wake target the daemon stops as before.
 async fn park_listener() {
-    if super::daemon_wake::Inbox::from_env().is_none() {
+    let Some(inbox) = super::daemon_wake::Inbox::from_env() else {
+        stop_daemon();
+        return;
+    };
+    if !inbox.reachable().await {
         stop_daemon();
         return;
     }
@@ -264,5 +268,5 @@ async fn park_listener() {
     if let Err(err) = ensure_session_daemon() {
         eprintln!("hiboss: daemon start failed: {err}");
     }
-    super::daemon_wake::wake_for_unread_spool(session::read_session_id().as_deref()).await;
+    super::daemon_wake::wake_for_unread_spool(&inbox, session::read_session_id().as_deref()).await;
 }

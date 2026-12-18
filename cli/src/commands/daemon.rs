@@ -86,9 +86,16 @@ async fn run_daemon() -> Result<(), Box<dyn Error>> {
         note_wake::spawn(HiBossClient::new(&server, &key), inbox);
     }
     let mut backoff = RETRY_MIN;
+    let mut hosted = false;
     loop {
-        if inbox.as_ref().is_some_and(|inbox| inbox.probe() == Probe::Gone) {
-            break;
+        if let Some(inbox) = &inbox {
+            match inbox.probe().await {
+                Probe::Gone => break,
+                // A thread never held by a TUI is a Desktop session: keep spooling for its hook.
+                Probe::NotHosted if hosted => break,
+                Probe::Alive => hosted = true,
+                Probe::NotHosted | Probe::Unknown => {}
+            }
         }
         let (tx, mut rx) = tokio::sync::mpsc::channel::<sse::SseEvent>(32);
         let (url, k, client) = (sse_url.clone(), key.clone(), sse_client.clone());

@@ -6,6 +6,10 @@ use super::hook::HookEvent;
 use serde::Deserialize;
 use std::{error::Error, io::{Read, Write}, process::{Command, Stdio}};
 
+/// Variables that name a Claude Code session: runtime detection, attribution and its wake socket.
+const CLAUDE_IDENTITY: [&str; 5] = ["CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN"];
+
 #[derive(Deserialize)]
 struct Input {
     session_id: String,
@@ -31,7 +35,13 @@ pub(super) fn run(event: &HookEvent) -> Result<(), Box<dyn Error>> {
     // SessionStart reads Codex's `source` from the same JSON, so a compaction or resume of this
     // thread keeps its session; the other events read nothing from stdin.
     let forwards = name == "SessionStart";
-    let mut child = Command::new(std::env::current_exe()?)
+    let mut command = Command::new(std::env::current_exe()?);
+    // A Codex started from a Claude Code shell inherits that session's identity and socket;
+    // the lifecycle command must see only the Codex thread, or it acts for the Claude session.
+    for name in CLAUDE_IDENTITY {
+        command.env_remove(name);
+    }
+    let mut child = command
         .args(["hook", event])
         .env("HIBOSS_PROFILE", "codex")
         .env("CODEX_THREAD_ID", input.session_id)

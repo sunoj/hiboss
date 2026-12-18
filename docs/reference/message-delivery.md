@@ -11,11 +11,11 @@ Messages reach the agent through four layers:
 | **BgCheck** | Spawned by PostToolUse when TTL expired | Heartbeat + inbox count via HTTP (detached process) | Async |
 | **MCP SSE push** | Real-time SSE background listener | All messages (terminal-visible) | Real-time* |
 | **SessionStart hook** | New session start | All unread + starts daemon | Session gap |
-| **Session wake** | Daemon gets a boss message addressed to an idle Claude Code session | One fixed notice per idle period | ~2s |
+| **Session wake** | Daemon gets a boss message addressed to an idle Claude Code or terminal Codex session | One fixed notice per idle period | ~2s |
 
 *MCP `notifications/message` is displayed in terminal but NOT injected into agent context by Claude Code.
 
-**With daemon** (default): SSE daemon writes messages to local file → PostToolUse drains file on every tool call → near-instant delivery into agent context. An idle Claude Code session is woken through its messaging socket (see below).
+**With daemon** (default): SSE daemon writes messages to local file → PostToolUse drains file on every tool call → near-instant delivery into agent context. An idle Claude Code session is woken through its messaging socket, an idle terminal Codex session through the Codex app-server (see below).
 
 **Without daemon** (fallback): PostToolUse spawns a detached `bg-check` process when TTL expires — 30s for peer messages, 5min for boss urgent. The bg-check runs HTTP calls asynchronously without blocking the hook. Results are written to a local urgent file, picked up on the next PostToolUse call.
 
@@ -27,9 +27,9 @@ then `{"type":"user","message":{"role":"user","content":…}}`) starts a turn in
 Mid-turn it is added to the running turn. Claude Code labels it as a message from another
 session, not as user input. aid uses the same socket to report a settled task.
 
-- **Stop keeps the daemon when the session has a socket.** Stop fires at every turn
-  boundary, so it marks the session `idle` instead. A session without a socket (Codex, an
-  aid-dispatched agent, older Claude Code) cannot be woken, so Stop still stops its daemon.
+- **Stop keeps the daemon when the session can be woken.** Stop fires at every turn
+  boundary, so it marks the session `idle` instead. A session that cannot be woken (Codex
+  Desktop, an aid-dispatched agent, older Claude Code) still has its daemon stopped at Stop.
 - **What wakes it.** Only a `boss_to_agent` message whose `target_session_id` is exactly this
   session: a reply to an ask carries the asking session, so an untargeted boss message or a
   peer message only goes to the spool. The first such message in an idle period consumes the
@@ -43,11 +43,23 @@ session, not as user input. aid uses the same socket to report a settled task.
   redirected to a file would be the only one to see the answer. The hook shows each message
   id once even when both the daemon and the waiter spooled it.
 - **Stop checks the spool.** A boss message spooled after the turn's last tool call was never
-  shown, so Stop pushes its notice immediately.
+  shown, so Stop pushes its notice immediately. A Codex thread is still running its turn
+  while the Stop hook runs, so that wake is refused as busy; the daemon's 2 s tick retries it
+  once the thread is idle.
 - **Socket lifecycle.** The daemon records the socket path (never the token) in
   `daemon.socket`. SessionStart replaces a daemon that holds another process's socket, as
   after a resume. The daemon exits when connecting to the socket returns `ENOENT` or
   `ECONNREFUSED`, because the Claude Code process is gone.
+- **Codex.** Every plain `codex` TUI is hosted by the shared Codex app-server daemon. The
+  hiboss daemon of a Codex session (`CODEX_THREAD_ID` set by the hook adapter) runs
+  `codex app-server proxy`, which finds that daemon's socket, and speaks its JSON-RPC over
+  WebSocket: `initialize`, `thread/read`, then `turn/start` with the notice, only when the
+  status is `idle`. A `turn/start` on an active thread would steer it and cut its output off,
+  so a busy thread is never sent one. A thread the daemon does not hold (`notLoaded`) is a
+  Desktop or exec session: Stop stops its daemon as before. A daemon that saw its thread held
+  exits once it is no longer, as the TUI has closed. `daemon.socket` records
+  `codex-thread:<id>`. The app-server socket has no token, so the notice is the same fixed
+  text as for Claude Code. The protocol is marked experimental in Codex.
 - **Reconnects.** The server ends each stream after five minutes, and a new stream carries
   only messages created after it opens. A clean end therefore reconnects after 250 ms. Only
   a failed connect backs off from 5 s up to 60 s.
