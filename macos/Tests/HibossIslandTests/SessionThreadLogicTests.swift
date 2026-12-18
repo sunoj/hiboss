@@ -68,7 +68,7 @@ final class SessionThreadLogicTests: XCTestCase {
         XCTAssertEqual(value.needsYou.map(\.id), ["open"])
         XCTAssertEqual(value.conversation.map(\.id), ["answered", updates[0].id, "follow"])
         XCTAssertEqual(value.conversation[1].threads.map(\.id), updates.map(\.id))
-        XCTAssertEqual(value.days().first?.cards.count, 3)
+        XCTAssertEqual(value.days(value.conversation).first?.cards.count, 3)
     }
 
     func testEntriesKeepTheirOwnPlaceAndReactionsLeaveSendOrderIntact() {
@@ -148,12 +148,12 @@ final class SessionThreadLogicTests: XCTestCase {
         let recent = message("recent", minute: 0, agent: "Other")
         let followup = message("follow", minute: 1, parent: "old")
         let before = presentation([old, recent])
-        XCTAssertEqual(before.days().count, 2)
+        XCTAssertEqual(before.days(before.conversation).count, 2)
         XCTAssertEqual(ISODate.parse(before.conversation.first?.firstMessage.createdAt),
                        ISODate.parse(old.createdAt))
         let after = presentation([old, recent, followup])
-        XCTAssertEqual(after.days().count, 2)
-        XCTAssertEqual(after.days().map { $0.cards.map(\.id) }, [[old.id], [recent.id, followup.id]])
+        XCTAssertEqual(after.days(after.conversation).count, 2)
+        XCTAssertEqual(after.days(after.conversation).map { $0.cards.map(\.id) }, [[old.id], [recent.id, followup.id]])
         XCTAssertFalse(SessionThreadLogic.hasDetails(message("content", minute: 0,
             metadata: MessageMetadata(options: [], content: "Visible content"))))
     }

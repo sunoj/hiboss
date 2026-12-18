@@ -35048,6 +35048,7 @@
         }
       }
     },
+    "Show %lld earlier messages": {"localizations": {"en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "Show %lld earlier message"}}, "other": {"stringUnit": {"state": "translated", "value": "Show %lld earlier messages"}}}}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "显示更早的 %lld 条消息"}}, "ja": {"stringUnit": {"state": "translated", "value": "以前のメッセージを %lld 件表示"}}, "ko": {"stringUnit": {"state": "translated", "value": "이전 메시지 %lld개 보기"}}, "th": {"stringUnit": {"state": "translated", "value": "แสดงข้อความก่อนหน้า %lld ข้อความ"}}, "es": {"stringUnit": {"state": "translated", "value": "Mostrar %lld mensajes anteriores"}}, "hi": {"stringUnit": {"state": "translated", "value": "पहले के %lld संदेश दिखाएँ"}}, "ar": {"stringUnit": {"state": "translated", "value": "عرض %lld من الرسائل السابقة"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Mostrar %lld mensagens anteriores"}}, "fr": {"stringUnit": {"state": "translated", "value": "Afficher %lld messages précédents"}}, "ru": {"stringUnit": {"state": "translated", "value": "Показать более ранние сообщения: %lld"}}}},
     "Show a QR code here, approve it in HiBoss on a signed-in iPhone, then type the code the iPhone shows.": {
       "localizations": {
         "en": {

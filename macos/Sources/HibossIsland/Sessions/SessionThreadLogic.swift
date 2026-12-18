@@ -45,9 +45,10 @@ struct SessionThreadLogic {
         conversation = Self.cards(threads: threads, pinned: pinned, calendar: calendar)
     }
 
-    func days() -> [SessionConversationDay] {
+    /// `cards` grouped by the local day each starts on.
+    func days(_ cards: [SessionConversationCard]) -> [SessionConversationDay] {
         var days: [SessionConversationDay] = []
-        for card in conversation {
+        for card in cards {
             let date = calendar.startOfDay(for: ISODate.parse(card.firstMessage.createdAt) ?? .distantPast)
             if days.last?.id == date {
                 days[days.count - 1].cards.append(card)
