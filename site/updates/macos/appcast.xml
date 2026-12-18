@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.10.1</title>
-      <pubDate>Thu, 17 Dec 2026 17:26:18 +0000</pubDate>
-      <sparkle:shortVersionString>1.10.1</sparkle:shortVersionString>
-      <sparkle:version>202612180021</sparkle:version>
+      <title>Version 1.10.2</title>
+      <pubDate>Fri, 18 Dec 2026 09:11:19 +0000</pubDate>
+      <sparkle:shortVersionString>1.10.2</sparkle:shortVersionString>
+      <sparkle:version>202612181608</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ A session's conversation no longer goes blank when messages arrive while it is open, and it stays at the top while a decision is waiting for you. A questionnaire that takes long to reload now says so. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.10.1/HiBoss-Island-1.10.1.zip" sparkle:edSignature="xeH4JsQ9BGBgwfnFvFeByuhgANWNGE9p6GuBO6nGlMyTXPazUL5G+FwMgb/RtjsEFkDQ/mobZ/Vomfl/VNDmDA==" length="10601109" type="application/zip" />
+      <description><![CDATA[ A long session no longer opens on a blank conversation: it shows its newest messages, and earlier ones load a page at a time with “Show earlier messages”. Reading older messages is no longer interrupted when new ones arrive. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.10.2/HiBoss-Island-1.10.2.zip" sparkle:edSignature="rOj/FnPbzMAKVsMb5FOUHRvtSVSMTPQEk21PKgAuZQN0xPmj2qedkoLe3pSisLN325X21tqaXXA8+AUhuOSBBw==" length="10613267" type="application/zip" />
     </item>
   </channel>
 </rss>
