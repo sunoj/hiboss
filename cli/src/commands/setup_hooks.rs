@@ -12,7 +12,7 @@ pub(super) const EVENT_COMMANDS: &[(&str, &str)] = &[
     ("Stop", "stop"),
 ];
 
-pub use super::setup_hook_install::run_setup_hooks;
+pub use super::setup_hook_install::{Guidance, run_setup_hooks};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum SetupRuntime {

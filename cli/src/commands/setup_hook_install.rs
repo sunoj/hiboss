@@ -8,11 +8,20 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub fn run_setup_hooks(args: &SetupHooksArgs) -> Result<(), Box<dyn Error>> {
+/// What hook setup does with a guidance block that already exists in an instructions file.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Guidance {
+    /// `hiboss setup hooks`: the user may have edited the block; only a missing one is added.
+    KeepExisting,
+    /// Onboarding installs the current guidance in full.
+    Refresh,
+}
+
+pub fn run_setup_hooks(args: &SetupHooksArgs, guidance: Guidance) -> Result<(), Box<dyn Error>> {
     let paths = destinations(args)?;
     let mut failed = false;
     for path in paths {
-        match install(args, &path) {
+        match install(args, &path, guidance) {
             Ok(action) => {
                 let result = match action {
                     HookAction::Added => "hooks installed / refreshed",
@@ -49,7 +58,7 @@ fn destinations(args: &SetupHooksArgs) -> Result<Vec<PathBuf>, Box<dyn Error>> {
     Ok(vec![super::setup_hook_files::destination(args)?.0])
 }
 
-fn install(args: &SetupHooksArgs, path: &Path) -> Result<HookAction, Box<dyn Error>> {
+fn install(args: &SetupHooksArgs, path: &Path, guidance: Guidance) -> Result<HookAction, Box<dyn Error>> {
     let global = args.global || args.config_dir.is_some();
     let filename = match args.runtime {
         SetupRuntime::Codex => "hooks.json",
@@ -76,10 +85,14 @@ fn install(args: &SetupHooksArgs, path: &Path) -> Result<HookAction, Box<dyn Err
     } else {
         "CLAUDE.md"
     };
+    let path = path.join(instructions);
+    if !args.remove && guidance == Guidance::KeepExisting && super::setup_agents::has_managed_block(&path) {
+        return Ok(change.action);
+    }
     if args.runtime == SetupRuntime::Codex && !args.remove {
-        super::setup_agents::apply_profile_prompt_changes(&path.join(instructions), "codex")?;
+        super::setup_agents::apply_profile_prompt_changes(&path, "codex")?;
     } else {
-        super::setup_agents::apply_prompt_changes(&path.join(instructions), args.remove)?;
+        super::setup_agents::apply_prompt_changes(&path, args.remove)?;
     }
     Ok(change.action)
 }

@@ -68,6 +68,11 @@ fn managed_content(existing: &str, remove: bool) -> Result<String, Box<dyn Error
     Ok(format!("{}\n\n{}\n", updated.trim_end(), PROMPT.trim_end()))
 }
 
+/// Whether the file already holds a HiBoss guidance block, which hook setup leaves as it is.
+pub(crate) fn has_managed_block(path: &Path) -> bool {
+    fs::read_to_string(path).is_ok_and(|content| content.contains(BEGIN))
+}
+
 pub(crate) fn install_panel_guide() -> Result<(), Box<dyn Error>> {
     let home = dirs::home_dir().ok_or("Cannot find agent home directory")?;
     let guide = home.join(".config/hiboss/panel-agent-guide.md");
