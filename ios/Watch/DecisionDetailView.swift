@@ -8,6 +8,8 @@ struct DecisionDetailView: View {
     let id: String
     /// A notification button's option: the confirm sheet opens on it, and Send is still the boss's.
     var initialChoice: String?
+    /// Called once the confirm sheet opened on `initialChoice`, so it is offered only once.
+    var offered: () -> Void = {}
     @Environment(WatchStore.self) private var store
     @State private var pending: String?
     @State private var lastSeen: WatchDecision?
@@ -26,8 +28,9 @@ struct DecisionDetailView: View {
         }
         .onAppear {
             lastSeen = store.decision(id) ?? lastSeen
-            pending = WatchDemo.confirming
-                ?? initialChoice.flatMap { choice in store.decision(id)?.options.contains(choice) == true ? choice : nil }
+            let offer = initialChoice.flatMap { store.decision(id)?.options.contains($0) == true ? $0 : nil }
+            pending = WatchDemo.confirming ?? offer
+            if offer != nil { offered() }
         }
         .onChange(of: store.decision(id)) { _, decision in lastSeen = decision ?? lastSeen }
         .sheet(item: Binding(get: { pending.map(PendingChoice.init) }, set: { pending = $0?.choice })) { item in

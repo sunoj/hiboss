@@ -23,7 +23,7 @@ struct QueueView: View {
         .navigationDestination(for: WatchRoute.self) { route in
             switch route {
             case let .decision(id): DecisionDetailView(id: id)
-            case let .message(id, choice): MessageDetailView(id: id, choice: choice)
+            case let .message(id, choice, _): MessageDetailView(id: id, choice: choice)
             }
         }
     }

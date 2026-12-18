@@ -10,6 +10,8 @@ import WatchConnectivity
 final class WatchStore: NSObject {
     private(set) var snapshot: WatchSnapshot?
     private(set) var reachable = false
+    /// The session finished activating; until then reachability is not known.
+    private(set) var activated = false
     private(set) var refreshing = false
     private(set) var answers: [String: WatchAnswer] = [:]
     /// The time of the last answer this Watch sent, for the empty queue.
@@ -53,16 +55,22 @@ final class WatchStore: NSObject {
         }
     }
 
-    /// Shows a tapped notification's text at once and checks whether it is an open decision.
+    /// Shows a tapped notification's text at once, loads the message again and checks whether it
+    /// is an open decision. A complete copy is never replaced by a partial seed.
     func open(_ opening: WatchOpening) {
-        if let seed = opening.seed, messages[seed.id] == nil { messages[seed.id] = seed }
+        if let seed = opening.seed, seed.complete || messages[seed.id]?.complete != true {
+            messages[seed.id] = seed
+        }
+        if messageLoads[opening.messageID] != .loading { messageLoads[opening.messageID] = nil }
         refresh()
     }
 
-    /// Asks the iPhone for the whole message, once it answers; a failure is retried on the next call.
+    /// Asks the iPhone for the whole message; a failure is retried on the next call. Before the
+    /// session is active nothing is decided yet: the call made when it is reachable loads it.
     func loadMessage(_ id: String) {
-        guard !WatchDemo.isActive, messageLoads[id] != .loading, messageLoads[id] != .loaded else { return }
-        guard WCSession.default.activationState == .activated, WCSession.default.isReachable,
+        guard !WatchDemo.isActive, messageLoads[id] != .loading, messageLoads[id] != .loaded,
+              WCSession.default.activationState == .activated else { return }
+        guard WCSession.default.isReachable,
               let payload = try? WatchWire.encode(WatchMessageRequest(messageID: id)) else {
             messageLoads[id] = .failed
             return
@@ -206,6 +214,7 @@ extension WatchStore: WCSessionDelegate {
         Task { @MainActor in
             self.receive(context.values)
             self.reachable = reachable
+            self.activated = true
             self.refresh()
         }
     }

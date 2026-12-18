@@ -17,7 +17,7 @@ enum WatchDemo {
     static var initialPath: [WatchRoute] {
         guard isActive else { return [] }
         if let id = environment["HIBOSS_WATCH_DEMO_OPEN"] { return [.decision(id)] }
-        return message.map { [.message($0.id, choice: nil)] } ?? []
+        return message.map { [.message($0.id, choice: nil, serial: UUID())] } ?? []
     }
 
     /// An ordinary message opened as from a notification (HIBOSS_WATCH_DEMO_MESSAGE=demo-note).

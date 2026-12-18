@@ -8,11 +8,13 @@ struct MessageDetailView: View {
     let id: String
     let choice: String?
     @Environment(WatchStore.self) private var store
+    /// The notification button's option opens the confirm sheet once, not on every rebuild.
+    @State private var choiceOffered = false
 
     var body: some View {
         Group {
             if store.decision(id) != nil || store.answers[id] != nil {
-                DecisionDetailView(id: id, initialChoice: choice)
+                DecisionDetailView(id: id, initialChoice: choiceOffered ? nil : choice) { choiceOffered = true }
             } else if let message = store.messages[id] {
                 ScrollView { MessageText(message: message, load: store.messageLoads[id]) }
             } else if store.messageLoads[id] == .failed {
@@ -22,7 +24,7 @@ struct MessageDetailView: View {
                 ProgressView()
             }
         }
-        .task(id: store.reachable) { store.loadMessage(id) }
+        .task(id: [store.activated, store.reachable]) { store.loadMessage(id) }
     }
 }
 
