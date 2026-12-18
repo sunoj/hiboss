@@ -87,6 +87,9 @@ fn install(args: &SetupHooksArgs, path: &Path, guidance: Guidance) -> Result<Hoo
     };
     let path = path.join(instructions);
     if !args.remove && guidance == Guidance::KeepExisting && super::setup_agents::has_managed_block(&path) {
+        if args.runtime == SetupRuntime::Codex {
+            super::setup_agents::ensure_profile_line(&path, "codex")?;
+        }
         return Ok(change.action);
     }
     if args.runtime == SetupRuntime::Codex && !args.remove {

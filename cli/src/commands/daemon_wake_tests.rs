@@ -53,6 +53,18 @@ fn an_unusual_id_is_never_interpolated() {
     assert!(!text.contains("bad id") && text.contains("hiboss inbox"), "{text}");
 }
 
+/// A child process another test spawns can inherit the listener (macOS marks it close-on-exec
+/// only after creating it) and keep it open until that child exits.
+async fn gone_soon(inbox: &Inbox) -> bool {
+    for _ in 0..40 {
+        if inbox.probe().await == Probe::Gone {
+            return true;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    false
+}
+
 #[tokio::test]
 async fn push_writes_auth_then_one_user_turn_and_probe_tells_gone() {
     // A short path: Unix socket paths are limited to about 104 bytes.
@@ -74,7 +86,7 @@ async fn push_writes_auth_then_one_user_turn_and_probe_tells_gone() {
     assert_eq!(lines[1]["type"], "user");
     assert_eq!(lines[1]["message"], json!({"role": "user", "content": "hello"}));
     // The listener is closed and the file left behind, as after a Claude Code crash.
-    assert_eq!(inbox.probe().await, Probe::Gone);
+    assert!(gone_soon(&inbox).await, "a closed listener still accepts");
     std::fs::remove_file(&socket).unwrap();
     assert_eq!(inbox.probe().await, Probe::Gone);
     assert!(inbox.push("again".into()).await.is_err_and(|err| is_gone(&err)));

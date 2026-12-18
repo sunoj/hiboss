@@ -239,7 +239,17 @@ fn codex_hook_installation_keeps_an_edited_guidance_block_and_adds_a_missing_one
     let command = ["setup", "hooks", "--runtime", "codex", "--global"];
     let installed = fixture.run(&fixture.repo, &command, &environment);
     assert_eq!(installed.code, 0, "{}", installed.stderr);
-    assert_eq!(std::fs::read_to_string(&agents).expect("kept"), edited);
+    // The edited text stays; only the missing Codex profile line is added, once.
+    let profile = "- For this runtime, prefix every HiBoss command with `HIBOSS_PROFILE=codex`.\n";
+    let kept = edited.replace("<!-- hiboss:panels:end -->", &format!("{profile}<!-- hiboss:panels:end -->"));
+    assert_eq!(std::fs::read_to_string(&agents).expect("kept"), kept);
+    let repeated = fixture.run(&fixture.repo, &command, &environment);
+    assert_eq!(repeated.code, 0, "{}", repeated.stderr);
+    assert_eq!(std::fs::read_to_string(&agents).expect("repeated"), kept);
+    // Damaged markers are reported, not silently kept.
+    std::fs::write(&agents, "# Rules\n<!-- hiboss:panels:begin -->\nhalf a block\n").expect("damaged");
+    let damaged = fixture.run(&fixture.repo, &command, &environment);
+    assert_ne!(damaged.code, 0, "damaged guidance was accepted");
     std::fs::write(&agents, "# Rules\n").expect("no block");
     let added = fixture.run(&fixture.repo, &command, &environment);
     assert_eq!(added.code, 0, "{}", added.stderr);
