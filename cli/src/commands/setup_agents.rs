@@ -68,9 +68,28 @@ fn managed_content(existing: &str, remove: bool) -> Result<String, Box<dyn Error
     Ok(format!("{}\n\n{}\n", updated.trim_end(), PROMPT.trim_end()))
 }
 
-/// Whether the file already holds a HiBoss guidance block, which hook setup leaves as it is.
+/// Whether the file holds one well-formed HiBoss guidance block, which hook setup leaves as it
+/// is. Damaged markers fall through to the path that reports them.
 pub(crate) fn has_managed_block(path: &Path) -> bool {
-    fs::read_to_string(path).is_ok_and(|content| content.contains(BEGIN))
+    let Ok(content) = fs::read_to_string(path) else { return false };
+    let (starts, ends) = (content.matches(BEGIN).count(), content.matches(END).count());
+    starts == 1 && ends == 1 && content.find(BEGIN) < content.find(END)
+}
+
+/// Adds the runtime's profile line to a kept block that lacks it, changing nothing else.
+pub(crate) fn ensure_profile_line(path: &Path, profile: &str) -> Result<(), Box<dyn Error>> {
+    let mut content = fs::read_to_string(path)?;
+    let line = profile_line(profile);
+    if content.contains(&line) {
+        return Ok(());
+    }
+    let end = content.find(END).ok_or("Missing HiBoss guidance marker")?;
+    content.insert_str(end, &line);
+    write_atomic(path, &content)
+}
+
+fn profile_line(profile: &str) -> String {
+    format!("- For this runtime, prefix every HiBoss command with `HIBOSS_PROFILE={profile}`.\n")
 }
 
 pub(crate) fn install_panel_guide() -> Result<(), Box<dyn Error>> {
@@ -91,9 +110,7 @@ pub(crate) fn apply_profile_prompt_changes(path: &Path, profile: &str) -> Result
     let existing = if path.exists() { fs::read_to_string(path)? } else { String::new() };
     let mut content = managed_content(&existing, false)?;
     let end = content.find(END).ok_or("Missing HiBoss guidance marker")?;
-    content.insert_str(end, &format!(
-        "- For this runtime, prefix every HiBoss command with `HIBOSS_PROFILE={profile}`.\n"
-    ));
+    content.insert_str(end, &profile_line(profile));
     write_atomic(path, &content)?;
     Ok(())
 }
