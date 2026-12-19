@@ -1,5 +1,5 @@
 // Closing an ask without choosing an option: the reasons, their reply bodies, and the API call.
-// Exports: DismissReason and HibossAPI.dismiss(_:reason:).
+// Exports: DismissReason, AskDismissing and HibossAPI.dismiss(_:reason:).
 // Dependencies: HibossAPI request helpers and BossMessageJWS; bodies mirror server/src/ask-dismissal.ts.
 
 import Foundation
@@ -21,9 +21,29 @@ public enum DismissReason: String, CaseIterable, Codable, Sendable {
             "Dismissed without an answer: the question no longer applies. No option was chosen."
         }
     }
+
+    /// The menu item that dismisses with this reason.
+    public var label: String {
+        switch self {
+        case .skip: kitL("Skip this question")
+        case .noneFit: kitL("None of these fit")
+        case .notApplicable: kitL("No longer applies")
+        }
+    }
+
+    /// The settled ask's one-line outcome, e.g. "Dismissed · None of these fit".
+    public var outcomeTitle: String { kitL("Dismissed · \(label)") }
+
+    /// The control that offers the reasons.
+    public static var menuTitle: String { kitL("Dismiss") }
 }
 
-extension HibossAPI {
+/// Closes an ask without an answer; HibossAPI is the only live conformer.
+public protocol AskDismissing: Sendable {
+    func dismiss(_ messageID: MessageID, reason: DismissReason) async throws -> ReplyOutcome
+}
+
+extension HibossAPI: AskDismissing {
     /// Closes an open ask without an answer. 409 means another device already resolved it.
     public func dismiss(_ messageID: MessageID, reason: DismissReason) async throws -> ReplyOutcome {
         let endpoint = messageEndpoint(messageID).appendingPathComponent("dismiss")
