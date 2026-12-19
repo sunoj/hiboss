@@ -10,23 +10,26 @@ struct ResolvedBanner: View {
     var date: Date? = nil
     var optionDescription: String? = nil
 
+    private var neutral: Bool { settlement.isAutoDefault || settlement.dismissed != nil }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Label {
-                if settlement.isAutoDefault { Text(verbatim: AnswerAttribution.defaultPicked) }
+                if let reason = settlement.dismissed { Text(verbatim: reason.outcomeTitle) }
+                else if settlement.isAutoDefault { Text(verbatim: AnswerAttribution.defaultPicked) }
                 else { Text("You chose \(settlement.answer)") }
             } icon: { Image(systemName: settlement.symbol) }
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(settlement.isAutoDefault ? Theme.ink2 : Theme.positive)
+                .foregroundStyle(neutral ? Theme.ink2 : Theme.positive)
             if settlement.isAutoDefault { Text(verbatim: settlement.answer).font(.subheadline) }
-            OptionDescriptionText(text: optionDescription)
+            if settlement.dismissed == nil { OptionDescriptionText(text: optionDescription) }
             HStack {
                 settlement.attribution
                 if let date { RecordedTimeText(date: date) }
             }.font(.caption).foregroundStyle(Theme.ink2)
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(settlement.isAutoDefault ? Theme.surface2 : Theme.settledSoft,
+        .background(neutral ? Theme.surface2 : Theme.settledSoft,
                     in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }

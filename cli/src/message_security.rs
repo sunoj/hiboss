@@ -57,9 +57,11 @@ struct SignedPayload {
     boss_id: String,
     action: SignedAction,
     body: String,
-    /// A form answer's typed values; `ask` returns them, so they must be the signed ones.
-    #[serde(default)]
+    #[serde(default)] // A form answer's typed values; `ask` returns them.
     answers: Option<Value>,
+    /// A dismissal's reason; signed_answers::check compares it with the stored marker.
+    #[serde(default)]
+    dismiss: Option<String>,
 }
 
 pub fn verify_message(message: &Message) -> Result<MessageAssurance, MessageVerificationError> {
@@ -214,10 +216,8 @@ fn validate_payload(
     if message.reply_to.as_deref() != Some(payload.action.message_id.as_str()) {
         return Err(fail(message, "signed reply target mismatch"));
     }
-    let stored_answers = message.metadata.as_ref().and_then(|metadata| metadata.get("answers"));
-    if !crate::signed_answers::same_answers(stored_answers, payload.answers.as_ref()) {
-        return Err(fail(message, "signed answers mismatch"));
-    }
+    crate::signed_answers::check(message.metadata.as_ref(), payload.answers.as_ref(), payload.dismiss.as_deref())
+        .map_err(|detail| fail(message, detail))?;
     let actor_id = object(provenance.get("actor")).and_then(|actor| string(actor, "id"));
     if actor_id != Some(payload.boss_id.as_str()) {
         return Err(fail(message, "signed boss identity mismatch"));

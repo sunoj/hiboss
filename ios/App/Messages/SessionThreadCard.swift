@@ -35,7 +35,9 @@ struct SessionConversation: View {
                         SessionThreadCard(card: card, store: store, notes: notes, sessionAgent: sessionAgent)
                     case let .entry(thread, entry):
                         VStack(alignment: .leading, spacing: Space.xs) {
-                            Label(thread.message.messageText.title, systemImage: "arrowshape.turn.up.left")
+                            Label { Text(verbatim: thread.message.messageText.title) } icon: {
+                                Image(systemName: "arrowshape.turn.up.left")
+                            }
                                 .font(.caption).foregroundStyle(Theme.ink2).lineLimit(1)
                             SessionThreadCard(card: .init(threads: [thread]), store: store, notes: notes)
                                 .entryRow(entry, root: thread.message)
@@ -202,7 +204,7 @@ struct SessionThreadCard: View {
 
     private func settlement(_ reply: HistoryMessage, root: HistoryMessage) -> DecisionSettlement? {
         var result = DecisionSettlement(reply: reply)
-        if root.metadata?.isExpired == true { result?.isAutoDefault = true }
+        if result?.dismissed == nil, root.metadata?.isExpired == true { result?.isAutoDefault = true }
         return result
     }
 }

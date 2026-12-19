@@ -11,7 +11,7 @@ const MESSAGE_TYPE = 'hiboss-agent-message+jws';
 const SERVER_OWNED = new Set([
   'provenance', 'source', 'boss_id', 'boss_name', 'auto_default', 'ask_deadline',
   'options', 'file_url', 'options_resolved', 'options_expired', 'selected_option', 'reactions',
-  'telegram_message_id', 'telegram_chat_id', 'discord_message_id', 'delivery_results', 'delivery_error',
+  'telegram_message_id', 'telegram_chat_id', 'discord_message_id', 'delivery_results', 'delivery_error', 'dismissed',
 ]);
 
 export interface AgentSigner { readonly key: CryptoKey; readonly keyId: string; readonly agentId: string }

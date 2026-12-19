@@ -72,6 +72,8 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
     public let answers: PanelValue?
     /// On an integration message: the server's fill/alert/status class; nil on older or text-only messages.
     public let channelClass: BotChannelClass?
+    /// On a dismissal reply and on the ask it closed: why the boss chose no option.
+    public let dismissed: DismissReason?
 
     /// A message that offers options is never a form ask (the server's rule too), so an older ask
     /// with a coincidental `form` key keeps its buttons.
@@ -100,6 +102,7 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         case formValue = "form"
         case answers
         case channelClass = "channel"
+        case dismissed
     }
 
     public init(
@@ -119,7 +122,8 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         reactions: [MessageReaction] = [],
         formValue: PanelValue? = nil,
         answers: PanelValue? = nil,
-        channelClass: BotChannelClass? = nil
+        channelClass: BotChannelClass? = nil,
+        dismissed: DismissReason? = nil
     ) {
         self.reactions = MessageReaction.unique(reactions)
         self.options = options
@@ -138,6 +142,7 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         self.formValue = formValue
         self.answers = answers
         self.channelClass = channelClass
+        self.dismissed = dismissed
     }
 
     public init(from decoder: Decoder) throws {
@@ -165,6 +170,7 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         formValue = try? values.decodeIfPresent(PanelValue.self, forKey: .formValue)
         answers = try? values.decodeIfPresent(PanelValue.self, forKey: .answers)
         channelClass = try? values.decodeIfPresent(BotChannelClass.self, forKey: .channelClass)
+        dismissed = try? values.decodeIfPresent(DismissReason.self, forKey: .dismissed)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -188,6 +194,7 @@ public struct MessageMetadata: Codable, Equatable, Sendable {
         try values.encodeIfPresent(formValue, forKey: .formValue)
         try values.encodeIfPresent(answers, forKey: .answers)
         try values.encodeIfPresent(channelClass, forKey: .channelClass)
+        try values.encodeIfPresent(dismissed, forKey: .dismissed)
     }
 
     public func optionDescription(for label: String) -> String? {

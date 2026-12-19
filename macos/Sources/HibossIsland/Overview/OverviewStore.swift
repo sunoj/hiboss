@@ -33,7 +33,8 @@ final class OverviewStore: ObservableObject {
 
     deinit { expirationTask?.cancel() }
 
-    func answer(_ text: String, for id: MessageID, message: HistoryMessage? = nil,
+    /// `dismissed` marks the local placeholder reply as a dismissal until history replaces it.
+    func answer(_ text: String, for id: MessageID, message: HistoryMessage? = nil, dismissed: DismissReason? = nil,
                 using send: (String, MessageID) async -> ReplyFeedback?) async -> ReplyFeedback? {
         guard let target = snapshot.history.first(where: { $0.id == id }) ?? message,
               snapshot.answerability.permitsReply(to: target) else { return .alreadyResolved }
@@ -50,7 +51,7 @@ final class OverviewStore: ObservableObject {
             settled.append(HistoryMessage(id: MessageID(rawValue: "local-reply:\(id.rawValue)"),
                 body: text.trimmingCharacters(in: .whitespacesAndNewlines), direction: "boss_to_agent",
                 status: "sent", priority: "normal", replyTo: id.rawValue,
-                metadata: MessageMetadata(options: [], source: "macos"),
+                metadata: MessageMetadata(options: [], source: "macos", dismissed: dismissed),
                 createdAt: ISO8601DateFormatter().string(from: .now), targetSessionId: target.sessionId))
         }
         update(history: settled, live: live, health: health, coverageComplete: coverageComplete,

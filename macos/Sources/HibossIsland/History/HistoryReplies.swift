@@ -15,8 +15,8 @@ struct HistoryReplies: View, Equatable {
                     Rectangle().fill(Color(nsColor: .separatorColor)).frame(width: 1)
                     VStack(alignment: .leading, spacing: 4) {
                         attribution(reply)
-                        Text(reply.body).font(.body).textSelection(.enabled)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Text(reply.metadata?.dismissed?.outcomeTitle ?? reply.body).font(.body)
+                            .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -29,6 +29,8 @@ struct HistoryReplies: View, Equatable {
         HStack(spacing: 6) {
             if reply.metadata?.isAutoDefault == true {
                 Label(AnswerAttribution.autoSelected, systemImage: "clock.arrow.circlepath")
+            } else if reply.metadata?.dismissed != nil {
+                Label(L("Me"), systemImage: "xmark.circle")
             } else {
                 Text(L("Me"))
             }

@@ -12,6 +12,15 @@ struct SessionBubbleStyle: Equatable {
     var showsSender: Bool
 }
 
+extension SessionEvent {
+    var dismissalReason: DismissReason? {
+        guard kind == "message", direction == "boss_to_agent",
+              let raw = payload?.objectValue?["metadata"]?.objectValue?["dismissed"]?.stringValue
+        else { return nil }
+        return DismissReason(rawValue: raw)
+    }
+}
+
 enum SessionTranscriptItem: Identifiable, Equatable {
     case time(id: String, date: Date)
     case bubble(SessionEvent, SessionBubbleStyle)
@@ -21,6 +30,7 @@ enum SessionTranscriptItem: Identifiable, Equatable {
     case notice(SessionEvent)
     /// The server's timeout default (`auto_default: true`): never drawn as the boss's bubble.
     case automatic(SessionEvent)
+    case dismissal(SessionEvent, DismissReason)
 
     var id: String {
         switch self {
@@ -28,7 +38,7 @@ enum SessionTranscriptItem: Identifiable, Equatable {
         case let .bubble(event, _): return event.id
         case let .steps(id, _): return id
         case let .notice(event): return event.id
-        case let .automatic(event): return event.id
+        case let .automatic(event), let .dismissal(event, _): return event.id
         }
     }
 }
@@ -58,7 +68,7 @@ enum SessionTranscriptLayout {
     }
 
     static func isBubble(_ event: SessionEvent) -> Bool {
-        event.kind == "message" && !event.isAutoDefaultReply
+        event.kind == "message" && !event.isAutoDefaultReply && event.dismissalReason == nil
     }
 
     static func isOutgoing(_ event: SessionEvent) -> Bool {
@@ -122,6 +132,10 @@ extension SessionTranscriptLayout {
     ) {
         if event.kind == "error" {
             result.append(.notice(event))
+            return
+        }
+        if let reason = event.dismissalReason {
+            result.append(.dismissal(event, reason))
             return
         }
         if event.kind == "message", event.isAutoDefaultReply {

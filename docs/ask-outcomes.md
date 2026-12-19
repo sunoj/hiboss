@@ -16,6 +16,7 @@ message pre-warning to preserve a parseable stdout stream.
 | --- | --- | --- | --- |
 | `reply` | A decision reply was returned without the automatic-default flag | Returned message ID | String if supplied by reply metadata, otherwise null |
 | `auto_default` | The server produced a timeout-default reply | Returned message ID | null |
+| `dismissed` | The boss closed the ask without choosing an option | Returned message ID | null |
 | `local_default` | Polling returned no replies and the CLI used its configured fallback | null | null |
 | `timeout` | Polling returned no replies and no default was configured | null | null |
 
@@ -46,6 +47,19 @@ that times out expires once without an answer, so its outcome is `local_default`
 A later ask does not close an earlier open ask. Each ask waits until it is answered or its own
 deadline passes. A waiting CLI reports `local_default` or `timeout` only for that ask.
 
+## Dismissals
+
+A boss can close an open ask to the boss without choosing: `skip` (chose not to answer),
+`none_fit` (none of the options fit) or `not_applicable` (the question no longer applies). The
+reply row carries server-owned `metadata.dismissed`, and its body is fixed English text that
+says no option was chosen, so an older CLI that reports it as `reply` still shows a body that
+reads as no choice. JSON results add `dismiss_reason`. A dismissal never carries an action and
+authorizes nothing; an agent that still needs a decision asks again with better options.
+
+When the boss signed the reply, the signed payload carries `dismiss` and the CLI and MCP reject
+a stored `dismissed` that differs from it, is missing, or was added to a reply that signed none.
+The signature keeps `action.kind: "reply"`, so older CLIs still verify it.
+
 `reply` deliberately does not mean human approval. An Agent can be a Boss, and
 provenance and authorization must be checked in the actual execution context.
 An explicit reply that happens to equal the default remains `reply`.
@@ -66,7 +80,8 @@ codes. Consumers must inspect the outcome rather than infer approval from exit 0
 
 ## Release order
 
-Deploy the Worker before or together with the CLI. The decision read (`?replies=decisions`),
+Deploy the Worker before the apps that offer Dismiss: an older Worker answers
+`POST …/dismiss` with 404, so nothing is stored. Deploy it before or together with the CLI. The decision read (`?replies=decisions`),
 the closing rule and the boss inbox guards are server-side. A new CLI against an older Worker
 gets every reply from its final read and filters them itself, so its outcomes stay correct, but
 nothing the CLI does can stop a boss-agent answering its own ask on an older Worker. The reply
@@ -83,7 +98,7 @@ request and its signed payload are unchanged, so either CLI works with either Wo
 
 The ask tool returns the answer in text and adds `structuredContent` with
 `message_id`, `reply_id`, `outcome`, and `body`. MCP does not configure a local
-fallback, so its outcomes are `reply`, `auto_default`, and `timeout`.
+fallback, so its outcomes are `reply`, `auto_default`, `dismissed`, and `timeout`.
 
 Automatic-default markers also appear in SSE channel content, inbox, and search
 formatting. Signature verification runs on the original message before display

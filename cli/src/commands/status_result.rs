@@ -2,7 +2,7 @@
 // Exports: StatusReport, ReplyReport, ReplyOutcome (serializable) and StatusReport::text().
 // Dependencies: serde, serde_json, crate::types::Message, crate::message_security.
 
-use super::ask_result::answers;
+use super::ask_result::{answers, dismiss_reason};
 use crate::message_security::assurance_label;
 use crate::types::{Message, PushOutcome};
 use serde::Serialize;
@@ -16,6 +16,8 @@ const AUTO_DEFAULT_NOTE: &str =
 pub(crate) enum ReplyOutcome {
     Reply,
     AutoDefault,
+    /// The boss closed the ask without choosing an option.
+    Dismissed,
     /// A row that cannot answer the ask, such as the asker's own follow-up or a forward copy.
     NotAnAnswer,
 }
@@ -63,7 +65,8 @@ impl ReplyReport {
     pub(crate) fn from_reply(reply: &Message, is_answer: bool) -> Self {
         let automatic =
             metadata_field(reply, "auto_default").and_then(Value::as_bool) == Some(true);
-        let action = if automatic || !is_answer {
+        let dismissed = is_answer && dismiss_reason(reply).is_some();
+        let action = if automatic || dismissed || !is_answer {
             None
         } else {
             metadata_field(reply, "action")
@@ -72,6 +75,8 @@ impl ReplyReport {
         };
         let outcome = if automatic {
             ReplyOutcome::AutoDefault
+        } else if dismissed {
+            ReplyOutcome::Dismissed
         } else if is_answer {
             ReplyOutcome::Reply
         } else {
@@ -96,6 +101,10 @@ impl ReplyReport {
         match self.outcome {
             ReplyOutcome::AutoDefault => format!(
                 "Reply {} [auto_default]: {body}\n{source}  {AUTO_DEFAULT_NOTE}\n",
+                self.reply_id
+            ),
+            ReplyOutcome::Dismissed => format!(
+                "Reply {} [dismissed]: {body}\n{source}  No option was chosen; act on none of them.\n",
                 self.reply_id
             ),
             ReplyOutcome::NotAnAnswer => format!(

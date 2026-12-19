@@ -24,7 +24,11 @@ type OptionReplyParent = Pick<MessageRow,
  * `allowExpired` admits an ask past its deadline (the timeout default). `announce` receives the
  * committed resolution: request routes pass deferredAnnounce, the cron sweep its collector.
  */
-export interface ClaimOptions { allowExpired?: boolean; announce?: Announce; formAnswered?: boolean; channelBoss?: string }
+export interface ClaimOptions {
+  allowExpired?: boolean; announce?: Announce; formAnswered?: boolean; channelBoss?: string;
+  /** A dismissal closes a form ask too: it answers nothing, so no form answer is owed. */
+  dismissed?: boolean;
+}
 
 /**
  * Persists an ask answer only if its conditional insert wins.
@@ -44,11 +48,11 @@ export async function persistOptionReply(
   insertSql: string,
   insertBinds: readonly unknown[],
   sessionId: string | null,
-  { allowExpired = false, announce = announceResolution, formAnswered = false, channelBoss }: ClaimOptions = {},
+  { allowExpired = false, announce = announceResolution, formAnswered = false, channelBoss, dismissed = false }: ClaimOptions = {},
 ): Promise<OptionClaimResult> {
   const options = parseOptions(parent.metadata);
   if (!allowFreeText && !options?.includes(choice)) return { kind: 'invalid_choice' };
-  if (!formAnswered && parent.direction === 'agent_to_boss' && askFormOf(parent.metadata)) return { kind: 'form_required' };
+  if (!formAnswered && !dismissed && parent.direction === 'agent_to_boss' && askFormOf(parent.metadata)) return { kind: 'form_required' };
   const isAsk = parent.direction === 'agent_to_boss' && (parent.mode === 'blocking' || options !== null);
   if (!isAsk) {
     const reply = await insertMessageWithEvent(env, insertSql, insertBinds, sessionId);

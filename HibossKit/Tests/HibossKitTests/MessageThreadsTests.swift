@@ -26,6 +26,16 @@ final class MessageThreadsTests: XCTestCase {
         XCTAssertEqual(ThreadOutcome(reply: answer), .autoSelected(option: "Hold"))
     }
 
+    func testDismissalIsNeitherAChoiceNorAFreeTextReply() {
+        let answer = HistoryMessage(id: MessageID(rawValue: "d"), body: DismissReason.noneFit.replyBody,
+                                    agentName: "worker", direction: "boss_to_agent", status: "sent",
+                                    priority: "normal", replyTo: "q",
+                                    metadata: MessageMetadata(options: [], source: "ios", dismissed: .noneFit),
+                                    createdAt: "2026-10-08T10:01:00Z")
+        let thread = MessageThread(message: question(), replies: [answer])
+        XCTAssertEqual(thread.outcome, .dismissed(reason: .noneFit, source: "ios"))
+    }
+
     func testParentOptionsExpiredOverridesUnmarkedReply() {
         let thread = MessageThread(message: question(optionsExpired: true),
                                    replies: [reply("r", body: "Hold")])

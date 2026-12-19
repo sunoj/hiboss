@@ -14,6 +14,7 @@ struct ResolvedBanner: View {
         case let .chosen(option, _): return L("You chose \(option)")
         case .autoSelected: return AnswerAttribution.defaultPicked
         case .replied: return L("You replied")
+        case let .dismissed(reason, _): return reason.outcomeTitle
         case .expired: return L("Expired without an answer")
         case .none:
             if message?.metadata?.isExpired == true, message?.defaultOption != nil {
@@ -42,6 +43,12 @@ struct ResolvedBanner: View {
         }
     }
 
+    /// A dismissal chose nothing, so it keeps the neutral style with its own glyph.
+    private var symbol: String {
+        if case .dismissed = outcome { return "xmark.circle" }
+        return recorded ? "checkmark.circle" : "clock"
+    }
+
     /// Where the answer came from; this Mac is left unnamed.
     private var source: String? {
         guard recorded else { return nil }
@@ -58,8 +65,7 @@ struct ResolvedBanner: View {
         if let title = Self.title(for: outcome, message: thread.message) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    Label(Self.line(title: title, source: source),
-                        systemImage: recorded ? "checkmark.circle" : "clock")
+                    Label(Self.line(title: title, source: source), systemImage: symbol)
                     if let date = thread.newestReply.flatMap({ ISODate.parse($0.createdAt) }) {
                         TimelineView(.periodic(from: .now, by: 60)) { tick in
                             Text(verbatim: " · " + SharedTimestamp.string(date, now: tick.date))

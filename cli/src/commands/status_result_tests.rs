@@ -20,6 +20,16 @@ fn explicit_auto_default_drops_the_stored_action() {
 }
 
 #[test]
+fn a_dismissal_is_not_a_reply_and_carries_no_action() {
+    let reply = ReplyReport::from_reply(&message(json!({
+        "id": "r1", "body": "Dismissed", "metadata": {"dismissed": "none_fit", "action": "deploy"},
+    })), true);
+    assert_eq!(reply.outcome, ReplyOutcome::Dismissed);
+    assert_eq!(reply.action, None);
+    assert!(reply.text().contains("[dismissed]") && reply.text().contains("No option was chosen"));
+}
+
+#[test]
 fn non_boolean_auto_default_is_not_a_discriminator() {
     let reply = ReplyReport::from_reply(&message(json!({
         "id": "r1", "body": "Approve", "metadata": {"auto_default": "true", "action": "deploy"},

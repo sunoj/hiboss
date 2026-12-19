@@ -33,6 +33,54 @@ struct MessageSigningTests {
         let signatureData = try #require(Data(base64URLEncoded: segments[2]))
         let signature = try P256.Signing.ECDSASignature(rawRepresentation: signatureData)
         #expect(provider.key.publicKey.isValidSignature(signature, for: input))
+        #expect(payload["dismiss"] == nil)
+    }
+
+    @Test func signedDismissalCarriesTheReasonAndCanonicalBody() throws {
+        let reason = DismissReason.noneFit
+        let compact = try BossMessageJWS.signedReply(
+            body: reason.replyBody, parentMessageID: "parent-1",
+            provider: SoftwareSignatureProvider(), dismiss: reason
+        )
+        let segment = String(compact.split(separator: ".")[1])
+        let payloadData = try #require(Data(base64URLEncoded: segment))
+        let payload = try #require(JSONSerialization.jsonObject(with: payloadData) as? [String: Any])
+        #expect(payload["dismiss"] as? String == "none_fit")
+        #expect(payload["body"] as? String == reason.replyBody)
+        #expect((payload["action"] as? [String: Any])?["kind"] as? String == "reply")
+    }
+
+    /// The server refuses a signed body that differs from its own, so the copies must match.
+    @Test func dismissalBodiesMatchTheServer() throws {
+        let server = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("server/src/ask-dismissal.ts")
+        let source = try String(contentsOf: server, encoding: .utf8)
+        for reason in DismissReason.allCases {
+            #expect(source.contains("\(reason.rawValue): '\(reason.replyBody)'"), "\(reason)")
+        }
+    }
+
+    @Test func dismissedResolutionCarriesTheReasonAndNoAnswer() throws {
+        let json = Data(#"{"id":"m","status":"replied","answer":null,"source":"ios","dismissed":"skip"}"#.utf8)
+        let resolution = try JSONDecoder().decode(OptionResolution.self, from: json)
+        #expect(resolution.dismissed == .skip)
+        #expect(resolution.answer == nil)
+    }
+
+    @Test func channelRequestsAreNotDismissable() {
+        let ask = HistoryMessage(id: "c", body: "Create channel?", direction: "agent_to_boss", status: "sent",
+                                 priority: "normal", type: "channel_create_request",
+                                 metadata: MessageMetadata(options: ["Approve", "Decline"]), createdAt: "")
+        #expect(ask.isDecision)
+        #expect(!ask.isDismissable)
+    }
+
+    @Test func metadataDecodesTheDismissalReason() throws {
+        let json = Data(#"{"dismissed":"not_applicable","options":["A"]}"#.utf8)
+        #expect(try JSONDecoder().decode(MessageMetadata.self, from: json).dismissed == .notApplicable)
+        let unknown = Data(#"{"dismissed":"later"}"#.utf8)
+        #expect(try JSONDecoder().decode(MessageMetadata.self, from: unknown).dismissed == nil)
     }
 }
 

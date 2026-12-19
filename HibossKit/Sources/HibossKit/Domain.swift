@@ -185,19 +185,22 @@ public struct OptionResolution: Codable, Equatable, Sendable {
     public let source: String?
 
     public let answeredBy: AnsweringDevice?
+    /// Set when the boss closed the ask without an option; `answer` is then nil.
+    public let dismissed: DismissReason?
 
     enum CodingKeys: String, CodingKey {
-        case id, status, answer, source
+        case id, status, answer, source, dismissed
         case answeredBy = "answered_by"
     }
 
     public init(id: MessageID, status: ResolutionStatus, answer: String? = nil, source: String? = nil,
-                answeredBy: AnsweringDevice? = nil) {
+                answeredBy: AnsweringDevice? = nil, dismissed: DismissReason? = nil) {
         self.id = id
         self.status = status
         self.answer = answer
         self.source = source
         self.answeredBy = answeredBy
+        self.dismissed = dismissed
     }
 
     /// Tolerant decode: older servers omit answer/source.
@@ -208,6 +211,7 @@ public struct OptionResolution: Codable, Equatable, Sendable {
         answer = try values.decodeIfPresent(String.self, forKey: .answer)
         source = try values.decodeIfPresent(String.self, forKey: .source)
         answeredBy = try values.decodeIfPresent(AnsweringDevice.self, forKey: .answeredBy)
+        dismissed = try? values.decodeIfPresent(DismissReason.self, forKey: .dismissed)
     }
 
     /// Human label for the resolving surface, e.g. "iOS", "macOS", "Telegram".

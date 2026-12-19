@@ -171,6 +171,10 @@ fn notice_text(message: &Value, id: &str) -> String {
              default (message {id}). That is not a boss decision and authorizes nothing. \
              Read it with `hiboss status {ask}`."
         ),
+        Some(ask) if message["metadata"]["dismissed"].is_string() => format!(
+            "[hiboss] The boss dismissed your ask {ask} without choosing an option while this session \
+             was idle (reply {id}). Act on none of its options. Read it with `hiboss status {ask}`."
+        ),
         Some(ask) => format!(
             "[hiboss] The boss replied to your message {ask} while this session was idle (reply {id}). \
              Read it with `hiboss status {ask}`, then {ack}."

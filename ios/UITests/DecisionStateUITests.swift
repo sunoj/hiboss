@@ -23,6 +23,25 @@ final class DecisionStateUITests: AppUITestCase {
         row.tap()
     }
 
+    func testDismissOpenAskWithoutChoosingAnOption() {
+        launch(["HIBOSS_DEMO_OPEN": "c1"])
+        let menu = app.buttons["ask-dismiss"].firstMatch
+        XCTAssertTrue(menu.appears(timeout: 10))
+        for _ in 0..<4 where !menu.isHittable { app.swipeUp() }
+        menu.tap()
+        let reason = app.buttons["None of these fit"].firstMatch
+        XCTAssertTrue(reason.appears(timeout: 5))
+        retainScreenshot(app.screenshot(), named: "open-ask-menu")
+        reason.tap()
+        let outcome = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Dismissed · None of these fit")).firstMatch
+        XCTAssertTrue(outcome.appears(timeout: 8))
+        XCTAssertFalse(menu.exists)
+        XCTAssertFalse(app.staticTexts["Selected"].exists)
+        XCTAssertFalse(app.staticTexts["Custom reply"].exists)
+        retainScreenshot(app.screenshot(), named: "dismissed-ask")
+    }
+
     func testResolvedDecisionShowsAnsweringDevice() {
         launch(["HIBOSS_DEMO_OPEN": "media-decision", "HIBOSS_DEMO_OPTION_MEDIA": "resolved",
                 "HIBOSS_DEMO_DEVICE_LABEL": "Ming's iPhone"])

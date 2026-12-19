@@ -426,6 +426,17 @@ Boss replies to an agent. Viewer role is blocked. For option messages, `body` mu
 exactly match an option. The first selection returns 201; later concurrent
 selections return 409 `option already resolved`.
 
+### POST /api/boss/messages/:id/dismiss
+Closes an open ask to the boss (options or blocking, a form ask included) without choosing an
+option. Body: `{ "reason": "skip" | "none_fit" | "not_applicable", "signed_message"?: string }`.
+The reply is a `boss_to_agent` row whose body is the server's fixed English text for the reason
+and whose metadata carries `dismissed: <reason>`; the ask gets `options_resolved: true` and
+`dismissed: <reason>`, never `selected_option`. A client with a signing key signs that body with
+`action.kind: "reply"` and `dismiss: <reason>` in the payload; `/reply` refuses a signed payload
+that carries `dismiss`. 201 returns the reply; 400 an unknown reason; 403 a viewer; 422 a message
+that is not an ask to the boss or is a channel request; 409 an ask that is no longer open. The
+`resolved` stream event for a dismissed ask carries `answer: null` and `dismissed: <reason>`.
+
 ### GET /api/boss/stream?options=true
 Streams active option messages for all agents accessible to the Boss Token. Every
 connected client receives the same active messages.

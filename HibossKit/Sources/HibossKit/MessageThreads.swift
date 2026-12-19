@@ -128,12 +128,16 @@ public enum ThreadOutcome: Equatable, Sendable {
     case chosen(option: String, source: String?)
     case autoSelected(option: String?)
     case replied(text: String, source: String?)
+    /// The boss closed the ask without choosing an option.
+    case dismissed(reason: DismissReason, source: String?)
     case expired
     case none
 
     public init(reply: HistoryMessage, options: [String] = [], optionsExpired: Bool = false) {
         let text = reply.body.trimmingCharacters(in: .whitespacesAndNewlines)
-        if reply.metadata?.isAutoDefault == true || optionsExpired {
+        if let reason = reply.metadata?.dismissed {
+            self = .dismissed(reason: reason, source: reply.metadata?.source)
+        } else if reply.metadata?.isAutoDefault == true || optionsExpired {
             self = .autoSelected(option: text.isEmpty ? nil : text)
         } else if options.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines) == text }) {
             self = .chosen(option: text, source: reply.metadata?.source)

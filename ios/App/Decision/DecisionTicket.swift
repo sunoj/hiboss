@@ -76,6 +76,9 @@ struct DecisionTicket: View {
                 choices(timing: timing).padding(.top, 4)
                     .disabled(timing.deadline != nil && timing.expiresAt == nil)
                 DecisionTicketDefault(message: message, timing: timing)
+                AskDismissMenu(message: message, store: store)
+                    .disabled(today?.locked == true)
+                    .id(message.id)
             }
         }
         .padding(16)

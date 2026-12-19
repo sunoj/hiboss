@@ -140,7 +140,7 @@ public final class HibossAPI: BossServing, BossPreferencesServing, AskFormAnswer
             .appendingPathComponent("boss")
     }
 
-    private func messageEndpoint(_ messageID: MessageID) -> URL {
+    func messageEndpoint(_ messageID: MessageID) -> URL {
         apiURL
             .appendingPathComponent("messages")
             .appendingPathComponent(messageID.rawValue)

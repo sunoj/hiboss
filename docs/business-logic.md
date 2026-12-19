@@ -130,7 +130,9 @@ Owner docs: [message format](message-format.md), [ask outcomes](ask-outcomes.md)
 
 - Directions: `agent_to_boss`, `boss_to_agent`, `agent_to_agent`. Modes: `async`, `blocking`.
   Priorities: `low`, `normal`, `high`, `critical`.
-- Status: `sent` → `delivered` → `read`; an ask ends `replied` or `expired`.
+- Status: `sent` → `delivered` → `read`; an ask ends `replied` or `expired`. A boss can
+  dismiss an open ask to the boss (skip, none fit, no longer applies): that is a boss reply
+  marked `dismissed`, so the ask ends `replied` with no option chosen, and it authorizes nothing.
 - An ask has 1–5 unique options. One durable answer wins through a conditional insert;
   later answers get a conflict. Explicit blocking timeouts are 60–86400 seconds.
 - Only an answer closes an ask: for an ask to a boss, a boss reply; for a peer ask

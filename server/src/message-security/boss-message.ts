@@ -23,6 +23,8 @@ interface ReplyAuthenticationInput {
   readonly signedMessage?: unknown;
   /** A form answer must be inside the signed payload, compared after canonical encoding. */
   readonly answers?: unknown;
+  /** A dismissal reason must be inside the signed payload; a plain reply must not carry one. */
+  readonly dismiss?: string;
 }
 
 export async function authenticateBossReply(
@@ -106,7 +108,8 @@ function matchesRequest(payload: SignedBossPayload, input: ReplyAuthenticationIn
   return payload.boss_id === input.bossId
     && payload.action.message_id === input.parentMessageId
     && payload.body === input.body
-    && canonicalJson(payload.answers) === canonicalJson(input.answers);
+    && canonicalJson(payload.answers) === canonicalJson(input.answers)
+    && canonicalJson(payload.dismiss) === canonicalJson(input.dismiss);
 }
 
 /** Key-sorted JSON so the Swift encoder's key order cannot change the comparison; undefined stays undefined. */

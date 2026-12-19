@@ -9,6 +9,7 @@ struct HistoryRow: View {
     let message: HistoryMessage
     /// The boss's answer to this message, shown on the row instead of as its own row.
     var answer: String?
+    var dismissed: DismissReason?
     var answerability: DecisionAnswerability = .closed
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -25,7 +26,11 @@ struct HistoryRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                 HStack(spacing: Space.xs) {
-                    if let answer { answerLine(answer) }
+                    if let reason = dismissed ?? message.metadata?.dismissed {
+                        Label { Text(verbatim: reason.outcomeTitle) } icon: {
+                            Image(systemName: "xmark.circle")
+                        }.font(.caption)
+                    } else if let answer { answerLine(answer) }
                     if let badge = MessageRowBadge.badge(for: message, answerability: answerability) {
                         Text(verbatim: badge.title).font(.caption.weight(.semibold))
                             .foregroundStyle(badge.tint).lineLimit(1)
@@ -75,7 +80,7 @@ struct BossHistoryRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Text(verbatim: message.body)
+                Text(verbatim: message.metadata?.dismissed?.outcomeTitle ?? message.body)
                     .font(.subheadline)
                     .foregroundStyle(.primary)
                     .lineLimit(2)

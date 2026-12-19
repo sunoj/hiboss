@@ -141,12 +141,14 @@ public struct SecureEnclaveMessageSigner: BossMessageSignatureProvider, Codable,
 }
 
 public enum BossMessageJWS {
-    /// `answers` (a form ask's structured answer) is signed with the body; the server compares both.
+    /// `answers` (a form ask's structured answer) and `dismiss` are signed with the body; the
+    /// server and the agent's CLI compare each with the stored reply.
     public static func signedReply(
         body: String,
         parentMessageID: String,
         provider: any BossMessageSignatureProvider,
         answers: PanelValue? = nil,
+        dismiss: DismissReason? = nil,
         issuedAt: Date = Date(),
         messageID: UUID = UUID()
     ) throws -> String {
@@ -159,7 +161,8 @@ public enum BossMessageJWS {
             bossID: provider.bossID,
             action: SignedAction(kind: "reply", messageID: parentMessageID),
             body: body,
-            answers: answers
+            answers: answers,
+            dismiss: dismiss?.rawValue
         )
         let encoder = JSONEncoder()
         let encodedHeader = try encoder.encode(header).base64URLEncodedString()
@@ -195,9 +198,10 @@ private struct SignedPayload: Encodable {
     let action: SignedAction
     let body: String
     let answers: PanelValue?
+    let dismiss: String?
 
     enum CodingKeys: String, CodingKey {
-        case version, purpose, action, body, answers
+        case version, purpose, action, body, answers, dismiss
         case messageID = "message_id"
         case issuedAt = "issued_at"
         case bossID = "boss_id"

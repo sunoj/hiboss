@@ -71,6 +71,23 @@ describe('Boss option stream lifecycle', () => {
     await stream.cancel();
   });
 
+  it('resolves a dismissed ask with its reason and no answer', async () => {
+    const messageId = `dismissed-${Date.now()}`;
+    await insertOptionMessage(messageId, 60);
+    const stream = await openOptionStream();
+    expect(await readEvent(stream)).toContain(messageId);
+
+    const dismissed = await testRequest('POST', `http://localhost/api/boss/messages/${messageId}/dismiss`,
+      headers(), { reason: 'none_fit' });
+    expect(dismissed.status).toBe(201);
+    const resolved = await readEvent(stream, 5_000);
+    expect(resolved).toContain('"status":"replied"');
+    expect(resolved).toContain('"answer":null');
+    expect(resolved).toContain('"dismissed":"none_fit"');
+
+    await stream.cancel();
+  });
+
   it('lets a free-form reply claim an option message and withdraw it everywhere', async () => {
     const messageId = `free-text-${Date.now()}`;
     await insertOptionMessage(messageId, 60);

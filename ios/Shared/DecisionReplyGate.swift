@@ -60,7 +60,8 @@ final class DecisionReplyGate: ObservableObject {
     /// released on every exit (success, already-resolved, failure, cancellation) and any
     /// Live Activity for the decision shows the submission, then its recorded outcome.
     /// `answers` is a form ask's structured answer; `choice` is then its readable summary.
-    func submit(_ choice: String, answers: PanelValue? = nil, to id: MessageID, via api: any BossServing,
+    func submit(_ choice: String, answers: PanelValue? = nil, dismiss: DismissReason? = nil,
+                to id: MessageID, via api: any BossServing,
                 answerability: DecisionAnswerability? = nil, recheck: AnswerabilityCheck? = nil,
                 onAuthorizationFailure: @MainActor (Error) -> Void) async -> DecisionSubmission {
         guard inFlight[id] == nil else { return .busy }
@@ -75,20 +76,22 @@ final class DecisionReplyGate: ObservableObject {
                 verificationTimedOut.remove(id)
             }
         }
-        await DecisionActivityLink.showSubmitting(text, for: id)
-        let progress = submissionProgress(text, for: id, version: version)
-        defer { progress.cancel() }
-        let submission = await performSubmission(choice, answers: answers, to: id, via: api,
+        if dismiss == nil { await DecisionActivityLink.showSubmitting(text, for: id) }
+        let progress = dismiss == nil ? submissionProgress(text, for: id, version: version) : nil
+        defer { progress?.cancel() }
+        let submission = await performSubmission(choice, answers: answers, dismiss: dismiss,
+                                                 to: id, via: api,
                                                  answerability: answerability, recheck: recheck,
                                                  version: version,
                                                  onAuthorizationFailure: onAuthorizationFailure)
-        progress.cancel()
-        guard version == generation else { return submission }
+        progress?.cancel()
+        guard version == generation, dismiss == nil else { return submission }
         await DecisionActivityLink.settle(id, after: submission, choice: text, api: api)
         return submission
     }
 
-    private func performSubmission(_ choice: String, answers: PanelValue?, to id: MessageID, via api: any BossServing,
+    private func performSubmission(_ choice: String, answers: PanelValue?, dismiss: DismissReason?,
+                                   to id: MessageID, via api: any BossServing,
                                    answerability: DecisionAnswerability?, recheck: AnswerabilityCheck?,
                                    version: Int,
                                    onAuthorizationFailure: @MainActor (Error) -> Void) async
@@ -108,7 +111,7 @@ final class DecisionReplyGate: ObservableObject {
                 return state == .closed ? .alreadyResolved : .failed(state.label ?? "")
             } else {
                 do {
-                    switch try await reply(choice, answers: answers, to: id, via: api) {
+                    switch try await reply(choice, answers: answers, dismiss: dismiss, to: id, via: api) {
                     case .accepted: return .accepted
                     case let .acceptedOn(device): return .acceptedOn(device)
                     case .alreadyResolved: return .alreadyResolved
@@ -141,8 +144,15 @@ final class DecisionReplyGate: ObservableObject {
         .callIsActive, .appTransportSecurityRequiresSecureConnection,
     ]
 
-    private func reply(_ choice: String, answers: PanelValue?, to id: MessageID,
+    /// A dismissal goes to its own endpoint; it carries no choice text.
+    private func reply(_ choice: String, answers: PanelValue?, dismiss: DismissReason?, to id: MessageID,
                        via api: any BossServing) async throws -> ReplyOutcome {
+        if let dismiss {
+            guard let dismissing = api as? any AskDismissing else {
+                throw HibossAPIError.requestFailed(status: 0, message: String(localized: "Connection isn't ready."))
+            }
+            return try await dismissing.dismiss(id, reason: dismiss)
+        }
         guard let answers else { return try await api.reply(to: id, with: choice) }
         guard let forms = api as? any AskFormAnswering else {
             throw HibossAPIError.requestFailed(status: 0, message: String(localized: "Connection isn't ready."))

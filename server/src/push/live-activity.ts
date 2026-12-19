@@ -42,13 +42,15 @@ async function completionFor(env: Env, resolution: Resolution): Promise<EndCompl
   const reply = await env.DB.prepare(`SELECT body, metadata FROM messages
     WHERE reply_to = ? AND direction = 'boss_to_agent' ORDER BY created_at LIMIT 1`)
     .bind(resolution.id).first<{ body: string; metadata: string | null }>();
-  let auto = false;
+  let metadata: Record<string, unknown> = {};
   try {
-    auto = !!reply?.metadata && (JSON.parse(reply.metadata) as Record<string, unknown>).auto_default === true;
+    metadata = reply?.metadata ? JSON.parse(reply.metadata) as Record<string, unknown> : {};
   } catch {
-    auto = false;
+    metadata = {};
   }
-  return { kind: auto ? 'autoSelected' : 'answeredElsewhere', answer: reply?.body ?? null };
+  // A dismissal chose nothing, so the activity names no answer.
+  const answer = typeof metadata.dismissed === 'string' ? null : reply?.body ?? null;
+  return { kind: metadata.auto_default === true ? 'autoSelected' : 'answeredElsewhere', answer };
 }
 
 /**

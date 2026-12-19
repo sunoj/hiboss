@@ -159,6 +159,7 @@ function validatePayload(
   if (canonicalJson(message.metadata?.answers) !== canonicalJson(payload.answers)) {
     throw failure(message, 'signed answers mismatch');
   }
+  if (message.metadata?.dismissed !== payload.dismiss) throw failure(message, 'signed dismissal mismatch');
 }
 
 /** Key-sorted JSON, as the server compares answers; undefined stays undefined. */

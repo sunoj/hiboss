@@ -59,8 +59,24 @@ fn form_answers_must_be_the_signed_answers() {
     assert!(verify_message(&unsigned).is_err(), "answers added to a reply that signed none");
 }
 
+#[test]
+fn a_dismissal_must_be_the_signed_dismissal() {
+    let signed = |extra: serde_json::Value, stored: Option<&str>| {
+        let mut message = signed_message_with("Dismissed", "Dismissed", extra);
+        if let (Some(metadata), Some(reason)) = (message.metadata.as_mut(), stored) {
+            metadata.insert("dismissed".to_owned(), json!(reason));
+        }
+        message
+    };
+    assert!(verify_message(&signed(json!({ "dismiss": "none_fit" }), Some("none_fit"))).is_ok());
+    assert!(verify_message(&signed(json!({ "dismiss": "none_fit" }), Some("skip"))).is_err(), "reason changed");
+    assert!(verify_message(&signed(json!({ "dismiss": "none_fit" }), None)).is_err(), "marker stripped");
+    assert!(verify_message(&signed(json!({}), Some("skip"))).is_err(), "marker added to a plain reply");
+}
+
 fn signed_form(signed: Option<serde_json::Value>, stored: Option<serde_json::Value>) -> Message {
-    let mut message = signed_message_with("Submitted", "Submitted", signed);
+    let extra = signed.map(|answers| json!({ "answers": answers })).unwrap_or(json!({}));
+    let mut message = signed_message_with("Submitted", "Submitted", extra);
     if let (Some(metadata), Some(stored)) = (message.metadata.as_mut(), stored) {
         metadata.insert("answers".to_owned(), stored);
     }
@@ -73,11 +89,11 @@ pub(crate) fn signed_message_for_pins() -> Message {
 }
 
 fn signed_message(signed_body: &str, outer_body: &str) -> Message {
-    signed_message_with(signed_body, outer_body, None)
+    signed_message_with(signed_body, outer_body, json!({}))
 }
 
 fn signed_message_with(
-    signed_body: &str, outer_body: &str, answers: Option<serde_json::Value>,
+    signed_body: &str, outer_body: &str, extra: serde_json::Value,
 ) -> Message {
     let rng = SystemRandom::new();
     let pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng)
@@ -99,7 +115,7 @@ fn signed_message_with(
         "action": { "kind": "reply", "message_id": "parent-1" },
         "body": signed_body
     });
-    if let Some(answers) = answers { payload["answers"] = answers; }
+    for (key, value) in extra.as_object().into_iter().flatten() { payload[key] = value.clone(); }
     let payload = encode_json(&payload);
     let input = format!("{header}.{payload}");
     let signature = key.sign(&rng, input.as_bytes()).expect("sign");

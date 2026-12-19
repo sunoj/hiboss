@@ -124,6 +124,9 @@ struct HistoryDecisionBlock: View {
         case .expired:
             Label(L("Expired without an answer"), systemImage: "clock")
                 .font(.caption).foregroundStyle(.secondary)
+        case let .dismissed(reason, _):
+            Label(reason.outcomeTitle, systemImage: "xmark.circle")
+                .font(.caption).foregroundStyle(.secondary)
         default:
             EmptyView()
         }

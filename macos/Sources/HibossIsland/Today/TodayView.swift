@@ -114,7 +114,7 @@ struct TodayView: View {
             isSubmitting: reply.submitting.contains(item.id),
             error: reply.errors[item.id]?.choiceText,
             onSelect: { selection = item.id; compactDetail = true },
-            onChoose: { send($0, for: item.id) }, reply: reply)
+            onChoose: { send($0, for: item.id) }, reply: reply, showsDismiss: true)
             .disabled(snapshot.answerability.state(for: item.id) != .open)
             .padding(.bottom, 4)
         if snapshot.answerability.state(for: item.id) == .checking {
