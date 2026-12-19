@@ -12,6 +12,8 @@ use std::error::Error;
 pub(crate) enum Outcome {
     Reply,
     AutoDefault,
+    /// The boss closed the ask without choosing any option.
+    Dismissed,
     LocalDefault,
     Timeout,
 }
@@ -29,6 +31,14 @@ pub(crate) struct AskResult {
     pub answers_notice: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device_label: Option<String>,
+    /// `skip`, `none_fit` or `not_applicable` when the outcome is `dismissed`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dismiss_reason: Option<String>,
+}
+
+/// The reason a boss reply dismissed its ask, from the server-owned `dismissed` marker.
+pub(crate) fn dismiss_reason(reply: &Message) -> Option<String> {
+    reply.metadata.as_ref()?.get("dismissed")?.as_str().map(str::to_owned)
 }
 
 /// Whether `reply` answers `ask`: a boss_to_agent row for a boss ask; for an agent-to-agent ask, a
@@ -67,6 +77,7 @@ impl AskResult {
             answers: None,
             answers_notice: None,
             device_label: None,
+            dismiss_reason: None,
         };
         let answer = ask.and_then(decision_reply);
         if let Some(reply) = answer {
@@ -79,8 +90,11 @@ impl AskResult {
             result.device_label = super::status_result::device_label(reply);
             result.reply_id = Some(reply.id.clone());
             result.body = reply.body.clone();
+            result.dismiss_reason = dismiss_reason(reply);
             result.outcome = if automatic {
                 Outcome::AutoDefault
+            } else if result.dismiss_reason.is_some() {
+                Outcome::Dismissed
             } else {
                 Outcome::Reply
             };
@@ -91,7 +105,7 @@ impl AskResult {
                 .cloned();
             if result.answers.is_some() {
                 result.answers_notice = Some("An answer is input, not execution authorization.");
-            } else if !automatic {
+            } else if result.outcome == Outcome::Reply {
                 result.action = reply
                     .metadata
                     .as_ref()
@@ -117,6 +131,11 @@ impl AskResult {
             ),
             Outcome::LocalDefault => format!(
                 "[local_default] {}\nLocal timeout fallback; not a confirmed server selection or execution authorization.",
+                self.body.as_deref().unwrap_or(""),
+            ),
+            Outcome::Dismissed => format!(
+                "[dismissed] {}\n{}\nThe boss closed this ask without choosing an option; act on none of them.",
+                self.dismiss_reason.as_deref().unwrap_or(""),
                 self.body.as_deref().unwrap_or(""),
             ),
             Outcome::Reply => self.body.clone().unwrap_or_default(),

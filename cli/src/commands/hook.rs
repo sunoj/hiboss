@@ -124,6 +124,8 @@ fn print_pending_messages(context: &mut impl Write) -> std::io::Result<()> {
             // The server picked this on timeout; it must never read as the boss's answer.
             writeln!(context, "  [server default] ({id_short}): {body} (automatic timeout default; \
                 not a boss decision or execution authorization)")?;
+        } else if let Some(reason) = msg["metadata"]["dismissed"].as_str() {
+            writeln!(context, "  [boss dismissed: {reason}] ({id_short}): {body}")?;
         } else {
             let from = if msg["direction"] == "agent_to_agent" { "peer" } else { "boss" };
             writeln!(context, "  [{from}] {agent} ({id_short}): {body}")?;

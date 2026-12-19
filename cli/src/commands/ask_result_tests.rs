@@ -47,6 +47,20 @@ fn server_default_is_not_an_explicit_reply_or_action() {
 }
 
 #[test]
+fn dismissal_is_its_own_outcome_without_action_or_default() {
+    let mut dismissed = reply(json!({ "dismissed": "not_applicable", "action": "deploy" }));
+    dismissed.body = Some("Dismissed without an answer".into());
+    let result = AskResult::from_poll("ask-1", Some(&ask(vec![dismissed])), &choices());
+    let json = serde_json::to_value(&result).expect("serializable result");
+    assert_eq!(json["outcome"], "dismissed");
+    assert_eq!(json["dismiss_reason"], "not_applicable");
+    assert_eq!(json["reply_id"], "reply-1");
+    assert!(json["action"].is_null());
+    assert!(result.text().starts_with("[dismissed] not_applicable"));
+    assert!(result.text().contains("act on none of them"));
+}
+
+#[test]
 fn explicit_reply_matching_default_keeps_its_action() {
     for metadata in [
         json!({"action": "deploy"}),

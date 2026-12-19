@@ -43,6 +43,15 @@ fn an_auto_default_is_not_presented_as_a_boss_decision() {
 }
 
 #[test]
+fn a_dismissal_says_no_option_was_chosen() {
+    let mut message = reply(SESSION);
+    message["metadata"] = json!({"dismissed": "skip"});
+    let text = notice_for(&message, Some(SESSION)).unwrap();
+    assert!(text.contains("dismissed your ask") && text.contains("none of its options"), "{text}");
+    assert!(!text.contains("The boss replied"), "{text}");
+}
+
+#[test]
 fn an_unusual_id_is_never_interpolated() {
     let mut message = reply(SESSION);
     message["id"] = json!("x`; rm -rf ~`");

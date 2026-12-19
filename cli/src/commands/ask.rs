@@ -23,7 +23,7 @@ pub struct AskArgs {
     pub timeout: u32,
     #[arg(
         long,
-        help = "Print a JSON result with reply, auto_default, local_default, or timeout outcome"
+        help = "Print a JSON result with reply, auto_default, dismissed, local_default, or timeout outcome"
     )]
     pub json: bool,
     #[arg(
