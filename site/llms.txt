@@ -1,6 +1,6 @@
 # HiBoss
 
-> HiBoss connects AI coding agents such as Claude Code and Codex to the person they work for. Agents send questions, progress and results with the `hiboss` CLI; the person answers from an iPhone app, a Mac app or a web console. It is open source under the MIT License and runs on a server the user owns (Cloudflare Workers, D1 and R2).
+> HiBoss connects AI coding agents such as Claude Code and Codex to the person they work for. Agents send questions, progress and results with the `hiboss` CLI; the person answers from an iPhone app, an Apple Watch app, a Mac app or a web console. It is open source under the MIT License and runs on a server the user owns (Cloudflare Workers, D1 and R2).
 
 ## What it does
 
@@ -10,6 +10,7 @@
 - Live panels: `hiboss panel` publishes a card that updates in place, such as a test run or a monitor.
 - Box: reference text, links and files shared between the person and their agents.
 - Mac Island: the most urgent decision opens at the top of the Mac screen.
+- Apple Watch: open decisions on the wrist; choose an option, then Send. The answer goes through the paired iPhone.
 
 ## Pages
 
@@ -21,6 +22,7 @@
 - [Claude Code notifications on iPhone and Mac](https://hiboss.org/guides/claude-code-notifications/): Notification hook, Remote Control push and HiBoss compared
 - [Answer Claude Code from your phone](https://hiboss.org/guides/claude-code-from-phone/): how Remote Control and HiBoss differ
 - [Answer Codex from your phone](https://hiboss.org/guides/codex-from-phone/): Codex in the ChatGPT app, CLI notifications and HiBoss
+- [Answer coding agents from your Apple Watch](https://hiboss.org/guides/apple-watch/): what the Watch app does, what it needs and what stays on the iPhone
 - [Changelog](https://hiboss.org/changelog/): what changed in each release
 - [Privacy](https://hiboss.org/privacy/): how the apps, CLI and MCP plugin handle data
 - [Support](https://hiboss.org/support/): setup help and how to report a problem
@@ -35,3 +37,4 @@
 - [在 iPhone 和 Mac 上接收 Claude Code 通知](https://hiboss.org/zh/guides/claude-code-notifications/)
 - [用手机回复 Claude Code](https://hiboss.org/zh/guides/claude-code-from-phone/)
 - [用手机回复 Codex](https://hiboss.org/zh/guides/codex-from-phone/)
+- [在 Apple Watch 上回复编程智能体](https://hiboss.org/zh/guides/apple-watch/)

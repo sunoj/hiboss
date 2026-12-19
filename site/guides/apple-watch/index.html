@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- include document-meta -->
+  <title>Answer Claude Code and Codex from your Apple Watch — HiBoss</title>
+  <meta name="description" content="Answer the questions Claude Code and Codex ask you from your Apple Watch: choose an option, then Send. What the HiBoss Watch app does and what it needs.">
+  <link rel="canonical" href="https://hiboss.org/guides/apple-watch/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/apple-watch/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/apple-watch/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/apple-watch/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Answer Claude Code and Codex from your Apple Watch">
+  <meta property="og:description" content="Answer the questions Claude Code and Codex ask you from your Apple Watch: choose an option, then Send. What the HiBoss Watch app does and what it needs.">
+  <meta property="og:url" content="https://hiboss.org/guides/apple-watch/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Answer Claude Code and Codex from your Apple Watch","description":"Answer the questions Claude Code and Codex ask you from your Apple Watch: choose an option, then Send. What the HiBoss Watch app does and what it needs.","inLanguage":"en","url":"https://hiboss.org/guides/apple-watch/","mainEntityOfPage":"https://hiboss.org/guides/apple-watch/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-19","dateModified":"2026-12-19"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#answer">Answer on your wrist</a></li>
+          <li><a href="#path">How an answer travels</a></li>
+          <li><a href="#notifications">Notifications and the Live Activity</a></li>
+          <li><a href="#iphone">What stays on the iPhone</a></li>
+          <li><a href="#setup">Setup</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Guide</p>
+        <h1>Answer Claude Code and Codex from your Apple Watch</h1>
+        <p class="lead">When a coding agent asks you to decide something with <code>hiboss ask</code>, the question reaches your Apple Watch as well as your iPhone and Mac. You choose an option on your wrist, and the agent continues with your answer.</p>
+        <figure class="doc-shots">
+          <img src="/assets/shots/watch-detail.jpg" width="416" height="496" loading="lazy" alt="Apple Watch: an urgent question from claude in checkout-api. Staging is green: 412 tests passed. Deploy build 2.14.0 to production?">
+          <img src="/assets/shots/watch-options.jpg" width="416" height="496" loading="lazy" alt="Apple Watch: the options Deploy to prod and Hold, with Default “Hold” in 12 minutes above them.">
+          <img src="/assets/shots/watch-confirm.jpg" width="416" height="496" loading="lazy" alt="Apple Watch confirm sheet: send “Hold” to claude in checkout-api, with Send and Cancel.">
+        </figure>
+
+        <h2 id="answer">Answer on your wrist</h2>
+        <ul>
+          <li>The Watch app lists the decisions waiting for you. Each one shows the question, the agent's description, its options and its deadline.</li>
+          <li>Every answer takes two taps: choose an option, then Send on the confirm sheet.</li>
+          <li>If the agent named a default, the Watch shows when it will be picked, for example “Default “Hold” in 12 minutes”. A default picked on timeout is marked as not an answer from you.</li>
+          <li>After you send, the Watch says what happened: sent, already answered on another device, or expired. If the reply was lost on the way, it says “Not confirmed” and Check again asks once more; the decision is answered at most once.</li>
+        </ul>
+
+        <h2 id="path">How an answer travels</h2>
+        <p>The Watch hands your answer to the HiBoss app on your paired iPhone. The iPhone signs it with its own key and sends it to your server, which passes it to the agent. The server, the CLI and the agent need nothing new for the Watch.</p>
+        <ul>
+          <li>The iPhone must be within reach of the Watch. When it is not, the options show as unavailable with the reason; answers are never queued for later.</li>
+          <li>The iPhone can be locked. It signs answers once it has been unlocked after a restart.</li>
+        </ul>
+
+        <h2 id="notifications">Notifications and the Live Activity</h2>
+        <ul>
+          <li>Tapping a HiBoss notification opens the Watch app on that message. An open decision shows its options; any other message shows its full text.</li>
+          <li>A notification's answer button opens the confirm sheet. It never sends an answer by itself.</li>
+          <li>The decision's Live Activity appears in the Smart Stack. Tapping it opens the Watch app.</li>
+        </ul>
+
+        <h2 id="iphone">What stays on the iPhone</h2>
+        <ul>
+          <li>Typed replies.</li>
+          <li>Rankings, item reviews and panel questionnaires.</li>
+          <li>Sessions, live panels, the progress timeline and the Box.</li>
+        </ul>
+
+        <h2 id="setup">Setup</h2>
+        <ol>
+          <li>Deploy the server to your own Cloudflare account with <code>npm run setup</code>. The <a href="/docs/self-host/">self-host guide</a> covers every step.</li>
+          <li>Install the CLI where your agents run: <code>curl -fsSL https://hiboss.org/install.sh | sh</code>, then <code>hiboss setup --server &lt;your-server-url&gt;</code>.</li>
+          <li>Install the <a href="/download/">iPhone app</a> from the TestFlight beta and pair it with the QR code that setup prints.</li>
+          <li>The Watch app comes with the iPhone app and needs watchOS 26 or later. If your Watch does not install apps automatically, install HiBoss from the Watch app on your iPhone.</li>
+        </ol>
+
+        <h2 id="more">More guides</h2>
+        <ul>
+          <li><a href="/guides/claude-code-from-phone/">Answer Claude Code from your phone</a></li>
+          <li><a href="/guides/codex-from-phone/">Codex remote control from your phone</a></li>
+          <li><a href="/guides/claude-code-notifications/">Claude Code notifications on iPhone and Mac</a></li>
+          <li><a href="/guides/">All guides</a></li>
+        </ul>
+        <p class="doc-meta">Updated December 19, 2026.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

@@ -16,13 +16,14 @@ files=(
   download/index.html changelog/index.html privacy/index.html support/index.html
   docs/self-host/index.html docs/agents/index.html
   zh/index.html zh/download/index.html zh/docs/self-host/index.html
-  guides/index.html guides/claude-code-notifications/index.html guides/claude-code-from-phone/index.html guides/codex-from-phone/index.html
-  zh/guides/index.html zh/guides/claude-code-notifications/index.html zh/guides/claude-code-from-phone/index.html zh/guides/codex-from-phone/index.html
+  guides/index.html guides/claude-code-notifications/index.html guides/claude-code-from-phone/index.html guides/codex-from-phone/index.html guides/apple-watch/index.html
+  zh/guides/index.html zh/guides/claude-code-notifications/index.html zh/guides/claude-code-from-phone/index.html zh/guides/codex-from-phone/index.html zh/guides/apple-watch/index.html
   updates/macos/appcast.xml
   assets/site.css assets/island-demo.css assets/island-demo.js assets/promo-video.js
   assets/home.css assets/home.js assets/fonts/schibsted-grotesk.woff2 assets/fonts/OFL.txt
   assets/promo-en.mp4 assets/promo-en.jpg assets/promo-zh.mp4 assets/promo-zh.jpg
   assets/icon.png assets/apple-touch-icon.png assets/og.jpg
+  assets/shots/watch-detail.jpg assets/shots/watch-options.jpg assets/shots/watch-confirm.jpg assets/shots/watch-detail-zh.jpg assets/shots/watch-options-zh.jpg assets/shots/watch-confirm-zh.jpg
 )
 for screen in home decision session sessions box allclear panels progress mac-island mac-window \
   home-zh decision-zh session-zh sessions-zh box-zh progress-zh allclear-zh mac-window-zh; do

@@ -27,10 +27,12 @@ NAVIGATION = (
     ('guides/claude-code-notifications/index.html', '/zh/guides/claude-code-notifications/', 'zh-Hans', None),
     ('guides/claude-code-from-phone/index.html', '/zh/guides/claude-code-from-phone/', 'zh-Hans', None),
     ('guides/codex-from-phone/index.html', '/zh/guides/codex-from-phone/', 'zh-Hans', None),
+    ('guides/apple-watch/index.html', '/zh/guides/apple-watch/', 'zh-Hans', None),
     ('zh/guides/index.html', '/guides/', 'en', '/zh/guides/'),
     ('zh/guides/claude-code-notifications/index.html', '/guides/claude-code-notifications/', 'en', None),
     ('zh/guides/claude-code-from-phone/index.html', '/guides/claude-code-from-phone/', 'en', None),
     ('zh/guides/codex-from-phone/index.html', '/guides/codex-from-phone/', 'en', None),
+    ('zh/guides/apple-watch/index.html', '/guides/apple-watch/', 'en', None),
 )
 PAGES = [page for page, _, _, _ in NAVIGATION]
 
@@ -63,6 +65,7 @@ class SiteBuildTests(unittest.TestCase):
                   'assets/promo-video.js', 'assets/promo-en.mp4', 'assets/promo-en.jpg',
                   'assets/promo-zh.mp4', 'assets/promo-zh.jpg',
                   'assets/icon.png', 'assets/apple-touch-icon.png', 'assets/og.jpg'}
+        assets.update(f'assets/shots/{name}.jpg' for name in ['watch-detail', 'watch-options', 'watch-confirm', 'watch-detail-zh', 'watch-options-zh', 'watch-confirm-zh'])
         assets.update(f'assets/shots/{screen}-{theme}.jpg'
                       for screen in ['home', 'decision', 'session', 'sessions', 'box', 'allclear', 'panels', 'progress',
                                      'mac-island', 'mac-window', 'home-zh', 'decision-zh', 'session-zh', 'sessions-zh',
