@@ -119,7 +119,7 @@ struct HistoryThreadRow: View {
     private var visibleReplies: [HistoryMessage] {
         let replies = detailReplies ?? thread.replies
         switch thread.outcome(at: now) {
-        case .chosen, .autoSelected:
+        case .chosen, .autoSelected, .dismissed:
             let newestID = thread.newestReply?.id
             return replies.filter { $0.id != newestID }
         default:

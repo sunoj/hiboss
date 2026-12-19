@@ -1,6 +1,6 @@
 // A focused reply composer with shared drafts and retry state.
 // Exports: HistoryReplyActions; errors stay inside the message stream.
-// Dependencies: SwiftUI, HibossKit, AttentionReplyState.
+// Dependencies: SwiftUI, HibossKit, AttentionReplyState, and DismissAskMenu for open asks.
 
 import HibossKit
 import SwiftUI
@@ -31,11 +31,14 @@ struct HistoryReplyActions: View {
                 if showsComposer || hasDraft {
                     composer
                 } else {
-                    Button(L("Write a reply"), systemImage: "arrowshape.turn.up.left") {
-                        showsComposer = true
-                        editorFocused = true
+                    HStack(spacing: 16) {
+                        Button(L("Write a reply"), systemImage: "arrowshape.turn.up.left") {
+                            showsComposer = true
+                            editorFocused = true
+                        }
+                        .buttonStyle(.borderless).disabled(isSubmitting)
+                        if message.isDecision { DismissAskMenu(messageID: message.id, reply: reply) }
                     }
-                    .buttonStyle(.borderless).disabled(isSubmitting)
                 }
                 if isSubmitting { ProgressView(L("Sending…")).controlSize(.small) }
             }

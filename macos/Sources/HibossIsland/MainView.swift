@@ -122,6 +122,11 @@ struct MainView: View {
         .environment(\.askFormAnswer, AskFormAnswerAction { answers, summary, id in
             await answerForm(answers, summary, for: id)
         })
+        .environment(\.askDismiss, AskDismissAction { reason, id in
+            await overviewStore.answer(reason.replyBody, for: id, dismissed: reason) { _, id in
+                await flow.dismiss(reason, for: id)
+            }
+        })
         .environment(\.agentAvatars, previewHistory == nil ? flow.agentAvatars : AttentionPreview.avatars)
         .environment(\.channelAlerts, previewHistory == nil ? flow.channelAlerts : nil)
         .onChange(of: settings.activeClientConfig) {

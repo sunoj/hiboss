@@ -109,6 +109,8 @@ final class SessionBehaviorTests: XCTestCase {
         XCTAssertEqual(ResolvedBanner.title(for: .expired), L("Expired without an answer"))
         XCTAssertNil(ResolvedBanner.title(for: .none))
         XCTAssertNil(ResolvedBanner.title(for: .open))
+        XCTAssertEqual(ResolvedBanner.title(for: .dismissed(reason: .noneFit, source: "ios")),
+            DismissReason.noneFit.outcomeTitle)
     }
 
     func testOutcomeIsOneLineNamingWhereTheAnswerCameFrom() {

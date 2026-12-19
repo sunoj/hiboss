@@ -19,6 +19,8 @@ struct TodayDecisionCard: View {
     let onChoose: (String) -> Void
     /// Records a form answer as this card's submission; set where a reply state exists.
     var reply: AttentionReplyState?
+    /// Today has no reply row under the card, so the card offers Dismiss itself.
+    var showsDismiss = false
     @State private var detailsExpanded = false
 
     var body: some View {
@@ -47,6 +49,7 @@ struct TodayDecisionCard: View {
             if let option = item.defaultOption {
                 DecisionDefaultLine(option: option, expiresAt: item.expiresAt, now: now)
             }
+            if showsDismiss, let reply { DismissAskMenu(messageID: item.id, reply: reply) }
             if let error { Text(error).font(.caption).foregroundStyle(TodayStyle.signal) }
         }
         .padding(16)

@@ -48,6 +48,19 @@ final class OverviewStoreTests: XCTestCase {
         XCTAssertEqual(store.snapshot.count(.all), 1)
     }
 
+    /// Until history refreshes, the local placeholder must read as a dismissal, not a free-text reply.
+    func testAcceptedDismissalSettlesAsDismissedNotReplied() async throws {
+        let store = OverviewStore()
+        let question = AttentionTestSupport.ask(id: "skip-me", options: ["Ship", "Hold"], sessionStatus: "waiting")
+        store.update(history: [question], live: nil, requiredInputs: [question], requiredInputLoaded: true)
+        let feedback = await store.answer(DismissReason.notApplicable.replyBody, for: question.id,
+            dismissed: .notApplicable, using: { _, _ in nil })
+        XCTAssertNil(feedback)
+        let thread = try XCTUnwrap(MessageThread.fold(store.snapshot.history).first { $0.id == question.id })
+        XCTAssertEqual(thread.outcome, .dismissed(reason: .notApplicable, source: "macos"))
+        XCTAssertTrue(store.snapshot.today.decisions.isEmpty)
+    }
+
     func testLateAnswerFromPreviousIdentityDoesNotRestoreHistory() async {
         let identity = AccountAuthorization()
         let store = OverviewStore(identity: identity)

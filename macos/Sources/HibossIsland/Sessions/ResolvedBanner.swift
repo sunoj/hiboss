@@ -14,6 +14,7 @@ struct ResolvedBanner: View {
         case let .chosen(option, _): return L("You chose \(option)")
         case .autoSelected: return AnswerAttribution.defaultPicked
         case .replied: return L("You replied")
+        case let .dismissed(reason, _): return reason.outcomeTitle
         case .expired: return L("Expired without an answer")
         case .none:
             if message?.metadata?.isExpired == true, message?.defaultOption != nil {
@@ -37,7 +38,7 @@ struct ResolvedBanner: View {
 
     private var recorded: Bool {
         switch outcome {
-        case .chosen, .replied: true
+        case .chosen, .replied, .dismissed: true
         default: false
         }
     }
