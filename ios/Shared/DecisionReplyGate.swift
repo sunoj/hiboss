@@ -111,16 +111,7 @@ final class DecisionReplyGate: ObservableObject {
                 return state == .closed ? .alreadyResolved : .failed(state.label ?? "")
             } else {
                 do {
-                    if let dismiss {
-                        let flow = OptionFlowStore(historyRepliesVia: api)
-                        if await flow.dismissHistory(id, reason: dismiss) { return .accepted }
-                        switch flow.replyFeedback[id] {
-                        case .alreadyResolved: return .alreadyResolved
-                        case let .failed(message): return .failed(message)
-                        case nil: return .failed(String(localized: "Connection isn't ready."))
-                        }
-                    }
-                    switch try await reply(choice, answers: answers, to: id, via: api) {
+                    switch try await reply(choice, answers: answers, dismiss: dismiss, to: id, via: api) {
                     case .accepted: return .accepted
                     case let .acceptedOn(device): return .acceptedOn(device)
                     case .alreadyResolved: return .alreadyResolved
@@ -153,8 +144,15 @@ final class DecisionReplyGate: ObservableObject {
         .callIsActive, .appTransportSecurityRequiresSecureConnection,
     ]
 
-    private func reply(_ choice: String, answers: PanelValue?, to id: MessageID,
+    /// A dismissal goes to its own endpoint; it carries no choice text.
+    private func reply(_ choice: String, answers: PanelValue?, dismiss: DismissReason?, to id: MessageID,
                        via api: any BossServing) async throws -> ReplyOutcome {
+        if let dismiss {
+            guard let dismissing = api as? any AskDismissing else {
+                throw HibossAPIError.requestFailed(status: 0, message: String(localized: "Connection isn't ready."))
+            }
+            return try await dismissing.dismiss(id, reason: dismiss)
+        }
         guard let answers else { return try await api.reply(to: id, with: choice) }
         guard let forms = api as? any AskFormAnswering else {
             throw HibossAPIError.requestFailed(status: 0, message: String(localized: "Connection isn't ready."))
