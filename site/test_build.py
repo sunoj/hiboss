@@ -33,6 +33,17 @@ NAVIGATION = (
     ('zh/guides/claude-code-from-phone/index.html', '/guides/claude-code-from-phone/', 'en', None),
     ('zh/guides/codex-from-phone/index.html', '/guides/codex-from-phone/', 'en', None),
     ('zh/guides/apple-watch/index.html', '/guides/apple-watch/', 'en', None),
+    ('docs/index.html', '/zh/', 'zh-Hans', None),
+    ('docs/cli/index.html', '/zh/', 'zh-Hans', None),
+    ('docs/panels/index.html', '/zh/', 'zh-Hans', None),
+    ('docs/security/index.html', '/zh/', 'zh-Hans', None),
+    ('docs/webhooks/index.html', '/zh/', 'zh-Hans', None),
+    ('mac/index.html', '/zh/mac/', 'zh-Hans', None),
+    ('zh/mac/index.html', '/mac/', 'en', None),
+    ('guides/codex-hooks/index.html', '/zh/guides/codex-hooks/', 'zh-Hans', None),
+    ('zh/guides/codex-hooks/index.html', '/guides/codex-hooks/', 'en', None),
+    ('guides/multiple-agents/index.html', '/zh/guides/multiple-agents/', 'zh-Hans', None),
+    ('zh/guides/multiple-agents/index.html', '/guides/multiple-agents/', 'en', None),
 )
 PAGES = [page for page, _, _, _ in NAVIGATION]
 

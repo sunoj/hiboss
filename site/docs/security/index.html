@@ -3,13 +3,13 @@
 <head>
   <!-- include document-meta -->
   <title>Security and privacy — HiBoss</title>
-  <meta name="description" content="HiBoss message signing, boss key pinning and push privacy.">
+  <meta name="description" content="How HiBoss protects your agents and replies: what your server stores, signed messages, boss key pinning and end-to-end encrypted push previews.">
   <link rel="canonical" href="https://hiboss.org/docs/security/">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="HiBoss">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="Security and privacy">
-  <meta property="og:description" content="HiBoss message signing, boss key pinning and push privacy.">
+  <meta property="og:description" content="How HiBoss protects your agents and replies: what your server stores, signed messages, boss key pinning and end-to-end encrypted push previews.">
   <meta property="og:url" content="https://hiboss.org/docs/security/">
   <!-- include social-card -->
   <script type="application/ld+json">
@@ -17,7 +17,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Security and privacy",
-    "description": "HiBoss message signing, boss key pinning and push privacy.",
+    "description": "How HiBoss protects your agents and replies: what your server stores, signed messages, boss key pinning and end-to-end encrypted push previews.",
     "inLanguage": "en",
     "url": "https://hiboss.org/docs/security/",
     "mainEntityOfPage": "https://hiboss.org/docs/security/",
@@ -69,8 +69,18 @@
           authorizes before acting.</p>
 
         <h2 id="pins">Boss key pinning</h2>
-        <p>Before the machine has any pins, the CLI can verify a signature with the public key supplied
-          alongside it. That leaves the server in control of which key the CLI sees.</p>
+        <p>A pinned key is a boss device key the agent machine trusts on its own, so a server cannot swap
+          in a key of its choice. <code>hiboss setup</code> pins keys when a machine joins:</p>
+        <ul>
+          <li>An invite made with <code>hiboss device invite</code> on a machine that already has pins names
+            the keys to trust, and setup pins exactly those.</li>
+          <li>On the first machine, setup pins the boss's iOS and macOS keys and prints their fingerprints.
+            Compare them with Settings › Signing keys in the app.</li>
+          <li>A new boss device becomes trusted when an already trusted device endorses it. Revocations are
+            applied the same way.</li>
+        </ul>
+        <p>Before the machine has any pins, the CLI can verify a signature only with the public key supplied
+          alongside it, which leaves the server in control of which key the CLI sees.</p>
         <pre><code>hiboss boss keys</code></pre>
         <p>Review the listed devices. To trust all current iOS and macOS keys across all listed bosses and
           apply reported revocations, run the following command.</p>
