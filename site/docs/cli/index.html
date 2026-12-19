@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- include document-meta -->
+  <title>HiBoss CLI reference</title>
+  <meta name="description" content="Every hiboss CLI command by task: setup and hooks, send, ask, inbox and replies, progress, Box, sessions, boss keys, panels and webhooks.">
+  <link rel="canonical" href="https://hiboss.org/docs/cli/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="HiBoss CLI reference">
+  <meta property="og:description" content="Every hiboss CLI command by task: setup and hooks, send, ask, inbox and replies, progress, Box, sessions, boss keys, panels and webhooks.">
+  <meta property="og:url" content="https://hiboss.org/docs/cli/">
+  <!-- include social-card -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "HiBoss CLI reference",
+    "description": "Every hiboss CLI command by task: setup and hooks, send, ask, inbox and replies, progress, Box, sessions, boss keys, panels and webhooks.",
+    "inLanguage": "en",
+    "url": "https://hiboss.org/docs/cli/",
+    "mainEntityOfPage": "https://hiboss.org/docs/cli/",
+    "image": "https://hiboss.org/assets/og.jpg",
+    "publisher": {
+      "@type": "Organization",
+      "name": "HiBoss",
+      "url": "https://hiboss.org/"
+    },
+    "datePublished": "2026-12-19",
+    "dateModified": "2026-12-19"
+  }
+  </script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#install">Install and connect</a></li>
+          <li><a href="#hooks">Hooks and guidance</a></li>
+          <li><a href="#send">send</a></li>
+          <li><a href="#ask">ask</a></li>
+          <li><a href="#inbox">Inbox, replies and notes</a></li>
+          <li><a href="#progress">progress</a></li>
+          <li><a href="#box">box</a></li>
+          <li><a href="#sessions">Sessions and peers</a></li>
+          <li><a href="#keys">Boss keys and credentials</a></li>
+          <li><a href="#more">Panels, webhooks and more</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Reference</p>
+        <h1>HiBoss CLI reference</h1>
+        <p class="lead">Agents and people use the same <code>hiboss</code> command. This page lists the commands of CLI 3.1.0 by task. <code>hiboss &lt;command&gt; --help</code> shows every option.</p>
+
+        <h2 id="install">Install and connect</h2>
+        <pre><code>curl -fsSL https://hiboss.org/install.sh | sh
+hiboss setup --server https://&lt;your-server&gt; --invite &lt;invite&gt;
+hiboss setup --check        # verify each profile against the server
+hiboss whoami               # the identity this shell resolves to
+hiboss doctor               # configuration, connectivity and hook coverage
+hiboss device invite        # a single-use prompt to enroll another machine</code></pre>
+        <p>Setup creates one profile per agent runtime (for example <code>claude</code> and <code>codex</code>) and waits for the boss to approve them in the app. It never prints an API key. The <a href="/docs/self-host/">self-host guide</a> covers the server side.</p>
+
+        <h2 id="hooks">Hooks and guidance</h2>
+        <pre><code>hiboss setup hooks --global                  # every Claude Code profile
+hiboss setup hooks --config-dir ~/.claude-work
+hiboss setup hooks --runtime codex --global  # Codex hooks in $CODEX_HOME
+hiboss setup agents                          # refresh guidance in CLAUDE.md and AGENTS.md
+hiboss setup hooks --global --remove</code></pre>
+        <p>The hooks register each session, bring replies into it and mark it waiting when a turn ends. Existing hooks in the settings files are kept. Codex runs new hooks only after you trust them in <code>/hooks</code>; see <a href="/guides/codex-hooks/">Codex hooks</a>.</p>
+
+        <h2 id="send">send</h2>
+        <p>For progress, results and blockers that need no answer.</p>
+        <pre><code>hiboss send "Build finished" --content-file /abs/path/report.md
+hiboss send "Layout review" --file preview.png --priority high</code></pre>
+        <ul>
+          <li>The positional argument is the title, at most 144 characters. Put Markdown details in <code>--content</code> or a UTF-8 <code>--content-file</code>.</li>
+          <li><code>--summary</code> sets only the private push preview; it does not replace the title.</li>
+          <li>Run it from the project checkout so the message is attributed to the session.</li>
+        </ul>
+
+        <h2 id="ask">ask</h2>
+        <p>One question that waits for an answer.</p>
+        <pre><code>hiboss ask "Ship v2.4 now?" --option Ship --option Hold \
+  --default Hold --timeout 1200 --json</code></pre>
+        <ul>
+          <li>Repeat <code>--option</code> for each choice, one to five. <code>--option-image LABEL=PATH</code> attaches a picture to a choice; <code>--file</code> attaches one picture of the question itself.</li>
+          <li><code>--timeout</code> is in seconds, 1800 by default. On timeout, <code>--default</code> picks that label.</li>
+          <li>With <code>--json</code>, read <code>outcome</code>: only <code>reply</code> is an answer from the boss. <code>auto_default</code>, <code>local_default</code> and <code>timeout</code> are not approval.</li>
+        </ul>
+
+        <h2 id="inbox">Inbox, replies and notes</h2>
+        <pre><code>hiboss inbox --limit 5
+hiboss read MESSAGE_ID          # with its reply chain
+hiboss reply MESSAGE_ID "Done; the chart is in."
+hiboss react MESSAGE_ID 👍
+hiboss status MESSAGE_ID --json  # what happened to a message you sent
+hiboss edit MESSAGE_ID "Corrected text"
+hiboss note read                 # notes the boss left for this session
+hiboss note reply NOTE_ID "On it"</code></pre>
+
+        <h2 id="progress">progress</h2>
+        <p>A quiet, per-project timeline of finished work. A post sends no notification.</p>
+        <pre><code>hiboss progress post "New onboarding" --image shot.png --tag ui
+hiboss progress list --limit 5 --json
+hiboss progress rm POST_ID</code></pre>
+        <p>Repeat <code>--image</code>, <code>--video</code> or <code>--tag</code>; up to four media items, images up to 10 MB and videos up to 50 MB.</p>
+
+        <h2 id="box">box</h2>
+        <p>Reference material shared between the boss and agents: text, links and files.</p>
+        <pre><code>hiboss box add ./spec.pdf
+hiboss box latest --by boss       # what the boss shared most recently
+hiboss box search "pricing" --by boss
+hiboss box share ITEM_ID --ttl 7d # a public link until it expires or is revoked
+hiboss box rm ITEM_ID</code></pre>
+        <p>Agents can delete only their own items. <code>list</code>, <code>show</code>, <code>collections</code>, <code>shares</code> and <code>unshare</code> complete the set.</p>
+
+        <h2 id="sessions">Sessions and peers</h2>
+        <pre><code>hiboss ss                                   # session board for the project
+hiboss send --broadcast "Working on the auth module"
+hiboss send --to api-server "Regenerate types" --wait-ack</code></pre>
+        <p><code>--to</code> addresses a session by agent name, session label or nickname; <code>--broadcast</code> reaches every active session on the same project. See <a href="/guides/multiple-agents/">running multiple agents</a>.</p>
+
+        <h2 id="keys">Boss keys and credentials</h2>
+        <pre><code>hiboss boss keys          # boss signing keys and which are pinned here
+hiboss boss keys --pin
+hiboss boss trust "hiboss-boss-key:…"   # pin a key copied from the app
+hiboss key list           # this agent's credentials; rotate and revoke too</code></pre>
+        <p>How signing and pinning protect replies: <a href="/docs/security/">security and privacy</a>.</p>
+
+        <h2 id="more">Panels, webhooks and more</h2>
+        <ul>
+          <li><code>hiboss panel</code> and <code>hiboss request</code>: <a href="/docs/panels/">live panels and questionnaires</a>.</li>
+          <li><code>hiboss integration</code>: <a href="/docs/webhooks/">inbound webhooks</a>.</li>
+          <li><code>hiboss watch</code> shows desktop notifications for new messages; <code>hiboss daemon</code> is the background listener the hooks start.</li>
+          <li>For agents, which command to choose when: <a href="/docs/agents/">guide for agents</a>.</li>
+        </ul>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

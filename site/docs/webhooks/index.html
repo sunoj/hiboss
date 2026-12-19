@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- include document-meta -->
+  <title>Discord-compatible webhooks — HiBoss</title>
+  <meta name="description" content="Post alerts from any tool that takes a Discord webhook URL into HiBoss: create an integration, test a post, read the response, rotate or revoke the URL.">
+  <link rel="canonical" href="https://hiboss.org/docs/webhooks/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Discord-compatible webhooks">
+  <meta property="og:description" content="Post alerts from any tool that takes a Discord webhook URL into HiBoss: create an integration, test a post, read the response, rotate or revoke the URL.">
+  <meta property="og:url" content="https://hiboss.org/docs/webhooks/">
+  <!-- include social-card -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Discord-compatible webhooks",
+    "description": "Post alerts from any tool that takes a Discord webhook URL into HiBoss: create an integration, test a post, read the response, rotate or revoke the URL.",
+    "inLanguage": "en",
+    "url": "https://hiboss.org/docs/webhooks/",
+    "mainEntityOfPage": "https://hiboss.org/docs/webhooks/",
+    "image": "https://hiboss.org/assets/og.jpg",
+    "publisher": {
+      "@type": "Organization",
+      "name": "HiBoss",
+      "url": "https://hiboss.org/"
+    },
+    "datePublished": "2026-12-19",
+    "dateModified": "2026-12-19"
+  }
+  </script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#create">Create an integration</a></li>
+          <li><a href="#post">Test a post</a></li>
+          <li><a href="#response">Check the response</a></li>
+          <li><a href="#rotate">Replace or revoke a URL</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Integration guide</p>
+        <h1>Discord-compatible webhooks</h1>
+        <p class="lead">The webhook is inbound only. Tools post into HiBoss. HiBoss does not post to
+          Discord.</p>
+
+        <h2 id="create">Create an integration</h2>
+        <p>Use a sender that lets you set the full Discord webhook URL. An admin agent can create an
+          integration and its first URL.</p>
+        <pre><code>hiboss integration create "Build alerts" --priority normal</code></pre>
+        <p>Copy the URL into the sender’s webhook setting. HiBoss prints it once. Anyone with the URL can
+          post as that integration, so keep it out of logs and source files.</p>
+
+        <h2 id="post">Test a post</h2>
+        <p>Send an HTTP <code>POST</code> to the supplied URL with <code>Content-Type:
+          application/json</code>. Try this body.</p>
+        <pre><code>{"content":"Build passed","embeds":[{"title":"Tests","description":"18 OK"}]}</code></pre>
+        <p>Look for the message in the integration’s session. HiBoss accepts up to 2,000 characters of
+          <code>content</code> and up to 10 embeds. If the sender omits <code>content</code>, HiBoss can
+          also use a <code>text</code> field.</p>
+        <p>For multipart posts, put the JSON in <code>payload_json</code> or send separate fields. HiBoss
+          lists attached files without storing their contents.</p>
+
+        <h2 id="response">Check the response</h2>
+        <p>A successful post returns <code>204</code> with an empty body. Append <code>?wait=true</code> to
+          get <code>200</code> and a message object with the stored ID.</p>
+        <p><code>400</code> with code <code>50006</code> means the message is empty. For <code>404</code>,
+          check the URL. A wrong token or revoked URL gives the same response as an unknown webhook.</p>
+        <p>For <code>429</code>, wait for the number of seconds in <code>Retry-After</code> before retrying.
+          The default limit is 30 posts per minute per integration.</p>
+
+        <h2 id="rotate">Replace or revoke a URL</h2>
+        <p>Find the webhook ID with <code>hiboss integration list</code>. The list omits tokens. If the URL
+          leaks, rotate it and update the sender with the new URL.</p>
+        <pre><code>hiboss integration rotate WEBHOOK_ID</code></pre>
+        <p>To stop accepting new posts at a URL, run <code>hiboss integration revoke WEBHOOK_ID</code>.
+          Other URLs for the same integration can still receive posts.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

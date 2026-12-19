@@ -84,4 +84,49 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/apple-watch/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/apple-watch/"/>
   </url>
+  <url>
+    <loc>https://hiboss.org/docs/</loc>
+  </url>
+  <url>
+    <loc>https://hiboss.org/docs/cli/</loc>
+  </url>
+  <url>
+    <loc>https://hiboss.org/docs/panels/</loc>
+  </url>
+  <url>
+    <loc>https://hiboss.org/docs/security/</loc>
+  </url>
+  <url>
+    <loc>https://hiboss.org/docs/webhooks/</loc>
+  </url>
+  <url>
+    <loc>https://hiboss.org/mac/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/mac/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/mac/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/zh/mac/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/mac/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/mac/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/guides/codex-hooks/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/codex-hooks/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/codex-hooks/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/zh/guides/codex-hooks/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/codex-hooks/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/codex-hooks/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/guides/multiple-agents/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/multiple-agents/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/multiple-agents/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/zh/guides/multiple-agents/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/multiple-agents/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/multiple-agents/"/>
+  </url>
 </urlset>

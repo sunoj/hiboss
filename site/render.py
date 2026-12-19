@@ -6,8 +6,9 @@ import sys
 
 SOURCE = Path(__file__).resolve().parent
 GUIDES = ('/guides/', '/guides/claude-code-notifications/', '/guides/claude-code-from-phone/',
-          '/guides/codex-from-phone/', '/guides/apple-watch/')
-PAIRED = {'/': '/zh/', '/download/': '/zh/download/', '/docs/self-host/': '/zh/docs/self-host/',
+          '/guides/codex-from-phone/', '/guides/apple-watch/', '/guides/codex-hooks/',
+          '/guides/multiple-agents/')
+PAIRED = {'/': '/zh/', '/download/': '/zh/download/', '/docs/self-host/': '/zh/docs/self-host/', '/mac/': '/zh/mac/',
           **{url: '/zh' + url for url in GUIDES}}
 HEADER_ACTIVE = {'/download/', '/docs/self-host/', '/docs/agents/', '/changelog/',
                  '/zh/download/', '/zh/docs/self-host/'}

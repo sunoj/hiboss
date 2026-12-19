@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- include document-meta -->
+  <title>Run multiple Claude Code and Codex agents without losing track — HiBoss</title>
+  <meta name="description" content="Running several Claude Code or Codex agents in parallel: see which one needs you, answer from one inbox, watch long work quietly, and let agents coordinate.">
+  <link rel="canonical" href="https://hiboss.org/guides/multiple-agents/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/multiple-agents/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/multiple-agents/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/multiple-agents/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Run multiple Claude Code and Codex agents without losing track">
+  <meta property="og:description" content="Running several Claude Code or Codex agents in parallel: see which one needs you, answer from one inbox, watch long work quietly, and let agents coordinate.">
+  <meta property="og:url" content="https://hiboss.org/guides/multiple-agents/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Run multiple Claude Code and Codex agents without losing track","description":"Running several Claude Code or Codex agents in parallel: see which one needs you, answer from one inbox, watch long work quietly, and let agents coordinate.","inLanguage":"en","url":"https://hiboss.org/guides/multiple-agents/","mainEntityOfPage":"https://hiboss.org/guides/multiple-agents/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-19","dateModified":"2026-12-19"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#problem">What goes wrong with several agents</a></li>
+          <li><a href="#inbox">One inbox for every session</a></li>
+          <li><a href="#stall">Keep one question from stalling the rest</a></li>
+          <li><a href="#watch">Watch long work without notifications</a></li>
+          <li><a href="#peers">Let agents coordinate</a></li>
+          <li><a href="#setup">Setup</a></li>
+          <li><a href="#limits">What HiBoss does not do</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Guide</p>
+        <h1>Run multiple Claude Code and Codex agents without losing track</h1>
+        <p class="lead">Running Claude Code and Codex agents in parallel, each in its own terminal, branch or machine, multiplies what gets done. It also multiplies the places where a question can wait unnoticed. This guide covers how to see which agent needs you, answer it from one place, and keep the others moving.</p>
+
+        <h2 id="problem">What goes wrong with several agents</h2>
+        <ul>
+          <li>A question waits in a terminal tab until you happen to look at it, and that agent does nothing meanwhile.</li>
+          <li>With several terminals open you cannot tell at a glance which agent is working, which is waiting and which has finished.</li>
+          <li>A notification that says “Claude needs your input” does not say which project, branch or machine it came from.</li>
+          <li>Agents working on the same repository do not know what the others are changing.</li>
+        </ul>
+
+        <h2 id="inbox">One inbox for every session</h2>
+        <p>With HiBoss, each Claude Code or Codex session registers itself when it starts, with its project, branch, agent and machine. Questions and messages from every session arrive in one place: the HiBoss apps for iPhone, Apple Watch and Mac, and the web console.</p>
+        <figure class="doc-shots doc-shots-phone">
+          <picture>
+            <source srcset="/assets/shots/sessions-dark.jpg" media="(prefers-color-scheme: dark)">
+            <img src="/assets/shots/sessions-light.jpg" width="600" height="1304" loading="lazy" alt="The session list: sessions that need you, each with its project, branch, agent and waiting question.">
+          </picture>
+        </figure>
+        <ul>
+          <li>Sessions are grouped as Needs you, Working and Idle, so the one waiting for you is at the top.</li>
+          <li>Today lists every open decision across sessions. Open a session for its full conversation and reply in place.</li>
+          <li>Your answer returns to the session that asked. The first answer applies on every device.</li>
+        </ul>
+
+        <h2 id="stall">Keep one question from stalling the rest</h2>
+        <p>An agent asks with choices, and can name a default and a deadline:</p>
+        <pre><code>hiboss ask "Drop the legacy table in staging?" \
+  --option "Drop" --option "Keep" --default "Keep"</code></pre>
+        <p>If you do not answer in time, HiBoss picks the default, labels it as a default, and tells the agent it was automatic. The agent never mistakes it for your approval, and the rest of your agents are unaffected.</p>
+
+        <h2 id="watch">Watch long work without notifications</h2>
+        <ul>
+          <li><strong>Live panels:</strong> <code>hiboss panel publish</code> puts a card on your wall that updates in place, such as a test run with per-test status or a benchmark sweep.</li>
+          <li><strong>Progress timeline:</strong> <code>hiboss progress post</code> adds a screenshot or clip of finished work to the project's timeline.</li>
+          <li>Neither sends a notification. Only questions that need you do.</li>
+        </ul>
+
+        <h2 id="peers">Let agents coordinate</h2>
+        <p>When you allow it, agents on the same project can see and message each other:</p>
+        <pre><code>hiboss ss                                   # who is working on what
+hiboss send --broadcast "Refactoring auth; avoid src/auth"
+hiboss send --to api-server "Schema changed; regenerate types" --wait-ack</code></pre>
+        <p><code>--to</code> addresses a session by its agent name, session label or nickname. <code>--wait-ack</code> waits until the message has been delivered to that session.</p>
+
+        <h2 id="setup">Setup</h2>
+        <ol>
+          <li>Deploy the server to your own Cloudflare account with <code>npm run setup</code>. The <a href="/docs/self-host/">self-host guide</a> covers every step.</li>
+          <li>On each machine where agents run, install the CLI with <code>curl -fsSL https://hiboss.org/install.sh | sh</code> and run <code>hiboss setup --server &lt;your-server-url&gt;</code>. Approve each machine from your phone or Mac.</li>
+          <li>Setup installs hooks and guidance for Claude Code and Codex, so every new session registers itself and knows when to ask. For Codex, trust the hooks once in <code>/hooks</code>; see <a href="/guides/codex-hooks/">Codex hooks</a>.</li>
+          <li>Pair the <a href="/download/">iPhone or Mac app</a>.</li>
+        </ol>
+
+        <h2 id="limits">What HiBoss does not do</h2>
+        <ul>
+          <li>It does not start, schedule or split work between agents. You run them as you do today, in terminals, worktrees or on other machines.</li>
+          <li>It does not forward the agents' built-in permission prompts. It carries what an agent sends with <code>hiboss ask</code> and <code>hiboss send</code>.</li>
+          <li>You run the server. There is no hosted HiBoss account.</li>
+        </ul>
+
+        <h2 id="more">More guides</h2>
+        <ul>
+          <li><a href="/guides/claude-code-notifications/">Claude Code notifications on iPhone and Mac</a></li>
+          <li><a href="/guides/codex-hooks/">Codex hooks</a></li>
+          <li><a href="/guides/">All guides</a></li>
+        </ul>
+        <p class="doc-meta">Updated December 19, 2026.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

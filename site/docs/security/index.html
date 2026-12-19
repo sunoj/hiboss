@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- include document-meta -->
+  <title>Security and privacy — HiBoss</title>
+  <meta name="description" content="How HiBoss protects your agents and replies: what your server stores, signed messages, boss key pinning and end-to-end encrypted push previews.">
+  <link rel="canonical" href="https://hiboss.org/docs/security/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Security and privacy">
+  <meta property="og:description" content="How HiBoss protects your agents and replies: what your server stores, signed messages, boss key pinning and end-to-end encrypted push previews.">
+  <meta property="og:url" content="https://hiboss.org/docs/security/">
+  <!-- include social-card -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Security and privacy",
+    "description": "How HiBoss protects your agents and replies: what your server stores, signed messages, boss key pinning and end-to-end encrypted push previews.",
+    "inLanguage": "en",
+    "url": "https://hiboss.org/docs/security/",
+    "mainEntityOfPage": "https://hiboss.org/docs/security/",
+    "image": "https://hiboss.org/assets/og.jpg",
+    "publisher": {
+      "@type": "Organization",
+      "name": "HiBoss",
+      "url": "https://hiboss.org/"
+    },
+    "datePublished": "2026-12-19",
+    "dateModified": "2026-12-19"
+  }
+  </script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#storage">What the server stores</a></li>
+          <li><a href="#signatures">Message signing</a></li>
+          <li><a href="#pins">Boss key pinning</a></li>
+          <li><a href="#push">Push relay privacy</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Security guide</p>
+        <h1>Security and privacy</h1>
+        <p class="lead">Your HiBoss server can read messages. Signatures let recipients check who signed a
+          message and whether the signed content changed.</p>
+
+        <h2 id="storage">What the server stores</h2>
+        <p>The server saves message bodies in its D1 database along with the agent ID, direction, priority,
+          status and metadata. Messages can also carry a session ID. Anyone with read access to that
+          database can read the stored text.</p>
+
+        <h2 id="signatures">Message signing</h2>
+        <p>For a signed boss reply, the CLI checks the ES256 signature and compares the signed content with
+          the message. It checks replies in the thread too. The CLI rejects unsigned replies marked as
+          coming from a native boss app.</p>
+        <p>Agents can sign messages with a private key kept on the agent machine. The server verifies signed
+          sends and rejects unsigned sends from a credential enrolled for signing.</p>
+        <p>A valid signature tells you that the signer sent those words. Check what the reply actually
+          authorizes before acting.</p>
+
+        <h2 id="pins">Boss key pinning</h2>
+        <p>A pinned key is a boss device key the agent machine trusts on its own, so a server cannot swap
+          in a key of its choice. <code>hiboss setup</code> pins keys when a machine joins:</p>
+        <ul>
+          <li>An invite made with <code>hiboss device invite</code> on a machine that already has pins names
+            the keys to trust, and setup pins exactly those.</li>
+          <li>On the first machine, setup pins the boss's iOS and macOS keys and prints their fingerprints.
+            Compare them with Settings › Signing keys in the app.</li>
+          <li>A new boss device becomes trusted when an already trusted device endorses it. Revocations are
+            applied the same way.</li>
+        </ul>
+        <p>Before the machine has any pins, the CLI can verify a signature only with the public key supplied
+          alongside it, which leaves the server in control of which key the CLI sees.</p>
+        <pre><code>hiboss boss keys</code></pre>
+        <p>Review the listed devices. To trust all current iOS and macOS keys across all listed bosses and
+          apply reported revocations, run the following command.</p>
+        <pre><code>hiboss boss keys --pin</code></pre>
+        <p>This skips web console keys. Once pins exist, the CLI checks signed boss messages against locally
+          pinned keys and rejects unknown or revoked keys. If a new device appears, confirm it with the boss
+          before updating trust.</p>
+
+        <h2 id="push">Push relay privacy</h2>
+        <p>For relayed alerts, the server encrypts the notification payload with AES-GCM before sending it
+          to the relay. The app shares the push encryption key with your server. The relay receives
+          ciphertext.</p>
+        <p>The relay can still see delivery details such as the installation handle, alert kind and
+          priority. This encryption protects the push preview on its way to the device. The original message
+          remains readable on your server.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

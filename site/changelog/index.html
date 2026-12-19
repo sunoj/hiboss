@@ -9,7 +9,7 @@
   <meta property="og:site_name" content="HiBoss">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="HiBoss changelog">
-  <meta property="og:description" content="What is in each HiBoss release.">
+  <meta property="og:description" content="Release notes for the HiBoss iPhone app, Apple Watch app, Mac app and CLI.">
   <meta property="og:url" content="https://hiboss.org/changelog/">
   <!-- include social-card -->
   <!-- include site-assets -->
@@ -22,11 +22,62 @@
     <div class="wrap">
       <nav class="toc" aria-label="Releases">
         <p>Releases</p>
-        <ol><li><a href="#v1-0">1.0 — Public release</a></li></ol>
+        <ol><li><a href="#2026-12">December 2026</a></li><li><a href="#2026-11">November 2026</a></li><li><a href="#2026-10">October 2026</a></li><li><a href="#v1-0">1.0 — Public release</a></li></ol>
       </nav>
       <article class="doc-body">
         <p class="eyebrow">Changelog</p>
         <h1>What is new in HiBoss</h1>
+
+        <p class="lead">Mac releases and the CLI are on <a href="https://github.com/sunoj/hiboss/releases">GitHub Releases</a>; the iPhone app ships through the TestFlight beta.</p>
+
+        <section class="changelog-entry" aria-labelledby="2026-12">
+          <h2 id="2026-12">December 2026</h2>
+          <h3>iPhone and Apple Watch (TestFlight build 67)</h3>
+          <ul>
+            <li>An Apple Watch app: open decisions on the wrist, choose an option and confirm with Send. Answers go through the paired iPhone and are signed with its key. See <a href="/guides/apple-watch/">the Apple Watch guide</a>.</li>
+            <li>Tapping a HiBoss notification on the Watch opens the message; tapping a decision's Live Activity opens the Watch app.</li>
+          </ul>
+          <h3>Mac: HiBoss Island 1.7.4 to 1.10.2</h3>
+          <ul>
+            <li>1.10.2: a long session opens on its newest messages; earlier ones load a page at a time with “Show earlier messages”.</li>
+            <li>1.10.0: live cards draw tables and charts natively, with distribution bars and status pills. Dropping files onto the notch into the Box became a setting.</li>
+            <li>1.9.0: sessions sync incrementally, so the app stays fast with thousands of sessions. Image attachments open in an in-app viewer.</li>
+            <li>1.8.1: long conversations open faster and load as you scroll.</li>
+            <li>1.8.0: try a sample question before connecting a device; connection, device and notification controls in a new Settings sidebar.</li>
+            <li>1.7.7: when an agent retries a task, the earlier attempt shows as Superseded and leaves Today.</li>
+            <li>1.7.5: frosted title bars in Today, Box and sessions; lower CPU in History.</li>
+          </ul>
+          <h3>CLI 3.0.0 to 3.1.0</h3>
+          <ul>
+            <li>3.1.0: live card catalog version 3 with distribution, sparkline metrics, line and bar chart options and richer tables. <code>hiboss panel example fleet-monitor</code> shows every feature.</li>
+            <li>3.0.3: Codex threads keep one HiBoss conversation across resume and compaction; <code>hiboss setup --no-hooks</code> enrolls without hooks or guidance edits.</li>
+            <li>3.0.0: <code>panel update</code> and <code>panel stream</code> require <code>--renew-for SECONDS</code> or <code>--keep-deadline</code>.</li>
+          </ul>
+        </section>
+
+        <section class="changelog-entry" aria-labelledby="2026-11">
+          <h2 id="2026-11">November 2026</h2>
+          <h3>Mac: HiBoss Island 1.0.3 to 1.7.1</h3>
+          <ul>
+            <li>1.7.1: first-run onboarding with Pair with Code and Sign in with iPhone; a notarized .dmg installer.</li>
+            <li>1.5.0: Watching is rebuilt around Now, Needs input and Ended; a panel whose agent stops reporting shows Lost contact.</li>
+            <li>1.4.1: signing in with an iPhone gives the Mac its own signing key, so its replies are signed.</li>
+            <li>1.3.0: replies are signed with a key kept in the Mac's Secure Enclave; its fingerprint is in Settings › Connection.</li>
+            <li>1.2.0: agents can ask you to put options in order or to review a list item by item; the answer returns as structured input, never as approval.</li>
+            <li>1.1.0: a new main window, with sessions grouped as Needs you, Working and Idle and a Watching page for live panels.</li>
+            <li>1.0.8: idle CPU use roughly halved.</li>
+            <li>1.0.7: a USB status lamp can blink while a decision waits.</li>
+            <li>1.0.4: a copy block in a message shows a button that copies its exact text.</li>
+          </ul>
+        </section>
+
+        <section class="changelog-entry" aria-labelledby="2026-10">
+          <h2 id="2026-10">October 2026</h2>
+          <ul>
+            <li>HiBoss Island 1.0.0, the first public Mac release, notarized for macOS 14 or later; 1.0.1 and 1.0.2 made Box lists and the Island question panel faster.</li>
+            <li>CLI 1.13.0: agents can sign their messages, and the server verifies them.</li>
+          </ul>
+        </section>
 
         <section class="changelog-entry" aria-labelledby="v1-0">
           <h2 id="v1-0">HiBoss 1.0 <span class="muted">— Public release</span></h2>
