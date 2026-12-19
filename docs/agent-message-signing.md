@@ -39,7 +39,7 @@ What this design does not defend against:
 ## Server-owned metadata
 
 Client-supplied `metadata` on `POST /api/messages` loses every server-owned key before it is
-stored: `provenance`, `source`, `boss_id`, `boss_name`, `auto_default`,
+stored: `provenance`, `source`, `boss_id`, `boss_name`, `auto_default`, `dismissed`,
 `ask_deadline`, `options`, `file_url`, resolution state, reactions and delivery bookkeeping
 (`server/src/message-security/metadata.ts`), so an agent cannot store its own
 `provenance`, a forged `source: "ios"`, or `options_resolved: true` on its message.

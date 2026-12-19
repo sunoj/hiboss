@@ -22,6 +22,8 @@ and Mac apps, the web console and the Claude Code MCP server.
   and restore keep identities and grants.
 - Agents hold several labelled, revocable keys with safe rotation (`hiboss key`).
 - Optional ES256 signing of agent messages and boss replies with device-held keys.
+- A boss can dismiss an ask without choosing an option (skip, none fit, no longer applies);
+  `hiboss ask --json` reports it as outcome `dismissed` with `dismiss_reason`.
 
 - CLI 2.0.0 removes `channel`, `forward`, `route`, `setup telegram`, `setup discord`,
   and `--channel`. Discord and Telegram boss delivery and replies were removed from the

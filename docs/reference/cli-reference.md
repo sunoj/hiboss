@@ -115,14 +115,16 @@ authorization. A shorter local polling timeout can instead return an unconfirmed
 local fallback; it does not prove that the server has selected that answer.
 
 `--json` emits one result object on stdout: `message_id`, `reply_id`, `outcome`,
-`body`, and `action`. Outcomes are `reply`, `auto_default`, `local_default`, or
-`timeout`. Automatic and local defaults always have a null action. A `reply`
+`body`, and `action`. Outcomes are `reply`, `auto_default`, `dismissed`, `local_default`, or
+`timeout`. Automatic and local defaults and dismissals always have a null action. `dismissed`
+means the boss closed the ask without choosing any option; `dismiss_reason` is `skip`,
+`none_fit` or `not_applicable`. A `reply`
 indicates an actual returned message, not proof of human approval; inspect its
 provenance and the applicable authorization context. Plain-text defaults include
 an explicit outcome marker. Action commands are displayed, never executed by
 `ask`. Existing scripts that compare raw default-answer text must adopt the JSON
 outcome contract. `hiboss status <id>` recovers an ask later and labels each reply `reply`,
-`auto_default` or `not_an_answer` by the same rule. See [ask outcomes](../../docs/ask-outcomes.md).
+`auto_default`, `dismissed` or `not_an_answer` by the same rule. See [ask outcomes](../../docs/ask-outcomes.md).
 
 `--option-image LABEL=PATH_OR_URL` attaches an image to a choice so the boss can
 compare two renderings ("A or B?"). It is repeatable (at most 5), splits at the
