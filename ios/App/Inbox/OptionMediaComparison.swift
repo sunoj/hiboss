@@ -59,7 +59,7 @@ struct OptionMediaComparison: View {
     }
 
     private func selection(for media: OptionMedia) -> DecisionSettlement? {
-        guard let settlement,
+        guard let settlement, settlement.dismissed == nil,
               media.label.trimmingCharacters(in: .whitespacesAndNewlines)
                 == settlement.answer.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
         return settlement

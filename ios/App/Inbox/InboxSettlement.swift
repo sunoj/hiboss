@@ -13,6 +13,8 @@ struct DecisionSettlement: Equatable {
     var isAutoDefault = false
     var answeredBy: AnsweringDevice? = nil
 
+    var dismissed: DismissReason? = nil
+
     var sourceLabel: String? { answeredBy?.displayLabel ?? source.map(AnswerSource.label) }
 
     /// True when the answer came from another boss surface, not this iOS client.
@@ -25,12 +27,16 @@ struct DecisionSettlement: Equatable {
     var attribution: Text { Text(verbatim: attributionText) }
 
     var attributionText: String {
+        if dismissed != nil { return sourceLabel ?? "" }
         let shown = answeredBy != nil || answeredElsewhere ? sourceLabel : nil
         return AnswerAttribution.text(isAutoDefault: isAutoDefault, sourceLabel: shown)
     }
 
     /// The pending card's auto-select glyph, not the checkmark of a choice someone made.
-    var symbol: String { isAutoDefault ? "clock.arrow.circlepath" : "checkmark.circle.fill" }
+    var symbol: String {
+        if dismissed != nil { return "xmark.circle" }
+        return isAutoDefault ? "clock.arrow.circlepath" : "checkmark.circle.fill"
+    }
 }
 
 extension DecisionSettlement {
@@ -48,6 +54,9 @@ extension DecisionSettlement {
         case let .autoSelected(answer):
             guard let answer, !answer.isEmpty else { return nil }
             self.init(answer: answer, source: source, isAutoDefault: true)
+        case let .dismissed(reason, replySource):
+            self.init(answer: reason.outcomeTitle, source: replySource, answeredBy: answeredBy,
+                      dismissed: reason)
         case .open, .expired, .none:
             return nil
         }
@@ -57,6 +66,12 @@ extension DecisionSettlement {
     init?(resolution: OptionResolution) {
         guard let text = resolution.answer?.trimmingCharacters(in: .whitespacesAndNewlines),
               !text.isEmpty else { return nil }
+        // The stream carries only the canonical body. History replaces this with the typed marker.
+        if let reason = DismissReason.allCases.first(where: { $0.replyBody == text }) {
+            self.init(answer: reason.outcomeTitle, source: resolution.source,
+                      answeredBy: resolution.answeredBy, dismissed: reason)
+            return
+        }
         self.init(answer: text, source: resolution.source, isAutoDefault: resolution.isAutoDefault,
                   answeredBy: resolution.answeredBy)
     }
@@ -86,6 +101,9 @@ extension InboxStore {
     /// Chosen answer for a decision: local/stream first, then the persisted reply.
     func settlement(for id: MessageID) -> DecisionSettlement? {
         if let local = localResolutions[id] { return local }
+        if let reason = message(for: id)?.metadata?.dismissed {
+            return DecisionSettlement(answer: reason.outcomeTitle, source: nil, dismissed: reason)
+        }
         return DecisionSettlement.fromReply(in: history, for: id)
     }
 

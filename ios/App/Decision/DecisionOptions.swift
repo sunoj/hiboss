@@ -91,3 +91,33 @@ struct OptionDescriptionText: View {
         }
     }
 }
+
+struct AskDismissMenu: View {
+    let message: HistoryMessage
+    @ObservedObject var store: InboxStore
+    @State private var failure: String?
+
+    var body: some View {
+        if message.isPendingDecision, message.type != "channel_create_request",
+           message.metadata?.source != "webhook", message.metadata?.form == nil,
+           store.answerability(for: message.id) == .open {
+            Menu {
+                ForEach(DismissReason.allCases, id: \.rawValue) { reason in
+                    Button {
+                        Task {
+                            failure = await store.replyWithFeedback(reason.outcomeTitle, dismiss: reason,
+                                                                    to: message.id)
+                        }
+                    } label: { Text(verbatim: reason.label) }
+                }
+            } label: {
+                Text(verbatim: DismissReason.menuTitle)
+                    .font(.subheadline).frame(minHeight: ControlMetric.minTap)
+            }
+            .tint(Theme.ink2)
+            .disabled(store.replying[message.id] != nil)
+            .accessibilityIdentifier("ask-dismiss")
+            if let failure { Text(verbatim: failure).font(.footnote).foregroundStyle(Theme.warn) }
+        }
+    }
+}

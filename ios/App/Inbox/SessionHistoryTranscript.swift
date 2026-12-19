@@ -17,13 +17,18 @@ enum SessionHistoryTranscript {
             .enumerated()
             .map { index, entry in
                 let message = entry.element
+                let automatic = message.metadata?.isAutoDefault == true
+                var metadata: [String: AnyJSON] = ["auto_default": .bool(automatic)]
+                if let reason = message.metadata?.dismissed {
+                    metadata["dismissed"] = .string(reason.rawValue)
+                }
                 return SessionEvent(
                     id: "history-\(message.id.rawValue)", sessionId: sessionID, sequence: index + 1,
                     kind: "message", direction: message.direction, actorName: message.agentName,
                     messageId: message.id.rawValue,
                     payload: .object([
                         "body": .string(message.body),
-                        "metadata": .object(["auto_default": .bool(message.metadata?.isAutoDefault == true)]),
+                        "metadata": .object(metadata),
                     ]),
                     createdAt: message.createdAt
                 )

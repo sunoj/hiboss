@@ -61,6 +61,7 @@ struct SessionDecisionBubble: View {
                             submitting: store.replying[message.id],
                             locksControls: store.replyGate.locksControls(for: message.id),
                             onChoose: onChoose)
+            AskDismissMenu(message: message, store: store)
         }
     }
 

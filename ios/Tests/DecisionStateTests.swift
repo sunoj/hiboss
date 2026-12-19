@@ -27,6 +27,25 @@ final class DecisionStateTests: XCTestCase {
         createdAt: "2026-10-04T10:00:00Z"
     )
 
+    func testDismissalUsesLocalizedOutcomeWithoutSelectingAnOption() throws {
+        for reason in DismissReason.allCases {
+            let recorded = reply(reason.replyBody, MessageMetadata(options: [], dismissed: reason))
+            let history = [Self.question, recorded]
+            let settled = try XCTUnwrap(DecisionSettlement.fromReply(in: history, for: "q1"))
+            XCTAssertEqual(settled.dismissed, reason)
+            let stream = OptionResolution(id: "q1", status: .replied, answer: reason.replyBody)
+            XCTAssertEqual(DecisionSettlement(resolution: stream), settled)
+            let events = SessionHistoryTranscript.events(sessionID: "direct", messages: [recorded])
+            guard case let .dismissal(_, shown) = SessionTranscriptLayout.items(from: events).first else {
+                return XCTFail("Expected a dismissal row")
+            }
+            XCTAssertEqual(shown, reason)
+            XCTAssertEqual(settled.answer, reason.outcomeTitle)
+            XCTAssertEqual(settled.symbol, "xmark.circle")
+            XCTAssertFalse(settled.isAutoDefault)
+        }
+    }
+
     func testMarkerNotSourceMakesAReplyAutomatic() throws {
         for json in [#"{"auto_default":true,"source":"api"}"#, #"{"auto_default":true,"source":"system"}"#] {
             let settled = try XCTUnwrap(DecisionSettlement(reply: reply("Keep", try metadata(json))))

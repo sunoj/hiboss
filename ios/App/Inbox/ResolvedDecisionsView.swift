@@ -136,7 +136,9 @@ struct ResolvedDecisionRow: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)
                 .symbolRenderingMode(.hierarchical)
-            OptionDescriptionText(text: message.metadata?.optionDescription(for: settlement.answer))
+            if settlement.dismissed == nil {
+                OptionDescriptionText(text: message.metadata?.optionDescription(for: settlement.answer))
+            }
             settlement.attribution
                 .font(.caption)
                 .foregroundStyle(.secondary)

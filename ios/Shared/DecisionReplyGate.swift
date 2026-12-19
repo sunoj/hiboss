@@ -60,7 +60,8 @@ final class DecisionReplyGate: ObservableObject {
     /// released on every exit (success, already-resolved, failure, cancellation) and any
     /// Live Activity for the decision shows the submission, then its recorded outcome.
     /// `answers` is a form ask's structured answer; `choice` is then its readable summary.
-    func submit(_ choice: String, answers: PanelValue? = nil, to id: MessageID, via api: any BossServing,
+    func submit(_ choice: String, answers: PanelValue? = nil, dismiss: DismissReason? = nil,
+                to id: MessageID, via api: any BossServing,
                 answerability: DecisionAnswerability? = nil, recheck: AnswerabilityCheck? = nil,
                 onAuthorizationFailure: @MainActor (Error) -> Void) async -> DecisionSubmission {
         guard inFlight[id] == nil else { return .busy }
@@ -75,20 +76,22 @@ final class DecisionReplyGate: ObservableObject {
                 verificationTimedOut.remove(id)
             }
         }
-        await DecisionActivityLink.showSubmitting(text, for: id)
-        let progress = submissionProgress(text, for: id, version: version)
-        defer { progress.cancel() }
-        let submission = await performSubmission(choice, answers: answers, to: id, via: api,
+        if dismiss == nil { await DecisionActivityLink.showSubmitting(text, for: id) }
+        let progress = dismiss == nil ? submissionProgress(text, for: id, version: version) : nil
+        defer { progress?.cancel() }
+        let submission = await performSubmission(choice, answers: answers, dismiss: dismiss,
+                                                 to: id, via: api,
                                                  answerability: answerability, recheck: recheck,
                                                  version: version,
                                                  onAuthorizationFailure: onAuthorizationFailure)
-        progress.cancel()
-        guard version == generation else { return submission }
+        progress?.cancel()
+        guard version == generation, dismiss == nil else { return submission }
         await DecisionActivityLink.settle(id, after: submission, choice: text, api: api)
         return submission
     }
 
-    private func performSubmission(_ choice: String, answers: PanelValue?, to id: MessageID, via api: any BossServing,
+    private func performSubmission(_ choice: String, answers: PanelValue?, dismiss: DismissReason?,
+                                   to id: MessageID, via api: any BossServing,
                                    answerability: DecisionAnswerability?, recheck: AnswerabilityCheck?,
                                    version: Int,
                                    onAuthorizationFailure: @MainActor (Error) -> Void) async
@@ -108,6 +111,15 @@ final class DecisionReplyGate: ObservableObject {
                 return state == .closed ? .alreadyResolved : .failed(state.label ?? "")
             } else {
                 do {
+                    if let dismiss {
+                        let flow = OptionFlowStore(historyRepliesVia: api)
+                        if await flow.dismissHistory(id, reason: dismiss) { return .accepted }
+                        switch flow.replyFeedback[id] {
+                        case .alreadyResolved: return .alreadyResolved
+                        case let .failed(message): return .failed(message)
+                        case nil: return .failed(String(localized: "Connection isn't ready."))
+                        }
+                    }
                     switch try await reply(choice, answers: answers, to: id, via: api) {
                     case .accepted: return .accepted
                     case let .acceptedOn(device): return .acceptedOn(device)

@@ -242,7 +242,8 @@ struct TodayDeck: View {
               !items.contains(where: { $0.id == shown.item.id }),
               let settlement = inbox.settlement(for: shown.item.id) else { return }
         let resolution = DecisionTicketResolution(answer: settlement.answer, attribution: settlement.attributionText,
-                                                  isAutoDefault: settlement.isAutoDefault)
+                                                  isAutoDefault: settlement.isAutoDefault,
+                                                  dismissed: settlement.dismissed)
         let token = begin(shown, resolution: resolution)
         AccessibilityNotification.Announcement("\(settlement.answer). \(settlement.attributionText)").post()
         let linger: Duration = UIAccessibility.isVoiceOverRunning ? .seconds(6) : .seconds(2.2)
