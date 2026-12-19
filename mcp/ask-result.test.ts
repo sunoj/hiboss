@@ -25,6 +25,14 @@ describe('ask result provenance', () => {
     }
   });
 
+  it('reports a dismissal as its own outcome, never as a reply', () => {
+    const reply = { id: 'reply-1', body: 'Dismissed without an answer', metadata: { dismissed: 'none_fit' } };
+    const result = formatAskResult('ask-1', reply);
+    expect(result.structuredContent?.outcome).toBe('dismissed');
+    expect(formatReplyBody(reply)).toContain('[dismissed] none_fit');
+    expect(formatReplyBody(reply)).toContain('act on none of them');
+  });
+
   it('preserves the recovery ID on timeout without inventing an answer', () => {
     const result = formatAskResult('ask-1', null);
     expect(result.structuredContent).toEqual({

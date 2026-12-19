@@ -28,6 +28,15 @@ describe('MCP message verification', () => {
     await expect(verifyMessage(withAnswers(plain, { order: ['a'] }))).rejects.toThrow('answers mismatch');
   });
 
+  it('rejects a dismissal reason that differs from the signed one', async () => {
+    const signed = await signedMessage('Dismissed', 'Dismissed', undefined, 'skip');
+    await expect(verifyMessage(withMetadata(signed, { dismissed: 'skip' }))).resolves.toMatchObject({ kind: 'verified' });
+    await expect(verifyMessage(withMetadata(signed, { dismissed: 'none_fit' }))).rejects.toThrow('dismissal mismatch');
+    await expect(verifyMessage(signed)).rejects.toThrow('dismissal mismatch');
+    const plain = await signedMessage('Dismissed', 'Dismissed');
+    await expect(verifyMessage(withMetadata(plain, { dismissed: 'skip' }))).rejects.toThrow('dismissal mismatch');
+  });
+
   it('verifies against a pinned key and refuses an unpinned one once anything is pinned', async () => {
     const message = await signedMessage('Approve', 'Approve');
     const signature = ((message.metadata as Record<string, any>).provenance.signature) as Record<string, string>;
@@ -62,12 +71,16 @@ describe('MCP message verification', () => {
 });
 
 function withAnswers(message: Record<string, unknown>, answers: unknown): Record<string, unknown> {
+  return withMetadata(message, { answers });
+}
+
+function withMetadata(message: Record<string, unknown>, fields: Record<string, unknown>): Record<string, unknown> {
   const metadata = message.metadata as Record<string, unknown>;
-  return { ...message, metadata: { ...metadata, answers } };
+  return { ...message, metadata: { ...metadata, ...fields } };
 }
 
 async function signedMessage(
-  signedBody: string, body: string, answers?: unknown,
+  signedBody: string, body: string, answers?: unknown, dismiss?: string,
 ): Promise<Record<string, unknown>> {
   const keys = await crypto.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'],
@@ -85,6 +98,7 @@ async function signedMessage(
     action: { kind: 'reply', message_id: 'parent-1' },
     body: signedBody,
     ...(answers === undefined ? {} : { answers }),
+    ...(dismiss === undefined ? {} : { dismiss }),
   });
   const input = `${header}.${payload}`;
   const signature = await crypto.subtle.sign(

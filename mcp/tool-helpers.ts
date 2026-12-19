@@ -27,8 +27,18 @@ export function formatMessage(msg: ToolMessage): string {
 }
 
 export function formatReplyBody(message: Pick<ToolMessage, 'body' | 'metadata'>): string {
+  const dismissed = message.metadata?.['dismissed'];
+  if (typeof dismissed === 'string') {
+    return `[dismissed] ${dismissed}\n${message.body}\nThe boss closed this ask without choosing an option; act on none of them.`;
+  }
   if (message.metadata?.['auto_default'] !== true) return message.body;
   return `[auto_default] ${message.body}\nAutomatic timeout default; not a boss reply or execution authorization.`;
+}
+
+function replyOutcome(reply: ToolMessage | null): 'reply' | 'auto_default' | 'dismissed' | 'timeout' {
+  if (!reply) return 'timeout';
+  if (reply.metadata?.['auto_default'] === true) return 'auto_default';
+  return typeof reply.metadata?.['dismissed'] === 'string' ? 'dismissed' : 'reply';
 }
 
 export function formatAskResult(messageId: string, reply: ToolMessage | null): CallToolResult {
@@ -37,7 +47,7 @@ export function formatAskResult(messageId: string, reply: ToolMessage | null): C
     structuredContent: {
       message_id: messageId,
       reply_id: reply?.id ?? null,
-      outcome: reply ? (reply.metadata?.['auto_default'] === true ? 'auto_default' : 'reply') : 'timeout',
+      outcome: replyOutcome(reply),
       body: reply?.body ?? null,
     },
   };
