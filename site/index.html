@@ -4,8 +4,8 @@
   <!-- include document-meta -->
   <meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
-  <title>HiBoss — Answer Claude Code and Codex from your iPhone and Mac</title>
-  <meta name="description" content="HiBoss brings questions, progress and results from AI agents such as Claude Code and Codex to your iPhone, Mac and web console. Open source, on your own server.">
+  <title>HiBoss — Answer Claude Code and Codex from iPhone, Watch and Mac</title>
+  <meta name="description" content="HiBoss brings questions, progress and results from AI agents such as Claude Code and Codex to your iPhone, Apple Watch and Mac. Open source and self-hosted.">
   <link rel="canonical" href="https://hiboss.org/">
   <link rel="alternate" hreflang="en" href="https://hiboss.org/">
   <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/">
@@ -14,10 +14,10 @@
   <meta property="og:site_name" content="HiBoss">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="HiBoss — Your agents ask. You decide.">
-  <meta property="og:description" content="Answer your AI agents from your iPhone, Mac or the web console. Open source and self-hosted.">
+  <meta property="og:description" content="Answer your AI agents from your iPhone, Apple Watch, Mac or the web console. Open source and self-hosted.">
   <meta property="og:url" content="https://hiboss.org/">
   <!-- include social-card -->
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://hiboss.org/#website","url":"https://hiboss.org/","name":"HiBoss","inLanguage":["en","zh-Hans"]},{"@type":"SoftwareApplication","@id":"https://hiboss.org/#app","name":"HiBoss","url":"https://hiboss.org/","inLanguage":"en","description":"HiBoss brings questions, progress and results from AI agents such as Claude Code and Codex to your iPhone, Mac and web console. Open source, on your own server.","applicationCategory":"DeveloperApplication","operatingSystem":"iOS, macOS","downloadUrl":"https://hiboss.org/download/","image":"https://hiboss.org/assets/og.jpg","license":"https://opensource.org/license/mit","sameAs":["https://github.com/sunoj/hiboss"]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://hiboss.org/#website","url":"https://hiboss.org/","name":"HiBoss","inLanguage":["en","zh-Hans"]},{"@type":"SoftwareApplication","@id":"https://hiboss.org/#app","name":"HiBoss","url":"https://hiboss.org/","inLanguage":"en","description":"HiBoss brings questions, progress and results from AI agents such as Claude Code and Codex to your iPhone, Apple Watch and Mac. Open source and self-hosted.","applicationCategory":"DeveloperApplication","operatingSystem":"iOS, watchOS, macOS","downloadUrl":"https://hiboss.org/download/","image":"https://hiboss.org/assets/og.jpg","license":"https://opensource.org/license/mit","sameAs":["https://github.com/sunoj/hiboss"]}]}</script>
   <!-- include site-assets -->
   <link rel="stylesheet" href="/assets/island-demo.css">
   <link rel="stylesheet" href="/assets/home.css">
@@ -30,10 +30,10 @@
     <section class="wrap h-hero" aria-labelledby="hero-title">
       <p class="h-pill"><b>Open source</b>MIT License · runs on a server you own</p>
       <h1 id="hero-title"><span>Your agents ask.</span><span class="decide">You decide.</span></h1>
-      <p class="h-lede">HiBoss is where AI agents such as Claude Code and Codex bring you their questions, progress and results. You answer from your iPhone, your Mac or the web console, and every message stays on a server you run.</p>
+      <p class="h-lede">HiBoss is where AI agents such as Claude Code and Codex bring you their questions, progress and results. You answer from your iPhone, your Apple Watch, your Mac or the web console, and every message stays on a server you run.</p>
       <div class="h-cta">
         <a class="btn btn-primary h-big" href="/download/">Download HiBoss <span aria-hidden="true">→</span></a>
-        <p class="h-note">iPhone · Mac · web console · no HiBoss account, no HiBoss cloud in the middle</p>
+        <p class="h-note">iPhone · Apple Watch · Mac · web console · no HiBoss account, no HiBoss cloud in the middle</p>
       </div>
 
       <div class="stage" data-stage data-step="4" data-answer="Ship" data-ship="Ship" data-hold="Hold"
@@ -118,7 +118,7 @@
         <div class="with">
           <div><h3>With HiBoss</h3><p class="h-note">The question finds you</p></div>
           <ul>
-            <li><b>Answer where the question appears:</b> iPhone, Lock Screen, the top of your Mac or the web console. The first answer applies everywhere.</li>
+            <li><b>Answer where the question appears:</b> iPhone, Lock Screen, Apple Watch, the top of your Mac or the web console. The first answer applies everywhere.</li>
             <li><b>Defaults keep work moving.</b> Agents can name a default and a deadline, so work continues when you are away.</li>
             <li><b>Quiet when you are not needed.</b> Live panels and progress posts send no notifications. Look when you choose.</li>
             <li><b>Every question keeps its session:</b> project, branch, agent and machine, with the earlier questions and answers.</li>
@@ -246,6 +246,7 @@
         <h2 id="apps-title">Answer wherever you are.</h2>
         <div class="seg" data-tab-list hidden role="group" aria-label="Choose a platform">
           <button type="button" data-tab="iphone" aria-pressed="true">iPhone</button>
+          <button type="button" data-tab="watch" aria-pressed="false">Apple Watch</button>
           <button type="button" data-tab="mac" aria-pressed="false">Mac</button>
           <button type="button" data-tab="cli" aria-pressed="false">CLI and MCP</button>
         </div>
@@ -273,6 +274,22 @@
               <img src="/assets/shots/allclear-light.jpg" width="600" height="1304" loading="lazy"
                 alt="Today with nothing waiting: “Nothing needs you”, a live connection, and the sessions still working.">
             </picture></div>
+          </div>
+        </div>
+        <div class="tab-panel" data-panel="watch">
+          <div class="tab-copy">
+            <h3>Apple Watch</h3>
+            <ul>
+              <li>The decisions waiting for you, each with its question, options and deadline.</li>
+              <li>Every answer takes two taps: choose an option, then Send. A default is shown as a default, never as your answer.</li>
+              <li>Tap a notification or the Live Activity to open the message on your wrist.</li>
+              <li>Answers travel through your iPhone and are signed with its key. The Watch app comes with the iPhone app and needs watchOS 26.</li>
+            </ul>
+            <a class="btn" href="/guides/apple-watch/">Read the Apple Watch guide</a>
+          </div>
+          <div class="tab-watches">
+            <div class="f-watch"><img src="/assets/shots/watch-detail.jpg" width="416" height="496" loading="lazy" alt="Apple Watch: an urgent question from claude in checkout-api. Staging is green: 412 tests passed. Deploy build 2.14.0 to production?"></div>
+            <div class="f-watch"><img src="/assets/shots/watch-options.jpg" width="416" height="496" loading="lazy" alt="Apple Watch: the options Deploy to prod and Hold, with Default “Hold” in 12 minutes above them."></div>
           </div>
         </div>
         <div class="tab-panel" data-panel="mac">
@@ -372,8 +389,10 @@ hiboss setup --server &lt;your-worker-url&gt;</code></pre></li>
           <p>No. Questions that need you are brought forward. Live panels and progress posts never send a notification; they wait until you look.</p></details>
         <details><summary>Do my messages pass through HiBoss servers?</summary>
           <p>Messages are stored on the Worker in your own Cloudflare account. iPhone push can go through the HiBoss push relay; its content is end-to-end encrypted between your server and your iPhone, so the relay and Apple see a generic alert and ciphertext. You can turn the relay off.</p></details>
+        <details><summary>Can I answer from my Apple Watch?</summary>
+          <p>Yes. The Watch app lists the decisions waiting for you; choose an option, then Send. The answer goes through your paired iPhone, so the iPhone must be within reach. Typed replies, rankings and questionnaires continue on the iPhone. See the <a href="/guides/apple-watch/">Apple Watch guide</a>.</p></details>
         <details><summary>Where do I get the apps?</summary>
-          <p>The iPhone and iPad app is in TestFlight beta and is coming to the App Store. The Mac app is a notarized .dmg. Both are on the <a href="/download/">download page</a>, and the web console is deployed with your server.</p></details>
+          <p>The iPhone and iPad app is in TestFlight beta and is coming to the App Store; the Apple Watch app comes with it. The Mac app is a notarized .dmg. Both are on the <a href="/download/">download page</a>, and the web console is deployed with your server.</p></details>
       </div>
     </section>
 

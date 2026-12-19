@@ -74,4 +74,14 @@
   <url><loc>https://hiboss.org/changelog/</loc></url>
   <url><loc>https://hiboss.org/privacy/</loc></url>
   <url><loc>https://hiboss.org/support/</loc></url>
+  <url>
+    <loc>https://hiboss.org/guides/apple-watch/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/apple-watch/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/apple-watch/"/>
+  </url>
+  <url>
+    <loc>https://hiboss.org/zh/guides/apple-watch/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hiboss.org/guides/apple-watch/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/apple-watch/"/>
+  </url>
 </urlset>
