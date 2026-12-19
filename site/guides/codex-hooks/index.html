@@ -86,12 +86,13 @@
         <h2 id="hiboss">Hooks that bring your replies in</h2>
         <p>HiBoss gives Codex a command for that: <code>hiboss ask</code> sends a question with choices to your iPhone, Apple Watch and Mac and waits for the answer. Its hooks deliver everything else you send to the session.</p>
         <pre><code>hiboss setup hooks --runtime codex --global</code></pre>
-        <p>This adds three hooks to <code>$CODEX_HOME/hooks.json</code>, keeps any hooks already there, and writes the HiBoss guidance block into <code>$CODEX_HOME/AGENTS.md</code>. Running it again adds no second copy of the hooks.</p>
+        <p>This adds three hooks to <code>$CODEX_HOME/hooks.json</code>, keeps any hooks already there, and adds the HiBoss guidance block to <code>$CODEX_HOME/AGENTS.md</code> when the file has none. Running it again adds no second copy of the hooks and keeps your edits to the block.</p>
         <ul>
           <li><strong>SessionStart</strong> registers the Codex thread as a session under its project and shows messages that arrived while it was away. A resumed or compacted thread keeps its session.</li>
           <li><strong>PostToolUse</strong> brings replies and notes that arrived during the turn into the model's context, from a local spool, without a network call.</li>
           <li><strong>Stop</strong> marks the session as waiting for your next input.</li>
         </ul>
+        <p>With CLI 3.2.0 or later, a reply you send to an idle terminal Codex session (<code>codex</code>) wakes it: Codex starts a turn with a short notice, and the reply itself arrives through the PostToolUse hook. A session that is still working is not interrupted; the notice waits until its turn ends. Codex Desktop and <code>codex exec</code> threads are not woken; they receive your reply after you start their next turn. The wake uses the Codex app-server protocol, which Codex marks as experimental.</p>
         <p>Then open <code>/hooks</code> in Codex and trust the three HiBoss hooks. Every hook runs as <code>HIBOSS_PROFILE=codex</code>, so Codex sends under its own identity, not another agent's. <code>hiboss setup hooks --runtime codex --global --remove</code> takes them out again.</p>
         <p>To set up the rest:</p>
         <ol>

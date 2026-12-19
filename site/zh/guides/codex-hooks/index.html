@@ -86,12 +86,13 @@
         <h2 id="hiboss">把你的回复送进会话的钩子</h2>
         <p>HiBoss 给了 Codex 这样一个命令：<code>hiboss ask</code> 把带选项的问题发到你的 iPhone、Apple Watch 和 Mac，并等你回答。它的钩子则把你发给这个会话的其他消息送进来。</p>
         <pre><code>hiboss setup hooks --runtime codex --global</code></pre>
-        <p>这会在 <code>$CODEX_HOME/hooks.json</code> 里加入三个钩子，保留原有的钩子，并把 HiBoss 使用说明写进 <code>$CODEX_HOME/AGENTS.md</code>。再运行一次不会重复添加钩子。</p>
+        <p>这会在 <code>$CODEX_HOME/hooks.json</code> 里加入三个钩子，保留原有的钩子，并在 <code>$CODEX_HOME/AGENTS.md</code> 还没有 HiBoss 使用说明时把它加进去。再运行一次不会重复添加钩子，也会保留你对说明的修改。</p>
         <ul>
           <li><strong>SessionStart</strong> 把 Codex 线程登记为所属项目下的一个会话，并显示它不在时收到的消息。恢复或压缩后的线程沿用原来的会话。</li>
           <li><strong>PostToolUse</strong> 把这一轮里收到的回复和留言从本地缓存送进模型上下文，不发网络请求。</li>
           <li><strong>Stop</strong> 把会话标记为等待你的下一条输入。</li>
         </ul>
+        <p>CLI 3.2.0 起，你回复一个空闲的终端 Codex 会话（<code>codex</code>）时会唤醒它：Codex 带着一条简短提示开始新的一轮，回复内容本身由 PostToolUse 钩子送进来。仍在工作的会话不会被打断，提示会等这一轮结束后再送达。Codex Desktop 和 <code>codex exec</code> 的线程不会被唤醒，你开始它们的下一轮后，它们才会收到回复。唤醒用的是 Codex 的 app-server 协议，Codex 把它标为实验性功能。</p>
         <p>然后在 Codex 里打开 <code>/hooks</code>，信任这三个 HiBoss 钩子。每个钩子都以 <code>HIBOSS_PROFILE=codex</code> 运行，Codex 用自己的身份发送，不会冒用其他智能体的身份。<code>hiboss setup hooks --runtime codex --global --remove</code> 可以把它们移除。</p>
         <p>其余设置：</p>
         <ol>
