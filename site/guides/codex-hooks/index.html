@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- include document-meta -->
+  <title>Codex hooks: hooks.json, events, trust and a working setup — HiBoss</title>
+  <meta name="description" content="How Codex CLI hooks work: where hooks.json lives, the events, trusting hooks with /hooks, and hooks that bring your replies into a Codex session.">
+  <link rel="canonical" href="https://hiboss.org/guides/codex-hooks/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/codex-hooks/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/codex-hooks/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/codex-hooks/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Codex hooks: hooks.json, events, trust and a working setup">
+  <meta property="og:description" content="How Codex CLI hooks work: where hooks.json lives, the events, trusting hooks with /hooks, and hooks that bring your replies into a Codex session.">
+  <meta property="og:url" content="https://hiboss.org/guides/codex-hooks/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Codex hooks: hooks.json, events, trust and a working setup","description":"How Codex CLI hooks work: where hooks.json lives, the events, trusting hooks with /hooks, and hooks that bring your replies into a Codex session.","inLanguage":"en","url":"https://hiboss.org/guides/codex-hooks/","mainEntityOfPage":"https://hiboss.org/guides/codex-hooks/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-19","dateModified":"2026-12-19"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#where">Where Codex looks for hooks</a></li>
+          <li><a href="#shape">The shape of hooks.json</a></li>
+          <li><a href="#events">Events</a></li>
+          <li><a href="#trust">Trust and /hooks</a></li>
+          <li><a href="#limits">What a hook cannot do</a></li>
+          <li><a href="#hiboss">Hooks that bring your replies in</a></li>
+          <li><a href="#trouble">When a hook does not run</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Guide</p>
+        <h1>Codex hooks: hooks.json, events, trust and a working setup</h1>
+        <p class="lead">Codex hooks run your own commands at fixed points in a Codex session: when it starts, before and after a tool call, when a turn stops. This page covers how they are configured, why a new hook does not run until you trust it, and a set of hooks that brings your replies from your phone into the session.</p>
+        <p>The Codex facts on this page follow OpenAI's <a href="https://developers.openai.com/codex/hooks">Codex hooks documentation</a> as of December 19, 2026.</p>
+
+        <h2 id="where">Where Codex looks for hooks</h2>
+        <p>Codex reads <code>hooks.json</code> from each of these places and combines what it finds:</p>
+        <ul>
+          <li>System: <code>/etc/codex/hooks.json</code> on macOS and Linux.</li>
+          <li>User: <code>$CODEX_HOME/hooks.json</code>, which is <code>~/.codex/hooks.json</code> when <code>CODEX_HOME</code> is not set.</li>
+          <li>A trusted project: <code>.codex/hooks.json</code> in the repository.</li>
+        </ul>
+        <p>Each place can also declare hooks inline under <code>[hooks]</code> in its <code>config.toml</code>. If one layer uses both, Codex loads both and warns at startup, so keep one format per layer. If two files register the same command for an event, it can run twice.</p>
+
+        <h2 id="shape">The shape of hooks.json</h2>
+        <p>Each event maps to matcher groups, and each group lists handlers:</p>
+        <pre><code>{
+  "hooks": {
+    "Stop": [
+      { "hooks": [
+        { "type": "command", "command": "~/.codex/hooks/turn-done.sh", "timeout": 10 }
+      ] }
+    ]
+  }
+}</code></pre>
+        <ul>
+          <li><code>timeout</code> is in seconds. Without it Codex allows 600 seconds for most events; <code>SessionEnd</code> and <code>Interrupt</code> get 1 second by default and at most 3.</li>
+          <li>Commands run with the session's working directory as their current directory, and receive the event as JSON on standard input.</li>
+          <li><code>"async": true</code> runs a command hook in the background without delaying the step that triggered it.</li>
+          <li>For a hook stored in a repository, resolve the script from the git root: Codex may start in a subdirectory.</li>
+        </ul>
+
+        <h2 id="events">Events</h2>
+        <p>The configuration reference lists <code>SessionStart</code>, <code>SessionEnd</code>, <code>UserPromptSubmit</code>, <code>PreToolUse</code>, <code>PermissionRequest</code>, <code>PostToolUse</code>, <code>PreCompact</code>, <code>PostCompact</code>, <code>PreModelRequest</code>, <code>PostModelRequest</code>, <code>SubagentStart</code>, <code>SubagentStop</code>, <code>Stop</code> and <code>Interrupt</code>. A command hook can return JSON on standard output; an <code>additionalContext</code> field there reaches the model, and very long context is saved to disk with a shorter preview sent instead.</p>
+
+        <h2 id="trust">Trust and /hooks</h2>
+        <p>Codex does not run a new or changed hook silently. It records trust against the exact hook definition, so a hook that is new, or whose command changed, is skipped until you review it. At startup Codex warns when hooks need review.</p>
+        <ol>
+          <li>In the Codex CLI, type <code>/hooks</code>.</li>
+          <li>Review each hook marked for review and trust it, or disable it.</li>
+        </ol>
+        <p>Managed hooks from system or policy sources are trusted by policy. For automation that vets hooks elsewhere, <code>--dangerously-bypass-hook-trust</code> runs enabled hooks for one invocation without stored trust.</p>
+
+        <h2 id="limits">What a hook cannot do</h2>
+        <p>A hook reacts to what Codex is doing. A <code>Stop</code> hook can send you a notification that a turn ended, but it cannot carry your answer back: you still have to return to the terminal to reply. If Codex needs a decision while you are away, it has to ask in a way that waits for you.</p>
+
+        <h2 id="hiboss">Hooks that bring your replies in</h2>
+        <p>HiBoss gives Codex a command for that: <code>hiboss ask</code> sends a question with choices to your iPhone, Apple Watch and Mac and waits for the answer. Its hooks deliver everything else you send to the session.</p>
+        <pre><code>hiboss setup hooks --runtime codex --global</code></pre>
+        <p>This adds three hooks to <code>$CODEX_HOME/hooks.json</code>, keeps any hooks already there, and writes the HiBoss guidance block into <code>$CODEX_HOME/AGENTS.md</code>. Running it again adds no second copy of the hooks.</p>
+        <ul>
+          <li><strong>SessionStart</strong> registers the Codex thread as a session under its project and shows messages that arrived while it was away. A resumed or compacted thread keeps its session.</li>
+          <li><strong>PostToolUse</strong> brings replies and notes that arrived during the turn into the model's context, from a local spool, without a network call.</li>
+          <li><strong>Stop</strong> marks the session as waiting for your next input.</li>
+        </ul>
+        <p>Then open <code>/hooks</code> in Codex and trust the three HiBoss hooks. Every hook runs as <code>HIBOSS_PROFILE=codex</code>, so Codex sends under its own identity, not another agent's. <code>hiboss setup hooks --runtime codex --global --remove</code> takes them out again.</p>
+        <p>To set up the rest:</p>
+        <ol>
+          <li>Deploy the server to your own Cloudflare account with <code>npm run setup</code>. The <a href="/docs/self-host/">self-host guide</a> covers every step.</li>
+          <li>Install the CLI: <code>curl -fsSL https://hiboss.org/install.sh | sh</code>, then run <code>hiboss setup --server &lt;your-server-url&gt;</code>. Setup installs the Codex hooks and guidance when it finds Codex.</li>
+          <li>Pair the <a href="/download/">iPhone or Mac app</a> with the QR code that setup prints.</li>
+        </ol>
+
+        <h2 id="trouble">When a hook does not run</h2>
+        <ul>
+          <li><strong>Nothing happens after setup:</strong> the hooks are untrusted. Open <code>/hooks</code> and trust them.</li>
+          <li><strong>A hook runs twice:</strong> the same command is registered in two sources, for example the user <code>hooks.json</code> and a project file.</li>
+          <li><strong>A repository hook works in one folder only:</strong> its path is relative; resolve it from the git root.</li>
+          <li><strong>A slow hook holds up the turn:</strong> set a short <code>timeout</code>, or make it <code>async</code> when its result is not needed.</li>
+        </ul>
+
+        <h2 id="more">More guides</h2>
+        <ul>
+          <li><a href="/guides/codex-from-phone/">Codex remote control from your phone</a></li>
+          <li><a href="/guides/claude-code-notifications/">Claude Code notifications on iPhone and Mac</a></li>
+          <li><a href="/guides/">All guides</a></li>
+        </ul>
+        <p class="doc-meta">Updated December 19, 2026.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

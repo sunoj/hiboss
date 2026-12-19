@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <!-- include document-meta -->
+  <title>Codex 钩子：hooks.json、事件、信任与可用的配置 — HiBoss</title>
+  <meta name="description" content="Codex CLI 钩子怎么用：hooks.json 放在哪、有哪些事件、用 /hooks 信任钩子，以及把你的回复送进 Codex 会话的一组钩子。">
+  <link rel="canonical" href="https://hiboss.org/zh/guides/codex-hooks/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/codex-hooks/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/codex-hooks/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/codex-hooks/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="Codex 钩子：hooks.json、事件、信任与可用的配置">
+  <meta property="og:description" content="Codex CLI 钩子怎么用：hooks.json 放在哪、有哪些事件、用 /hooks 信任钩子，以及把你的回复送进 Codex 会话的一组钩子。">
+  <meta property="og:url" content="https://hiboss.org/zh/guides/codex-hooks/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Codex 钩子：hooks.json、事件、信任与可用的配置","description":"Codex CLI 钩子怎么用：hooks.json 放在哪、有哪些事件、用 /hooks 信任钩子，以及把你的回复送进 Codex 会话的一组钩子。","inLanguage":"zh-Hans","url":"https://hiboss.org/zh/guides/codex-hooks/","mainEntityOfPage":"https://hiboss.org/zh/guides/codex-hooks/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-19","dateModified":"2026-12-19"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="本页内容">
+        <p>本页内容</p>
+        <ol>
+          <li><a href="#where">Codex 在哪里找钩子</a></li>
+          <li><a href="#shape">hooks.json 的结构</a></li>
+          <li><a href="#events">事件</a></li>
+          <li><a href="#trust">信任与 /hooks</a></li>
+          <li><a href="#limits">钩子做不到的事</a></li>
+          <li><a href="#hiboss">把你的回复送进会话的钩子</a></li>
+          <li><a href="#trouble">钩子没有运行时</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">指南</p>
+        <h1>Codex 钩子：hooks.json、事件、信任与可用的配置</h1>
+        <p class="lead">Codex 钩子会在会话的固定时刻运行你自己的命令：会话开始时、工具调用前后、一轮结束时。本页介绍钩子怎么配置、为什么新钩子要先信任才会运行，以及一组把你在手机上的回复送进会话的钩子。</p>
+        <p>本页关于 Codex 的内容依据 OpenAI 的 <a href="https://developers.openai.com/codex/hooks">Codex 钩子文档</a>（2026 年 12 月 19 日版本）。</p>
+
+        <h2 id="where">Codex 在哪里找钩子</h2>
+        <p>Codex 会从下面几处读取 <code>hooks.json</code>，并把找到的钩子合并起来：</p>
+        <ul>
+          <li>系统级：macOS 和 Linux 上是 <code>/etc/codex/hooks.json</code>。</li>
+          <li>用户级：<code>$CODEX_HOME/hooks.json</code>；没设置 <code>CODEX_HOME</code> 时是 <code>~/.codex/hooks.json</code>。</li>
+          <li>受信任的项目：仓库里的 <code>.codex/hooks.json</code>。</li>
+        </ul>
+        <p>每一处也可以在 <code>config.toml</code> 的 <code>[hooks]</code> 下直接声明钩子。同一层两种写法都用时，Codex 会都加载并在启动时警告，所以每层只用一种。两个文件为同一事件注册了同一个命令，它可能会运行两次。</p>
+
+        <h2 id="shape">hooks.json 的结构</h2>
+        <p>每个事件对应若干匹配组，每组列出处理程序：</p>
+        <pre><code>{
+  "hooks": {
+    "Stop": [
+      { "hooks": [
+        { "type": "command", "command": "~/.codex/hooks/turn-done.sh", "timeout": 10 }
+      ] }
+    ]
+  }
+}</code></pre>
+        <ul>
+          <li><code>timeout</code> 以秒为单位。不写时大多数事件允许 600 秒；<code>SessionEnd</code> 和 <code>Interrupt</code> 默认 1 秒，最多 3 秒。</li>
+          <li>命令以会话的工作目录为当前目录运行，事件以 JSON 形式从标准输入传入。</li>
+          <li><code>"async": true</code> 让命令钩子在后台运行，不拖慢触发它的那一步。</li>
+          <li>放在仓库里的钩子，脚本路径要从 git 根目录解析：Codex 可能是在子目录里启动的。</li>
+        </ul>
+
+        <h2 id="events">事件</h2>
+        <p>配置参考列出的事件有 <code>SessionStart</code>、<code>SessionEnd</code>、<code>UserPromptSubmit</code>、<code>PreToolUse</code>、<code>PermissionRequest</code>、<code>PostToolUse</code>、<code>PreCompact</code>、<code>PostCompact</code>、<code>PreModelRequest</code>、<code>PostModelRequest</code>、<code>SubagentStart</code>、<code>SubagentStop</code>、<code>Stop</code> 和 <code>Interrupt</code>。命令钩子可以在标准输出返回 JSON，其中的 <code>additionalContext</code> 字段会送到模型；太长的内容会存到磁盘，只把较短的预览发给模型。</p>
+
+        <h2 id="trust">信任与 /hooks</h2>
+        <p>Codex 不会悄悄运行新的或改过的钩子。它按钩子的完整定义记录信任，所以新钩子、或者命令改过的钩子，在你审查之前都会被跳过。启动时如果有钩子待审查，Codex 会给出警告。</p>
+        <ol>
+          <li>在 Codex CLI 里输入 <code>/hooks</code>。</li>
+          <li>逐个审查标记为待审查的钩子，选择信任或禁用。</li>
+        </ol>
+        <p>来自系统或策略的托管钩子由策略直接信任。已经在别处审核过钩子的自动化任务，可以用 <code>--dangerously-bypass-hook-trust</code> 在单次运行中跳过信任记录。</p>
+
+        <h2 id="limits">钩子做不到的事</h2>
+        <p>钩子只是对 Codex 正在做的事作出反应。<code>Stop</code> 钩子可以通知你一轮结束了，却没法把你的回答带回去：要回复，你还是得回到终端。如果 Codex 在你不在时需要你拿主意，它得用一种会等你回答的方式来问。</p>
+
+        <h2 id="hiboss">把你的回复送进会话的钩子</h2>
+        <p>HiBoss 给了 Codex 这样一个命令：<code>hiboss ask</code> 把带选项的问题发到你的 iPhone、Apple Watch 和 Mac，并等你回答。它的钩子则把你发给这个会话的其他消息送进来。</p>
+        <pre><code>hiboss setup hooks --runtime codex --global</code></pre>
+        <p>这会在 <code>$CODEX_HOME/hooks.json</code> 里加入三个钩子，保留原有的钩子，并把 HiBoss 使用说明写进 <code>$CODEX_HOME/AGENTS.md</code>。再运行一次不会重复添加钩子。</p>
+        <ul>
+          <li><strong>SessionStart</strong> 把 Codex 线程登记为所属项目下的一个会话，并显示它不在时收到的消息。恢复或压缩后的线程沿用原来的会话。</li>
+          <li><strong>PostToolUse</strong> 把这一轮里收到的回复和留言从本地缓存送进模型上下文，不发网络请求。</li>
+          <li><strong>Stop</strong> 把会话标记为等待你的下一条输入。</li>
+        </ul>
+        <p>然后在 Codex 里打开 <code>/hooks</code>，信任这三个 HiBoss 钩子。每个钩子都以 <code>HIBOSS_PROFILE=codex</code> 运行，Codex 用自己的身份发送，不会冒用其他智能体的身份。<code>hiboss setup hooks --runtime codex --global --remove</code> 可以把它们移除。</p>
+        <p>其余设置：</p>
+        <ol>
+          <li>用 <code>npm run setup</code> 把服务器部署到你自己的 Cloudflare 账号，<a href="/zh/docs/self-host/">自托管指南</a>写了每一步。</li>
+          <li>安装命令行：<code>curl -fsSL https://hiboss.org/install.sh | sh</code>，再运行 <code>hiboss setup --server &lt;你的服务器地址&gt;</code>。setup 发现 Codex 时会自动安装这些钩子和使用说明。</li>
+          <li>用 setup 打印的二维码配对 <a href="/zh/download/">iPhone 或 Mac 应用</a>。</li>
+        </ol>
+
+        <h2 id="trouble">钩子没有运行时</h2>
+        <ul>
+          <li><strong>setup 之后什么都没发生：</strong>钩子还没被信任。打开 <code>/hooks</code> 信任它们。</li>
+          <li><strong>钩子运行了两次：</strong>同一个命令在两处注册了，比如用户级 <code>hooks.json</code> 和项目文件里各有一份。</li>
+          <li><strong>仓库里的钩子只在某个目录下生效：</strong>它用的是相对路径，改成从 git 根目录解析。</li>
+          <li><strong>钩子太慢拖住了这一轮：</strong>设一个较短的 <code>timeout</code>，结果不需要时改成 <code>async</code>。</li>
+        </ul>
+
+        <h2 id="more">更多指南</h2>
+        <ul>
+          <li><a href="/zh/guides/codex-from-phone/">用手机回复 Codex</a></li>
+          <li><a href="/zh/guides/claude-code-notifications/">在 iPhone 和 Mac 上接收 Claude Code 通知</a></li>
+          <li><a href="/zh/guides/">全部指南</a></li>
+        </ul>
+        <p class="doc-meta">更新于 2026 年 12 月 19 日。</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

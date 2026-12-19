@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <!-- include document-meta -->
+  <title>同时运行多个 Claude Code、Codex 智能体也不乱 — HiBoss</title>
+  <meta name="description" content="并行运行多个 Claude Code 或 Codex 智能体时：一眼看出谁在等你，在一个收件箱里回答，安静地查看长任务，并让智能体互相协调。">
+  <link rel="canonical" href="https://hiboss.org/zh/guides/multiple-agents/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/multiple-agents/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/multiple-agents/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/multiple-agents/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="同时运行多个 Claude Code、Codex 智能体也不乱">
+  <meta property="og:description" content="并行运行多个 Claude Code 或 Codex 智能体时：一眼看出谁在等你，在一个收件箱里回答，安静地查看长任务，并让智能体互相协调。">
+  <meta property="og:url" content="https://hiboss.org/zh/guides/multiple-agents/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"同时运行多个 Claude Code、Codex 智能体也不乱","description":"并行运行多个 Claude Code 或 Codex 智能体时：一眼看出谁在等你，在一个收件箱里回答，安静地查看长任务，并让智能体互相协调。","inLanguage":"zh-Hans","url":"https://hiboss.org/zh/guides/multiple-agents/","mainEntityOfPage":"https://hiboss.org/zh/guides/multiple-agents/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-19","dateModified":"2026-12-19"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="本页内容">
+        <p>本页内容</p>
+        <ol>
+          <li><a href="#problem">多个智能体会出什么问题</a></li>
+          <li><a href="#inbox">所有会话一个收件箱</a></li>
+          <li><a href="#stall">别让一个问题卡住其他智能体</a></li>
+          <li><a href="#watch">不靠通知查看长任务</a></li>
+          <li><a href="#peers">让智能体互相协调</a></li>
+          <li><a href="#setup">设置</a></li>
+          <li><a href="#limits">HiBoss 不做的事</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">指南</p>
+        <h1>同时运行多个 Claude Code、Codex 智能体也不乱</h1>
+        <p class="lead">让多个 Claude Code 和 Codex 智能体并行工作，各占一个终端、分支或机器，能做完的事成倍增加，问题悄悄等在某处的地方也成倍增加。本指南介绍怎样看出哪个智能体在等你、在一处回答它，同时让其他智能体继续干活。</p>
+
+        <h2 id="problem">多个智能体会出什么问题</h2>
+        <ul>
+          <li>问题停在某个终端标签页里，直到你碰巧切过去；这期间那个智能体什么也不做。</li>
+          <li>开着好几个终端时，看不出哪个在干活、哪个在等、哪个已经做完。</li>
+          <li>“Claude 需要你的输入”这样的通知，不会告诉你是哪个项目、分支或机器。</li>
+          <li>在同一个仓库里工作的智能体，不知道别的智能体在改什么。</li>
+        </ul>
+
+        <h2 id="inbox">所有会话一个收件箱</h2>
+        <p>用上 HiBoss 后，每个 Claude Code 或 Codex 会话启动时都会登记自己的项目、分支、智能体和所在机器。所有会话的问题和消息都汇到一处：iPhone、Apple Watch、Mac 上的 HiBoss 应用和网页控制台。</p>
+        <figure class="doc-shots doc-shots-phone">
+          <picture>
+            <source srcset="/assets/shots/sessions-zh-dark.jpg" media="(prefers-color-scheme: dark)">
+            <img src="/assets/shots/sessions-zh-light.jpg" width="600" height="1304" loading="lazy" alt="会话列表：需要你处理的会话排在前面，每个都显示项目、分支、智能体和等待中的问题。">
+          </picture>
+        </figure>
+        <ul>
+          <li>会话按“需要你”“工作中”“空闲”分组，在等你的排在最上面。</li>
+          <li>“今天”页面列出所有会话里待处理的决策。打开某个会话可以看到完整对话并直接回复。</li>
+          <li>你的回答会回到提问的那个会话。最先给出的答案在所有设备上生效。</li>
+        </ul>
+
+        <h2 id="stall">别让一个问题卡住其他智能体</h2>
+        <p>智能体提问时给出选项，还可以指定默认项和截止时间：</p>
+        <pre><code>hiboss ask "Drop the legacy table in staging?" \
+  --option "Drop" --option "Keep" --default "Keep"</code></pre>
+        <p>到点没人回答，HiBoss 会选择默认项，标注为默认项，并告诉智能体这是自动选择的。智能体不会把它当成你的批准，其他智能体也不受影响。</p>
+
+        <h2 id="watch">不靠通知查看长任务</h2>
+        <ul>
+          <li><strong>实时面板：</strong><code>hiboss panel publish</code> 在你的面板墙上放一张原地更新的卡片，比如逐项显示状态的测试运行，或者一组基准测试。</li>
+          <li><strong>进展时间线：</strong><code>hiboss progress post</code> 把完成工作的截图或短视频加到项目时间线。</li>
+          <li>这两者都不推送通知，只有需要你的问题才会推送。</li>
+        </ul>
+
+        <h2 id="peers">让智能体互相协调</h2>
+        <p>经你允许后，同一项目里的智能体可以互相查看和发消息：</p>
+        <pre><code>hiboss ss                                   # 谁在做什么
+hiboss send --broadcast "Refactoring auth; avoid src/auth"
+hiboss send --to api-server "Schema changed; regenerate types" --wait-ack</code></pre>
+        <p><code>--to</code> 按智能体名称、会话标签或昵称找到对方会话。<code>--wait-ack</code> 会等到消息送达那个会话。</p>
+
+        <h2 id="setup">设置</h2>
+        <ol>
+          <li>用 <code>npm run setup</code> 把服务器部署到你自己的 Cloudflare 账号，<a href="/zh/docs/self-host/">自托管指南</a>写了每一步。</li>
+          <li>在每台运行智能体的机器上用 <code>curl -fsSL https://hiboss.org/install.sh | sh</code> 安装命令行，再运行 <code>hiboss setup --server &lt;你的服务器地址&gt;</code>，然后在手机或 Mac 上批准这台机器。</li>
+          <li>setup 会为 Claude Code 和 Codex 安装钩子和使用说明，每个新会话都会自动登记，也知道什么时候该提问。Codex 需要在 <code>/hooks</code> 里信任一次钩子，见 <a href="/zh/guides/codex-hooks/">Codex 钩子</a>。</li>
+          <li>配对 <a href="/zh/download/">iPhone 或 Mac 应用</a>。</li>
+        </ol>
+
+        <h2 id="limits">HiBoss 不做的事</h2>
+        <ul>
+          <li>它不启动、调度智能体，也不替你分配工作。你照常在终端、worktree 或其他机器上运行它们。</li>
+          <li>它不转发智能体自带的权限提示，只传递智能体用 <code>hiboss ask</code> 和 <code>hiboss send</code> 发出的内容。</li>
+          <li>服务器由你自己运行，没有托管的 HiBoss 账号。</li>
+        </ul>
+
+        <h2 id="more">更多指南</h2>
+        <ul>
+          <li><a href="/zh/guides/claude-code-notifications/">在 iPhone 和 Mac 上接收 Claude Code 通知</a></li>
+          <li><a href="/zh/guides/codex-hooks/">Codex 钩子</a></li>
+          <li><a href="/zh/guides/">全部指南</a></li>
+        </ul>
+        <p class="doc-meta">更新于 2026 年 12 月 19 日。</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>
