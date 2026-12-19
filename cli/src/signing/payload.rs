@@ -13,7 +13,7 @@ const SERVER_OWNED: &[&str] = &[
     "provenance", "source", "boss_id", "boss_name", "auto_default",
     "ask_deadline", "options", "file_url", "options_resolved", "options_expired", "selected_option",
     "reactions", "telegram_message_id", "telegram_chat_id", "discord_message_id",
-    "delivery_results", "delivery_error",
+    "delivery_results", "delivery_error", "dismissed",
 ];
 
 /// Signs a POST /api/messages body after normalizing it exactly as the server will.

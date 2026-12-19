@@ -41,6 +41,8 @@ export interface SignedBossPayload {
   readonly body: string;
   /** A form ask's structured answer; present exactly when the reply carries `answers`. */
   readonly answers?: unknown;
+  /** A dismissal's reason; present exactly when the request dismisses the ask. */
+  readonly dismiss?: unknown;
 }
 
 export interface AuthenticatedBossMessage {

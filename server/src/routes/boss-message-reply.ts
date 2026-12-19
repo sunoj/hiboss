@@ -22,7 +22,7 @@ import { findMessageByIdPrefix } from './id-prefix';
 import { mapMessageRow, replyTargetSession } from './message-helpers';
 import { askFormOf, validateFormAnswers } from './message-form';
 
-type BossContext = Context<{ Bindings: Env }>;
+export type BossContext = Context<{ Bindings: Env }>;
 const routes = new Hono<{ Bindings: Env }>({});
 routes.use('*', bossAuth);
 routes.post('/messages/:id/reply', handleReply);
@@ -79,13 +79,13 @@ function formAnswers(parent: MessageRow, raw: unknown):
 }
 
 /** Webhook posts come from a key-less integration, so a reply would never be read. */
-function isWebhookMessage(message: MessageRow): boolean {
+export function isWebhookMessage(message: MessageRow): boolean {
   try {
     return (JSON.parse(message.metadata ?? 'null') as { source?: unknown } | null)?.source === 'webhook';
   } catch { return false; }
 }
 
-async function findParent(c: BossContext): Promise<MessageRow | null> {
+export async function findParent(c: BossContext): Promise<MessageRow | null> {
   const bossId = getBossId(c);
   const agentIds = await getAccessibleAgentIds(c.env, bossId, getBossRole(c));
   const id = c.req.param('id') ?? '';
@@ -111,7 +111,7 @@ async function parsePayload(c: BossContext): Promise<{
   }
 }
 
-async function findDuplicate(
+export async function findDuplicate(
   env: Env,
   agentId: string,
   idempotencyKey: string | null,

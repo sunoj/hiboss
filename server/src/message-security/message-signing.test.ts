@@ -7,6 +7,7 @@ import { env } from 'cloudflare:test';
 import type { AnsweredBy } from '../answered-by';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { authHeaders, getTestAgentId, seedBossToken, seedDatabase } from '../test-helpers';
+import { DISMISS_BODIES } from '../ask-dismissal';
 
 const ROOT_TOKEN = `hb_boss_signing_root_${"01".repeat(8)}`;
 const PARENT_ID = 'signed-reply-parent';
@@ -147,6 +148,44 @@ describe('paired-device message signing', () => {
   });
 });
 
+describe('signed dismissals', () => {
+  const body = DISMISS_BODIES.none_fit;
+
+  it('stores a dismissal only when its reason is signed', async () => {
+    const parentId = await insertOptionAsk();
+    const unsignedReason = await signReply(body, crypto.randomUUID(), parentId);
+    expect((await dismissSigned(parentId, 'none_fit', unsignedReason)).status).toBe(401);
+    const otherReason = await signReply(body, crypto.randomUUID(), parentId, undefined, 'skip');
+    expect((await dismissSigned(parentId, 'none_fit', otherReason)).status).toBe(401);
+    const signed = await signReply(body, crypto.randomUUID(), parentId, undefined, 'none_fit');
+    const stored = await testJson(201, dismissSigned(parentId, 'none_fit', signed)) as SignedReplyResponse & {
+      metadata: { dismissed: string };
+    };
+    expect(stored.body).toBe(body);
+    expect(stored.metadata.dismissed).toBe('none_fit');
+    expect(stored.metadata.provenance.signature.signed_message).toBe(signed);
+  });
+
+  it('refuses a signed dismissal sent as an ordinary reply', async () => {
+    const parentId = await insertOptionAsk();
+    const signed = await signReply(body, crypto.randomUUID(), parentId, undefined, 'none_fit');
+    expect((await reply({ body, signed_message: signed }, parentId)).status).toBe(401);
+  });
+});
+
+async function insertOptionAsk(): Promise<string> {
+  const id = crypto.randomUUID().replaceAll('-', '');
+  await env.DB.prepare(
+    "INSERT INTO messages (id, agent_id, direction, mode, channel, body, status, priority, metadata) VALUES (?, ?, 'agent_to_boss', 'async', 'api', 'Pick one', 'sent', 'normal', ?)",
+  ).bind(id, getTestAgentId(), JSON.stringify({ options: ['A', 'B'] })).run();
+  return id;
+}
+
+function dismissSigned(parentId: string, reason: string, signedMessage: string): Promise<Response> {
+  return testRequest('POST', `http://localhost/api/boss/messages/${parentId}/dismiss`,
+    bossHeaders(signedToken), { reason, signed_message: signedMessage });
+}
+
 async function pairSigningClient(): Promise<{
   token: string;
   signingKeyId: string;
@@ -172,7 +211,9 @@ async function pairSigningClient(): Promise<{
   return { token: grant.token, signingKeyId: grant.signing_key_id, privateKey: keys.privateKey };
 }
 
-async function signReply(body: string, messageId: string, parentId = PARENT_ID, answers?: unknown): Promise<string> {
+async function signReply(
+  body: string, messageId: string, parentId = PARENT_ID, answers?: unknown, dismiss?: string,
+): Promise<string> {
   const header = base64Url(encoder.encode(JSON.stringify({
     alg: 'ES256', kid: signingKeyId, typ: 'hiboss-message+jws',
   })));
@@ -185,6 +226,7 @@ async function signReply(body: string, messageId: string, parentId = PARENT_ID, 
     action: { kind: 'reply', message_id: parentId },
     body,
     ...(answers === undefined ? {} : { answers }),
+    ...(dismiss === undefined ? {} : { dismiss }),
   })));
   const input = `${header}.${payload}`;
   const signature = await crypto.subtle.sign(
