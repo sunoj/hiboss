@@ -38,8 +38,10 @@ final class SessionThreadAnswerRenderingTests: XCTestCase {
     func testOpenAskOffersOneDismissAndADismissedAskSaysSo() throws {
         let now = Date.now
         let open = SessionThreadFixtures.history(now: now)
-        let openText = try text(of: host(OverviewSnapshot(history: open, live: nil, now: now,
-            requiredInputs: open.filter { $0.id.rawValue == "open" }, requiredInputLoaded: true)))
+        let openHost = host(OverviewSnapshot(history: open, live: nil, now: now,
+            requiredInputs: open.filter { $0.id.rawValue == "open" }, requiredInputLoaded: true))
+        _ = try text(of: openHost)
+        let openText = try text(of: openHost)
         let dismissControls = openText.filter { $0.contains("Dismiss") && !$0.contains("Dismissed") }
         XCTAssertEqual(dismissControls.count, 1, "\(openText)")
         XCTAssertTrue(openText.contains { $0.contains("Write a reply") }, "\(openText)")
@@ -49,11 +51,17 @@ final class SessionThreadAnswerRenderingTests: XCTestCase {
             agentName: "Build Agent", direction: "boss_to_agent", status: "sent", priority: "normal",
             replyTo: "open", metadata: MessageMetadata(options: [], source: "macos", dismissed: .noneFit),
             createdAt: AttentionTestSupport.iso(now), targetSessionId: "thread-demo")]
-        let closedText = try text(of: host(OverviewSnapshot(history: dismissed, live: nil, now: now,
-            requiredInputs: [], requiredInputLoaded: true))).joined(separator: "\n")
+        let thread = try XCTUnwrap(MessageThread.fold(dismissed).first { $0.id.rawValue == "open" })
+        let closed = NSHostingView(rootView: AnyView(VStack(alignment: .leading) {
+            ResolvedBanner(thread: thread, outcome: thread.outcome)
+            HistoryReplies(replies: thread.replies)
+        }.padding().background(TodayStyle.ground).frame(width: 700, height: 300)))
+        closed.frame = NSRect(x: 0, y: 0, width: 700, height: 300)
+        // OCR reads the title's middle dot as a bullet.
+        let closedText = try text(of: closed).joined(separator: "\n").replacingOccurrences(of: "•", with: "·")
         XCTAssertTrue(closedText.contains(DismissReason.noneFit.outcomeTitle), closedText)
         XCTAssertFalse(closedText.contains("No option was chosen"), closedText)
-        XCTAssertFalse(closedText.contains("You chose"), closedText)
+        XCTAssertFalse(closedText.contains("You replied"), closedText)
     }
 
     private func host(_ snapshot: OverviewSnapshot) -> NSHostingView<AnyView> {

@@ -38,9 +38,15 @@ struct ResolvedBanner: View {
 
     private var recorded: Bool {
         switch outcome {
-        case .chosen, .replied, .dismissed: true
+        case .chosen, .replied: true
         default: false
         }
+    }
+
+    /// A dismissal chose nothing, so it keeps the neutral style with its own glyph.
+    private var symbol: String {
+        if case .dismissed = outcome { return "xmark.circle" }
+        return recorded ? "checkmark.circle" : "clock"
     }
 
     /// Where the answer came from; this Mac is left unnamed.
@@ -59,8 +65,7 @@ struct ResolvedBanner: View {
         if let title = Self.title(for: outcome, message: thread.message) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    Label(Self.line(title: title, source: source),
-                        systemImage: recorded ? "checkmark.circle" : "clock")
+                    Label(Self.line(title: title, source: source), systemImage: symbol)
                     if let date = thread.newestReply.flatMap({ ISODate.parse($0.createdAt) }) {
                         TimelineView(.periodic(from: .now, by: 60)) { tick in
                             Text(verbatim: " · " + SharedTimestamp.string(date, now: tick.date))
