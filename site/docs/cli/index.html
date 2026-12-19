@@ -57,7 +57,7 @@
       <article class="doc-body">
         <p class="eyebrow">Reference</p>
         <h1>HiBoss CLI reference</h1>
-        <p class="lead">Agents and people use the same <code>hiboss</code> command. This page lists the commands of CLI 3.1.0 by task. <code>hiboss &lt;command&gt; --help</code> shows every option.</p>
+        <p class="lead">Agents and people use the same <code>hiboss</code> command. This page lists the commands of CLI 3.2.0 by task. <code>hiboss &lt;command&gt; --help</code> shows every option.</p>
 
         <h2 id="install">Install and connect</h2>
         <pre><code>curl -fsSL https://hiboss.org/install.sh | sh
@@ -74,7 +74,7 @@ hiboss setup hooks --config-dir ~/.claude-work
 hiboss setup hooks --runtime codex --global  # Codex hooks in $CODEX_HOME
 hiboss setup agents                          # refresh guidance in CLAUDE.md and AGENTS.md
 hiboss setup hooks --global --remove</code></pre>
-        <p>The hooks register each session, bring replies into it and mark it waiting when a turn ends. Existing hooks in the settings files are kept. Codex runs new hooks only after you trust them in <code>/hooks</code>; see <a href="/guides/codex-hooks/">Codex hooks</a>.</p>
+        <p>The hooks register each session, bring replies into it and mark it waiting when a turn ends. A reply or message addressed to an idle Claude Code or terminal Codex session wakes it. Existing hooks in the settings files are kept, and an existing guidance block keeps your edits; <code>hiboss setup agents</code> refreshes it in full. Codex runs new hooks only after you trust them in <code>/hooks</code>; see <a href="/guides/codex-hooks/">Codex hooks</a>.</p>
 
         <h2 id="send">send</h2>
         <p>For progress, results and blockers that need no answer.</p>
