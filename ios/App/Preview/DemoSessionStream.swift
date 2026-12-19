@@ -32,6 +32,7 @@ enum DemoSessionStream {
         if message.metadata?.isAutoDefault == true {
             metadata = ["auto_default": .bool(true), "source": .string("api")]
         }
+        if let reason = message.metadata?.dismissed { metadata["dismissed"] = .string(reason.rawValue) }
         if let url = message.metadata?.fileURL { metadata["file_url"] = .string(url) }
         // Webhook messages carry their cards and channel class, like the server's message events.
         if message.metadata?.source == "webhook", let data = try? JSONEncoder().encode(message.metadata),
@@ -109,4 +110,37 @@ enum DemoSessionStream {
     Test Case '-[StorefrontTests.CatalogLayoutTests testUnknownCategoryRendersAsPlainRow]' passed (0.002 seconds).
     ** TEST SUCCEEDED ** 34 tests, 0 failures, 214 assertions. Full log retained for the operator.
     """
+}
+
+extension DemoBossAPI {
+    func messageStream() async -> AsyncThrowingStream<BossEvent, Error> {
+        let mode = ProcessInfo.processInfo.environment["HIBOSS_DEMO_CONNECTION"]
+        if mode == "connecting" {
+            await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }
+        }
+        return AsyncThrowingStream { continuation in
+            if mode == "failed" {
+                continuation.finish(throwing: DemoConnectionError.failed)
+                return
+            }
+            continuation.onTermination = { _ in }
+            Self.scheduleRemoteAnswer(on: continuation)
+
+        }
+    }
+
+    /// `HIBOSS_DEMO_REMOTE_ANSWER_MS=<ms>`: the grid decision is answered on a Mac after that delay.
+    private static func scheduleRemoteAnswer(
+        on continuation: AsyncThrowingStream<BossEvent, Error>.Continuation
+    ) {
+        guard let delay = Int(ProcessInfo.processInfo.environment["HIBOSS_DEMO_REMOTE_ANSWER_MS"] ?? ""),
+              delay > 0 else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(delay))
+            let mac = AnsweringDevice(clientID: "demo-mac", kind: "macos", label: "Mac mini")
+            continuation.yield(.resolved(OptionResolution(id: "c5", status: .replied,
+                                                          answer: DemoOptionMedia.fine,
+                                                          source: "macos", answeredBy: mac)))
+        }
+    }
 }

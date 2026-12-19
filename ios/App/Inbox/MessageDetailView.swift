@@ -170,7 +170,10 @@ struct MessageDetailView: View {
             DecisionTimingView(timing: timing, messageID: message.id)
                 .font(.footnote).foregroundStyle(Theme.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if message.metadata?.form == nil { replyField(for: message) }
+            if message.metadata?.form == nil {
+                replyField(for: message)
+                AskDismissMenu(message: message, store: store)
+            }
             if store.replyGate.verificationTimedOut.contains(message.id) {
                 Text("This is taking longer than expected.").font(.footnote).foregroundStyle(Theme.ink2)
             } else if submitting != nil && !store.replyGate.verifying.contains(message.id) {
@@ -223,7 +226,7 @@ struct MessageDetailView: View {
     }
 
     private func decisionFooter(for message: HistoryMessage) -> Text? {
-        if let settlement { return settlement.attribution }
+        if let settlement { return settlement.dismissed == nil ? settlement.attribution : nil }
         let expired = message.status == "expired"
             || (message.expirationDate.map { $0 <= Date() } ?? false)
         if expired {

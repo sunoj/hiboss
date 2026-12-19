@@ -11,6 +11,7 @@ struct DecisionTicketResolution {
     /// "Reply sent." on this iPhone, "Answered on Mac mini" for another device, already localized.
     let attribution: String
     let isAutoDefault: Bool
+    var dismissed: DismissReason?
 }
 
 struct DecisionTicketResolved: View {
@@ -22,6 +23,16 @@ struct DecisionTicketResolved: View {
     @State private var showsAttribution = false
 
     var body: some View {
+        if let reason = resolution.dismissed {
+            Label { Text(verbatim: reason.outcomeTitle) } icon: { Image(systemName: "xmark.circle") }
+                .foregroundStyle(Theme.ink2)
+                .accessibilityIdentifier("today-ticket-resolved")
+        } else {
+            answeredTicket
+        }
+    }
+
+    private var answeredTicket: some View {
         VStack(alignment: .leading, spacing: 10) {
             if options.contains(answer) {
                 DecisionTicketOptionStack(sideBySide: sideBySide) {

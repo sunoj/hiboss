@@ -22,7 +22,8 @@ extension InboxStore {
     /// Sends through the shared gate, so a second reply for the same decision from any
     /// surface returns `.busy` without reaching the server.
     @discardableResult
-    func reply(_ choice: String, answers: PanelValue? = nil, to id: MessageID,
+    func reply(_ choice: String, answers: PanelValue? = nil, dismiss: DismissReason? = nil,
+               to id: MessageID,
                isDecision knownDecision: Bool? = nil) async -> ReplyResult {
         guard let api else { return .failed }
         guard replying[id] == nil else { return .busy }
@@ -37,7 +38,8 @@ extension InboxStore {
         }
         let epoch = requiredEpoch
         let confirmed = hasCompleteRequiredInputs
-        let submission = await replyGate.submit(choice, answers: answers, to: id, via: api,
+        let submission = await replyGate.submit(choice, answers: answers, dismiss: dismiss,
+                                                to: id, via: api,
                                                 answerability: confirmed ? state : nil,
                                                 recheck: { [weak self] id, verified, didVerify in
             self?.submissionAnswerability(for: id, verified: verified, didVerify: didVerify,
@@ -51,8 +53,10 @@ extension InboxStore {
         case .accepted, .acceptedOn:
             let device: AnsweringDevice?
             if case let .acceptedOn(value) = submission { device = value } else { device = nil }
-            settleReply(choice.trimmingCharacters(in: .whitespacesAndNewlines), for: id, answeredBy: device)
-            replyConfirmation = String(localized: "Reply sent.")
+            let outcome = dismiss?.outcomeTitle ?? choice.trimmingCharacters(in: .whitespacesAndNewlines)
+            settleReply(outcome, for: id,
+                        answeredBy: device, dismissed: dismiss)
+            replyConfirmation = dismiss == nil ? String(localized: "Reply sent.") : nil
             refreshHistory()
         case .alreadyResolved:
             settleReply(nil, for: id, closed: true)
@@ -66,8 +70,9 @@ extension InboxStore {
     /// Sends the choice and plays the matching haptic; returns a message for the boss
     /// when the reply did not land as their answer, or nil when it did. A tap while a
     /// reply is in flight is ignored rather than sent as a competing answer.
-    func replyWithFeedback(_ choice: String, to id: MessageID) async -> String? {
-        switch await reply(choice, to: id) {
+    func replyWithFeedback(_ choice: String, dismiss: DismissReason? = nil,
+                           to id: MessageID) async -> String? {
+        switch await reply(choice, dismiss: dismiss, to: id) {
         case .busy:
             return nil
         case .sent:

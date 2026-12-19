@@ -35,34 +35,6 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
         }
     }
 
-    func messageStream() async -> AsyncThrowingStream<BossEvent, Error> {
-        let mode = ProcessInfo.processInfo.environment["HIBOSS_DEMO_CONNECTION"]
-        if mode == "connecting" {
-            await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }
-        }
-        return AsyncThrowingStream { continuation in
-            if mode == "failed" {
-                continuation.finish(throwing: DemoConnectionError.failed)
-                return
-            }
-            continuation.onTermination = { _ in }
-            Self.scheduleRemoteAnswer(on: continuation)
-
-        }
-    }
-
-    /// `HIBOSS_DEMO_REMOTE_ANSWER_MS=<ms>`: the grid decision is answered on a Mac after that delay.
-    private static func scheduleRemoteAnswer(on continuation: AsyncThrowingStream<BossEvent, Error>.Continuation) {
-        guard let delay = Int(ProcessInfo.processInfo.environment["HIBOSS_DEMO_REMOTE_ANSWER_MS"] ?? ""),
-              delay > 0 else { return }
-        Task {
-            try? await Task.sleep(for: .milliseconds(delay))
-            let mac = AnsweringDevice(clientID: "demo-mac", kind: "macos", label: "Mac mini")
-            continuation.yield(.resolved(OptionResolution(id: "c5", status: .replied, answer: DemoOptionMedia.fine,
-                                                          source: "macos", answeredBy: mac)))
-        }
-    }
-
     private let started = Date()
 
     /// `HIBOSS_DEMO_REFRESH_FAILS=1`: launch-time fetches succeed; any after five seconds fail.
@@ -116,22 +88,6 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
                 }
             }
         }
-    }
-
-    /// `HIBOSS_DEMO_REPLY_DELAY_MS` holds each reply in flight so its disabled state can be seen.
-    func reply(to messageID: MessageID, with choice: String) async throws -> ReplyOutcome {
-        let delay = Int(ProcessInfo.processInfo.environment["HIBOSS_DEMO_REPLY_DELAY_MS"] ?? "") ?? 0
-        if delay > 0 { try await Task.sleep(for: .milliseconds(delay)) }
-        if ProcessInfo.processInfo.environment["HIBOSS_DEMO_REPLY_FAILS"] == "1" {
-            throw DemoConnectionError.failed
-        }
-        guard let index = messages.firstIndex(where: { $0.id == messageID }) else {
-            return .accepted
-        }
-        let parent = messages[index]
-        messages[index] = DemoFixtures.answered(parent)
-        messages.append(DemoFixtures.bossReply(to: parent, choice: choice, source: "ios"))
-        return .accepted
     }
 }
 

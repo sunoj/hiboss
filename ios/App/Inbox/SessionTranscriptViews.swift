@@ -32,6 +32,10 @@ struct SessionTranscriptItemView: View {
         case let .notice(event):
             SessionSystemLine(event: event)
                 .foregroundStyle(Theme.negative)
+        case let .dismissal(event, reason):
+            ResolvedBanner(settlement: DecisionSettlement(answer: reason.outcomeTitle, source: nil,
+                                                          dismissed: reason),
+                           date: ISODate.parse(event.createdAt))
         case let .automatic(event):
             SessionAutomaticReplyLine(event: event)
         }

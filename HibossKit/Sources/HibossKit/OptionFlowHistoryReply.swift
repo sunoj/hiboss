@@ -5,6 +5,12 @@
 import Foundation
 
 extension OptionFlowStore {
+    /// For clients that already own their history sync and event stream.
+    public convenience init(historyRepliesVia api: any BossServing) {
+        self.init()
+        self.api = api
+    }
+
     /// Answers a past (history) option message by id, independent of the live `activeMessage`.
     /// `answers` is a form ask's structured answer; `choice` is then its readable summary.
     /// True only when the server accepted this reply; otherwise `replyFeedback[messageID]` says why.

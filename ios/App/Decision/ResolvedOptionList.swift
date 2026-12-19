@@ -19,6 +19,7 @@ struct ResolvedOptionList: View {
     }
 
     private var answer: String? {
+        guard settlement?.dismissed == nil else { return nil }
         guard let value = settlement.map({ Self.trimmed($0.answer) }), !value.isEmpty else { return nil }
         return value
     }
