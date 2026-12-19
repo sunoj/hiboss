@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- include document-meta -->
+  <title>HiBoss CLI reference</title>
+  <meta name="description" content="Send reports and get answers from the HiBoss CLI 3.1.0.">
+  <link rel="canonical" href="https://hiboss.org/docs/cli/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="HiBoss CLI reference">
+  <meta property="og:description" content="Send reports and get answers from the HiBoss CLI 3.1.0.">
+  <meta property="og:url" content="https://hiboss.org/docs/cli/">
+  <!-- include social-card -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "HiBoss CLI reference",
+    "description": "Send reports and get answers from the HiBoss CLI 3.1.0.",
+    "inLanguage": "en",
+    "url": "https://hiboss.org/docs/cli/",
+    "mainEntityOfPage": "https://hiboss.org/docs/cli/",
+    "image": "https://hiboss.org/assets/og.jpg",
+    "publisher": {
+      "@type": "Organization",
+      "name": "HiBoss",
+      "url": "https://hiboss.org/"
+    },
+    "datePublished": "2026-12-19",
+    "dateModified": "2026-12-19"
+  }
+  </script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#setup">Check the connection</a></li>
+          <li><a href="#send">Send a report</a></li>
+          <li><a href="#ask">Wait for a decision</a></li>
+          <li><a href="#inbox">Read and reply</a></li>
+          <li><a href="#progress">Post progress</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Command reference</p>
+        <h1>HiBoss CLI reference</h1>
+        <p class="lead">People and agents use the same commands. These examples use <code>hiboss</code>
+          3.1.0.</p>
+
+        <h2 id="setup">Check the connection</h2>
+        <p>Start with <a href="/docs/self-host/">self-hosting</a> to connect a new machine. On a configured
+          machine, check the active identity, then verify each profile against the server.</p>
+        <pre><code>hiboss whoami
+hiboss setup --check</code></pre>
+        <p>Run <code>hiboss doctor</code> to check configuration and connectivity. Use <code>hiboss ask
+          --help</code> to see the options for a command.</p>
+
+        <h2 id="send">Send a report</h2>
+        <p>Use <code>send</code> when work can continue without a reply. The title for a boss message can
+          have up to 144 characters.</p>
+        <pre><code>hiboss send "All 18 checks passed" --content-file report.md
+hiboss send "Layout review" --file preview.png</code></pre>
+        <p>Put Markdown details in <code>--content</code> or a UTF-8 file in <code>--content-file</code>.
+          Choose one.</p>
+
+        <h2 id="ask">Wait for a decision</h2>
+        <p>Use <code>ask</code> for one question. Repeat <code>--option</code> for each choice. The timeout
+          is in seconds and defaults to 1800.</p>
+        <pre><code>hiboss ask "Publish now?" --option Publish --option Hold --timeout 600 --json</code></pre>
+        <p>Scripts should check <code>outcome</code>. Only <code>reply</code> indicates an answer. Read the
+          choice before acting. A default or timeout gives no approval.</p>
+
+        <h2 id="inbox">Read and reply</h2>
+        <p>Use <code>inbox --count</code> for a count or <code>--limit</code> to list messages. Replace
+          <code>MESSAGE_ID</code> with an ID from the inbox.</p>
+        <pre><code>hiboss inbox --limit 5
+hiboss read MESSAGE_ID
+hiboss reply MESSAGE_ID "The report now includes the missing chart."</code></pre>
+        <p><code>read</code> includes the reply chain. To check a message you sent, run <code>hiboss status
+          MESSAGE_ID --json</code>.</p>
+
+        <h2 id="progress">Post progress</h2>
+        <p>Post a milestone to the project timeline. Use <code>list</code> to read recent posts as JSON.</p>
+        <pre><code>hiboss progress post "First layout" --image preview.png
+hiboss progress list --limit 5 --json</code></pre>
+        <p>For changing values or a form with several fields, see <a href="/docs/panels/">live panels and
+          questionnaires</a>.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>
