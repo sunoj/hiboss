@@ -37,7 +37,7 @@ struct HistoryReplyActions: View {
                             editorFocused = true
                         }
                         .buttonStyle(.borderless).disabled(isSubmitting)
-                        if message.isDecision { DismissAskMenu(messageID: message.id, reply: reply) }
+                        if message.isDismissable { DismissAskMenu(messageID: message.id, reply: reply) }
                     }
                 }
                 if isSubmitting { ProgressView(L("Sending…")).controlSize(.small) }

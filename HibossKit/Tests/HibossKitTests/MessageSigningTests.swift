@@ -61,6 +61,21 @@ struct MessageSigningTests {
         }
     }
 
+    @Test func dismissedResolutionCarriesTheReasonAndNoAnswer() throws {
+        let json = Data(#"{"id":"m","status":"replied","answer":null,"source":"ios","dismissed":"skip"}"#.utf8)
+        let resolution = try JSONDecoder().decode(OptionResolution.self, from: json)
+        #expect(resolution.dismissed == .skip)
+        #expect(resolution.answer == nil)
+    }
+
+    @Test func channelRequestsAreNotDismissable() {
+        let ask = HistoryMessage(id: "c", body: "Create channel?", direction: "agent_to_boss", status: "sent",
+                                 priority: "normal", type: "channel_create_request",
+                                 metadata: MessageMetadata(options: ["Approve", "Decline"]), createdAt: "")
+        #expect(ask.isDecision)
+        #expect(!ask.isDismissable)
+    }
+
     @Test func metadataDecodesTheDismissalReason() throws {
         let json = Data(#"{"dismissed":"not_applicable","options":["A"]}"#.utf8)
         #expect(try JSONDecoder().decode(MessageMetadata.self, from: json).dismissed == .notApplicable)

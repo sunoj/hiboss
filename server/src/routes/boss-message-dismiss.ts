@@ -26,7 +26,8 @@ async function handleDismiss(c: BossContext): Promise<Response> {
   if (getBossRole(c) === 'viewer') return c.text('viewer cannot send messages', 403);
   const parent = await findParent(c);
   if (!parent) return c.text('not found', 404);
-  if (!isDismissableAsk(parent)) return c.text('only an ask to the boss can be dismissed', 409);
+  // 422, not 409: clients read 409 as "answered elsewhere" and would close the card.
+  if (!isDismissableAsk(parent)) return c.text('only an ask to the boss can be dismissed', 422);
   const request = await parseRequest(c);
   if (!request) return c.text('reason must be skip, none_fit or not_applicable', 400);
   const body = DISMISS_BODIES[request.reason];

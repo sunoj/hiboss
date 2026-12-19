@@ -66,12 +66,12 @@ describe('dismissing an ask', () => {
     expect(await replyCount(id)).toBe(0);
   });
 
-  it('refuses a message that is not an ask, a channel request and an expired ask', async () => {
+  it('refuses a message that is not an ask or a channel request (422) and an expired ask (409)', async () => {
     const plain = await insertAsk({});
     const channel = await insertAsk({ type: 'channel_create_request', metadata: { options: ['Approve', 'Decline'] } });
     const expired = await insertAsk({ metadata: { options: ['Yes'] }, expires_at: PAST });
-    for (const id of [plain, channel, expired]) {
-      expect((await dismiss(id, 'skip')).status).toBe(409);
+    for (const [id, status] of [[plain, 422], [channel, 422], [expired, 409]] as const) {
+      expect((await dismiss(id, 'skip')).status).toBe(status);
       expect(await replyCount(id)).toBe(0);
     }
   });

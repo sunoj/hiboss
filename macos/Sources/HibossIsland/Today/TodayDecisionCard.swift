@@ -49,7 +49,9 @@ struct TodayDecisionCard: View {
             if let option = item.defaultOption {
                 DecisionDefaultLine(option: option, expiresAt: item.expiresAt, now: now)
             }
-            if showsDismiss, let reply { DismissAskMenu(messageID: item.id, reply: reply) }
+            if showsDismiss, item.message.isDismissable, let reply {
+                DismissAskMenu(messageID: item.id, reply: reply)
+            }
             if let error { Text(error).font(.caption).foregroundStyle(TodayStyle.signal) }
         }
         .padding(16)

@@ -7,6 +7,7 @@ import { mapMessageRow } from './message-helpers';
 import { readAnsweredBy, type AnsweredBy } from '../answered-by';
 import { parseStoredJSON as safeParse } from '../stored-json';
 import { DEFAULT_BOSS_STREAM_POLL_INTERVAL_MS, getStreamPollIntervalMs } from './stream-config';
+import { parseDismissReason, type DismissReason } from '../ask-dismissal';
 
 const KEEPALIVE_INTERVAL_MS = 15_000;
 const MAX_DURATION_MS = 5 * 60 * 1_000;
@@ -24,6 +25,8 @@ interface OptionResolution {
   status: 'replied' | 'expired';
   answer: string | null;
   source: ResolutionSource | null;
+  /** A dismissal's reason; its answer is null, so older clients show no chosen answer. */
+  dismissed?: DismissReason;
 }
 
 interface ReplyResolutionRow {
@@ -164,13 +167,16 @@ async function resolveStatus(
   const reply = await env.DB.prepare(
     'SELECT body, channel, metadata FROM messages WHERE reply_to = ? AND direction = ? ORDER BY created_at ASC LIMIT 1',
   ).bind(messageId, 'boss_to_agent').first<ReplyResolutionRow>();
-  const answeredBy = readAnsweredBy(safeParse(reply?.metadata ?? null));
+  const metadata = safeParse(reply?.metadata ?? null);
+  const answeredBy = readAnsweredBy(metadata);
+  const dismissed = parseDismissReason(metadata?.['dismissed']);
   return {
     id: messageId,
     status: 'replied',
-    answer: reply?.body ?? null,
+    answer: dismissed ? null : reply?.body ?? null,
     source: reply ? resolutionSource(reply) : null,
     ...(answeredBy ? { answered_by: answeredBy } : {}),
+    ...(dismissed ? { dismissed } : {}),
   };
 }
 

@@ -229,8 +229,8 @@ public final class OptionFlowStore: ObservableObject {
         queuedMessages.removeAll { $0.id == messageID }
         guard activeMessage?.id == messageID else { return }
         // Surface the choice + where it came from before advancing to the next.
-        if resolution.status == .replied, resolution.answer != nil {
-            presentationState = .resolved(answer: resolution.answer, source: resolution.sourceLabel)
+        if resolution.status == .replied, let answer = resolution.dismissed?.outcomeTitle ?? resolution.answer {
+            presentationState = .resolved(answer: answer, source: resolution.sourceLabel)
             resolvedDismissTask?.cancel()
             let linger = resolvedLinger
             resolvedDismissTask = Task { [weak self] in

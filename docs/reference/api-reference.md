@@ -433,8 +433,9 @@ The reply is a `boss_to_agent` row whose body is the server's fixed English text
 and whose metadata carries `dismissed: <reason>`; the ask gets `options_resolved: true` and
 `dismissed: <reason>`, never `selected_option`. A client with a signing key signs that body with
 `action.kind: "reply"` and `dismiss: <reason>` in the payload; `/reply` refuses a signed payload
-that carries `dismiss`. 201 returns the reply; 400 an unknown reason; 403 a viewer; 409 a message
-that is not an ask to the boss, a channel request, or an ask that is no longer open.
+that carries `dismiss`. 201 returns the reply; 400 an unknown reason; 403 a viewer; 422 a message
+that is not an ask to the boss or is a channel request; 409 an ask that is no longer open. The
+`resolved` stream event for a dismissed ask carries `answer: null` and `dismissed: <reason>`.
 
 ### GET /api/boss/stream?options=true
 Streams active option messages for all agents accessible to the Boss Token. Every
