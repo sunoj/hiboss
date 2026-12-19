@@ -19,7 +19,8 @@ import { DISMISS_BODIES, parseDismissReason, type DismissReason } from '../ask-d
 import { type BossContext, findDuplicate, findParent, isWebhookMessage } from './boss-message-reply';
 
 const routes = new Hono<{ Bindings: Env }>({});
-routes.use('*', bossAuth);
+// Scoped to its path: mounted at /api/boss, a '*' middleware would authenticate every boss request twice.
+routes.use('/messages/:id/dismiss', bossAuth);
 routes.post('/messages/:id/dismiss', handleDismiss);
 
 async function handleDismiss(c: BossContext): Promise<Response> {
