@@ -20,9 +20,10 @@
   block text exactly as written, so keep prose and prompts outside the block.
 - To show figures in a message (a chart, a results table, a finished task's steps, a
   comparison), put a fenced block whose info string is `hiboss-card` in `--content`,
-  holding `{"catalogVersion": 4, "spec": …, "state": …}` with display components only, at
-  most 4 per message. Components and props are the panel catalog's: see
-  `hiboss panel example agent-task`. The server refuses a bad card with its JSON Pointer.
+  holding `{"catalogVersion": 4, "spec": …, "state": …}`, at most 4 per message. Take
+  `spec` and `initialState` from a panel such as `hiboss panel example agent-task`, but a
+  card is a snapshot: no `spec.tile`, display components only, and no `null` in `state`.
+  The server refuses a bad card and names its JSON Pointer.
 - Prefer HiBoss for boss-facing progress, results, questions, and rich media. Use it
   proactively during substantive tasks; the user need not repeat "send via HiBoss".
   Honor an explicit request for another channel or no notifications.
