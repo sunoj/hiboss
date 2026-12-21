@@ -7,5 +7,7 @@ export * from './catalog.js';
 export * from './checklist.js';
 export * from './errors.js';
 export * from './inputs-v2.js';
+export * from './message-card.js';
+export * from './message-card-fences.js';
 export * from './spec.js';
 export * from './summary.js';

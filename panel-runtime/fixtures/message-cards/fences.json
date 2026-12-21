@@ -1,0 +1,199 @@
+{
+  "description": "Shared case table: the TypeScript and Swift hiboss-card scanners must find exactly these cards.",
+  "cases": [
+    {
+      "name": "no fence",
+      "source": "Plain text\nwith lines",
+      "cards": []
+    },
+    {
+      "name": "backtick card",
+      "source": "Lead\n```hiboss-card\n{\"catalogVersion\":1}\n```\nTail",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "tilde card",
+      "source": "~~~hiboss-card\n{\"catalogVersion\":1}\n~~~",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "tilde does not close backticks",
+      "source": "```hiboss-card\n{\"catalogVersion\":1}\n~~~\nmore",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}\n~~~\nmore",
+          "closed": false
+        }
+      ]
+    },
+    {
+      "name": "indented fence",
+      "source": "   ```hiboss-card\n{\"catalogVersion\":1}\n   ```",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "tab-indented fence",
+      "source": "\t```hiboss-card\n{\"catalogVersion\":1}\n```",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "four backticks are not a card",
+      "source": "````hiboss-card\n{\"catalogVersion\":1}\n````",
+      "cards": []
+    },
+    {
+      "name": "card inside another fence is hidden",
+      "source": "~~~markdown\n```hiboss-card\n{\"catalogVersion\":1}\n```\n~~~",
+      "cards": []
+    },
+    {
+      "name": "info has extra words",
+      "source": "```hiboss-card wide\n{\"catalogVersion\":1}\n```",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "space before info",
+      "source": "``` hiboss-card\n{\"catalogVersion\":1}\n```",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "prefix of the word is not a card",
+      "source": "```hiboss-cards\n{\"catalogVersion\":1}\n```",
+      "cards": []
+    },
+    {
+      "name": "other fence then card",
+      "source": "```json\n{}\n```\n```hiboss-card\n{\"catalogVersion\":1}\n```",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "multi-line body",
+      "source": "```hiboss-card\n{\n  \"catalogVersion\": 1\n}\n```",
+      "cards": [
+        {
+          "body": "{\n  \"catalogVersion\": 1\n}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "CRLF line endings",
+      "source": "Lead\r\n```hiboss-card\r\n{\"catalogVersion\":1}\r\n```\r\n",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "lone CR line endings",
+      "source": "```hiboss-card\r{\"catalogVersion\":1}\r```",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "two cards",
+      "source": "```hiboss-card\n{\"catalogVersion\":1}\n```\nmiddle\n```hiboss-card\n{\"b\":2}\n```",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        },
+        {
+          "body": "{\"b\":2}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "unclosed card",
+      "source": "text\n```hiboss-card\n{\"catalogVersion\":1}",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": false
+        }
+      ]
+    },
+    {
+      "name": "any backtick line closes",
+      "source": "```hiboss-card\n{\"catalogVersion\":1}\n```json",
+      "cards": [
+        {
+          "body": "{\"catalogVersion\":1}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "line separator splits a line",
+      "source": "```hiboss-card\n{\"a\":\"x y\"}\n```",
+      "cards": [
+        {
+          "body": "{\"a\":\"x\ny\"}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "pipes inside a card",
+      "source": "| a | b |\n|---|---|\n| 1 | 2 |\n```hiboss-card\n{\"l\":\"a|b\"}\n```",
+      "cards": [
+        {
+          "body": "{\"l\":\"a|b\"}",
+          "closed": true
+        }
+      ]
+    },
+    {
+      "name": "empty body",
+      "source": "```hiboss-card\n```",
+      "cards": [
+        {
+          "body": "",
+          "closed": true
+        }
+      ]
+    }
+  ]
+}

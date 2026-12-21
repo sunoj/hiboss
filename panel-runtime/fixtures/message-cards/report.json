@@ -1,0 +1,50 @@
+{
+  "catalogVersion": 3,
+  "spec": {
+    "root": "main",
+    "elements": {
+      "main": { "type": "Section", "props": { "label": "Overnight sweep" }, "children": ["facts", "trend", "boxes", "fleet"] },
+      "facts": { "type": "Grid", "props": { "columns": 3 }, "children": ["runs", "p95", "failures"] },
+      "runs": { "type": "Metric", "props": { "label": "Runs", "value": 412 }, "children": [] },
+      "p95": { "type": "Metric", "props": { "label": "p95", "value": 197, "unit": "ms", "trend": { "$state": "/p95" }, "tone": "active" }, "children": [] },
+      "failures": { "type": "Metric", "props": { "label": "Failures", "value": 3, "note": "all on the cold cache" }, "children": [] },
+      "trend": { "type": "LineChart", "props": { "label": "p95 latency", "unit": "ms", "values": { "$state": "/p95" }, "window": 12 }, "children": [] },
+      "boxes": {
+        "type": "Table",
+        "props": {
+          "label": "Boxes",
+          "columns": [
+            { "id": "box", "label": "Box", "kind": "key" },
+            { "id": "state", "label": "State", "kind": "status", "tones": { "up": "positive", "down": "danger" } },
+            { "id": "p95", "label": "p95 ms", "kind": "number" }
+          ],
+          "rowsBinding": { "$state": "/rows" }
+        },
+        "children": []
+      },
+      "fleet": {
+        "type": "Distribution",
+        "props": {
+          "label": "Runs by outcome",
+          "segments": [
+            { "id": "passed", "label": "Passed", "tone": "positive" },
+            { "id": "retried", "label": "Retried", "tone": "warning" },
+            { "id": "failed", "label": "Failed", "tone": "danger" }
+          ],
+          "values": { "$state": "/outcomes" },
+          "headline": ["passed"]
+        },
+        "children": []
+      }
+    }
+  },
+  "state": {
+    "p95": [184, 191, 188, null, 203, 640, 197, 190, 186, 192, 195, 197],
+    "rows": [
+      { "box": "office-arch", "state": "up", "p95": 186 },
+      { "box": "mini", "state": "up", "p95": 201 },
+      { "box": "air", "state": "down", "p95": null }
+    ],
+    "outcomes": { "passed": 395, "retried": 14, "failed": 3 }
+  }
+}
