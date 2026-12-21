@@ -113,6 +113,17 @@ final class PanelV4Tests: XCTestCase {
         }
     }
 
+    func testStepsFooterOnlyWhenItSaysMoreThanTheRows() throws {
+        func height(_ json: String) throws -> Int {
+            let model = PanelStepsModel(props: try props(json))
+            return try XCTUnwrap(ImageRenderer(content: PanelNativeSteps(model: model).frame(width: 320)).cgImage).height
+        }
+        let rows = #"[{"title":"A","status":"Done","agent":"claude"},{"title":"B","status":"Done","agent":"%@"}]"#
+        let one = try height(#"{"label":"x","items":"# + String(format: rows, "claude") + "}")
+        let two = try height(#"{"label":"x","items":"# + String(format: rows, "codex") + "}")
+        XCTAssertLessThan(one, two, "one agent and no runtime: each row already names the agent, so no footer")
+    }
+
     /// A stand-in screenshot: three page widths side by side.
     private static func screenshot() throws -> CGImage {
         let context = try XCTUnwrap(CGContext(data: nil, width: 1040, height: 500, bitsPerComponent: 8, bytesPerRow: 0,

@@ -21,7 +21,7 @@ struct PanelNativeSteps: View {
                 PanelStepActivity(text: [active.title, active.activity].compactMap { $0 }.joined(separator: " · "),
                                   tone: active.retries > 0 ? .warning : .muted)
             }
-            footer
+            if model.startedAt != nil || model.agents.count > 1 { footer }
         }
         .panelFigure()
     }

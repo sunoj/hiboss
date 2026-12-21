@@ -14,15 +14,9 @@ public struct MessageCardView: View {
     }
 
     public var body: some View {
+        // Every figure draws its own hairline box, so the card adds no frame of its own.
         PanelRenderer(spec: card.spec, store: store, mode: .preview)
-            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.primary.opacity(0.04))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             // Selecting text inside charts and tables would fight their own gestures.
             .textSelection(.disabled)
             .accessibilityElement(children: .contain)
