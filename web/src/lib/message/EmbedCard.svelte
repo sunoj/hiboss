@@ -16,21 +16,21 @@
 
 <article aria-label={t('console.embedCard', { title: card.title ?? '' })} style:border-inline-start-color={color}>
 	{#if thumbnail}<img class="thumbnail" src={thumbnail} alt="" loading="lazy" />{/if}
-	{#if card.author}<Markdown text={card.author} />{/if}
+	{#if card.author}<Markdown text={card.author} cards={false} />{/if}
 	{#if card.title}
 		<h3>
 			{#if href}<a {href} target="_blank" rel="noopener noreferrer">{card.title}</a>
 			{:else}<InlineText text={card.title} />{/if}
 		</h3>
 	{/if}
-	{#if card.description}<Markdown text={card.description} />{/if}
+	{#if card.description}<Markdown text={card.description} cards={false} />{/if}
 	{#if card.fields?.length}
 		<dl>
 			{#each fieldRows(card.fields) as row}
 				{#each row as field}
 					<div class:inline={field.inline}>
-						<dt><Markdown text={field.name} /></dt>
-						<dd><Markdown text={field.value} /></dd>
+						<dt><Markdown text={field.name} cards={false} /></dt>
+						<dd><Markdown text={field.value} cards={false} /></dd>
 					</div>
 				{/each}
 				{#if row[0].inline && row.length < 3}<div class="filler" aria-hidden="true"></div>{/if}
@@ -40,7 +40,7 @@
 	{#if image}<img class="image" src={image} alt="" loading="lazy" />{/if}
 	{#if card.footer || (card.timestamp && Number.isFinite(Date.parse(card.timestamp)))}
 		<footer>
-			{#if card.footer}<Markdown text={card.footer} />{/if}
+			{#if card.footer}<Markdown text={card.footer} cards={false} />{/if}
 			{#if card.timestamp && Number.isFinite(Date.parse(card.timestamp))}
 				<time datetime={card.timestamp} title={formatDateTime(card.timestamp)}>
 					{formatDateTime(card.timestamp)}

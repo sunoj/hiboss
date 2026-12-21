@@ -1,12 +1,14 @@
 // Message Markdown block parser with opt-in server embed decoding.
 // Parsing produces typed data only, with no HTML output.
 
+import { cardLabel } from './card';
 import { decodeEmbed, type Embed } from './embed';
 
 export type Block = { kind: 'paragraph' | 'heading' | 'quote' | 'code'; text: string }
 	| { kind: 'list'; ordered: boolean; items: string[] }
 	| { kind: 'copy'; text: string; label: string }
 	| { kind: 'embed'; card: Embed }
+	| { kind: 'card'; label: string | null }
 	| { kind: 'table'; rows: string[][] };
 
 export function displayContent(metadata?: Record<string, unknown> | null):
@@ -21,7 +23,7 @@ const quote = /^ {0,3}> ?(.*)$/;
 const item = /^(?:([-+*])|(\d+[.)]))\s+(.*)$/;
 const tableDelimiter = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/;
 
-function fencedBlock(lines: string[], start: number, opening: RegExpMatchArray, embeds: boolean) {
+function fencedBlock(lines: string[], start: number, opening: RegExpMatchArray, embeds: boolean, cards: boolean) {
 	const marker = opening[1];
 	const closing = new RegExp('^ {0,3}' + marker[0] + '{' + marker.length + ',}\\s*$');
 	let end = start + 1;
@@ -34,6 +36,7 @@ function fencedBlock(lines: string[], start: number, opening: RegExpMatchArray, 
 		const card = embeds && info === 'hiboss-embed' ? decodeEmbed(text) : undefined;
 		if (copy) block = { kind: 'copy', label: copy[1] ?? '', text };
 		else if (card) block = { kind: 'embed', card };
+		else if (cards && info.split(/\s+/)[0] === 'hiboss-card') block = { kind: 'card', label: cardLabel(text) };
 	}
 	return { block, next: end + 1 };
 }
@@ -49,7 +52,8 @@ function runOfLines(lines: string[], start: number, pattern: RegExp) {
 	return { matches, end };
 }
 
-export function parseBlocks(source: string, embeds = false, tables = false): Block[] {
+/** `cards: false` is for text inside an embed, which can never draw a card placeholder. */
+export function parseBlocks(source: string, embeds = false, tables = false, cards = true): Block[] {
 	const lines = source.replace(/\r\n?/g, '\n').split('\n');
 	const blocks: Block[] = [];
 	let i = 0;
@@ -59,7 +63,7 @@ export function parseBlocks(source: string, embeds = false, tables = false): Blo
 		const title = line.match(heading);
 		if (!line.trim()) i++;
 		else if (opening) {
-			const { block, next } = fencedBlock(lines, i, opening, embeds);
+			const { block, next } = fencedBlock(lines, i, opening, embeds, cards);
 			blocks.push(block);
 			i = next;
 		} else if (title) {

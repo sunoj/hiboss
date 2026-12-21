@@ -52,4 +52,13 @@ describe('message renderer', () => {
 		expect(parseBlocks(nested, false)[0].kind).toBe('code');
 		expect(parseBlocks('```hiboss-embed\n{} invalid\n```', true)[0].kind).toBe('code');
 	});
+
+	it('shows a closed hiboss-card fence as a labelled placeholder, never its JSON', () => {
+		const card = { catalogVersion: 1, spec: { root: 'c', elements: { c: { type: 'Metric', props: { label: 'p95', value: 1 }, children: [] } } } };
+		const source = 'Lead\n```hiboss-card wide\n' + JSON.stringify(card) + '\n```';
+		expect(parseBlocks(source)).toEqual([{ kind: 'paragraph', text: 'Lead' }, { kind: 'card', label: 'p95' }]);
+		expect(parseBlocks('```hiboss-card\n{bad\n```')).toEqual([{ kind: 'card', label: null }]);
+		expect(parseBlocks('```hiboss-card\n{}')[0].kind).toBe('code');
+		expect(parseBlocks('```hiboss-card\n{}\n```', false, false, false)[0].kind).toBe('code');
+	});
 });
