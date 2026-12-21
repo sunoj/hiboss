@@ -200,5 +200,6 @@ mod tests {
         }
         assert!(installed.starts_with("Existing guidance"));
         assert!(PROMPT.contains("```copy"), "agents learn the copy block syntax");
+        assert!(PROMPT.contains("`hiboss-card`"), "agents learn the message card fence");
     }
 }
