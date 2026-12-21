@@ -112,6 +112,16 @@ final class MessageCardTests: XCTestCase {
         XCTAssertGreaterThan(drawn, notice * 4, "a readable card draws its content, not a one-line notice")
     }
 
+    func testCardAddsNoFrameAroundItsFigures() throws {
+        let card = try XCTUnwrap(MessageCard(body: try reportBody()))
+        func size(_ view: some View) throws -> CGSize {
+            let image = try XCTUnwrap(ImageRenderer(content: view.frame(width: 390)).cgImage)
+            return CGSize(width: image.width, height: image.height)
+        }
+        let bare = PanelRenderer(spec: card.spec, store: PanelStore(fixture: card.fixture), mode: .preview)
+        XCTAssertEqual(try size(MessageCardView(card)), try size(bare), "figures carry their own hairline box; a second frame doubles it")
+    }
+
     private func write(_ image: CGImage, name: String) throws {
         guard let directory = ProcessInfo.processInfo.environment["HIBOSS_PANEL_SHOTS"] else { return }
         let url = URL(fileURLWithPath: directory).appendingPathComponent(name + ".png")
