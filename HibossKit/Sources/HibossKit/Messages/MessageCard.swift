@@ -6,11 +6,11 @@
 import Foundation
 
 public struct MessageCard: Equatable, Sendable {
-    public static let supportedCatalogVersions: ClosedRange<Int> = 1...3
+    public static let supportedCatalogVersions: ClosedRange<Int> = 1...4
     /// The display components a card may hold; inputs and actions belong to asks and panels.
     public static let displayTypes: Set<String> = [
         "Stack", "Grid", "Section", "Text", "Metric", "Progress", "Status", "Table", "LineChart", "BarChart",
-        "Distribution",
+        "Distribution", "Steps", "Timeline", "Image", "Tabs", "Compare",
     ]
 
     public let catalogVersion: Int

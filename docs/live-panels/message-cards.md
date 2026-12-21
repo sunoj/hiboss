@@ -40,28 +40,32 @@ TypeScript and Swift scanners are both tested against.
 
 | Key | Rule |
 | --- | --- |
-| `catalogVersion` | A catalog version the server accepts (1–3 today); newer components need the newer version, as in a panel |
+| `catalogVersion` | A catalog version the server accepts (1–4 today); newer components need the newer version, as in a panel |
 | `spec` | A panel spec (`root`, `elements`) with the same element shapes and limits as a panel; `tile` is refused |
 | `state` | Optional JSON object that bindings (`$state`) point into. Its schema is derived, so no `stateSchema` is sent |
 
 No other key is allowed. Literal props need no state: a `Metric` value, a chart's `values`
 and a table's `rows` may be written in place. State is for the props that must bind
-(`Metric.trend`, `BarChart.categories`, `Distribution.values`, `Table.rowsBinding`) and for
+(`Metric.trend`, `BarChart.categories`, `Distribution.values`, `Table.rowsBinding`, and at
+version 4 `Steps.items` and `Timeline.events`) and for
 values the author would rather keep apart from the layout.
 
 The derived schema declares every key it finds and constrains only what a binding checks:
-an array of numbers and nulls is a series, an array of strings is a string list, an object
-of numbers is a numeric object, and every other value is left open. An empty array is typed
+an array of numbers and nulls is a series, an array of strings is a string list, an array
+of objects declares every key any row has, an object of numbers is a numeric object, and every
+other value is left open. An empty array is typed
 by the prop that binds it (a series for `trend` and chart values, a string list for
-`categories`, rows for `rowsBinding`).
+`categories`, rows for `rowsBinding`, and rows with the fields each reads for `Steps.items`,
+`Timeline.events` and a bound `Compare.rows`).
 
 ## What a card may contain
 
 Display components only: `Stack`, `Grid`, `Section`, `Text`, `Metric`, `Progress`, `Status`,
-`Table`, `LineChart`, `BarChart`, `Distribution`. Inputs (`TextInput` … `Button`,
+`Table`, `LineChart`, `BarChart`, `Distribution`, and at version 4 `Steps`, `Timeline`,
+`Image`, `Tabs` and `Compare` ([catalog v4](catalog-v4.md)). Inputs (`TextInput` … `Button`,
 `RankedChoice`, `ItemReview`) and any `on` action are refused: an answer needs an ask, and a
 card has no request to submit to. A card must contain at least one element other than
-`Stack`, `Grid`, `Section` and `Text`; a card of only words is Markdown in the wrong place.
+`Stack`, `Grid`, `Section`, `Tabs` and `Text`; a card of only words is Markdown in the wrong place.
 
 The live-panel rule that every display card needs a state-backed visualization does not
 apply: a card is a snapshot, not a task. The other display rules do: a gap is `null`, and a

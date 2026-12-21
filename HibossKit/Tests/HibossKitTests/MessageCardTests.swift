@@ -57,7 +57,7 @@ final class MessageCardTests: XCTestCase {
         XCTAssertNil(MessageCard(body: #"{"catalogVersion":1,"spec":{"root":"t","elements":{"t":\#(toggle)}}}"#))
         let action = #"{"type":"Metric","props":{"label":"p95","value":1},"children":[],"on":{"press":{"action":"submitRequest"}}}"#
         XCTAssertNil(MessageCard(body: #"{"catalogVersion":1,"spec":{"root":"m","elements":{"m":\#(action)}}}"#))
-        XCTAssertNil(MessageCard(body: #"{"catalogVersion":4,"spec":{"root":"m","elements":{"m":\#(metric)}}}"#))
+        XCTAssertNil(MessageCard(body: #"{"catalogVersion":5,"spec":{"root":"m","elements":{"m":\#(metric)}}}"#))
         XCTAssertNil(MessageCard(body: #"{"catalogVersion":1,"spec":{"root":"x","elements":{"m":\#(metric)}}}"#))
         XCTAssertNil(MessageCard(body: "{nope"))
     }
