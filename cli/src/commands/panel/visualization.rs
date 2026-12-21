@@ -36,6 +36,8 @@ fn visual(element: &Value, schema: &Value) -> bool {
     let props = &element["props"];
     let value = schema_for(props["value"].get("$state"), schema);
     match element["type"].as_str() {
+        // Element validation already checked the required binding and its row schema.
+        Some("Steps" | "Timeline") => true,
         Some("Metric") => numeric(value),
         Some("Progress") => numeric(value)
             && props["max"].as_f64().unwrap_or(1.0) > props["min"].as_f64().unwrap_or(0.0),

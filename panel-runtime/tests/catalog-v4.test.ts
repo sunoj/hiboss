@@ -2,6 +2,7 @@
 // each malformed v4 document fails at its pointer, and message cards accept the v4 components.
 // Dependencies: vitest, panel-runtime validators and the agent-task fixture.
 
+import { cliResult } from './catalog-cli.js';
 import { describe, expect, it } from 'vitest';
 import agentTask from '../fixtures/examples/agent-task.json' with { type: 'json' };
 import { validateMessageCard, validatePanelPublication } from '../src/index.js';
@@ -55,6 +56,43 @@ describe('catalog v4', () => {
 
   it.each(malformed)('%s fails at its pointer', (_name, edit, pointer) => {
     expect(pointerOf(fixture(edit))).toBe(pointer);
+  });
+
+  describe('CLI parity', () => {
+    function publication(edit?: (document: Json) => void): Json {
+      return { ...fixture(edit), sessionId: 'session', taskKey: 'agent-task', targetBossId: 'boss' };
+    }
+
+    it('accepts agent-task at version 4 and refuses its v4 elements at version 3', () => {
+      const document = publication();
+      expect(cliResult(document)).toBe('ok');
+      // The CLI visits elements in key order, so the first v4 element may differ.
+      expect(cliResult({ ...document, catalogVersion: 3 })).toMatch(/^\/spec\/elements\/[^/]+\/type$/);
+    });
+
+    it.each(malformed)('rejects %s at the same pointer', (_name, edit, pointer) => {
+      expect(cliResult(publication(edit))).toBe(pointer);
+    });
+
+    it.each(['steps', 'log'])('accepts %s as the only visualization', (id) => {
+      const document = publication();
+      document.spec = { root: id, elements: { [id]: elements(document)[id] } };
+      expect(pointerOf(document)).toBeUndefined();
+      expect(cliResult(document)).toBe('ok');
+    });
+
+    it('checks the declared shape of bound comparison rows', () => {
+      const document = publication();
+      elements(document).plans.props.rows = { $state: '/task/rows' };
+      const properties = { label: { type: 'string' }, values: { type: 'object' } };
+      task(document).rows = { type: 'array', items: { type: 'object', properties } };
+      document.initialState.task.rows = [];
+      expect(pointerOf(document)).toBeUndefined();
+      expect(cliResult(document)).toBe('ok');
+      properties.values.type = 'number';
+      expect(pointerOf(document)).toBe('/spec/elements/plans/props/rows/$state');
+      expect(cliResult(document)).toBe(pointerOf(document));
+    });
   });
 
   it('counts a Steps element bound to checklist rows as the visualization', () => {
