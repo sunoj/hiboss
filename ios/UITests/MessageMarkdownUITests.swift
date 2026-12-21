@@ -21,6 +21,20 @@ final class MessageMarkdownUITests: XCTestCase {
         }
     }
 
+    func testCardDrawsInPlaceOfItsJSONInBothAppearances() {
+        for appearance in ["Light", "Dark"] {
+            let app = launch(appearance: appearance, card: true)
+            XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 10))
+            let card = app.descendants(matching: .any)["message-card"]
+            for _ in 0..<4 where !card.exists { app.swipeUp() }
+            XCTAssertTrue(card.exists, "the hiboss-card fence draws as a card")
+            XCTAssertTrue(app.staticTexts["Report fix"].exists)
+            XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'catalogVersion'")).firstMatch.exists)
+            retainScreenshot(app.screenshot(), named: "message-card-\(appearance)")
+            app.terminate()
+        }
+    }
+
     func testCopyBlockShowsItsExactValueAndConfirmsTheCopy() {
         let app = launch(appearance: "Light")
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 10))
@@ -72,11 +86,11 @@ final class MessageMarkdownUITests: XCTestCase {
         retainScreenshot(app.screenshot(), named: "notification-compound-session")
     }
 
-    private func launch(appearance: String, longTitle: Bool = false) -> XCUIApplication {
+    private func launch(appearance: String, longTitle: Bool = false, card: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.configureDemoLaunch([
             "HIBOSS_DEMO_MARKDOWN": "1", "HIBOSS_DEMO_NOTIFICATION_OPEN": "markdown-report",
-            "HIBOSS_DEMO_LONG_TITLE": longTitle ? "1" : "0",
+            "HIBOSS_DEMO_LONG_TITLE": longTitle ? "1" : "0", "HIBOSS_DEMO_MARKDOWN_CARD": card ? "1" : "0",
         ])
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                                 "-AppleInterfaceStyle", appearance]
