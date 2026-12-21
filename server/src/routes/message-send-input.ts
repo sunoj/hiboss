@@ -7,6 +7,7 @@ import { stripServerOwnedMetadata } from '../message-security';
 import { checkRateLimit, validateOption, priorityOptions, parseOptions, normalizeMetadata, parseOptionMedia } from './message-helpers';
 import { parseOptionDescriptions } from './option-descriptions';
 import { parseAskForm } from './message-form';
+import { validateMessageCards } from '@hiboss/panel-runtime';
 import { getAttachmentKey } from './progress-helpers';
 const modeOptions: Mode[] = ['async', 'blocking'];
 export interface SendInput {
@@ -60,6 +61,8 @@ export async function prepareSendInput(c: Context<{ Bindings: Env }>): Promise<R
   if (descriptions.value) rawMetadata['option_descriptions'] = descriptions.value;
   const formError = askFormError(rawMetadata, options, mode, toAgent);
   if (formError) return c.text(formError, 400);
+  const cardError = messageCardError(rawMetadata['content']);
+  if (cardError) return c.text(cardError, 400);
   const timeout = typeof payload.timeout === 'number' ? payload.timeout : null;
   // Only the send timeout can grant a blocking caller its own deadline.
   if (mode === 'blocking' && typeof payload.timeout === 'number') rawMetadata['ask_deadline'] = true;
@@ -91,6 +94,13 @@ function askFormError(metadata: Record<string, unknown>, options: string[] | und
   if (mode !== 'blocking') return 'a form ask must be blocking';
   metadata['form'] = form.value;
   return null;
+}
+
+/** Every hiboss-card fence in the details is a valid static card; the details are never rewritten. */
+function messageCardError(content: unknown): string | null {
+  if (typeof content !== 'string' || !content.includes('hiboss-card')) return null;
+  const cards = validateMessageCards(content);
+  return cards.ok ? null : cards.error.message;
 }
 
 /** An optional `file_thumbnail_url` sits beside `file_url` and must be this worker's attachment. */
