@@ -101,6 +101,18 @@ final class PanelV4Tests: XCTestCase {
         }
     }
 
+    func testNativeViewsDrawFromTheirModelsAlone() throws {
+        let steps = PanelStepsModel(props: try props(#"{"label":"x","items":[{"title":"A","status":"Done"}]}"#))
+        let events = PanelTimelineModel(props: try props(#"{"label":"y","events":[{"at":"2026-12-21T07:00:00Z","label":"A"}]}"#))
+        let compare = PanelCompareModel(props: try props(#"{"label":"z","options":[{"id":"a","label":"A"},{"id":"b","label":"B"}],"rows":[{"label":"n","values":{"a":1,"b":2}}]}"#))
+        let views: [AnyView] = [AnyView(PanelNativeSteps(model: steps)), AnyView(PanelNativeTimeline(model: events)),
+                                AnyView(PanelNativeCompare(model: compare))]
+        for view in views {
+            let image = try XCTUnwrap(ImageRenderer(content: view.frame(width: 320)).cgImage)
+            XCTAssertGreaterThan(image.height, 40)
+        }
+    }
+
     /// A stand-in screenshot: three page widths side by side.
     private static func screenshot() throws -> CGImage {
         let context = try XCTUnwrap(CGContext(data: nil, width: 1040, height: 500, bitsPerComponent: 8, bytesPerRow: 0,
