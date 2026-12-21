@@ -62,6 +62,23 @@ final class MessageCardTests: XCTestCase {
         XCTAssertNil(MessageCard(body: "{nope"))
     }
 
+    func testCyclesDeepTreesAndMissingChildrenDecodeToNil() {
+        func stack(_ id: String, _ children: [String]) -> String {
+            #""\#(id)":{"type":"Stack","props":{"direction":"vertical"},"children":[\#(children.map { "\"\($0)\"" }.joined(separator: ","))]}"#
+        }
+        let metric = #""m":{"type":"Metric","props":{"label":"p95","value":1},"children":[]}"#
+        func card(_ root: String, _ elements: [String]) -> String {
+            #"{"catalogVersion":1,"spec":{"root":"\#(root)","elements":{\#(elements.joined(separator: ","))}}}"#
+        }
+        XCTAssertNotNil(MessageCard(body: card("a", [stack("a", ["m", "m"]), metric])), "a shared child is not a cycle")
+        XCTAssertNil(MessageCard(body: card("a", [stack("a", ["b"]), stack("b", ["a"]), metric])))
+        XCTAssertNil(MessageCard(body: card("a", [stack("a", ["missing"]), metric])))
+        let chain = (0..<12).map { stack("s\($0)", ["s\($0 + 1)"]) } + [stack("s12", ["m"]), metric]
+        XCTAssertNil(MessageCard(body: card("s0", chain)), "depth 14 is past the limit")
+        let short = (0..<10).map { stack("s\($0)", ["s\($0 + 1)"]) } + [stack("s10", ["m"]), metric]
+        XCTAssertNotNil(MessageCard(body: card("s0", short)), "depth 12 is allowed")
+    }
+
     func testPlainTextReplacesClosedCardsWithLabelledPlaceholders() throws {
         let source = "Lead\n\(fence(try reportBody()))\nTail\n\(fence("{bad"))\n```hiboss-card\n{}"
         let card = kitL("Card")
@@ -82,6 +99,17 @@ final class MessageCardTests: XCTestCase {
             XCTAssertGreaterThan(image.height, 600, "the card adds its chart, table and distribution")
             try write(image, name: "message-card-\(scheme == .dark ? "dark" : "light")")
         }
+    }
+
+    func testCardViewAloneIsTallerThanTheNoticeForAnUnreadableCard() throws {
+        let card = try XCTUnwrap(MessageCard(body: try reportBody()))
+        func height(_ view: some View) throws -> Int {
+            let renderer = ImageRenderer(content: view.frame(width: 390))
+            return try XCTUnwrap(renderer.cgImage).height
+        }
+        let drawn = try height(MessageCardView(card))
+        let notice = try height(MessageCardNotice(label: "Overnight sweep"))
+        XCTAssertGreaterThan(drawn, notice * 4, "a readable card draws its content, not a one-line notice")
     }
 
     private func write(_ image: CGImage, name: String) throws {

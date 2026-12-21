@@ -69,7 +69,10 @@ public struct MessageMarkdownView: View {
         case .card:
             if !cards {
                 Text(verbatim: MessageCardFences.placeholder(MessageCard.label(block.text))).foregroundStyle(.secondary)
-            } else if let card = MessageCard(body: block.text) { MessageCardView(card) }
+            } else if let card = MessageCard(body: block.text) {
+                // The store belongs to this body: a reused row showing another card starts fresh.
+                MessageCardView(card).id(block.text)
+            }
             else { MessageCardNotice(label: MessageCard.label(block.text)) }
         }
     }

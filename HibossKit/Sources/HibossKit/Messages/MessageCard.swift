@@ -21,12 +21,32 @@ public struct MessageCard: Equatable, Sendable {
         guard let data = body.data(using: .utf8),
               let raw = try? JSONDecoder().decode(Raw.self, from: data),
               Self.supportedCatalogVersions.contains(raw.catalogVersion),
-              raw.spec.elements[raw.spec.root] != nil,
-              raw.spec.elements.values.allSatisfy({ Self.displayTypes.contains($0.type) && $0.on == nil })
+              raw.spec.elements.count <= Self.maxElements,
+              raw.spec.elements.values.allSatisfy({ Self.displayTypes.contains($0.type) && $0.on == nil }),
+              Self.isTree(raw.spec)
         else { return nil }
         catalogVersion = raw.catalogVersion
         spec = raw.spec
         state = raw.state ?? .object([:])
+    }
+
+    /// The server's limits (panel-runtime spec.ts): the renderer recurses, so a body that skipped
+    /// validation must not reach it with a cycle or an unbounded depth.
+    static let maxElements = 200
+    static let maxDepth = 12
+
+    /// Every child exists, no element is its own ancestor, and no path is deeper than maxDepth.
+    static func isTree(_ spec: PanelSpec) -> Bool {
+        var done: Set<String> = []
+        func visit(_ id: String, depth: Int, path: Set<String>) -> Bool {
+            guard depth <= maxDepth, !path.contains(id), let element = spec.elements[id] else { return false }
+            if done.contains(id) { return true }
+            let inner = path.union([id])
+            guard element.children.allSatisfy({ visit($0, depth: depth + 1, path: inner) }) else { return false }
+            done.insert(id)
+            return true
+        }
+        return visit(spec.root, depth: 1, path: [])
     }
 
     public var fixture: PanelFixture { PanelFixture(card: self) }

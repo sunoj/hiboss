@@ -7,7 +7,7 @@ import SwiftUI
 
 enum SessionMessagePreview {
     /// Prose lines of the details, without code, copy blocks, embeds or table rows, which only
-    /// read well in full. nil when the details hold no prose.
+    /// read well in full; a card reads as its one-line placeholder. nil when the details hold no prose.
     static func text(_ message: HistoryMessage) -> String? {
         guard let content = message.content?.trimmingCharacters(in: .whitespacesAndNewlines),
               !content.isEmpty, content != message.body.trimmingCharacters(in: .whitespacesAndNewlines) else {
@@ -20,6 +20,8 @@ enum SessionMessagePreview {
                 return block.text.components(separatedBy: .newlines)
             case let .item(marker):
                 return ["\(marker) \(block.text)"]
+            case .card:
+                return [MessageCardFences.placeholder(MessageCard.label(block.text))]
             default:
                 return []
             }
