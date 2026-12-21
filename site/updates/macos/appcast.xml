@@ -3,13 +3,13 @@
   <channel>
     <title>HiBoss Island</title>
     <item>
-      <title>Version 1.12.0</title>
-      <pubDate>Mon, 21 Dec 2026 09:05:55 +0000</pubDate>
-      <sparkle:shortVersionString>1.12.0</sparkle:shortVersionString>
-      <sparkle:version>202612211603</sparkle:version>
+      <title>Version 1.12.1</title>
+      <pubDate>Mon, 21 Dec 2026 10:08:34 +0000</pubDate>
+      <sparkle:shortVersionString>1.12.1</sparkle:shortVersionString>
+      <sparkle:version>202612211706</sparkle:version>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[ Agents can put cards in messages: a task's steps, a comparison, a timeline, a Box image or tabs, drawn in place of their data. Live panels can use the same components. ]]></description>
-      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.12.0/HiBoss-Island-1.12.0.zip" sparkle:edSignature="DMoXKeSQN8J9i+j0M7NtI34GopYqy80nk2DvIOAiZCoI/DnSmk1h1R205qmUjwd4+p6108AHseDq7PcwcJrjBw==" length="10812331" type="application/zip" />
+      <description><![CDATA[ A message card draws with a single frame: each step list, table and comparison keeps its own border, without a second box around them. ]]></description>
+      <enclosure url="https://github.com/sunoj/hiboss/releases/download/macos-v1.12.1/HiBoss-Island-1.12.1.zip" sparkle:edSignature="KU1JJuiAZSkGDmgWk/NEHF8mYpkKhBzIkZZDwaZIEm9iTlRjMaq2sOkoXunSe36PRZeQjBJZUY5a5NtvfPMSDQ==" length="10810307" type="application/zip" />
     </item>
   </channel>
 </rss>
