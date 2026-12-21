@@ -8,6 +8,7 @@ import { hasVisualization } from './visualization.js';
 import { validateChecklist } from './checklist.js';
 import { z } from 'zod';
 import { isSeriesSchema, v3BindingIssue, validateTile } from './display-v3.js';
+import { v4BindingIssue, v4ChildrenIssue } from './display-v4.js';
 import {
   CATALOG_VERSIONS,
   introducedIn,
@@ -170,8 +171,10 @@ function validateElement(value: unknown, path: string, declaredPaths: ReadonlySe
     const decoded = decodePointer(pointer);
     return Array.isArray(decoded) ? schemaAtPath(stateSchema, decoded) : undefined;
   };
-  const bound = v3BindingIssue(value.type, value.props, lookup);
+  const bound = v3BindingIssue(value.type, value.props, lookup) ?? v4BindingIssue(value.type, value.props, lookup);
   if (bound !== undefined) return failure('invalid_spec', `${path}/props/${bound.prop}/$state`, bound.message);
+  const childIssue = v4ChildrenIssue(value.type, value.props, value.children as string[]);
+  if (childIssue !== undefined) return failure('invalid_spec', `${path}/children`, childIssue);
   return value.on === undefined
     ? { ok: true, value: { type: value.type, props: value.props, children: value.children } }
     : { ok: true, value: { type: value.type, props: value.props, children: value.children, on: actions } };

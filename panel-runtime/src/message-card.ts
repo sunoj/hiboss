@@ -14,8 +14,9 @@ export const MAX_CARDS_TOTAL_BYTES = 32_768;
 
 export const CARD_COMPONENT_TYPES: readonly ComponentType[] = [
   'Stack', 'Grid', 'Section', 'Text', 'Metric', 'Progress', 'Status', 'Table', 'LineChart', 'BarChart', 'Distribution',
+  'Steps', 'Timeline', 'Image', 'Tabs', 'Compare',
 ];
-const LAYOUT_TYPES = new Set<string>(['Stack', 'Grid', 'Section', 'Text']);
+const LAYOUT_TYPES = new Set<string>(['Stack', 'Grid', 'Section', 'Text', 'Tabs']);
 const CARD_KEYS = new Set(['catalogVersion', 'spec', 'state']);
 
 export interface MessageCard {
@@ -24,7 +25,7 @@ export interface MessageCard {
   readonly state: Readonly<Record<string, unknown>>;
 }
 
-type Hint = 'series' | 'strings';
+type Hint = 'series' | 'strings' | 'steps' | 'events' | 'rows';
 type Schema = Record<string, unknown>;
 
 function escapeSegment(key: string): string {
@@ -43,23 +44,52 @@ function bindingHints(elements: Record<string, unknown>): Map<string, Hint> {
     if (element.type === 'LineChart' || element.type === 'BarChart') hint(props.values, 'series');
     if (element.type === 'Metric') hint(props.trend, 'series');
     if (element.type === 'BarChart') hint(props.categories, 'strings');
+    if (element.type === 'Steps') hint(props.items, 'steps');
+    if (element.type === 'Timeline') hint(props.events, 'events');
+    if (element.type === 'Compare') hint(props.rows, 'rows');
   }
   return hints;
 }
 
 const SERIES: Schema = { type: 'array', items: { type: ['number', 'null'] } };
 const STRINGS: Schema = { type: 'array', items: { type: 'string' } };
+const STRING: Schema = { type: 'string' };
+/** The fields a v4 component reads from each row, for an empty list that cannot show them. */
+const ROW_FIELDS: Partial<Record<Hint, Record<string, Schema>>> = {
+  steps: { title: STRING, status: STRING },
+  events: { at: STRING, label: STRING },
+  rows: { label: STRING, values: { type: 'object', properties: {} } },
+};
 
-function arraySchema(items: readonly unknown[], hint: Hint | undefined): Schema {
-  if (items.length === 0) return hint === 'strings' ? STRINGS : hint === 'series' ? SERIES : { type: 'array' };
+function emptyArraySchema(hint: Hint | undefined): Schema {
+  if (hint === 'strings') return STRINGS;
+  if (hint === 'series') return SERIES;
+  const fields = hint === undefined ? undefined : ROW_FIELDS[hint];
+  return fields === undefined ? { type: 'array' } : { type: 'array', items: { type: 'object', properties: fields } };
+}
+
+/** Rows of objects declare every key any row has, typed from the first row that has it. */
+function rowsSchema(rows: readonly Record<string, unknown>[], pointer: string): Schema {
+  const properties: Record<string, Schema> = {};
+  for (const row of rows) {
+    for (const [key, child] of Object.entries(row)) {
+      properties[key] ??= deriveCardSchema(child, new Map(), `${pointer}/-/${escapeSegment(key)}`);
+    }
+  }
+  return { type: 'array', items: { type: 'object', properties } };
+}
+
+function arraySchema(items: readonly unknown[], hint: Hint | undefined, pointer: string): Schema {
+  if (items.length === 0) return emptyArraySchema(hint);
   if (items.every((item) => item === null || typeof item === 'number')) return SERIES;
   if (items.every((item) => typeof item === 'string')) return STRINGS;
+  if (items.every(isRecord)) return rowsSchema(items as Record<string, unknown>[], pointer);
   return { type: 'array' };
 }
 
 /** Declares every key and constrains only what bindings check: series, string lists, numbers. */
 export function deriveCardSchema(value: unknown, hints: ReadonlyMap<string, Hint>, pointer = ''): Schema {
-  if (Array.isArray(value)) return arraySchema(value, hints.get(pointer));
+  if (Array.isArray(value)) return arraySchema(value, hints.get(pointer), pointer);
   if (isRecord(value)) {
     const properties: Record<string, Schema> = {};
     for (const [key, child] of Object.entries(value)) {

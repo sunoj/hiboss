@@ -7,7 +7,8 @@ import { failure, type ValidationResult } from './errors.js';
 import { isRecord } from './schema-paths.js';
 
 export const PANEL_TONES = ['positive', 'active', 'warning', 'danger', 'muted'] as const;
-export const TILE_COMPONENT_TYPES = ['Metric', 'Distribution', 'Progress', 'Status', 'LineChart', 'BarChart'] as const;
+/** Steps (catalog v4) shows its collapsed form; the type itself already needs version 4. */
+export const TILE_COMPONENT_TYPES = ['Metric', 'Distribution', 'Progress', 'Status', 'LineChart', 'BarChart', 'Steps'] as const;
 export const MAX_TILE_ELEMENTS = 3;
 export const MAX_WINDOW = 120;
 

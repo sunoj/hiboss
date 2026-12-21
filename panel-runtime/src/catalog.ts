@@ -1,6 +1,6 @@
-// Zod catalog for hiboss.panel versions 1 to 3 and its registered actions.
+// Zod catalog for hiboss.panel versions 1 to 4 and its registered actions.
 // Exports component schemas, per-version prop schemas and catalog metadata, and identity validation.
-// Dependencies: zod, the v2 input and v3 display schemas, and shared validation errors.
+// Dependencies: zod, the v2 input and v3/v4 display schemas, and shared validation errors.
 
 import { z } from 'zod';
 import { failure, type ValidationResult } from './errors.js';
@@ -8,11 +8,12 @@ import { inputV2PropSchemas } from './inputs-v2.js';
 import {
   barChartV3Shape, distributionPropSchema, hasOrderedRange, lineChartV3Shape, metricV3Shape, tableColumnV3,
 } from './display-v3.js';
+import { V4_DISPLAY_TYPES, v4PropSchemas } from './display-v4.js';
 
 export const CATALOG_ID = 'hiboss.panel' as const;
 /** The newest catalog version; every older one stays accepted. */
-export const CATALOG_VERSION = 3 as const;
-export const CATALOG_VERSIONS = [1, 2, 3] as const;
+export const CATALOG_VERSION = 4 as const;
+export const CATALOG_VERSIONS = [1, 2, 3, 4] as const;
 export type CatalogVersion = (typeof CATALOG_VERSIONS)[number];
 export const V1_COMPONENT_TYPES = [
   'Stack', 'Grid', 'Section', 'Text', 'Metric', 'Progress', 'Status', 'Table',
@@ -21,7 +22,8 @@ export const V1_COMPONENT_TYPES = [
 ] as const;
 export const V2_INPUT_TYPES = ['RankedChoice', 'ItemReview'] as const;
 export const V3_DISPLAY_TYPES = ['Distribution'] as const;
-export const COMPONENT_TYPES = [...V1_COMPONENT_TYPES, ...V2_INPUT_TYPES, ...V3_DISPLAY_TYPES] as const;
+export { V4_DISPLAY_TYPES };
+export const COMPONENT_TYPES = [...V1_COMPONENT_TYPES, ...V2_INPUT_TYPES, ...V3_DISPLAY_TYPES, ...V4_DISPLAY_TYPES] as const;
 export type ComponentType = (typeof COMPONENT_TYPES)[number];
 export type V2InputType = (typeof V2_INPUT_TYPES)[number];
 export const ACTION_NAMES = ['submitRequest', 'openPanel'] as const;
@@ -74,6 +76,7 @@ export const componentPropSchemas = {
   Button: z.strictObject({ label: z.string().min(1), variant: z.enum(['primary', 'secondary', 'danger']).optional(), disabled: z.boolean().optional() }),
   ...inputV2PropSchemas,
   Distribution: distributionPropSchema,
+  ...v4PropSchemas,
 } as const;
 
 /** Version 3 widens these components; versions 1 and 2 keep the strict schemas above. */
@@ -92,6 +95,7 @@ export function propSchemaFor(type: ComponentType, version: CatalogVersion): z.Z
 
 /** The first catalog version that has the component. */
 export function introducedIn(type: ComponentType): CatalogVersion {
+  if ((V4_DISPLAY_TYPES as readonly string[]).includes(type)) return 4;
   if ((V3_DISPLAY_TYPES as readonly string[]).includes(type)) return 3;
   return (V2_INPUT_TYPES as readonly string[]).includes(type) ? 2 : 1;
 }
