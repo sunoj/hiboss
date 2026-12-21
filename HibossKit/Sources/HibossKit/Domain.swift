@@ -67,6 +67,8 @@ public struct OptionMessage: Codable, Identifiable, Equatable, Sendable {
     public var defaultOption: String? { metadata?.defaultOption }
 
     public var content: String? { metadata?.richContent ?? metadata?.content }
+    /// The details for plain-text surfaces: each message card becomes a one-line placeholder.
+    public var plainContent: String? { content.map(MessageCardFences.plainText) }
     public var expirationDate: Date? { ISODate.parse(expiresAt) }
 }
 
@@ -167,6 +169,8 @@ public struct HistoryMessage: Codable, Identifiable, Equatable, Sendable {
     public var defaultOption: String? { metadata?.defaultOption }
 
     public var content: String? { metadata?.richContent ?? metadata?.content }
+    /// The details for plain-text surfaces: each message card becomes a one-line placeholder.
+    public var plainContent: String? { content.map(MessageCardFences.plainText) }
 
     public var expirationDate: Date? { ISODate.parse(expiresAt) }
 }

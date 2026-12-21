@@ -93,7 +93,7 @@ final class WatchBridgeCore {
             : message.metadata?.form != nil ? .form : .text
         return WatchDecision(
             id: message.id.rawValue, title: message.body,
-            excerpt: WatchWire.clip(message.content, to: WatchWire.excerptLimit),
+            excerpt: WatchWire.clip(message.plainContent, to: WatchWire.excerptLimit),
             options: message.options, defaultOption: message.defaultOption,
             deadline: message.expirationDate, urgent: message.priorityValue.rank >= MessagePriority.high.rank,
             origin: origin(message), kind: kind)
@@ -101,7 +101,7 @@ final class WatchBridgeCore {
 
     static func message(_ message: HistoryMessage) -> WatchMessage {
         WatchMessage(id: message.id.rawValue, title: message.body,
-                     content: WatchWire.clip(message.content, to: WatchWire.contentLimit),
+                     content: WatchWire.clip(message.plainContent, to: WatchWire.contentLimit),
                      origin: origin(message), sentAt: ISODate.parse(message.createdAt), complete: true)
     }
 

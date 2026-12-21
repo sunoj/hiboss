@@ -23,6 +23,14 @@ public struct PanelFixture: Sendable {
             : .object(["form": raw.defaults ?? .object([:])])
     }
 
+    init(name: String, title: String, summary: PanelSummary?, spec: PanelSpec, initialState: PanelValue) {
+        self.name = name
+        self.title = title
+        self.summary = summary
+        self.spec = spec
+        self.initialState = initialState
+    }
+
     public init(remote panel: PanelDetail) {
         name = panel.metadata.panelId
         title = panel.metadata.title

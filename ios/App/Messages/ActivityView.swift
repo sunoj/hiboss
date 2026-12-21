@@ -48,7 +48,7 @@ struct ActivityView: View {
 
     private var matchingMessages: [HistoryMessage] {
         store.history.filter {
-            [$0.body, $0.content, $0.agentName, $0.sessionLabel].compactMap { $0 }
+            [$0.body, $0.plainContent, $0.agentName, $0.sessionLabel].compactMap { $0 }
                 .joined(separator: " ").localizedCaseInsensitiveContains(search)
         }
     }

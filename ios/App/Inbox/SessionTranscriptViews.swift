@@ -206,7 +206,7 @@ struct SessionBubbleView: View {
 
     private var accessibilityText: String {
         [SessionTranscriptLayout.directionLabel(for: event), SessionTranscriptLayout.actorLabel(for: event),
-         event.displayBody, content ?? event.messageContent ?? ""].filter { !$0.isEmpty }
+         event.displayBody, MessageCardFences.plainText(content ?? event.messageContent ?? "")].filter { !$0.isEmpty }
             .formatted(.list(type: .and, width: .narrow))
     }
 }

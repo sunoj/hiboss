@@ -90,7 +90,7 @@ struct OptionMessageDetails: View {
         } else if showsAll {
             MessageMarkdownView(text, cards: cards)
         } else {
-            Text(MessageMarkdown.inline(text))
+            Text(MessageMarkdown.inline(MessageCardFences.plainText(text)))
                 .lineLimit(previewLineCount)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

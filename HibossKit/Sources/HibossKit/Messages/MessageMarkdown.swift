@@ -1,5 +1,6 @@
 // Parses native Markdown blocks while preserving paragraphs and fenced code exactly.
-// Exports MessageMarkdownBlock and MessageMarkdown; a closed ```copy fence becomes a copy block.
+// Exports MessageMarkdownBlock and MessageMarkdown; a closed ```copy fence becomes a copy block,
+// and closed ```hiboss-embed and ```hiboss-card fences become embed and card blocks.
 // Dependencies: Foundation; HTML is displayed as text rather than executed.
 
 import Foundation
@@ -11,6 +12,8 @@ public struct MessageMarkdownBlock: Equatable, Sendable {
         case copy(label: String?)
         /// A closed ```hiboss-embed fence holding one card as JSON (see MessageEmbed).
         case embed
+        /// A closed ```hiboss-card fence holding one static display card (see MessageCard).
+        case card
     }
     public let kind: Kind
     public let text: String
@@ -72,6 +75,7 @@ public enum MessageMarkdown {
         let words = info.trimmingCharacters(in: .whitespaces)
         guard let first = words.split(maxSplits: 1, whereSeparator: \.isWhitespace).first else { return .code }
         if first == "hiboss-embed" { return .embed }
+        if first == MessageCardFences.info { return .card }
         guard first == "copy" else { return .code }
         let label = words.dropFirst(first.count).trimmingCharacters(in: .whitespaces)
         return .copy(label: label.isEmpty ? nil : label)

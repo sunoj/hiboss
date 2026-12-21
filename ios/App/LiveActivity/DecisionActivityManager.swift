@@ -68,7 +68,7 @@ enum DecisionActivityManager {
     static func contentState(for message: HistoryMessage) -> DecisionActivityAttributes.ContentState {
         DecisionActivityAttributes.ContentState(
             body: message.body, options: message.options, priority: message.priority,
-            deadline: message.expirationDate, content: message.content,
+            deadline: message.expirationDate, content: message.plainContent,
             defaultOption: message.defaultOption, askedAt: message.createdDate,
             submitting: DecisionReplyGate.shared.inFlight[message.id]
         )
