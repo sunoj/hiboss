@@ -7,7 +7,9 @@ use super::{decode_pointer, error, schema_at_pointer, schema_type_list, Validati
 use serde_json::{Map, Value};
 
 const TONES: [&str; 5] = ["positive", "active", "warning", "danger", "muted"];
-const TILE_TYPES: [&str; 6] = ["Metric", "Distribution", "Progress", "Status", "LineChart", "BarChart"];
+const TILE_TYPES: [&str; 7] = [
+    "Metric", "Distribution", "Progress", "Status", "LineChart", "BarChart", "Steps",
+];
 const COLUMN_KINDS: [&str; 4] = ["key", "text", "number", "status"];
 const V3_COLUMN_KEYS: [&str; 3] = ["kind", "tones", "detail"];
 const MAX_WINDOW: u64 = 120;

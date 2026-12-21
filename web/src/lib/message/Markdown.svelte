@@ -1,14 +1,16 @@
-<!-- Renders the console Markdown subset and server-owned embed cards.
-     Embed text enters this renderer with card support disabled. -->
+<!-- Renders the console Markdown subset, server-owned embed cards and message card placeholders.
+     Embed text enters this renderer with embed and card support disabled. -->
 <script lang="ts">
 	import Markdown from './Markdown.svelte';
 	import CopyBlock from './CopyBlock.svelte';
 	import EmbedCard from './EmbedCard.svelte';
 	import InlineText from './InlineText.svelte';
 	import { parseBlocks } from './blocks';
+	import { t } from '$lib/i18n';
 
-	let { text, embeds = false, tables = false }: { text: string; embeds?: boolean; tables?: boolean } = $props();
-	const blocks = $derived(parseBlocks(text, embeds, tables));
+	let { text, embeds = false, tables = false, cards = true }:
+		{ text: string; embeds?: boolean; tables?: boolean; cards?: boolean } = $props();
+	const blocks = $derived(parseBlocks(text, embeds, tables, cards));
 </script>
 
 <div class="markdown">
@@ -26,10 +28,12 @@
 			<CopyBlock text={block.text} label={block.label} />
 		{:else if block.kind === 'embed'}
 			{#if block.card.text !== undefined}
-				<Markdown text={block.card.text} />
+				<Markdown text={block.card.text} cards={false} />
 			{:else}
 				<EmbedCard card={block.card} />
 			{/if}
+		{:else if block.kind === 'card'}
+			<p class="card">{t('console.messageCard', { label: block.label ?? t('console.messageCardUntitled') })}</p>
 		{:else if block.kind === 'table'}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div class="table" tabindex="0">
@@ -57,6 +61,7 @@
 	pre { background: var(--surface-2); border-radius: var(--r-m); overflow: auto; padding: 12px; margin: 0; }
 	code { font: var(--t-mono); }
 	.table { overflow: auto; }
+	.card { border: 1px solid var(--hairline); border-radius: var(--r-m); padding: 10px 12px; color: var(--text-2); }
 	table { border-collapse: collapse; min-width: 100%; }
 	th, td { border: 1px solid var(--border); padding: 8px; text-align: start; min-width: 100px; }
 </style>

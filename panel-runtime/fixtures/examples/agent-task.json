@@ -1,0 +1,315 @@
+{
+  "protocolVersion": 2,
+  "catalogId": "hiboss.panel",
+  "catalogVersion": 4,
+  "title": "Pricing page",
+  "summary": {
+    "stage": "Building",
+    "completion": "checklist"
+  },
+  "spec": {
+    "root": "main",
+    "tile": [
+      "steps"
+    ],
+    "elements": {
+      "main": {
+        "type": "Stack",
+        "props": {
+          "direction": "vertical",
+          "gap": 14
+        },
+        "children": [
+          "steps",
+          "views"
+        ]
+      },
+      "steps": {
+        "type": "Steps",
+        "props": {
+          "label": "Pricing page",
+          "items": {
+            "$state": "/task/items"
+          },
+          "startedAt": {
+            "$state": "/task/startedAt"
+          },
+          "endedAt": {
+            "$state": "/task/endedAt"
+          }
+        },
+        "children": []
+      },
+      "views": {
+        "type": "Tabs",
+        "props": {
+          "label": "Details",
+          "tabs": [
+            {
+              "id": "log",
+              "label": "Log"
+            },
+            {
+              "id": "shot",
+              "label": "Screenshot"
+            },
+            {
+              "id": "plans",
+              "label": "Plans"
+            }
+          ]
+        },
+        "children": [
+          "log",
+          "shot",
+          "plans"
+        ]
+      },
+      "log": {
+        "type": "Timeline",
+        "props": {
+          "label": "Log",
+          "events": {
+            "$state": "/task/events"
+          },
+          "limit": 10
+        },
+        "children": []
+      },
+      "shot": {
+        "type": "Image",
+        "props": {
+          "box": {
+            "$state": "/task/screenshot"
+          },
+          "alt": "The pricing page at phone, tablet and desktop width",
+          "caption": "From the QA pass"
+        },
+        "children": []
+      },
+      "plans": {
+        "type": "Compare",
+        "props": {
+          "label": "Plan copy",
+          "options": [
+            {
+              "id": "short",
+              "label": "Short names"
+            },
+            {
+              "id": "long",
+              "label": "Descriptive names"
+            }
+          ],
+          "rows": [
+            {
+              "label": "Words per card",
+              "values": {
+                "short": 38,
+                "long": 71
+              },
+              "better": "lower"
+            },
+            {
+              "label": "Tone check",
+              "values": {
+                "short": "Pass",
+                "long": "Pass"
+              }
+            },
+            {
+              "label": "Fits 390 pt",
+              "values": {
+                "short": "Yes",
+                "long": "No"
+              }
+            }
+          ],
+          "recommend": {
+            "id": "short",
+            "reason": "fits a phone card without truncation"
+          }
+        },
+        "children": []
+      }
+    }
+  },
+  "stateSchema": {
+    "type": "object",
+    "required": [
+      "task"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "task": {
+        "type": "object",
+        "required": [
+          "fraction",
+          "items",
+          "events",
+          "startedAt",
+          "endedAt",
+          "screenshot"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "status"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Pending",
+                    "In progress",
+                    "Blocked",
+                    "Done"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                "agent": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "activity": {
+                  "type": "string",
+                  "maxLength": 160
+                },
+                "retries": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "events": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "at",
+                "label"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "detail": {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "positive",
+                    "active",
+                    "warning",
+                    "danger",
+                    "muted"
+                  ]
+                }
+              }
+            }
+          },
+          "startedAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40
+          },
+          "screenshot": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      }
+    }
+  },
+  "initialState": {
+    "task": {
+      "fraction": 0.25,
+      "items": [
+        {
+          "title": "Research competitor pricing",
+          "status": "Done",
+          "agent": "gemini"
+        },
+        {
+          "title": "Write the plan copy",
+          "status": "In progress",
+          "agent": "claude",
+          "activity": "Still too long, trying again",
+          "retries": 2
+        },
+        {
+          "title": "Build the pricing page",
+          "status": "Pending",
+          "agent": "codex"
+        },
+        {
+          "title": "Run the QA pass",
+          "status": "Pending",
+          "agent": "claude"
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-21T07:10:00Z",
+          "label": "Started",
+          "tone": "active"
+        },
+        {
+          "at": "2026-12-21T07:11:30Z",
+          "label": "Research done",
+          "detail": "14 pricing pages read",
+          "tone": "positive"
+        },
+        {
+          "at": "2026-12-21T07:12:40Z",
+          "label": "Copy retried",
+          "detail": "Tone check failed",
+          "tone": "warning"
+        }
+      ],
+      "startedAt": "2026-12-21T07:10:00Z",
+      "endedAt": null,
+      "screenshot": "bx_example_pricing"
+    }
+  }
+}

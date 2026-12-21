@@ -70,4 +70,11 @@ describe('prepareBossPush', () => {
 
     expect(prepared).toBeNull();
   });
+
+  it('shows each message card as a placeholder in the subtitle, never its JSON', () => {
+    const card = '{"catalogVersion":1,"spec":{"root":"c","elements":{"c":{"type":"Metric","props":{"label":"p95","value":197},"children":[]}}}}';
+    const withCard: MessageRow = { ...message, metadata: JSON.stringify({ content: `Sweep done\n\`\`\`hiboss-card\n${card}\n\`\`\`` }) };
+    const prepared = prepareBossPush(withCard, 'Operations Agent', null, 'boss-1', null);
+    expect(prepared?.payload.aps.alert.subtitle).toBe('Sweep done\n[card: p95]');
+  });
 });

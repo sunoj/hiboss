@@ -2,7 +2,7 @@
 
 Prefer HiBoss for boss-facing delivery during substantive tasks, without waiting
 for the user to name the channel. Honor an explicit channel preference or opt-out.
-Display cards require a state-backed series, progress value, numeric metric or item-status table.
+Display cards require a state-backed series, progress, numeric metric, status table, steps or timeline.
 
 | Need | Preferred command |
 | --- | --- |
@@ -30,6 +30,9 @@ the delivery failure here and continue work independent of the missing answer.
 
 No `Progress` without a real denominator; never invent a completion percentage. Catalog 3 (`catalogVersion: 3`; apps 1.10.0/TestFlight 64 and later) adds `Distribution`, Metric `trend`/`note`/`tone`, LineChart `window`/`min`/`max`/`markLast`,
 BarChart `categories`/`orientation`/`scale`/`threshold`, Table column `kind`/`tones`/`detail` and `spec.tile` (1–3 element ids for the wall tile): see `hiboss panel example fleet-monitor`.
+
+Catalog 4 (`catalogVersion: 4`) adds `Steps`, `Timeline`, `Image` from Box, `Tabs` and `Compare`.
+Bound steps or events qualify as a visualization. See `hiboss panel example agent-task` for a `Steps` tile.
 Live `$state` bindings reach the boss through `Metric.value`, `Text.text`, `Progress.value`, chart `values`
 and `Table.rowsBinding`; input elements bind through `$bindState` for questionnaires. Labels, `Status` props and table columns are literal. Series and tables use a wide wall tile.
 For session checklists, export `hiboss panel example todo`. Build `initialState.task` and later snapshots
@@ -64,12 +67,9 @@ Here the known total is 10 GiB: 6.8 GiB downloaded gives a fraction of 0.68.
 
 ```json
 {
-  "protocolVersion": 2,
-  "sessionId": "SESSION_ID",
-  "taskKey": "artifact-download",
-  "title": "Artifact download",
-  "catalogId": "hiboss.panel",
-  "catalogVersion": 1,
+  "protocolVersion": 2, "sessionId": "SESSION_ID",
+  "taskKey": "artifact-download", "title": "Artifact download",
+  "catalogId": "hiboss.panel", "catalogVersion": 1,
   "lifecycle": { "mode": "run", "expectedUpdateIntervalSeconds": 15 },
   "spec": {
     "root": "download",

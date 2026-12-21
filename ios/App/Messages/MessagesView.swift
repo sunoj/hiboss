@@ -16,7 +16,7 @@ struct MessagesView: View {
     private var messages: [HistoryMessage] {
         store.history.filter {
             (sessionID == nil || SessionGrouping.sessionKey(for: $0) == sessionID)
-                && (search.isEmpty || [$0.body, $0.content, $0.agentName, $0.sessionLabel]
+                && (search.isEmpty || [$0.body, $0.plainContent, $0.agentName, $0.sessionLabel]
                     .compactMap { $0 }.joined(separator: " ").localizedCaseInsensitiveContains(search))
         }
     }

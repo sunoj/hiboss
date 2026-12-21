@@ -31,6 +31,7 @@ enum DemoMarkdown {
         let image = Bundle.main.url(forResource: "demo-coarse-grid", withExtension: "png")!
         let withImages = ProcessInfo.processInfo.environment["HIBOSS_DEMO_MARKDOWN_IMAGES"] == "1"
         let imageMarkdown = withImages ? "![Report image](\(image.absoluteString) \"Release reference\")" : ""
+        let card = ProcessInfo.processInfo.environment["HIBOSS_DEMO_MARKDOWN_CARD"] == "1" ? cardFence : ""
         return [HistoryMessage(
             id: "markdown-report", body: title, agentName: "docs-agent", direction: "agent_to_boss",
             status: "delivered", priority: "normal", mode: "async", type: "task_update",
@@ -53,9 +54,26 @@ enum DemoMarkdown {
             ```
 
             \(imageMarkdown)
+            \(card)
             """),
             createdAt: Date().ISO8601Format(), sessionId: withImages ? "sess-deploy" : "sess-markdown",
             sessionLabel: "house/fix/report", sessionBranch: "fix/report", sessionStatus: "working"
         )]
     }
+
+    /// `HIBOSS_DEMO_MARKDOWN_CARD=1`: a finished task drawn as a catalog v4 message card.
+    private static let cardFence = """
+    ```hiboss-card
+    {"catalogVersion":4,"spec":{"root":"main","elements":{
+    "main":{"type":"Stack","props":{"direction":"vertical","gap":12},"children":["steps","plans"]},
+    "steps":{"type":"Steps","props":{"label":"Report fix","items":{"$state":"/items"},
+     "startedAt":"2026-12-21T07:00:00Z","endedAt":"2026-12-21T07:12:30Z"},"children":[]},
+    "plans":{"type":"Compare","props":{"label":"Report size","options":[{"id":"old","label":"Before"},{"id":"new","label":"After"}],
+     "rows":[{"label":"Lines","values":{"old":412,"new":168},"better":"lower"},{"label":"Tables","values":{"old":"Web","new":"Native"}}],
+     "recommend":{"id":"new","reason":"same content, native tables"}},"children":[]}}},
+    "state":{"items":[{"title":"Reproduce","status":"Done","agent":"claude"},
+     {"title":"Fix the renderer","status":"Done","agent":"codex","retries":1},
+     {"title":"Verify on iPhone","status":"Done","agent":"claude"}]}}
+    ```
+    """
 }

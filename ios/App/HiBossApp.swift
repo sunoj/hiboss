@@ -133,6 +133,7 @@ struct RootView: View {
                      Set(inbox.todaySnapshot(now: .now).sessionDirectory.needsYou.map(\.id)))
         .environment(\.agentAvatars, inbox.agentAvatars)
         .environment(\.channelAlerts, inbox.channelAlerts)
+        .environment(\.panelBoxImages, PanelBoxImageProvider { [inbox] in inbox.api as? any PanelBoxImageLoading })
     }
 
     private var connectedRoot: some View {

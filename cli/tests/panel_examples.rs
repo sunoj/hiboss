@@ -9,7 +9,8 @@ fn exports_all_examples_for_validation_and_reports_unknown_names() {
     let listing = Command::new(binary).args(["panel", "example"]).output().expect("list examples");
     assert!(listing.status.success(), "{:?}", listing);
     let listing = String::from_utf8(listing.stdout).expect("UTF-8 listing");
-    assert_eq!(listing.lines().count(), 6);
+    assert_eq!(listing.lines().count(), 7);
+    assert!(listing.lines().any(|line| line.starts_with("agent-task:")));
     assert!(listing.lines().any(|line| line.starts_with("todo:")));
     for line in listing.lines() {
         let name = line.split(':').next().expect("example name");

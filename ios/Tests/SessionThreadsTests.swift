@@ -268,6 +268,14 @@ final class SessionThreadsTests: XCTestCase {
         XCTAssertFalse(SessionMessagePreview.isComplete(code))
     }
 
+    func testPreviewShowsACardAsItsPlaceholderAndOpensTheFullCard() {
+        let card = #"{"catalogVersion":1,"spec":{"root":"m","elements":{"m":{"type":"Metric","props":{"label":"p95","value":1},"children":[]}}}}"#
+        let content = "Overnight sweep.\n\n```hiboss-card\n\(card)\n```"
+        let report = message("k", at: 0, metadata: MessageMetadata(options: [], content: content))
+        XCTAssertEqual(SessionMessagePreview.text(report), "Overnight sweep.\n" + MessageCardFences.placeholder("p95"))
+        XCTAssertFalse(SessionMessagePreview.isComplete(report), "the card itself only shows in full")
+    }
+
     private func note(_ id: String, at date: String) -> SessionNote {
         SessionNote(id: id, sessionID: "session", agentID: "agent", bossName: "Boss",
                     body: id, status: .pending, createdAt: date)

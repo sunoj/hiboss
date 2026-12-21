@@ -2,6 +2,7 @@
 // Exports: message preparation, decision tiers, privacy, and session/result contracts.
 // Dependencies: message snapshots, APNs delivery types, and message priorities.
 
+import { messageCardsAsText } from '@hiboss/panel-runtime';
 import { parseStoredJSON as readPreferences } from '../stored-json';
 import type {
   ApnsInterruptionLevel,
@@ -106,7 +107,7 @@ function buildAlert(
     body,
   };
   const content = extractText(message.metadata, 'content');
-  if (!privatePush && content) alert.subtitle = truncate(content, 120);
+  if (!privatePush && content) alert.subtitle = truncate(messageCardsAsText(content), 120);
   return alert;
 }
 

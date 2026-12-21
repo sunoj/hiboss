@@ -3,6 +3,7 @@
 
 import { isRecord, schemaAtPath } from './schema-paths.js';
 import type { PanelElement, PanelSpec } from './spec.js';
+import { isV4Visualization } from './display-v4.js';
 
 function schemaFor(path: unknown, schema: unknown): Record<string, unknown> | undefined {
   if (typeof path !== 'string' || !path.startsWith('/')) return undefined;
@@ -50,6 +51,7 @@ function visual(element: PanelElement, schema: unknown): boolean {
   }
   if (type === 'Table') return statusTable(props, schema);
   if (type === 'Distribution') return boundSchema(props.values, schema)?.type === 'object';
+  if (isV4Visualization(type, props, (pointer) => schemaFor(pointer, schema))) return true;
   return (type === 'BarChart' || type === 'LineChart') && boundSchema(props.values, schema) !== undefined;
 }
 

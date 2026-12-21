@@ -1,6 +1,7 @@
 // Renders selectable Markdown using native text, semantic fonts, and Dynamic Type.
 // Exports MessageMarkdownView for iOS and macOS message details and transcripts.
-// Dependencies: SwiftUI, the MessageMarkdown block parser, MarkdownDocumentSections and MarkdownTableView.
+// Dependencies: SwiftUI, the MessageMarkdown block parser, MarkdownDocumentSections, MarkdownTableView
+// and MessageCardView.
 
 import SwiftUI
 
@@ -65,6 +66,14 @@ public struct MessageMarkdownView: View {
         case .embed:
             if cards, let embed = MessageEmbed.decode(block.text) { MessageEmbedCard(embed) }
             else { code(block.text) }
+        case .card:
+            if !cards {
+                Text(verbatim: MessageCardFences.placeholder(MessageCard.label(block.text))).foregroundStyle(.secondary)
+            } else if let card = MessageCard(body: block.text) {
+                // The store belongs to this body: a reused row showing another card starts fresh.
+                MessageCardView(card).id(block.text)
+            }
+            else { MessageCardNotice(label: MessageCard.label(block.text)) }
         }
     }
 

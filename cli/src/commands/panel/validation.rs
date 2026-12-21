@@ -10,6 +10,8 @@ mod visualization;
 mod props;
 #[path = "catalog_v3.rs"]
 mod catalog_v3;
+#[path = "catalog_v4.rs"]
+mod catalog_v4;
 pub(super) use schema::validate_value;
 use schema::*;
 
@@ -55,12 +57,31 @@ pub fn validate_publication(value: &Value) -> Result<(), ValidationError> {
         Some(1.0) => 1,
         Some(2.0) => 2,
         Some(3.0) => 3,
-        _ => return Err(error("unsupported_catalog", "/catalogVersion", "catalogVersion must be 1, 2 or 3")),
+        Some(4.0) => 4,
+        _ => return Err(error("unsupported_catalog", "/catalogVersion", "expected catalog version 1–4")),
     };
     let schema = object_value(object, "stateSchema", "")?;
     if let Some(summary) = object.get("summary") {
         validate_summary(summary, schema)?;
     }
+    let check_spec = || {
+        let spec = object_value(object, "spec", "")?;
+        validate_spec(spec, schema, version, value.pointer("/summary/series"))
+    };
+    // A bad v4 binding can also invalidate the snapshot. Report the spec pointer first.
+    if version == 4 {
+        check_spec()?;
+    }
+    validate_snapshot(value, object, schema)?;
+    if version < 4 {
+        check_spec()?;
+    }
+    Ok(())
+}
+
+fn validate_snapshot(
+    value: &Value, object: &Map<String, Value>, schema: &Value,
+) -> Result<(), ValidationError> {
     validate_schema(schema, "/stateSchema")?;
     let initial = object_value(object, "initialState", "")?;
     if !initial.as_object().is_some_and(|state| state.len() == 1 && state.contains_key("task")) {
@@ -76,8 +97,7 @@ pub fn validate_publication(value: &Value) -> Result<(), ValidationError> {
             return Err(error("invalid_spec", &path, "invalid checklist snapshot; use panel todo-state"));
         }
     }
-    let spec = object_value(object, "spec", "")?;
-    validate_spec(spec, schema, version, value.pointer("/summary/series"))
+    Ok(())
 }
 
 fn validate_spec(value: &Value, schema: &Value, version: u8, series: Option<&Value>) -> Result<(), ValidationError> {
@@ -120,15 +140,18 @@ fn validate_element(
     }
     let component = non_empty_string(element, "type", &path)?;
     let v2_input = input_v2::TYPES.contains(&component);
-    if !v2_input && !props::component_types().contains(&component) {
+    let v4 = catalog_v4::TYPES.contains(&component);
+    if !v4 && !v2_input && !props::component_types().contains(&component) {
         return Err(error("invalid_spec", &format!("{path}/type"), &format!("unknown component \"{component}\"")));
     }
-    let since = catalog_v3::introduced_in(component);
+    let since = if v4 { 4 } else { catalog_v3::introduced_in(component) };
     if version < since {
         return Err(error("invalid_spec", &format!("{path}/type"), &format!("\"{component}\" needs catalogVersion {since}")));
     }
     let props = object_value(element, "props", &path)?;
-    if v2_input {
+    if v4 {
+        catalog_v4::validate_props(component, props, &format!("{path}/props"))?;
+    } else if v2_input {
         let props_path = format!("{path}/props");
         input_v2::validate_props(component, props)
             .map_err(|message| error("invalid_spec", &props_path, &message))?;
@@ -137,12 +160,15 @@ fn validate_element(
         props::validate_props(component, props, &format!("{path}/props"), paths, state_schema, version)?;
     }
     if let Some(warning) = metric_denominator_warning(component, props) { eprintln!("{warning}"); }
-    let children = element.get("children").ok_or_else(|| error("invalid_spec", &path, "missing children"))?;
+    let children = object_value(element, "children", &path)?;
     if !children.as_array().is_some_and(|items| items.iter().all(Value::is_string)) {
         return Err(error("invalid_spec", &format!("{path}/children"), "children must be string element IDs"));
     }
     if let Some(actions) = element.get("on") {
         validate_actions(actions, &format!("{path}/on"))?;
+    }
+    if v4 {
+        catalog_v4::validate_bindings(component, props, children, &path, paths, state_schema)?;
     }
     Ok(())
 }

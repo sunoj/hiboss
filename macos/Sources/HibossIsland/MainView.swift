@@ -129,6 +129,9 @@ struct MainView: View {
         })
         .environment(\.agentAvatars, previewHistory == nil ? flow.agentAvatars : AttentionPreview.avatars)
         .environment(\.channelAlerts, previewHistory == nil ? flow.channelAlerts : nil)
+        .environment(\.panelBoxImages, previewHistory == nil ? PanelBoxImageProvider { [settings] in
+            settings.activeClientConfig.map { MacMessageSigning.api($0) }
+        } : nil)
         .onChange(of: settings.activeClientConfig) {
             overviewStore.accountDidChange()
             reply.reset()
