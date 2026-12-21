@@ -74,6 +74,7 @@ struct PanelNativeCompare: View {
                     .padding(.vertical, 7)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let recommended = model.recommended {
                 Label {
                     Text(kitL("Recommended: \(recommended.label)")).fontWeight(.semibold)

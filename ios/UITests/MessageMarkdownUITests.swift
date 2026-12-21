@@ -25,10 +25,12 @@ final class MessageMarkdownUITests: XCTestCase {
         for appearance in ["Light", "Dark"] {
             let app = launch(appearance: appearance, card: true)
             XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 10))
-            let card = app.descendants(matching: .any)["message-card"]
-            for _ in 0..<4 where !card.exists { app.swipeUp() }
-            XCTAssertTrue(card.exists, "the hiboss-card fence draws as a card")
+            // The detail body merges its children, so the card is found by what it draws.
+            let steps = app.staticTexts["3 of 3 steps"]
+            for _ in 0..<4 where !steps.exists { app.swipeUp() }
+            XCTAssertTrue(steps.exists, "the hiboss-card fence draws its Steps")
             XCTAssertTrue(app.staticTexts["Report fix"].exists)
+            XCTAssertTrue(app.staticTexts["Report size"].exists)
             XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'catalogVersion'")).firstMatch.exists)
             retainScreenshot(app.screenshot(), named: "message-card-\(appearance)")
             app.terminate()
