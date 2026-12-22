@@ -4,6 +4,7 @@
 
 import { cliResult } from './catalog-cli.js';
 import { describe, expect, it } from 'vitest';
+import taskProgress from '../fixtures/examples/task-progress.json' with { type: 'json' };
 import agentTask from '../fixtures/examples/agent-task.json' with { type: 'json' };
 import { validateMessageCard, validatePanelPublication } from '../src/index.js';
 
@@ -26,6 +27,10 @@ const task = (document: Json): Json => document.stateSchema.properties.task.prop
 describe('catalog v4', () => {
   it('accepts the agent-task card at version 4', () => {
     expect(validatePanelPublication(fixture())).toMatchObject({ ok: true });
+  });
+
+  it('accepts the default work card', () => {
+    expect(validatePanelPublication(structuredClone(taskProgress))).toMatchObject({ ok: true });
   });
 
   it('refuses each v4 component at version 3 by name', () => {

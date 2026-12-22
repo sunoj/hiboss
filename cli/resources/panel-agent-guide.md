@@ -6,7 +6,7 @@ Display cards require a state-backed series, progress, numeric metric, status ta
 
 | Need | Preferred command |
 | --- | --- |
-| State the boss would watch change: a series, per-test status, sweep counters, a monitor | `hiboss panel` |
+| Steps of a task with three or more steps or over about ten minutes (`hiboss panel example task-progress`), or other state that changes: a series, per-test status, sweep counters, a monitor | `hiboss panel`, one card per task, published when the plan is clear |
 | Progress note, result, final report | `hiboss send` |
 | One question, or one choice among a few labels (incl. A/B images) | `hiboss ask` — pushes, blocks until answered; labels name the action or actor, never I/you |
 | An intake with two or more fields, or a free-form typed value | `hiboss request` — durable, attached to the card; blocking pushes once, optional never |
@@ -32,10 +32,10 @@ No `Progress` without a real denominator; never invent a completion percentage. 
 BarChart `categories`/`orientation`/`scale`/`threshold`, Table column `kind`/`tones`/`detail` and `spec.tile` (1–3 element ids for the wall tile): see `hiboss panel example fleet-monitor`.
 
 Catalog 4 (`catalogVersion: 4`) adds `Steps`, `Timeline`, `Image` from Box, `Tabs` and `Compare`.
-Bound steps or events qualify as a visualization. See `hiboss panel example agent-task` for a `Steps` tile.
+`hiboss panel example task-progress` is the default work card (`Steps` and a `Timeline` log); `agent-task` adds tabs, an image and a comparison.
 Live `$state` bindings reach the boss through `Metric.value`, `Text.text`, `Progress.value`, chart `values`
 and `Table.rowsBinding`; input elements bind through `$bindState` for questionnaires. Labels, `Status` props and table columns are literal. Series and tables use a wide wall tile.
-For session checklists, export `hiboss panel example todo`. Build `initialState.task` and later snapshots
+For a plain checklist table that older apps can show, export `hiboss panel example todo`. Build `initialState.task` and later snapshots
 with `hiboss panel todo-state items.json`. The template declares `summary.completion: "checklist"`.
 Updates recalculate the fraction from the merged rows. An empty list has no percentage. Apply each snapshot with `hiboss panel update ID --keep-deadline --file task.json`.
 Run `hiboss panel example` for names and descriptions. Set the exported panel's `taskKey` and replace illustrative

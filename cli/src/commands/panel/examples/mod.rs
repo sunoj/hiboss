@@ -8,7 +8,12 @@ pub(super) mod completion;
 use std::error::Error;
 
 const TODO: &str = include_str!("../../../../../panel-runtime/fixtures/examples/todo.json");
-const EXAMPLES: [(&str, &str, &str); 7] = [
+const EXAMPLES: [(&str, &str, &str); 8] = [
+    (
+        "task-progress",
+        "Default work card: steps with live activity and a log (catalog v4)",
+        include_str!("../../../../../panel-runtime/fixtures/examples/task-progress.json"),
+    ),
     ("todo", "Session checklist with ordered tasks and a completed fraction", TODO),
     ("download-progress", "Known-total transfer with progress and throughput", include_str!("../../../../../panel-runtime/fixtures/examples/download-progress.json")),
     ("e2e-test-run", "Test counts and per-test outcomes in a table", include_str!("../../../../../panel-runtime/fixtures/examples/e2e-test-run.json")),

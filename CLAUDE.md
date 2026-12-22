@@ -18,9 +18,10 @@ Read `hiboss panel guide`, then inspect `hiboss panel --help` and `hiboss reques
 
 - When the hook announces a boss note (留言), run `hiboss note read`, reply with `hiboss note reply`.
 - Handle actual unread messages with `hiboss reply <id> "response"`.
-- A panel only when the task has state the boss would watch change: a series, per-test
-  status, sweep counters, a monitor. A progress note, a result, or a final report is
-  `hiboss send`; a card holding only static text is a message in the wrong place.
+- Start a live card (`hiboss panel example task-progress`) for every task with three or more steps, or one
+  longer than about ten minutes, as soon as the plan is clear; update it when a step starts, finishes
+  or is blocked, and complete or fail it at the end. No card for a question, a single-step change or
+  static text. A result or a final report is `hiboss send`.
 - One question, or one choice among a few labels, is `hiboss ask` with repeatable
   `--option`. Never publish a questionnaire for a single question or a single choice.
 - Ask titles and choice labels use no I/you (我/你): name the action or the actor
