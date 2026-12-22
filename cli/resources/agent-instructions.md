@@ -30,11 +30,21 @@
 - Read `hiboss panel guide` (also installed at
   `~/.config/hiboss/panel-agent-guide.md`) and inspect `hiboss panel --help` and
   `hiboss request --help` before first use. Check capabilities and current recipient.
-- A panel only when the task has state the boss would watch change: a series, per-test
-  status, sweep counters, a monitor. A progress note, a result, or a final report is
-  `hiboss send`; a card holding only static text is a message in the wrong place.
-  For each update or stream choose `--renew-for SECONDS` or `--keep-deadline`. Idle streams keep the deadline.
-  Complete or fail a card before ending the session. A session end marks open cards lost.
+- Start a live card for every task with three or more steps, or one that will run longer than about
+  ten minutes, as soon as the plan is clear; do not wait to be asked. The card is where the boss
+  follows the work: one card per task, one row per step.
+  1. `hiboss panel example todo > card.json`; set `title`, `taskKey` and the real steps.
+  2. `hiboss panel publish card.json --run-id RUN_ID`; keep the printed panel ID.
+  3. When a step starts, finishes or is blocked, edit the step list and update the same card:
+     `hiboss panel todo-state items.json > task.json`, then
+     `hiboss panel update PANEL_ID --renew-for 3600 --file task.json`.
+  4. `hiboss panel complete PANEL_ID` (or `fail`) before the session ends, then send the result with
+     `hiboss send`. A session end marks open cards lost.
+- Choose another example when the work has better data than steps: a series, per-test status, sweep
+  counters, a monitor. No card for a question, a single-step change or static text, and none from a
+  dispatched executor, whose dispatcher owns the card. A card sends no notification: a decision is
+  `hiboss ask`, a result is `hiboss send`.
+- For each update or stream choose `--renew-for SECONDS` or `--keep-deadline`. Idle streams keep the deadline.
 - One question, or one choice among a few labels, is `hiboss ask` with repeatable
   `--option` (and `--option-image` for A/B comparisons). Never publish a questionnaire
   for a single question or a single choice.
