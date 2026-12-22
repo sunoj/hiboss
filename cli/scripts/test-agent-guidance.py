@@ -93,7 +93,7 @@ def session_hooks(directory: pathlib.Path) -> None:
         result = run(directory, 'hook', 'session-start')
         assert 'Prefer HiBoss' in result.stdout and 'hiboss request' in result.stdout
         assert 'Start a live card for every task' in result.stdout
-        assert 'hiboss panel example todo' in result.stdout
+        assert 'hiboss panel example task-progress' in result.stdout
         assert 'NEVER just stop' not in result.stdout
         assert 'proceed safely on timeout' not in result.stdout
     finally:

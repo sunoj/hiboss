@@ -5,6 +5,7 @@ an agent show a task as it happens, a record of what happened, a picture, an exp
 parts and a choice between options. The design is the "HiBoss catalog v4" canvas. The fixture
 `panel-runtime/fixtures/examples/agent-task.json` is the reference publication that every
 validator and renderer is tested against. Its CLI name is `hiboss panel example agent-task`.
+`hiboss panel example task-progress` is the smaller card for ordinary work: steps and a log.
 
 ## Catalog identity
 

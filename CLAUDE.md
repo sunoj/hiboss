@@ -18,7 +18,7 @@ Read `hiboss panel guide`, then inspect `hiboss panel --help` and `hiboss reques
 
 - When the hook announces a boss note (留言), run `hiboss note read`, reply with `hiboss note reply`.
 - Handle actual unread messages with `hiboss reply <id> "response"`.
-- Start a live card (`hiboss panel example todo`) for every task with three or more steps, or one
+- Start a live card (`hiboss panel example task-progress`) for every task with three or more steps, or one
   longer than about ten minutes, as soon as the plan is clear; update it when a step starts, finishes
   or is blocked, and complete or fail it at the end. No card for a question, a single-step change or
   static text. A result or a final report is `hiboss send`.

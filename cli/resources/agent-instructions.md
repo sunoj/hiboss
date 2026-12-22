@@ -33,13 +33,16 @@
 - Start a live card for every task with three or more steps, or one that will run longer than about
   ten minutes, as soon as the plan is clear; do not wait to be asked. The card is where the boss
   follows the work: one card per task, one row per step.
-  1. `hiboss panel example todo > card.json`; set `title`, `taskKey` and the real steps.
+  1. `hiboss panel example task-progress > card.json`. Set `title`, `taskKey`, the real steps, and
+     `startedAt` and the first event's `at` to the current UTC time (`date -u +%FT%TZ`).
   2. `hiboss panel publish card.json --run-id RUN_ID`; keep the printed panel ID.
-  3. When a step starts, finishes or is blocked, edit the step list and update the same card:
-     `hiboss panel todo-state items.json > task.json`, then
-     `hiboss panel update PANEL_ID --renew-for 3600 --file task.json`.
-  4. `hiboss panel complete PANEL_ID` (or `fail`) before the session ends, then send the result with
-     `hiboss send`. A session end marks open cards lost.
+  3. When a step starts, finishes or is blocked, update the same card:
+     `hiboss panel update PANEL_ID --renew-for 3600 --file task.json`, where `task.json` holds
+     `{"items": [...], "events": [...]}`. Arrays are replaced, so send every step and event. Give the
+     running step a short `activity` and a blocked one a `note`. The CLI recounts the completed steps.
+  4. At the end send the last steps with `"endedAt"` set, which stops the clock, then
+     `hiboss panel complete PANEL_ID` (or `fail`), then the result with `hiboss send`. A session end
+     marks open cards lost.
 - Choose another example when the work has better data than steps: a series, per-test status, sweep
   counters, a monitor. No card for a question, a single-step change or static text, and none from a
   dispatched executor, whose dispatcher owns the card. A card sends no notification: a decision is

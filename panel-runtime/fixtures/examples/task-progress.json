@@ -1,0 +1,208 @@
+{
+  "protocolVersion": 2,
+  "catalogId": "hiboss.panel",
+  "catalogVersion": 4,
+  "title": "Fix the login redirect",
+  "summary": {
+    "stage": "Working",
+    "completion": "checklist"
+  },
+  "spec": {
+    "root": "main",
+    "tile": [
+      "steps"
+    ],
+    "elements": {
+      "main": {
+        "type": "Stack",
+        "props": {
+          "direction": "vertical",
+          "gap": 14
+        },
+        "children": [
+          "steps",
+          "log"
+        ]
+      },
+      "steps": {
+        "type": "Steps",
+        "props": {
+          "label": "Steps",
+          "items": {
+            "$state": "/task/items"
+          },
+          "startedAt": {
+            "$state": "/task/startedAt"
+          },
+          "endedAt": {
+            "$state": "/task/endedAt"
+          }
+        },
+        "children": []
+      },
+      "log": {
+        "type": "Timeline",
+        "props": {
+          "label": "Log",
+          "events": {
+            "$state": "/task/events"
+          },
+          "limit": 10
+        },
+        "children": []
+      }
+    }
+  },
+  "stateSchema": {
+    "type": "object",
+    "required": [
+      "task"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "task": {
+        "type": "object",
+        "required": [
+          "fraction",
+          "items",
+          "events",
+          "startedAt",
+          "endedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "status"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Pending",
+                    "In progress",
+                    "Blocked",
+                    "Done"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                "agent": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "activity": {
+                  "type": "string",
+                  "maxLength": 160
+                },
+                "retries": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "events": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "at",
+                "label"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "detail": {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "positive",
+                    "active",
+                    "warning",
+                    "danger",
+                    "muted"
+                  ]
+                }
+              }
+            }
+          },
+          "startedAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40
+          }
+        }
+      }
+    }
+  },
+  "initialState": {
+    "task": {
+      "fraction": 0,
+      "items": [
+        {
+          "title": "Reproduce the issue",
+          "status": "In progress",
+          "agent": "claude",
+          "activity": "Reading the callback handler"
+        },
+        {
+          "title": "Implement the fix",
+          "status": "Pending"
+        },
+        {
+          "title": "Verify the fix",
+          "status": "Pending"
+        }
+      ],
+      "events": [
+        {
+          "at": "2026-12-22T07:10:00Z",
+          "label": "Started",
+          "tone": "active"
+        }
+      ],
+      "startedAt": "2026-12-22T07:10:00Z",
+      "endedAt": null
+    }
+  }
+}
