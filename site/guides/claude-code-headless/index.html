@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- include document-meta -->
+  <title>Claude Code headless mode: when it needs you — HiBoss</title>
+  <meta name="description" content="Run Claude Code headless with claude -p: permissions, JSON output, resuming a session, and a tested script that sends a question to your phone.">
+  <link rel="canonical" href="https://hiboss.org/guides/claude-code-headless/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-headless/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-headless/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/claude-code-headless/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Claude Code headless mode, and what happens when it needs a decision">
+  <meta property="og:description" content="Run Claude Code headless with claude -p: permissions, JSON output, resuming a session, and a tested script that sends a question to your phone.">
+  <meta property="og:url" content="https://hiboss.org/guides/claude-code-headless/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Claude Code headless mode, and what happens when it needs a decision","description":"Run Claude Code headless with claude -p: permissions, JSON output, resuming a session, and a tested script that sends a question to your phone.","inLanguage":"en","url":"https://hiboss.org/guides/claude-code-headless/","mainEntityOfPage":"https://hiboss.org/guides/claude-code-headless/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-22","dateModified":"2026-12-22"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#run">Run Claude Code headless</a></li>
+          <li><a href="#permissions">Permissions with nobody at the keyboard</a></li>
+          <li><a href="#output">Output a script can check</a></li>
+          <li><a href="#question">Where a question goes</a></li>
+          <li><a href="#script">A script that asks and resumes</a></li>
+          <li><a href="#limits">Time limits and other surprises</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">Guide</p>
+        <h1>Claude Code headless mode, and what happens when it needs a decision</h1>
+        <p class="lead">Headless mode runs Claude Code from a script, a cron job or CI with no interactive screen. The command is <code>claude -p</code>. It works well until the task reaches a choice only you can make. This page covers the flags that matter and a script that sends that choice to your phone, then resumes the same session with your answer.</p>
+        <p>The Claude Code facts on this page follow Anthropic's <a href="https://code.claude.com/docs/en/headless">documentation for running Claude Code programmatically</a> as of December 22, 2026.</p>
+
+        <h2 id="run">Run Claude Code headless</h2>
+        <pre><code>claude -p "What does the auth module do?"
+cat build-error.txt | claude -p "Explain the root cause of this build error"</code></pre>
+        <ul>
+          <li><code>-p</code> is short for <code>--print</code>. The answer goes to standard output, and piped input can be up to 10 MB.</li>
+          <li><code>--bare</code> skips your hooks, skills, MCP servers, auto memory and <code>CLAUDE.md</code>, so a run starts faster and does not depend on the machine. It does not use your subscription login: set <code>ANTHROPIC_API_KEY</code>, or use your cloud provider's credentials.</li>
+          <li>Without <code>--bare</code>, a headless run executes the project's hooks and connects its MCP servers even in a folder you have never trusted. Be careful with repositories you did not write.</li>
+        </ul>
+
+        <h2 id="permissions">Permissions with nobody at the keyboard</h2>
+        <p>In Manual mode, a tool call that needs approval is denied when nothing can approve it. Decide in advance what the run may do:</p>
+        <ul>
+          <li><code>--allowedTools "Read,Edit,Bash(git commit *)"</code> approves the listed tools. Keep the space before <code>*</code>, or the rule also matches <code>git commit-tree</code>.</li>
+          <li><code>--permission-mode acceptEdits</code> lets Claude write files; most other shell commands still need a rule.</li>
+          <li><code>--permission-mode dontAsk</code> denies every call that would have prompted, which suits a locked-down CI job.</li>
+          <li><code>--permission-prompts none</code> (version 2.1.259 or later) tells Claude that nobody can approve anything, and removes tools that need a person's answer.</li>
+        </ul>
+
+        <h2 id="output">Output a script can check</h2>
+        <p><code>--output-format json</code> returns the answer in <code>result</code> together with <code>session_id</code> and an estimated cost. Check <code>is_error</code> before you use <code>result</code>: after an API error, <code>subtype</code> still says <code>success</code>.</p>
+        <p>Add <code>--json-schema</code> to get fields instead of prose. They arrive in <code>structured_output</code>, which is missing when Claude did not produce valid output, so test for it.</p>
+        <p>To continue a specific conversation, pass its ID: <code>claude -p "Continue" --resume "$session_id"</code>.</p>
+
+        <h2 id="question">Where a question goes</h2>
+        <p>An interactive session can stop and ask. A headless run has nobody to ask, so it either guesses, or ends with a question in a log that you read the next morning. Three ways to handle it:</p>
+        <ul>
+          <li><strong>Decide everything first.</strong> Best for narrow, repeatable jobs such as a lint fix.</li>
+          <li><strong>Let the run fail.</strong> Safe, but you start again by hand.</li>
+          <li><strong>End the run with the question, ask a person, then resume.</strong> Nothing runs while it waits, and the session keeps its context.</li>
+        </ul>
+
+        <h2 id="script">A script that asks and resumes</h2>
+        <p>This script uses the third way. Claude can only read files in the first step. If it returns a question, <code>hiboss ask</code> sends it to your iPhone, Apple Watch and Mac with the choices as buttons, and the script waits up to two hours. Edits are allowed only after you answer. It needs <a href="https://jqlang.org/">jq</a>.</p>
+        <pre><code>#!/usr/bin/env bash
+set -euo pipefail
+
+task="Plan how to rename config.yml in this project. A person must choose the new name."
+schema='{"type":"object","properties":{
+  "summary":{"type":"string"},
+  "question":{"type":"string"},
+  "options":{"type":"array","items":{"type":"string"},"minItems":2,"maxItems":4}
+},"required":["summary"]}'
+
+run=$(claude -p "$task Do not edit anything yet. If a person must decide
+something, return a question under 140 characters and 2 to 4 short options." \
+  --allowedTools "Read,Grep,Glob" --output-format json --json-schema "$schema" &lt;/dev/null)
+
+[ "$(jq -r '.is_error' &lt;&lt;&lt;"$run")" = false ] || { echo "run failed" &gt;&amp;2; exit 1; }
+session=$(jq -r '.session_id' &lt;&lt;&lt;"$run")
+question=$(jq -r '.structured_output.question // empty' &lt;&lt;&lt;"$run")
+[ -n "$question" ] || { jq -r '.structured_output.summary // .result' &lt;&lt;&lt;"$run"; exit 0; }
+
+choices=()
+while IFS= read -r option; do choices+=(--option "$option"); done \
+  &lt; &lt;(jq -r '.structured_output.options[]' &lt;&lt;&lt;"$run")
+
+answer=$(hiboss ask "$question" "${choices[@]}" --timeout 7200 --json)
+[ "$(jq -r '.outcome' &lt;&lt;&lt;"$answer")" = reply ] || { echo "no answer, stopping" &gt;&amp;2; exit 1; }
+
+claude -p "The answer is: $(jq -r '.body' &lt;&lt;&lt;"$answer"). Carry out the plan." \
+  --resume "$session" --permission-mode acceptEdits \
+  --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git mv *),Bash(npm test *)" &lt;/dev/null</code></pre>
+        <p>The <code>outcome</code> check is the important line. <code>hiboss ask</code> also returns when time runs out or when you dismiss the question, and only <code>reply</code> means a person answered.</p>
+        <p>To set up HiBoss:</p>
+        <ol>
+          <li>Deploy the server to your own Cloudflare account. The <a href="/docs/self-host/">self-host guide</a> covers every step.</li>
+          <li>Install the CLI on the machine that runs the script: <code>curl -fsSL https://hiboss.org/install.sh | sh</code>, then <code>hiboss setup --server &lt;your-server-url&gt;</code>.</li>
+          <li>Pair the <a href="/download/">iPhone or Mac app</a>.</li>
+        </ol>
+
+        <h2 id="limits">Time limits and other surprises</h2>
+        <ul>
+          <li><strong>Do not let Claude itself wait for hours.</strong> A shell command gets two minutes by default. In a <code>-p</code> run with a text prompt, a command in the background gets 10 minutes by default. A person can take longer, which is why the script waits outside Claude.</li>
+          <li><strong>A run can stay open after the answer.</strong> It waits for background work that Claude started, such as a dev server.</li>
+          <li><strong>SIGTERM ends the run with exit code 143</strong> and leaves the current turn unfinished. You can still resume the session.</li>
+          <li><strong>An MCP server with a bad configuration is skipped and the run continues.</strong> In <code>stream-json</code> output, check <code>mcp_server_errors</code> in the <code>system/init</code> event.</li>
+        </ul>
+
+        <h2 id="more">More guides</h2>
+        <ul>
+          <li><a href="/guides/claude-code-notifications/">Claude Code notifications on iPhone and Mac</a></li>
+          <li><a href="/guides/claude-code-from-phone/">Answer Claude Code from your phone</a></li>
+          <li><a href="/guides/multiple-agents/">Run multiple agents without losing track</a></li>
+          <li><a href="/docs/cli/">hiboss CLI reference</a></li>
+        </ul>
+        <p class="doc-meta">Updated December 22, 2026.</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

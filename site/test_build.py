@@ -44,7 +44,10 @@ NAVIGATION = (
     ('zh/guides/codex-hooks/index.html', '/guides/codex-hooks/', 'en', None),
     ('guides/multiple-agents/index.html', '/zh/guides/multiple-agents/', 'zh-Hans', None),
     ('zh/guides/multiple-agents/index.html', '/guides/multiple-agents/', 'en', None),
+    ('guides/claude-code-headless/index.html', '/zh/guides/claude-code-headless/', 'zh-Hans', None),
+    ('zh/guides/claude-code-headless/index.html', '/guides/claude-code-headless/', 'en', None),
 )
+INDEXNOW_FILES = [path.name for path in ROOT.glob('*.txt') if re.fullmatch(r'[0-9a-f]{32}', path.stem)]
 PAGES = [page for page, _, _, _ in NAVIGATION]
 
 
@@ -69,7 +72,7 @@ class SiteBuildTests(unittest.TestCase):
         cls.temporary.cleanup()
 
     def test_build_contains_exactly_the_public_pages_and_assets(self) -> None:
-        assets = {'install.sh', 'robots.txt', 'sitemap.xml', 'llms.txt', 'updates/macos/appcast.xml',
+        assets = {'install.sh', 'robots.txt', 'sitemap.xml', 'llms.txt', *INDEXNOW_FILES, 'updates/macos/appcast.xml',
                   'assets/site.css', 'assets/island-demo.css', 'assets/island-demo.js',
                   'assets/home.css', 'assets/home.js', 'assets/fonts/schibsted-grotesk.woff2',
                   'assets/fonts/OFL.txt',
@@ -143,6 +146,10 @@ class SiteBuildTests(unittest.TestCase):
             self.assertEqual(graph['SoftwareApplication']['url'], url)
             self.assertEqual(graph['WebSite']['url'], 'https://hiboss.org/')
         sitemap = (self.output / 'sitemap.xml').read_text(encoding='utf-8')
+        self.assertEqual(len(re.findall(r'<url>', sitemap)), len(re.findall(r'<lastmod>\d{4}-\d{2}-\d{2}</lastmod>', sitemap)))
+        self.assertEqual(len(INDEXNOW_FILES), 1)
+        verification = self.output / INDEXNOW_FILES[0]
+        self.assertEqual(verification.read_text(encoding='utf-8'), verification.stem)
         llms = (self.output / 'llms.txt').read_text(encoding='utf-8')
         for page in indexed:
             location = 'https://hiboss.org/' + page.removesuffix('index.html')

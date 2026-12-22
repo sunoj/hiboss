@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <!-- include document-meta -->
+  <title>Claude Code 无头模式：需要你决定时怎么办 — HiBoss</title>
+  <meta name="description" content="用 claude -p 以无头模式运行 Claude Code：权限、JSON 输出、恢复会话，以及一个实测可用的脚本，把问题发到你的手机，等你回答后继续。">
+  <link rel="canonical" href="https://hiboss.org/zh/guides/claude-code-headless/">
+  <link rel="alternate" hreflang="en" href="https://hiboss.org/guides/claude-code-headless/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://hiboss.org/zh/guides/claude-code-headless/">
+  <link rel="alternate" hreflang="x-default" href="https://hiboss.org/guides/claude-code-headless/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HiBoss">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="Claude Code 无头模式：需要你决定时怎么办">
+  <meta property="og:description" content="用 claude -p 以无头模式运行 Claude Code：权限、JSON 输出、恢复会话，以及一个实测可用的脚本，把问题发到你的手机，等你回答后继续。">
+  <meta property="og:url" content="https://hiboss.org/zh/guides/claude-code-headless/">
+  <!-- include social-card -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Claude Code 无头模式：需要你决定时怎么办","description":"用 claude -p 以无头模式运行 Claude Code：权限、JSON 输出、恢复会话，以及一个实测可用的脚本，把问题发到你的手机，等你回答后继续。","inLanguage":"zh-Hans","url":"https://hiboss.org/zh/guides/claude-code-headless/","mainEntityOfPage":"https://hiboss.org/zh/guides/claude-code-headless/","image":"https://hiboss.org/assets/og.jpg","publisher":{"@type":"Organization","name":"HiBoss","url":"https://hiboss.org/"},"datePublished":"2026-12-22","dateModified":"2026-12-22"}</script>
+  <!-- include site-assets -->
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <!-- include header -->
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <nav class="toc" aria-label="本页内容">
+        <p>本页内容</p>
+        <ol>
+          <li><a href="#run">以无头模式运行</a></li>
+          <li><a href="#permissions">没人守着时的权限</a></li>
+          <li><a href="#output">脚本能检查的输出</a></li>
+          <li><a href="#question">问题去了哪里</a></li>
+          <li><a href="#script">先提问、再继续的脚本</a></li>
+          <li><a href="#limits">时间限制和容易忽略的地方</a></li>
+        </ol>
+      </nav>
+      <article class="doc-body">
+        <p class="eyebrow">指南</p>
+        <h1>Claude Code 无头模式：需要你决定时怎么办</h1>
+        <p class="lead">无头模式让 Claude Code 在脚本、定时任务或 CI 里运行，没有交互界面，命令是 <code>claude -p</code>。任务顺利时很好用，直到遇上只有你能做的选择。本页介绍关键参数，并给出一个脚本：把这个选择发到你的手机，收到回答后继续同一个会话。</p>
+        <p>本页关于 Claude Code 的内容依据 Anthropic 的<a href="https://code.claude.com/docs/en/headless">编程方式运行 Claude Code 文档</a>（2026 年 12 月 22 日版本）。</p>
+
+        <h2 id="run">以无头模式运行</h2>
+        <pre><code>claude -p "What does the auth module do?"
+cat build-error.txt | claude -p "Explain the root cause of this build error"</code></pre>
+        <ul>
+          <li><code>-p</code> 是 <code>--print</code> 的简写。回答写到标准输出，管道输入最多 10 MB。</li>
+          <li><code>--bare</code> 会跳过钩子、技能、MCP 服务器、自动记忆和 <code>CLAUDE.md</code>，启动更快，也不受本机配置影响。它不使用订阅登录，需要设置 <code>ANTHROPIC_API_KEY</code>，或使用云服务商的凭据。</li>
+          <li>不加 <code>--bare</code> 时，即使是你从未信任过的文件夹，无头运行也会执行项目里的钩子并连接它的 MCP 服务器。处理别人的仓库时要小心。</li>
+        </ul>
+
+        <h2 id="permissions">没人守着时的权限</h2>
+        <p>在 Manual 模式下，需要批准的工具调用如果没有任何途径可以批准，就会被拒绝。所以要提前定好它能做什么：</p>
+        <ul>
+          <li><code>--allowedTools "Read,Edit,Bash(git commit *)"</code> 批准列出的工具。<code>*</code> 前的空格要保留，否则规则也会匹配 <code>git commit-tree</code>。</li>
+          <li><code>--permission-mode acceptEdits</code> 允许 Claude 写文件，其他大多数 shell 命令仍需要规则。</li>
+          <li><code>--permission-mode dontAsk</code> 拒绝所有本来会弹出询问的调用，适合限制严格的 CI 任务。</li>
+          <li><code>--permission-prompts none</code>（2.1.259 或更高版本）告诉 Claude 没有人能批准，并移除需要人来回答的工具。</li>
+        </ul>
+
+        <h2 id="output">脚本能检查的输出</h2>
+        <p><code>--output-format json</code> 把回答放在 <code>result</code> 里，同时给出 <code>session_id</code> 和估算费用。使用 <code>result</code> 前先检查 <code>is_error</code>：发生 API 错误时，<code>subtype</code> 仍然是 <code>success</code>。</p>
+        <p>加上 <code>--json-schema</code> 可以得到字段而不是一段文字，结果在 <code>structured_output</code> 里。Claude 没有给出有效输出时，这个字段不存在，要先判断。</p>
+        <p>要继续某个会话，传入它的 ID：<code>claude -p "Continue" --resume "$session_id"</code>。</p>
+
+        <h2 id="question">问题去了哪里</h2>
+        <p>交互会话可以停下来问你。无头运行没有人可问，要么自己猜，要么把问题留在日志里，等你第二天才看到。有三种处理办法：</p>
+        <ul>
+          <li><strong>事先全部定好。</strong>适合范围小、可重复的任务，例如修复 lint 错误。</li>
+          <li><strong>让它失败。</strong>安全，但你得手动重来。</li>
+          <li><strong>带着问题结束运行，问过人之后再继续。</strong>等待期间什么都不运行，会话的上下文也还在。</li>
+        </ul>
+
+        <h2 id="script">先提问、再继续的脚本</h2>
+        <p>这个脚本用的是第三种办法。第一步里 Claude 只能读文件。如果它返回一个问题，<code>hiboss ask</code> 会把问题发到你的 iPhone、Apple Watch 和 Mac，选项就是按钮，脚本最多等两小时。你回答之后才允许修改文件。脚本需要 <a href="https://jqlang.org/">jq</a>。</p>
+        <pre><code>#!/usr/bin/env bash
+set -euo pipefail
+
+task="Plan how to rename config.yml in this project. A person must choose the new name."
+schema='{"type":"object","properties":{
+  "summary":{"type":"string"},
+  "question":{"type":"string"},
+  "options":{"type":"array","items":{"type":"string"},"minItems":2,"maxItems":4}
+},"required":["summary"]}'
+
+run=$(claude -p "$task Do not edit anything yet. If a person must decide
+something, return a question under 140 characters and 2 to 4 short options." \
+  --allowedTools "Read,Grep,Glob" --output-format json --json-schema "$schema" &lt;/dev/null)
+
+[ "$(jq -r '.is_error' &lt;&lt;&lt;"$run")" = false ] || { echo "run failed" &gt;&amp;2; exit 1; }
+session=$(jq -r '.session_id' &lt;&lt;&lt;"$run")
+question=$(jq -r '.structured_output.question // empty' &lt;&lt;&lt;"$run")
+[ -n "$question" ] || { jq -r '.structured_output.summary // .result' &lt;&lt;&lt;"$run"; exit 0; }
+
+choices=()
+while IFS= read -r option; do choices+=(--option "$option"); done \
+  &lt; &lt;(jq -r '.structured_output.options[]' &lt;&lt;&lt;"$run")
+
+answer=$(hiboss ask "$question" "${choices[@]}" --timeout 7200 --json)
+[ "$(jq -r '.outcome' &lt;&lt;&lt;"$answer")" = reply ] || { echo "no answer, stopping" &gt;&amp;2; exit 1; }
+
+claude -p "The answer is: $(jq -r '.body' &lt;&lt;&lt;"$answer"). Carry out the plan." \
+  --resume "$session" --permission-mode acceptEdits \
+  --allowedTools "Read,Grep,Glob,Edit,Write,Bash(git mv *),Bash(npm test *)" &lt;/dev/null</code></pre>
+        <p>关键是检查 <code>outcome</code> 的那一行。超时或你关闭问题时，<code>hiboss ask</code> 同样会返回，只有 <code>reply</code> 表示有人作了回答。</p>
+        <p>设置 HiBoss：</p>
+        <ol>
+          <li>把服务器部署到你自己的 Cloudflare 账户，步骤见<a href="/zh/docs/self-host/">自托管指南</a>。</li>
+          <li>在运行脚本的机器上安装命令行工具：<code>curl -fsSL https://hiboss.org/install.sh | sh</code>，然后运行 <code>hiboss setup --server &lt;你的服务器地址&gt;</code>。</li>
+          <li>配对 <a href="/zh/download/">iPhone 或 Mac 应用</a>。</li>
+        </ol>
+
+        <h2 id="limits">时间限制和容易忽略的地方</h2>
+        <ul>
+          <li><strong>不要让 Claude 自己等几个小时。</strong>shell 命令默认只有两分钟；在用文本提示词的 <code>-p</code> 运行里，后台命令默认也只有 10 分钟。人可能要更久才回答，所以脚本在 Claude 之外等待。</li>
+          <li><strong>给出回答后，运行可能还没结束。</strong>它会等待 Claude 启动的后台工作，例如开发服务器。</li>
+          <li><strong>SIGTERM 会让运行以退出码 143 结束</strong>，当前这一轮不会完成，但会话仍可恢复。</li>
+          <li><strong>配置有误的 MCP 服务器会被跳过，运行照常继续。</strong>使用 <code>stream-json</code> 输出时，检查 <code>system/init</code> 事件里的 <code>mcp_server_errors</code>。</li>
+        </ul>
+
+        <h2 id="more">更多指南</h2>
+        <ul>
+          <li><a href="/zh/guides/claude-code-notifications/">在 iPhone 和 Mac 上接收 Claude Code 通知</a></li>
+          <li><a href="/zh/guides/claude-code-from-phone/">用手机回复 Claude Code</a></li>
+          <li><a href="/zh/guides/multiple-agents/">同时运行多个智能体</a></li>
+          <li><a href="/docs/cli/" hreflang="en">hiboss 命令行参考（英文）</a></li>
+        </ul>
+        <p class="doc-meta">更新于 2026 年 12 月 22 日。</p>
+      </article>
+    </div>
+  </main>
+
+  <!-- include footer -->
+</body>
+</html>

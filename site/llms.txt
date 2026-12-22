@@ -31,7 +31,9 @@
 - [Answer coding agents from your Apple Watch](https://hiboss.org/guides/apple-watch/): what the Watch app does, what it needs and what stays on the iPhone
 - [Codex hooks](https://hiboss.org/guides/codex-hooks/): hooks.json locations, events, trust with /hooks, and HiBoss hooks for Codex
 - [Run multiple agents](https://hiboss.org/guides/multiple-agents/): one inbox for parallel Claude Code and Codex sessions
+- [Claude Code headless mode](https://hiboss.org/guides/claude-code-headless/): claude -p permissions, JSON output, and a script that asks a person and resumes
 - [Changelog](https://hiboss.org/changelog/): what changed in each release
+- [Blog](https://blog.hiboss.org/): posts and articles from the HiBoss project
 - [Privacy](https://hiboss.org/privacy/): how the apps, CLI and MCP plugin handle data
 - [Support](https://hiboss.org/support/): setup help and how to report a problem
 - [Source code](https://github.com/sunoj/hiboss): server, CLI, apps and documentation
@@ -48,4 +50,5 @@
 - [在 Apple Watch 上回复编程智能体](https://hiboss.org/zh/guides/apple-watch/)
 - [Codex 钩子](https://hiboss.org/zh/guides/codex-hooks/)
 - [同时运行多个智能体](https://hiboss.org/zh/guides/multiple-agents/)
+- [Claude Code 无头模式](https://hiboss.org/zh/guides/claude-code-headless/)
 - [Mac 应用 HiBoss Island](https://hiboss.org/zh/mac/)

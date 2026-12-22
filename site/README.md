@@ -49,6 +49,8 @@ resources. It is separate from the authenticated admin console in `web/`.
   there while the interactive card docks to the browser top.
 - A new file must also be added to the list in `build.sh`. A new public page also needs a line in `sitemap.xml`
   and in `llms.txt`, the plain-text site summary for AI assistants; the build test checks both.
+- `sitemap.xml` carries a `lastmod` date for every page; change it when the page content changes.
+- The 32-character `.txt` file at the root is the public IndexNow key that lets search engines verify update notices.
 - `404.html` at the root is what Cloudflare Pages serves, with status 404, for an unknown path.
 - `updates/macos/appcast.xml` is the Mac app's Sparkle feed; `macos/scripts/release.sh` rewrites it for each release (`macos/RELEASE.md`).
 
