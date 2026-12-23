@@ -58,10 +58,12 @@ final class TodayOpenedDecisionUITests: XCTestCase {
             let title = app.buttons["session-title"]
             XCTAssertTrue(title.appears(timeout: 8), "round \(round): Open session shows the thread")
             XCTAssertTrue(title.label.localizedCaseInsensitiveContains(session), title.label)
+            XCTAssertFalse(app.tabBars.firstMatch.isHittable, "a phone thread hides the tabs")
             captureDemoScreenshot(app, name: "\(row)-session-\(round)", test: self)
             app.navigationBars.buttons["BackButton"].tap()
             XCTAssertTrue(question.appears(timeout: 5), "Back returns to the message")
             XCTAssertEqual(question.label, asked)
+            XCTAssertTrue(app.tabBars.buttons["Today"].appears(timeout: 5), "the message keeps the tabs")
         }
         app.navigationBars.buttons["BackButton"].tap()
         XCTAssertTrue(app.buttons["today-settings"].appears(timeout: 5), "one more Back returns to Today")

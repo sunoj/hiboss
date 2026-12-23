@@ -193,6 +193,17 @@ private struct PhoneThreadTabs: ViewModifier {
     }
 }
 
+/// A push hides an iPad's tab bar, so a pushed screen asks for it there. A phone keeps the tabs by
+/// default, and asking would also show them over a thread pushed on top of this screen.
+private struct PushedScreenTabs: ViewModifier {
+    @Environment(\.boxGridLayout) private var layout
+
+    func body(content: Content) -> some View {
+        content.toolbar(layout == .phone ? .automatic : .visible, for: .tabBar)
+    }
+}
+
 extension View {
     func hidesTabsInPhoneThread() -> some View { modifier(PhoneThreadTabs()) }
+    func keepsTabsWhenPushed() -> some View { modifier(PushedScreenTabs()) }
 }

@@ -96,10 +96,10 @@ struct HomeView: View {
     private func openedMessage(_ id: MessageID, fromToday: Bool = false) -> some View {
         MessageDetailView(store: inbox, messageID: id, fromToday: fromToday,
                           openSession: { detailSession = $0 })
+            .keepsTabsWhenPushed()
             .navigationDestination(item: $detailSession) { route in
                 SessionMessagesView(route: route, api: sessionAPI, store: inbox, panels: panels)
             }
-            .toolbar(.visible, for: .tabBar)
     }
 
     private var compactResult: Binding<TodayResultRoute?> {

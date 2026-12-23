@@ -137,7 +137,7 @@ struct HomePanelDetail: View {
             PanelLifecycleMenu(tile: tile, model: model)
             Text(verbatim: tile.sourceLabel)
         }
-        .toolbar(.visible, for: .tabBar)
+        .keepsTabsWhenPushed()
     }
 
     private var content: some View {

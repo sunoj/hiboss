@@ -36,6 +36,15 @@ final class TodayWatchingUITests: XCTestCase {
         card.tap()
         XCTAssertTrue(app.navigationBars["Release checklist"].appears(timeout: 5))
         let back = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'"))
+        let open = app.buttons["panel-open-session"]
+        XCTAssertTrue(open.appears(timeout: 5))
+        open.tap()
+        XCTAssertTrue(app.buttons["session-title"].appears(timeout: 8), "the panel opens its session")
+        XCTAssertFalse(app.tabBars.firstMatch.isHittable, "a phone thread hides the tabs")
+        captureDemoScreenshot(app, name: "panel-session", test: self)
+        back.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Release checklist"].appears(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Today"].appears(timeout: 5), "the panel keeps the tabs")
         back.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Watching"].appears(timeout: 5))
     }
