@@ -41,7 +41,7 @@ describe('catalog v2 identity', () => {
     expect(v2.ok && v2.value.components.includes('ItemReview')).toBe(true);
     expect(v2.ok && v2.value.components.includes('Distribution')).toBe(false);
     expect(v3.ok && v3.value.components.includes('Distribution')).toBe(true);
-    expect(validateCatalogIdentity('hiboss.panel', 4).ok).toBe(false);
+    expect(validateCatalogIdentity('hiboss.panel', 5).ok).toBe(false);
   });
 
   it('rejects a v2 input in a v1 spec with an actionable message', () => {
