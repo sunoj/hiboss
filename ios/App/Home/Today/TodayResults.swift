@@ -118,6 +118,7 @@ struct TodayResults: View {
                 .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap, alignment: .leading)
             }
             .buttonStyle(TodayRowButtonStyle())
+            .accessibilityIdentifier("today-delivered-\(message.id.rawValue)")
             if let attachment = message.metadata?.attachment {
                 attachmentThumbnail(attachment)
             }

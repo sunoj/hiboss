@@ -1,5 +1,5 @@
 // Expanded ticket evidence stays in the decision and shares its scroll position.
-// Uses message facts and the session destination registered by the containing stack.
+// These facts show inside the session's own thread, so the session is named, not linked.
 
 import HibossKit
 import SwiftUI
@@ -30,9 +30,7 @@ struct DecisionTicketDetails: View {
         }
         LabeledContent("Agent") { Text(verbatim: message.displayName) }
         if let id = message.sessionId {
-            NavigationLink(value: SessionRoute(id: id, label: message.sessionLabel ?? id)) {
-                LabeledContent("Session") { Text(verbatim: message.sessionLabel ?? id) }
-            }
+            LabeledContent("Session") { Text(verbatim: message.sessionLabel ?? id) }
         }
         ForEach(message.metadata?.files ?? [], id: \.self) { file in
             Text(verbatim: file)

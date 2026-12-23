@@ -66,15 +66,14 @@ struct HomeView: View {
                 SessionMessagesView(route: $0, api: sessionAPI, store: inbox, panels: panels)
             }
             .navigationDestination(item: compactResult) { route in
-                route.destination(inbox: inbox, panels: panels, api: sessionAPI, inline: false)
+                if case .message(let id) = route {
+                    openedMessage(id)
+                } else {
+                    route.destination(inbox: inbox, panels: panels, api: sessionAPI, inline: false)
+                }
             }
             .navigationDestination(item: pushedDecision) { id in
-                MessageDetailView(store: inbox, messageID: id, fromToday: true,
-                                  openSession: { detailSession = $0 })
-                    .navigationDestination(item: $detailSession) { route in
-                        SessionMessagesView(route: route, api: sessionAPI, store: inbox, panels: panels)
-                    }
-                    .toolbar(.visible, for: .tabBar)
+                openedMessage(id, fromToday: true)
             }
             .closesOnRouteTakeover {
                 resultRoute = nil
@@ -90,6 +89,17 @@ struct HomeView: View {
             } message: { note in
                 Text(verbatim: note)
             }
+    }
+
+    /// A message pushed by an item destination pushes its session the same way. A value link here
+    /// would append to the stack's path, which rebuilds this screen instead of showing the session.
+    private func openedMessage(_ id: MessageID, fromToday: Bool = false) -> some View {
+        MessageDetailView(store: inbox, messageID: id, fromToday: fromToday,
+                          openSession: { detailSession = $0 })
+            .navigationDestination(item: $detailSession) { route in
+                SessionMessagesView(route: route, api: sessionAPI, store: inbox, panels: panels)
+            }
+            .toolbar(.visible, for: .tabBar)
     }
 
     private var compactResult: Binding<TodayResultRoute?> {

@@ -28,4 +28,42 @@ final class TodayOpenedDecisionUITests: XCTestCase {
         XCTAssertTrue(question.exists, "The opened decision went blank after the deck advanced")
         XCTAssertEqual(question.label, asked, "The opened decision switched to another one")
     }
+
+    /// Every message Today can open reaches its session, and Back returns the way it came.
+    func testDeliveredMessageOpensItsSession() {
+        assertOpensSession(from: "today-delivered-h2", session: "payments")
+    }
+
+    func testDecisionOpensItsSession() {
+        assertOpensSession(from: "home-message-c5", session: "release")
+    }
+
+    private func assertOpensSession(from row: String, session: String) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.configureDemoLaunch()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchConfiguredDemo()
+        let entry = app.buttons[row].firstMatch
+        for _ in 0..<8 where !(entry.exists && entry.isHittable) { app.swipeUp() }
+        XCTAssertTrue(entry.appears(timeout: 5), row)
+        entry.tap()
+        let question = app.staticTexts["message-question"]
+        XCTAssertTrue(question.appears(timeout: 5), "the message opens")
+        let asked = question.label
+        let open = app.buttons["Open session"]
+        for round in 1...2 {
+            for _ in 0..<8 where !(open.exists && open.isHittable) { app.swipeUp() }
+            open.tap()
+            let title = app.buttons["session-title"]
+            XCTAssertTrue(title.appears(timeout: 8), "round \(round): Open session shows the thread")
+            XCTAssertTrue(title.label.localizedCaseInsensitiveContains(session), title.label)
+            captureDemoScreenshot(app, name: "\(row)-session-\(round)", test: self)
+            app.navigationBars.buttons["BackButton"].tap()
+            XCTAssertTrue(question.appears(timeout: 5), "Back returns to the message")
+            XCTAssertEqual(question.label, asked)
+        }
+        app.navigationBars.buttons["BackButton"].tap()
+        XCTAssertTrue(app.buttons["today-settings"].appears(timeout: 5), "one more Back returns to Today")
+    }
 }
