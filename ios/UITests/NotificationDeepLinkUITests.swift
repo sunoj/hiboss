@@ -55,11 +55,11 @@ final class NotificationDeepLinkUITests: XCTestCase {
         }
     }
 
-    func testNotificationOverTodayMarkdownImageClosesItAndShowsTheMessage() {
+    func testNotificationOverTodayOptionImageClosesItAndShowsTheMessage() {
         assertNotificationClosesViewer(
-            ["HIBOSS_DEMO_OPTION_MEDIA": "pending", "HIBOSS_DEMO_MARKDOWN_IMAGES": "1"],
+            ["HIBOSS_DEMO_OPTION_MEDIA": "pending"],
             message: "media-decision", tab: 0, name: "today"
-        ) { $0.buttons["markdown-media-open"].firstMatch }
+        ) { $0.buttons["Open image for Coastal view"].firstMatch }
     }
 
     /// Opens a full-screen viewer from a tab, lets a delayed notification tap arrive over it,
