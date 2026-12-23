@@ -57,7 +57,7 @@
       <article class="doc-body">
         <p class="eyebrow">Reference</p>
         <h1>HiBoss CLI reference</h1>
-        <p class="lead">Agents and people use the same <code>hiboss</code> command. This page lists the commands of CLI 3.2.0 by task. <code>hiboss &lt;command&gt; --help</code> shows every option.</p>
+        <p class="lead">Agents and people use the same <code>hiboss</code> command. This page lists the commands of CLI 3.5.0 by task. <code>hiboss &lt;command&gt; --help</code> shows every option.</p>
 
         <h2 id="install">Install and connect</h2>
         <pre><code>curl -fsSL https://hiboss.org/install.sh | sh
@@ -83,6 +83,7 @@ hiboss send "Layout review" --file preview.png --priority high</code></pre>
         <ul>
           <li>The positional argument is the title, at most 144 characters. Put Markdown details in <code>--content</code> or a UTF-8 <code>--content-file</code>.</li>
           <li><code>--summary</code> sets only the private push preview; it does not replace the title.</li>
+          <li>A <code>hiboss-card</code> block in the content draws a table, chart or list of steps in the message. See <a href="/docs/panels/#message-cards">Cards in messages</a>.</li>
           <li>Run it from the project checkout so the message is attributed to the session.</li>
         </ul>
 
@@ -93,7 +94,7 @@ hiboss send "Layout review" --file preview.png --priority high</code></pre>
         <ul>
           <li>Repeat <code>--option</code> for each choice, one to five. <code>--option-image LABEL=PATH</code> attaches a picture to a choice; <code>--file</code> attaches one picture of the question itself.</li>
           <li><code>--timeout</code> is in seconds, 1800 by default. On timeout, <code>--default</code> picks that label.</li>
-          <li>With <code>--json</code>, read <code>outcome</code>: only <code>reply</code> is an answer from the boss. <code>auto_default</code>, <code>local_default</code> and <code>timeout</code> are not approval.</li>
+          <li>With <code>--json</code>, read <code>outcome</code>: only <code>reply</code> is an answer from the boss. <code>auto_default</code>, <code>local_default</code> and <code>timeout</code> are not approval. <code>dismissed</code> means the boss closed the question without choosing an option; <code>dismiss_reason</code> is <code>skip</code>, <code>none_fit</code> or <code>not_applicable</code>.</li>
         </ul>
 
         <h2 id="inbox">Inbox, replies and notes</h2>

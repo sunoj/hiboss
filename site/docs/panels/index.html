@@ -44,9 +44,11 @@
         <ol>
           <li><a href="#publish">Publish a panel</a></li>
           <li><a href="#update">Update the readings</a></li>
+          <li><a href="#steps">Report a task's steps</a></li>
           <li><a href="#request">Attach a questionnaire</a></li>
           <li><a href="#answers">Handle the answer</a></li>
           <li><a href="#finish">Finish the task</a></li>
+          <li><a href="#message-cards">Cards in messages</a></li>
         </ol>
       </nav>
       <article class="doc-body">
@@ -76,6 +78,24 @@ hiboss panel publish transfer.json</code></pre>
         <p>Choose <code>--renew-for 600</code> to keep the panel in Watching for ten minutes after the
           accepted update. Use <code>--keep-deadline</code> to preserve the existing deadline.</p>
 
+        <h2 id="steps">Report a task's steps</h2>
+        <p>For work with three or more steps, start from <code>task-progress</code>. The card shows each
+          step, what the running one is doing, the time taken and a log.</p>
+        <pre><code>hiboss panel example task-progress &gt; card.json
+hiboss panel validate card.json
+hiboss panel publish card.json</code></pre>
+        <p>Before publishing, set <code>title</code>, <code>taskKey</code>, the steps in
+          <code>items</code> and <code>startedAt</code>. If some steps are already done, set
+          <code>fraction</code> to their share, such as 0.25 for one of four. When a step changes, send every step and log entry
+          again: arrays are replaced, and the CLI recounts the completed steps.</p>
+        <pre><code>hiboss panel update PANEL_ID --renew-for 3600 --file task.json</code></pre>
+        <p>A step's <code>status</code> is <code>Pending</code>, <code>In progress</code>,
+          <code>Blocked</code> or <code>Done</code>. Give the running step a short <code>activity</code> and
+          a blocked one a <code>note</code>. Set <code>endedAt</code> in the last update to stop the clock,
+          then finish the panel.</p>
+        <p>With CLI 3.5.0 or later, the guidance installed by <code>hiboss setup agents</code> asks agents to
+          do this on their own. The card needs HiBoss Island 1.12.0 or iOS build 69, or later.</p>
+
         <h2 id="request">Attach a questionnaire</h2>
         <p>For one decision, use <a href="/docs/cli/#ask">hiboss ask</a>. For several fields, start with the
           repository example <code>panel-runtime/fixtures/questionnaire-intake.json</code>. Save your
@@ -99,6 +119,17 @@ hiboss panel publish transfer.json</code></pre>
           questionnaires before ending the task. To withdraw unanswered forms when finishing, add
           <code>--withdraw-requests</code> with a reason.</p>
         <pre><code>hiboss panel complete PANEL_ID --title "Transfer verified"</code></pre>
+
+        <h2 id="message-cards">Cards in messages</h2>
+        <p>A message can carry up to four cards. Put a fenced block with the info string
+          <code>hiboss-card</code> in <code>hiboss send --content</code> or <code>--content-file</code>:</p>
+        <pre><code>```hiboss-card
+{"catalogVersion": 4, "spec": …, "state": …}
+```</code></pre>
+        <p>Take <code>spec</code> and the state from a panel example, such as
+          <code>hiboss panel example agent-task</code>. A message card is a snapshot: leave out
+          <code>spec.tile</code>, and use no <code>null</code> in <code>state</code>. The server refuses an
+          invalid card and names the field.</p>
       </article>
     </div>
   </main>
