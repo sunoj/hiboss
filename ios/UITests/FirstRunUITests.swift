@@ -58,7 +58,7 @@ final class FirstRunUITests: XCTestCase {
 
         let exit = app.buttons["demo-exit"]
         XCTAssertTrue(exit.appears(timeout: 10), "The demo shows Exit on every screen")
-        XCTAssertTrue(app.buttons["today-working-sess-deploy"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["today-working-direct"].appears(timeout: 10))
         app.tabBars.buttons.element(boundBy: 1).tap()
         XCTAssertTrue(exit.isHittable)
         captureDemoScreenshot(app, name: "first-run-demo-sessions", test: self)
@@ -161,6 +161,6 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertFalse(app.buttons["demo-exit"].exists)
         XCTAssertFalse(app.tabBars.firstMatch.exists)
         XCTAssertFalse(app.buttons["today-settings"].exists)
-        XCTAssertFalse(app.buttons["today-working-sess-deploy"].exists)
+        XCTAssertFalse(app.buttons["today-working-direct"].exists)
     }
 }

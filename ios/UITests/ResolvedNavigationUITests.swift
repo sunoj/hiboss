@@ -48,6 +48,11 @@ final class HomeAttentionUITests: XCTestCase {
 
     func testPopulatedDemoShowsAttentionCount() {
         XCTAssertTrue(app.staticTexts["4 need you"].appears(timeout: 10))
+        XCTAssertTrue(app.staticTexts["1 working"].exists, "waiting sessions are not counted twice")
+        XCTAssertFalse(app.buttons["today-working-sess-deploy"].exists)
+        let title = app.navigationBars["Today"].staticTexts["Today"]
+        XCTAssertLessThan(title.frame.midY, app.staticTexts["4 need you"].frame.minY)
+        XCTAssertEqual(title.frame.midY, app.buttons["today-settings"].frame.midY, accuracy: 8)
     }
 
     func testTwoChoiceDecisionCanBeAnsweredInline() {

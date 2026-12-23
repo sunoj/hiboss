@@ -27,25 +27,26 @@ final class SessionPageLayoutUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["session-reply-target"].exists)
         XCTAssertGreaterThanOrEqual(app.buttons["Attach from Box"].frame.height, 44)
         XCTAssertGreaterThanOrEqual(app.buttons["Send reply"].frame.height, 44)
-        XCTAssertGreaterThanOrEqual(visibleTranscriptFrame(app).height / app.frame.height, 0.60)
-        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
+        XCTAssertGreaterThanOrEqual(visibleTranscriptFrame(app).height / app.frame.height, 0.66)
+        XCTAssertFalse(app.tabBars.firstMatch.isHittable)
         XCTAssertFalse(app.descendants(matching: .any)["session-facts"].exists)
         app.openSessionDetails()
         XCTAssertTrue(app.staticTexts["Mac mini"].appears(timeout: 10))
     }
 
-    func testMessageHistoryAndThreadKeepTabsVisible() {
+    func testMessageHistoryAndThreadHideTabsUntilBack() {
         let app = launch(session: true)
         XCTAssertTrue(app.buttons["session-title"].appears(timeout: 10))
-        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
+        XCTAssertFalse(app.tabBars.firstMatch.isHittable)
         app.openSessionHistory()
         XCTAssertTrue(app.navigationBars["Messages"].appears(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["Box"].appears(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["Box"].isHittable)
+        XCTAssertFalse(app.tabBars.firstMatch.isHittable)
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
-        XCTAssertTrue(app.tabBars.firstMatch.isHittable)
         XCTAssertTrue(app.textFields["session-reply-draft"].isHittable)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.tabBars.buttons["Box"].appears(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Box"].isHittable)
     }
 
     func testInaccessibleSessionShowsMessagesAndNeutralNote() {

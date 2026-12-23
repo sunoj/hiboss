@@ -41,6 +41,7 @@ struct ProgressPostCard: View {
                     action: onToggleLike
                 )
             }
+            .padding(.top, -Space.xxs).padding(.bottom, -Space.s)
             if isLiking {
                 PendingStateView(title: String(localized: "Updating like…"),
                                  onSettings: openSettings)

@@ -75,7 +75,7 @@ struct DecisionTicketResolved: View {
     }
 
     private func row(_ title: String, key: String?, chosen: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 14)
+        let shape = RoundedRectangle(cornerRadius: Radius.medium, style: .continuous)
         // A timeout default is never drawn as the boss's choice: no green, no selected trait.
         let lit = chosen && settled && !resolution.isAutoDefault
         let detail = key == nil ? nil : message.metadata?.optionDescription(for: title)

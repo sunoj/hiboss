@@ -63,7 +63,7 @@ struct SessionMessagesView: View {
         .background((colorScheme == .dark ? Color.black : Theme.paper).ignoresSafeArea())
         .navigationTitle(Text(verbatim: threadTitle))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .tabBar)
+        .hidesTabsInPhoneThread()
         .toolbar { threadToolbar }
         .closesOnRouteTakeover {
             wantsHistory = false
@@ -82,7 +82,7 @@ struct SessionMessagesView: View {
         }
         .navigationDestination(isPresented: $showsHistory) {
             MessagesView(store: store, sessionID: route.id).navigationTitle("Messages")
-                .toolbar(.visible, for: .tabBar)
+                .hidesTabsInPhoneThread()
         }
     }
 

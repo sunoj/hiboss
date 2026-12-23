@@ -1,5 +1,5 @@
 // Details beneath a message's decision: who asked, where, when; routing facts collapsed.
-// Exports: MessageDetailsCard.
+// Exports: MessageDetailsCard and SessionLinkRow, the navigation row above it.
 // Dependencies: SwiftUI, HibossKit HistoryMessage, AttributeRow, MessageMeta, Theme.
 
 import HibossKit
@@ -14,6 +14,7 @@ struct MessageDetailsCard: View {
             rows.padding(.top, Space.s)
         } label: {
             Text("Details").frame(minHeight: ControlMetric.minTap, alignment: .leading)
+                .padding(.vertical, -Space.s)
         }
         .accessibilityIdentifier("message-more-information")
         .hbCard()
@@ -88,5 +89,22 @@ struct MessageDetailsCard: View {
             return nil
         }
         return value
+    }
+}
+
+/// A navigation row like Details below it: the answer controls above keep the emphasis.
+struct SessionLinkRow: View {
+    var body: some View {
+        HStack {
+            Label("Open session", systemImage: "text.alignleft")
+            Spacer(minLength: Space.xs)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.ink3).accessibilityHidden(true)
+        }
+        .foregroundStyle(Theme.ink)
+        .frame(minHeight: ControlMetric.fullWidth)
+        .padding(.horizontal, Space.m)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.large, style: .continuous))
+        .contentShape(Rectangle())
     }
 }

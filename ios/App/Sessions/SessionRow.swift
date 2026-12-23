@@ -16,6 +16,8 @@ extension TodaySession {
 struct SessionRow: View {
     let session: TodaySession
     let priority: MessagePriority?
+    /// The open question; it says more than the agent's name when the session waits on the boss.
+    var question: String?
     @Environment(\.projectSessions) private var inventory
     @Environment(\.agentAvatars) private var avatars
     @Environment(\.channelAlerts) private var channelAlerts
@@ -41,12 +43,12 @@ struct SessionRow: View {
     /// One line under the name: what the session is doing, then who is doing it.
     private var subtitle: String {
         [priority.map { String(localized: $0.localizedTitle) } ?? session.statusText,
-         agentName ?? ""]
+         question ?? agentName ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: Space.s) {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: Space.s) {
             avatar
             VStack(alignment: .leading, spacing: Space.xxs) {
                 if typeSize.isAccessibilitySize {
@@ -59,7 +61,7 @@ struct SessionRow: View {
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             }
         }
-        .padding(.vertical, Space.xs)
+        .padding(.vertical, Space.xxs)
         .frame(maxWidth: .infinity, minHeight: ControlMetric.minTap, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

@@ -204,6 +204,14 @@ extension XCUIApplication {
         history.tap()
     }
 
+    /// Backs out of a thread, and any screen pushed on it, to where the tabs are.
+    func leaveSession() {
+        for _ in 0..<3 where !tabBars.firstMatch.isHittable {
+            navigationBars.buttons.firstMatch.tap()
+            _ = tabBars.buttons.firstMatch.waitForExistence(timeout: 2)
+        }
+    }
+
     /// Sessions › History › All messages: the full message list (it replaced the Messages segment).
     func openAllMessages() {
         let history = buttons["sessions-history"].firstMatch

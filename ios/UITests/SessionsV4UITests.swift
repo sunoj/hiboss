@@ -97,6 +97,7 @@ final class SessionsV4UITests: XCTestCase {
         shot(app, "\(appearance)-thread-resolved")
         app.openSessionHistory()
         XCTAssertTrue(app.navigationBars["Messages"].appears(timeout: 5))
+        app.leaveSession()
         app.tabBars.buttons["Box"].tap()
         XCTAssertTrue(app.buttons["box-item-demo-agent-text"].appears(timeout: 10))
         let title = app.navigationBars["Box"].staticTexts["Box"]
@@ -277,7 +278,7 @@ final class SessionsV4UITests: XCTestCase {
         let timing = app.scrollViews["decision-detail"].descendants(matching: .any)
             .matching(identifier: "decision-timing-c5").firstMatch
         for _ in 0..<8 where !timing.isHittable { app.swipeUp() }
-        XCTAssertTrue(timing.label.contains("That is not approval."))
+        XCTAssertTrue(timing.label.contains("This is not an approval."))
         let open = app.buttons["Open session"]
         for _ in 0..<8 where !open.isHittable { app.swipeUp() }
         open.tap()

@@ -69,12 +69,14 @@ struct HomeContent: View {
             connected: !connectionLost && inbox.connectionState == .connected)
         let firstRun = allClear && inbox.didLoad && inbox.history.isEmpty
             && panels.tiles.isEmpty && inventory.isEmpty
-        let results = !today.working.isEmpty || !today.delivered.isEmpty
+        let working = today.sessionDirectory.working.count
+        let results = working > 0 || !today.delivered.isEmpty
         return VStack(spacing: 20) {
             VStack(alignment: .leading, spacing: 10) {
-                TodayHeader(requestCount: attention.count, working: today.working.count,
+                TodayHeader(requestCount: attention.count, working: working,
                             allClear: allClear, firstRun: firstRun,
-                            checking: !blocksCoverage && attention.count == 0 && expired.isEmpty && !allClear)
+                            checking: !blocksCoverage && attention.count == 0 && expired.isEmpty && !allClear,
+                            showsTitle: isSplit)
                 connectionRow
                 if firstRun { TodayWelcome(onSettings: openSettings) }
                 decisions(attention, expired: expired, allClear: allClear, firstRun: firstRun)

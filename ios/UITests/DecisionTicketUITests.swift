@@ -45,7 +45,7 @@ final class DecisionTicketUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Conversation"].exists)
         XCTAssertFalse(app.staticTexts["Recent peers"].exists)
         XCTAssertFalse(app.staticTexts["Mac mini"].exists)
-        assertTabsVisible(app, in: window, folded: folded)
+        assertTabsOnlyOnRail(app, in: window, folded: folded)
 
         app.buttons["session-title"].tap()
         XCTAssertTrue(app.staticTexts["Mac mini"].appears(timeout: 5))
@@ -118,7 +118,7 @@ final class DecisionTicketUITests: XCTestCase {
         return app
     }
 
-    private func assertTabsVisible(_ app: XCUIApplication, in window: CGRect, folded: Bool) {
+    private func assertTabsOnlyOnRail(_ app: XCUIApplication, in window: CGRect, folded: Bool) {
         if folded {
             // The Duo exposes individual rail tabs rather than a UITabBar accessibility element.
             for title in ["Box", "Progress"] {
@@ -127,8 +127,7 @@ final class DecisionTicketUITests: XCTestCase {
                 XCTAssertGreaterThan(tab.frame.midX, window.maxX - 96)
             }
         } else {
-            XCTAssertTrue(app.tabBars.buttons["Box"].isHittable)
-            XCTAssertTrue(app.tabBars.buttons["Progress"].isHittable)
+            XCTAssertFalse(app.tabBars.firstMatch.isHittable, "a phone thread gives the tabs' space to its composer")
         }
     }
 }

@@ -12,11 +12,14 @@ struct TodayResults: View {
     let open: (TodayResultRoute) -> Void
     @State private var expanded = false
 
+    /// A session waiting on the boss is already a card above, so it is not listed as working too.
+    private var working: [TodaySession] { snapshot.sessionDirectory.working }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xl) {
-            if !snapshot.working.isEmpty {
-                section(Text("Working"), count: snapshot.working.count) {
-                    ForEach(Array(snapshot.working.prefix(expanded ? .max : limit).enumerated()), id: \.element.id) { index, session in
+            if !working.isEmpty {
+                section(Text("Working"), count: working.count) {
+                    ForEach(Array(working.prefix(expanded ? .max : limit).enumerated()), id: \.element.id) { index, session in
                         if index > 0 { rowDivider }
                         Button {
                             open(.session(SessionRoute(id: session.id, label: session.projectLabel)))
@@ -26,10 +29,10 @@ struct TodayResults: View {
                         .buttonStyle(TodayRowButtonStyle())
                         .accessibilityIdentifier("today-working-\(session.id)")
                     }
-                    if !expanded && snapshot.working.count > limit {
+                    if !expanded && working.count > limit {
                         rowDivider
                         Button { expanded = true } label: {
-                            Text("Show \(String(snapshot.working.count - limit)) more")
+                            Text("Show \(String(working.count - limit)) more")
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 .padding(.horizontal, 16)

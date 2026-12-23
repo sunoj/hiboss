@@ -87,6 +87,7 @@ struct ResolvedDecisionsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
     }
 
     /// Prefer the reply's time — that's when the decision was handled.

@@ -154,10 +154,10 @@ final class SessionBubblesUITests: XCTestCase {
         XCTAssertTrue(card.appears(timeout: 10))
         let ticket = app.descendants(matching: .any)["transcript-decision-c3"]
         XCTAssertEqual(ticket.staticTexts.matching(identifier: "No deadline").count, 1)
-        let timing = app.descendants(matching: .any)["decision-timing-c3"]
         card.tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
-        XCTAssertEqual(timing.label.components(separatedBy: "No deadline").count - 1, 1)
+        let detail = app.scrollViews["decision-detail"]
+        XCTAssertEqual(detail.staticTexts.matching(identifier: "No deadline").count, 1)
     }
 
     func testResolvedDetailHasNoDefaultLine() {

@@ -139,6 +139,8 @@ struct BoxTile: View {
 struct BoxThumbnail: View {
     let item: BoxItem
     @ObservedObject var media: BoxMediaStore
+    /// A collection cover cell is too short for a duration or a file extension under the symbol.
+    var symbolOnly = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -157,16 +159,16 @@ struct BoxThumbnail: View {
                     }
                 } else {
                     VStack(spacing: Space.xxs) {
-                        Image(systemName: item.symbol).font(.title2)
-                        if item.kind == .file {
+                        Image(systemName: item.symbol).font(symbolOnly ? .footnote : .title2)
+                        if item.kind == .file && !symbolOnly {
                             Text(verbatim: item.fileExtension).font(.caption2).lineLimit(1)
                         }
                     }.foregroundStyle(Theme.ink2)
                 }
                 if item.kind == .video {
                     VStack {
-                        Image(systemName: "play.circle.fill").font(.title2)
-                        if let duration = item.durationLabel {
+                        Image(systemName: "play.circle.fill").font(symbolOnly ? .footnote : .title2)
+                        if !symbolOnly, let duration = item.durationLabel {
                             Text(verbatim: duration).font(.caption)
                         }
                     }.padding(Space.xxs)

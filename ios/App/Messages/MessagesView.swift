@@ -52,6 +52,7 @@ struct MessagesView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !messages.isEmpty {
                 ListRefreshNotice(isRefreshing: !store.didLoad || store.isRefreshing, error: store.loadError,

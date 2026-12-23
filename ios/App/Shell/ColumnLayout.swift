@@ -182,3 +182,17 @@ private struct ColumnInsetCorrector: UIViewRepresentable {
         }
     }
 }
+
+/// A thread on a phone gives the bottom of the screen to its composer, as Messages does; Back brings
+/// the tabs again. A side rail takes no height and a split has no Back, so those keep their tabs.
+private struct PhoneThreadTabs: ViewModifier {
+    @Environment(\.boxGridLayout) private var layout
+
+    func body(content: Content) -> some View {
+        content.toolbar(layout == .phone ? .hidden : .visible, for: .tabBar)
+    }
+}
+
+extension View {
+    func hidesTabsInPhoneThread() -> some View { modifier(PhoneThreadTabs()) }
+}

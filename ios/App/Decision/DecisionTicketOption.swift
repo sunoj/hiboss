@@ -11,10 +11,13 @@ struct DecisionTicketOption: View {
     let submitting: Bool
     var compactTile = false
     let onChoose: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Button(action: onChoose) {
-            HStack(spacing: 10) {
+            HStack(alignment: textSize.isAccessibilitySize ? .top : .center, spacing: 10) {
                 if compactTile {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
@@ -37,8 +40,8 @@ struct DecisionTicketOption: View {
             .padding(.horizontal, 12).padding(.vertical, 8)
             .frame(minHeight: 58, maxHeight: .infinity)
             .foregroundStyle(Theme.ink)
-            .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.22)) }
+            .background(fill, in: shape)
+            .overlay { shape.strokeBorder(.primary.opacity(0.22)) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -46,6 +49,14 @@ struct DecisionTicketOption: View {
         .accessibilityLabel(Text(verbatim: [key, option, detail].compactMap { $0 }.joined(separator: ". ")))
         .accessibilityValue(isDefault ? Text("Default") : Text(verbatim: ""))
         .accessibilityHint(isDefault ? Text("Selected automatically when time runs out") : Text(verbatim: ""))
+    }
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Radius.medium, style: .continuous) }
+
+    /// A choice that can be tapped stands on its own surface; a grey wash would read as disabled.
+    private var fill: Color {
+        guard isEnabled else { return Theme.surface2 }
+        return colorScheme == .dark ? Color.white.opacity(0.08) : Theme.surface
     }
 
     private var title: some View {

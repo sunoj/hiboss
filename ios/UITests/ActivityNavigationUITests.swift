@@ -24,6 +24,14 @@ final class ActivityNavigationUITests: AppUITestCase {
         }
     }
 
+    func testSessionWaitingOnTheBossShowsItsQuestion() {
+        launch()
+        app.tabBars.buttons["Sessions"].tap()
+        let row = app.buttons["activity-session-sess-deploy"]
+        XCTAssertTrue(row.appears(timeout: 8))
+        XCTAssertTrue(row.label.contains("Which release banner grid should ship"), row.label)
+    }
+
     func testPinnedSessionSurvivesRelaunchAndReturnsToItsGroup() {
         launch()
         app.tabBars.buttons["Sessions"].tap()
@@ -75,9 +83,10 @@ final class ActivityNavigationUITests: AppUITestCase {
         session.tap()
         XCTAssertTrue(app.buttons["session-title"].appears(timeout: 5))
         XCTAssertFalse(app.staticTexts["message-question"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Box"].isHittable)
+        XCTAssertFalse(app.tabBars.firstMatch.isHittable, "the thread takes the tabs' space")
         screenshot("home-direct-transcript")
         app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.tabBars.buttons["Today"].appears(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
         XCTAssertTrue(row.appears(timeout: 5))
     }

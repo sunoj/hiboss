@@ -31,7 +31,8 @@ struct HomeView: View {
             .accessibilityHidden(pushedDecision.wrappedValue != nil)
             .background(Theme.paper)
             .measuresSideRail($drawsRail)
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(showsDecisionInline ? Text(verbatim: "") : Text("Today"))
+            .toolbarTitleDisplayMode(showsDecisionInline ? .inline : .inlineLarge)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     TodayConnectionGlyph(inbox: inbox, onRail: drawsRail, openSettings: openSettings)

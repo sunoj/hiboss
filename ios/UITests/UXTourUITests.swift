@@ -213,7 +213,11 @@ final class UXTourUITests: AppUITestCase {
     }
 
     private func openFirstRow(prefix: String, name: String, index: Int) {
-        let row = app.cells.firstMatch.exists ? app.cells.firstMatch : app.collectionViews.buttons.firstMatch
+        // The Sessions list opens with a count row, so a session is found by its identifier.
+        let session = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'activity-session-'")).firstMatch
+        let cell = app.cells.firstMatch
+        let row = name == "sessions" ? session : cell.exists ? cell : app.collectionViews.buttons.firstMatch
         guard row.appears(timeout: 4), row.isHittable else { return }
         row.tap()
         settle()

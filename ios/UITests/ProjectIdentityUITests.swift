@@ -68,7 +68,7 @@ final class ProjectIdentityUITests: XCTestCase {
         let payments = app.buttons["activity-session-sess-pay"]
         XCTAssertTrue(payments.label.contains("payments-hotfix"))
         XCTAssertTrue(payments.label.contains("fix/gateway-retry"))
-        XCTAssertTrue(payments.label.contains("worker-payments"))
+        XCTAssertTrue(payments.label.contains("The payment gateway timed out"))
         shot(app, "\(appearance)-sessions")
         app.openAllMessages()
         shot(app, "\(appearance)-messages")

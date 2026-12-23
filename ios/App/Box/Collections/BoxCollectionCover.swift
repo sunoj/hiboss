@@ -7,13 +7,14 @@ struct BoxCollectionCover: View {
     let id: String
     let api: (any BoxServing)?
     @ObservedObject var media: BoxMediaStore
+    var symbolOnly = false
     @State private var item: BoxItem?
     @State private var error: String?
     @State private var retry = 0
 
     var body: some View {
         Group {
-            if let item { BoxThumbnail(item: item, media: media) }
+            if let item { BoxThumbnail(item: item, media: media, symbolOnly: symbolOnly) }
             else if let error {
                 VStack {
                     Text(verbatim: error).font(.caption)
@@ -57,9 +58,10 @@ struct BoxCollectionMosaic: View {
                     ForEach(ids, id: \.self) { id in
                         Group {
                             if let item = store.items.first(where: { $0.id == id }) {
-                                BoxThumbnail(item: item, media: media)
+                                BoxThumbnail(item: item, media: media, symbolOnly: rows > 1)
                             } else {
-                                BoxCollectionCover(id: id, api: store.api, media: media)
+                                BoxCollectionCover(id: id, api: store.api, media: media,
+                                                   symbolOnly: rows > 1)
                             }
                         }
                         .frame(height: (proxy.size.height - CGFloat(rows - 1) * 2) / CGFloat(rows))

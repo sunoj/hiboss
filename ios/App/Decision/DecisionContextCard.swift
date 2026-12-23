@@ -35,6 +35,8 @@ struct DecisionProvenance: View {
             if showsDeadline, message.isDecision, let deadline = message.expirationDate, deadline > .now {
                 CountdownText(deadline: deadline).font(.footnote).foregroundStyle(Theme.ink2)
                     .fixedSize().accessibilityIdentifier("decision-deadline")
+            } else if showsDeadline, message.isDecision, message.expirationDate == nil {
+                Text("No deadline").font(.footnote).foregroundStyle(Theme.ink2).fixedSize()
             }
         }
         .accessibilityIdentifier("decision-provenance")

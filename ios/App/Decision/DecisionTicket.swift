@@ -79,6 +79,7 @@ struct DecisionTicket: View {
                 AskDismissMenu(message: message, store: store)
                     .disabled(today?.locked == true)
                     .id(message.id)
+                    .padding(.top, -Space.xs).padding(.bottom, -Space.s)
             }
         }
         .padding(16)
@@ -152,6 +153,7 @@ struct DecisionTicket: View {
             .buttonStyle(.plain).foregroundStyle(Theme.link)
         }
         .frame(minHeight: 24)
+        .padding(.vertical, -Space.xs)
     }
 
     private func openDetails() {

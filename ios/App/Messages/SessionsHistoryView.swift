@@ -48,6 +48,7 @@ struct SessionsHistoryView: View {
                 MessagesView(store: store, opensConversation: true)
             }
         }
+        .background(Theme.paper)
         .onAppear { showFirst(first, true) }
         .onChange(of: completed) { showFirst(first, true) }
         .onChange(of: first) { _, newest in showFirst(newest, false) }

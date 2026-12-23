@@ -53,8 +53,7 @@ struct DecisionCard<Header: View, Choices: View>: View {
             OptionMediaComparison(options: message.options, media: message.metadata?.optionMedia ?? [],
                                   metadata: message.metadata)
             choices
-            DecisionTimingView(timing: DecisionTiming(message: message), messageID: message.id,
-                               compact: true, showsNoDeadline: false)
+            DecisionTicketDefault(message: message, timing: DecisionTiming(message: message))
             if verificationTimedOut {
                 Text("This is taking longer than expected.").font(.footnote).foregroundStyle(Theme.ink2)
             } else if submitting != nil && !verifying {

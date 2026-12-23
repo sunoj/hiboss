@@ -1,6 +1,6 @@
-// Shared timing presentation for a pending decision: auto-default countdown or wait time.
-// Exports: DecisionTiming (pure projection) and DecisionTimingView, used by Home and detail.
-// Dependencies: SwiftUI, HibossKit HistoryMessage, CountdownText.
+// The deadline and timeout default of a pending decision, as a pure projection.
+// Exports: DecisionTiming; DecisionTicketClock and DecisionTicketDefault draw it.
+// Dependencies: SwiftUI and HibossKit HistoryMessage.
 
 import HibossKit
 import SwiftUI
@@ -34,57 +34,4 @@ struct DecisionTiming: Equatable {
         autoDefault != nil && option.trimmingCharacters(in: .whitespacesAndNewlines)
             == autoDefault?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
-
-    /// "Waiting 3 min" — a duration, not a relative date, so it reads naturally in every locale.
-    static func waitedText(since created: Date?, now: Date) -> Text {
-        guard let created else { return Text("Waiting") }
-        let seconds = max(Int(now.timeIntervalSince(created)), 0)
-        let waited = Duration.seconds(seconds).formatted(
-            .units(allowed: [.days, .hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 1)
-        )
-        return Text("Waiting \(waited)")
-    }
-}
-
-struct DecisionTimingView: View {
-    let timing: DecisionTiming
-    let messageID: MessageID
-    var compact: Bool = false
-    var showsNoDeadline: Bool = true
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if timing.deadline == nil && showsNoDeadline { Text("No deadline") }
-            if let option = timing.declaredDefault {
-                TimelineView(.everyMinute) { context in
-                    let time = timing.deadline.map { deadline in
-                        Duration.seconds(max(0, deadline.timeIntervalSince(context.date))).formatted(
-                            .units(allowed: [.hours, .minutes, .seconds], width: .abbreviated,
-                                   maximumUnitCount: 1)
-                        )
-                    } ?? String(localized: "an unspecified time")
-                    Text("No answer in \(time) picks “\(option)”. That is not approval.")
-                }
-            } else {
-                TimelineView(.everyMinute) { context in
-                    Label { DecisionTiming.waitedText(since: timing.createdAt, now: context.date) } icon: {
-                        Image(systemName: "hourglass")
-                    }
-                }
-                if let deadline = timing.expiresAt {
-                    Label {
-                        Text("Reply by \(RelativeTime.absolute(from: deadline))")
-                    } icon: {
-                        Image(systemName: "calendar.badge.clock")
-                    }
-                }
-            }
-        }
-        .font(compact ? .hbCaption : .hbCallout)
-        .foregroundStyle(Theme.ink2)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("decision-timing-\(messageID.rawValue)")
-    }
-
 }

@@ -12,7 +12,7 @@ final class HomeDecisionDetailUITests: XCTestCase {
     private static let c5Question = "发布横幅该用哪种网格：粗块还是细密编织？"
     private static let c1Question =
         "生产部署将删除 3 张历史表（orders_2023 等），不可恢复。执行迁移吗？"
-    private static let autoSelectCopy = "将选择“粗网格”。这不代表批准。"
+    private static let autoSelectCopy = "“粗网格”。这不代表批准。"
 
     private var app: XCUIApplication!
 
@@ -55,7 +55,6 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["今天"].isHittable, "a pushed decision keeps the tabs")
 
         XCTAssertTrue(timing("c5").label.contains(Self.autoSelectCopy), "detail repeats Home's timing copy")
-        XCTAssertTrue(timing("c5").label.contains("内未回答"))
         XCTAssertEqual(app.buttons["粗网格"].value as? String, "默认", "detail marks the same default")
         assertFullWidth("粗网格", "细网格")
         XCTAssertTrue(app.descendants(matching: .any)["message-more-information"].exists)
@@ -161,8 +160,8 @@ final class HomeDecisionDetailUITests: XCTestCase {
         XCTAssertFalse(timing("c3").exists)
         row.tap()
         XCTAssertTrue(app.staticTexts["message-question"].appears(timeout: 5))
-        XCTAssertTrue(timing("c3").label.contains("已等待"))
-        XCTAssertFalse(timing("c3").label.contains("自动选择"))
+        XCTAssertTrue(app.staticTexts["无截止时间"].exists, "detail states it too")
+        XCTAssertFalse(timing("c3").exists, "no default to announce")
         XCTAssertNotEqual(app.buttons["提供"].value as? String, "默认")
     }
 

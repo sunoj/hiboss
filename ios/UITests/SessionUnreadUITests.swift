@@ -33,8 +33,8 @@ final class SessionUnreadUITests: XCTestCase {
         XCTAssertTrue(row.label.contains("Unread"))
         shot(app, "sessions-ax")
         app.tabBars.buttons["Today"].tap()
-        for _ in 0..<5 where !app.staticTexts["Working now"].isHittable { app.swipeUp() }
-        XCTAssertTrue(app.staticTexts["Working now"].exists)
+        for _ in 0..<5 where !app.buttons["today-working-read-working"].isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["today-working-read-working"].exists)
         shot(app, "today-ax")
     }
 
@@ -63,8 +63,8 @@ final class SessionUnreadUITests: XCTestCase {
         XCTAssertFalse(app.buttons["activity-session-read-idle"].label.contains("Unread"))
         shot(app, "sessions-\(appearance)")
         app.tabBars.buttons["Today"].tap()
-        for _ in 0..<5 where !app.staticTexts["Working now"].isHittable { app.swipeUp() }
-        XCTAssertTrue(app.staticTexts["Working now"].exists)
+        for _ in 0..<5 where !app.buttons["today-working-read-working"].isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["today-working-read-working"].exists)
         shot(app, "today-\(appearance)")
     }
 

@@ -102,14 +102,16 @@ struct MessageDetailView: View {
 
     @ViewBuilder private func sessionLink(for message: HistoryMessage) -> some View {
         if let session = sessionRoute(for: message) {
-            let label = Label("Open session", systemImage: "text.alignleft")
-            if openedFromTranscript {
-                Button { dismiss() } label: { label }.hbButton(.secondary)
-            } else if let openSession {
-                Button { openSession(session) } label: { label }.hbButton(.secondary)
-            } else {
-                NavigationLink(value: session) { label }.hbButton(.secondary)
+            Group {
+                if openedFromTranscript {
+                    Button { dismiss() } label: { SessionLinkRow() }
+                } else if let openSession {
+                    Button { openSession(session) } label: { SessionLinkRow() }
+                } else {
+                    NavigationLink(value: session) { SessionLinkRow() }
+                }
             }
+            .buttonStyle(.plain)
         }
     }
 
@@ -167,8 +169,7 @@ struct MessageDetailView: View {
                 }
             }
             // Under the choices, as on Today: what no answer leads to, in one plain line.
-            DecisionTimingView(timing: timing, messageID: message.id)
-                .font(.footnote).foregroundStyle(Theme.ink2)
+            DecisionTicketDefault(message: message, timing: timing)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if message.metadata?.form == nil {
                 replyField(for: message)

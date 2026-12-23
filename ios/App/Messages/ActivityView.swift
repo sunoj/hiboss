@@ -81,7 +81,7 @@ struct ActivityView: View {
             }
         }
         .navigationTitle("Sessions")
-        .navigationBarTitleDisplayMode(.large)
+        .toolbarTitleDisplayMode(besideDetail ? .automatic : .inlineLarge)
         .background(Theme.paper)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -109,10 +109,11 @@ struct ActivityView: View {
                 ForEach(shown) { session in
                     RouteLink(value: session.route) {
                         if let summary = session.summary {
-                            let priority = decisions.first {
+                            let decision = decisions.first {
                                 SessionGrouping.sessionKey(for: $0.message) == session.id
-                            }?.message.priorityValue
-                            SessionRow(session: summary, priority: priority)
+                            }?.message
+                            SessionRow(session: summary, priority: decision?.priorityValue,
+                                       question: decision?.messageText.title)
                         } else {
                             Label { Text(verbatim: session.pin.label) } icon: { Image(systemName: "pin.fill") }
                                 .frame(minHeight: ControlMetric.minTap)
@@ -193,6 +194,9 @@ struct ActivityView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .listSectionSpacing(Space.l)
+            .contentMargins(.top, 0, for: .scrollContent)
             .overlay {
                 if !search.isEmpty, matchingMessages.isEmpty,
                    !groups.all.contains(where: matchesSearch) {
@@ -208,7 +212,7 @@ struct ActivityView: View {
     }
 
     private func summary(_ directory: SessionDirectory) -> some View {
-        HStack(spacing: Space.xs) {
+        HStack(spacing: Space.xxs) {
             Text(verbatim: (directory.needsYou.count + directory.working.count).formatted())
             Text("Active")
             Text(verbatim: "·")

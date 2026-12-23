@@ -12,7 +12,7 @@ import XCTest
 final class StableSurfaceRenderTests: XCTestCase {
     func testWorkingCountUsesSecondaryInk() throws {
         let header = TodayHeader(requestCount: 0, working: 1, allClear: true,
-                                 firstRun: false, checking: false)
+                                 firstRun: false, checking: false, showsTitle: true)
         let renderer = ImageRenderer(content: header.environment(\.colorScheme, .light))
         renderer.proposedSize = ProposedViewSize(width: 390, height: nil)
         let image = try XCTUnwrap(renderer.cgImage)
@@ -100,9 +100,9 @@ final class StableSurfaceRenderTests: XCTestCase {
 
     func testTodaySummaryHasOneLineInANarrowWindow() async {
         let loaded = TodayHeader(requestCount: 3, working: 4, allClear: false,
-                                 firstRun: false, checking: false)
+                                 firstRun: false, checking: false, showsTitle: true)
         let checking = TodayHeader(requestCount: 0, working: 4, allClear: false,
-                                   firstRun: false, checking: true)
+                                   firstRun: false, checking: true, showsTitle: true)
         let settled = await height(loaded, width: 220)
         let pending = await height(checking, width: 220)
         XCTAssertEqual(pending, settled, accuracy: 1)
