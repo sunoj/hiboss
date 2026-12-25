@@ -57,6 +57,7 @@ final class SessionCommandsUITests: XCTestCase {
         app.buttons["send-session-note"].tap()
         XCTAssertTrue(app.staticTexts["This session no longer offers this command."].appears(timeout: 10))
         XCTAssertEqual(field.value as? String, "/return")
+        XCTAssertFalse(app.buttons["send-session-note"].isEnabled, "a refused command is not sent as a note")
     }
 
     func testSessionWithoutCommandsSendsTheTextAsANote() {
@@ -65,7 +66,9 @@ final class SessionCommandsUITests: XCTestCase {
         field.tap()
         field.typeText("/return")
         XCTAssertFalse(app.buttons["session-command-return"].exists)
+        XCTAssertTrue(app.staticTexts["session-command-unknown"].exists)
         XCTAssertEqual(app.buttons["send-session-note"].label, "Send note")
+        XCTAssertTrue(app.buttons["send-session-note"].isEnabled)
     }
 
     private func launch(_ extra: [String: String] = [:], appearance: String = "Light") -> XCUIApplication {

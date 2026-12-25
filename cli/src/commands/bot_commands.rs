@@ -1,10 +1,10 @@
 // The session a command bot offers its commands in, and the program it runs for each one.
-// Exports BotSession, answer, parse_program and parse_name for the bot command.
+// Exports BotSession, answer, answer_waiting, parse_program and parse_name for the bot command.
 // Dependencies: boss_command (verified commands, run-once record), HiBossClient, session state.
 
 use super::bot::{BotArgs, handle_message, run_handler};
 use crate::{
-    boss_command::{Claim, SignedCommand, claim},
+    boss_command::{Claim, SignedCommand, claim, signed_command},
     client::HiBossClient,
     helpers::short_id,
     session,
@@ -25,12 +25,12 @@ impl BotSession {
         }
         let commands = described(args)?;
         let slot = format!("bot-session-{}", args.name);
-        let stored = session::read_state(&slot).map(|id| id.trim().to_owned()).filter(|id| !id.is_empty());
+        let stored = session::read_profile_state(&slot).map(|id| id.trim().to_owned()).filter(|id| !id.is_empty());
         let id = stored.unwrap_or_else(super::hook_helpers::generate_session_id);
         let label = format!("{}/{}", session::project_name(), args.name);
         client.register_session(&id, None, Some(&session::project_dir()), Some(&label), Some("waiting"), None,
             Some(&commands)).await?;
-        session::write_state(&slot, &id)?;
+        session::write_profile_state(&slot, &id)?;
         eprintln!("Session {id} ({label}) offers {} command(s)", args.command.len());
         Ok(Self { id })
     }
@@ -58,12 +58,28 @@ fn program<'a>(args: &'a BotArgs, name: &str) -> Option<&'a str> {
     args.command.iter().find(|(known, _)| known == name).map(|(_, program)| program.as_str())
 }
 
+/// Commands sent while no stream was open: before the bot started, or between two streams. Only
+/// signed commands are taken from the backlog; `claim` drops one that also arrives on the stream.
+pub(super) async fn answer_waiting(args: &BotArgs, bot: &BotSession, client: &HiBossClient) {
+    let listed = client.list_messages(true, false, 100, None, None, None, None, Some("boss_to_agent"), Some(&bot.id),
+        None, None).await;
+    let waiting = match listed {
+        Ok(response) => response.messages,
+        Err(error) => return eprintln!("Waiting commands could not be read: {error}"),
+    };
+    for message in waiting.iter().rev() {
+        if let Some(command) = signed_command(message) {
+            answer(args, Some(&bot.id), None, client, message, &command).await;
+        }
+    }
+}
+
 /// Runs one command at most once on this machine and replies under it.
 pub(super) async fn answer(
-    args: &BotArgs, bot: Option<&BotSession>, handler: Option<&str>, client: &HiBossClient, message: &Message,
+    args: &BotArgs, bot: Option<&str>, handler: Option<&str>, client: &HiBossClient, message: &Message,
     command: &SignedCommand,
 ) {
-    let session = bot.map(|bot| bot.id.clone()).or_else(session::read_session_id);
+    let session = bot.map(str::to_owned).or_else(session::read_session_id);
     if session.as_ref() != Some(&command.session_id) {
         return;
     }

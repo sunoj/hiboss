@@ -3,6 +3,7 @@
 // Sends fixed fields only, never a body.
 // Exports Inbox, Probe, deliver, wake_notice, wake_for_unread_spool; deps: serde_json, sockets.
 
+use crate::helpers::plain_id;
 use crate::session;
 use serde_json::Value;
 use std::io;
@@ -251,13 +252,6 @@ pub(crate) async fn wake_for_unread_spool(inbox: &Inbox, session_id: Option<&str
         Some((id, notice)) => settle(inbox.push(notice).await, &id),
         None => false,
     }
-}
-
-/// Message ids are server-generated; anything else is not interpolated into the notice.
-fn plain_id(id: &str) -> Option<&str> {
-    let plain = !id.is_empty() && id.len() <= 64
-        && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
-    plain.then_some(id)
 }
 
 #[cfg(test)]

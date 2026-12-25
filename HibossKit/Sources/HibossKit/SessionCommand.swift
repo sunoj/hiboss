@@ -63,8 +63,8 @@ public struct SessionCommandInvocation: Equatable, Sendable {
 
     public var lacksRequiredInput: Bool { command.input?.isRequired == true && args.isEmpty }
 
-    /// The message text the signature covers and the agent reads.
-    var body: String { args.isEmpty ? "/\(command.name)" : "/\(command.name) \(args)" }
+    /// The message text the signature covers and the agent reads; it identifies the invocation.
+    public var body: String { args.isEmpty ? "/\(command.name)" : "/\(command.name) \(args)" }
 }
 
 public enum SessionCommandError: Error, Equatable, Sendable {

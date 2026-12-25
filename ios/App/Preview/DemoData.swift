@@ -21,6 +21,7 @@ final class DemoBossAPI: BossServing, RequiredInputServing, SessionStreamServing
     var messages: [HistoryMessage]
     var sessionFetchCount = 0
     var sessionNotes: [String: [SessionNote]] = [:]
+    var refusedCommand: String?
 
     init() {
         messages = ProcessInfo.processInfo.environment["HIBOSS_DEMO_TEXT_ASK"] == "1"

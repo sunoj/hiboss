@@ -114,7 +114,29 @@ describe('sending a command', () => {
   it('never accepts a client without a signing key, or a viewer', async () => {
     const payload = { name: 'ai', args: 'text', signed_message: await sign('ai', 'text') };
     expect((await testRequest('POST', url(), headers('command-bearer'), payload)).status).toBe(403);
-    expect((await testRequest('POST', url(), headers('command-viewer'), payload)).status).toBe(403);
+    const viewer = await testRequest('POST', url(), headers('command-viewer'), payload);
+    expect([viewer.status, await viewer.text()]).toEqual([403, 'viewer cannot send commands']);
+  });
+
+  it('refuses a webhook integration, a revoked key, and a list for another agent\'s session', async () => {
+    const kind = (value: string) => env.DB.prepare('UPDATE api_keys SET kind = ? WHERE id = ?').bind(value, getTestAgentId()).run();
+    const before = await env.DB.prepare('SELECT kind FROM api_keys WHERE id = ?').bind(getTestAgentId()).first<{ kind: string }>();
+    await kind('integration');
+    expect((await invoke('return', '')).status).toBe(409);
+    await kind(before!.kind);
+    await env.DB.prepare("UPDATE boss_signing_keys SET revoked_at = datetime('now') WHERE id = 'command-key'").run();
+    expect((await invoke('return', '')).status).toBe(403);
+    await env.DB.prepare("UPDATE boss_signing_keys SET revoked_at = NULL WHERE id = 'command-key'").run();
+    const stolen = await testRequest('POST', 'http://localhost/api/sessions', headers('other-command-key'), { id: SESSION, commands: [] });
+    expect(stolen.status).toBe(409);
+    expect(await listed()).toEqual(COMMANDS);
+  });
+
+  it('stores two concurrent sends of one signed id once', async () => {
+    const id = crypto.randomUUID();
+    const answers = await Promise.all([invoke('return', '', { id }), invoke('return', '', { id })]);
+    const rows = await Promise.all(answers.map(async (answer) => (await answer.json() as Stored).id));
+    expect(new Set(rows).size).toBe(1);
   });
 
   it('keeps command and reply signatures apart', async () => {

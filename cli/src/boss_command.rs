@@ -2,6 +2,7 @@
 // Exports CommandAction, SignedCommand, signed_command, claim, Claim and briefing; a message is a command only when verified.
 // Dependencies: message_security (verification), boss_pins (directory), std::fs.
 
+use crate::helpers::plain_id;
 use crate::message_security::{MessageAssurance, verify_message};
 use crate::types::Message;
 use serde::Deserialize;
@@ -58,6 +59,10 @@ impl SignedCommand {
             "" => format!("/{}", self.name),
             args => format!("/{} {args}", self.name),
         };
+        // The server chooses the row id, and the briefing prints it next to the verified text.
+        if plain_id(&message.id).is_none() {
+            return Err("signed command row id is not a plain id");
+        }
         if body != expected {
             return Err("signed command text mismatch");
         }
@@ -94,8 +99,7 @@ fn claim_in(directory: &Path, command: &SignedCommand, now: SystemTime) -> io::R
     if now.duration_since(issued).is_ok_and(|age| age > MAX_AGE) {
         return Ok(Claim::Expired);
     }
-    let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
-    if command.signed_id.is_empty() || command.signed_id.len() > 64 || !command.signed_id.chars().all(plain) {
+    if plain_id(&command.signed_id).is_none() {
         return Err(io::Error::other("the signed command id is not a plain id"));
     }
     fs::create_dir_all(directory)?;

@@ -10,6 +10,7 @@ use serde_json::Value;
 use std::error::Error;
 
 const COMMANDS_FILE: &str = ".hiboss/commands.json";
+const MAX_COMMANDS_FILE: u64 = 64 * 1024;
 
 /// Exact plain-text body of the server's 400 for a session id registered by a different agent.
 const FOREIGN_SESSION: &str = "session does not belong to calling agent";
@@ -34,7 +35,9 @@ fn project_commands() -> Option<Value> {
         return None;
     }
     let path = std::path::Path::new(&session::project_dir()).join(COMMANDS_FILE);
-    if !path.exists() {
+    let info = std::fs::metadata(&path).ok()?;
+    if !info.is_file() || info.len() > MAX_COMMANDS_FILE {
+        eprintln!("hiboss: {COMMANDS_FILE} is not a file of at most 64 KiB; its commands were not registered");
         return None;
     }
     super::command::read_commands(&path)

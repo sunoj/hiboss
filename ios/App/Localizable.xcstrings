@@ -56286,6 +56286,70 @@
           }
         }
       }
+    },
+    "Not a command of this session. It will be sent as a note.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليس أمرًا في هذه الجلسة. سيُرسل كملاحظة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es un comando de esta sesión. Se enviará como nota."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas une commande de cette session. Le texte sera envoyé comme note."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह इस सेशन की कमांड नहीं है। इसे नोट के रूप में भेजा जाएगा।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセッションのコマンドではありません。メモとして送信されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 세션의 명령이 아닙니다. 메모로 전송됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é um comando desta sessão. Será enviado como nota."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не команда этой сессии. Текст будет отправлен как заметка."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่ใช่คำสั่งของเซสชันนี้ จะส่งเป็นโน้ต"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是这个会话的指令，会作为留言发送。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

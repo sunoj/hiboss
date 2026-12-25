@@ -118,7 +118,8 @@ fn print_pending_messages(context: &mut impl Write) -> std::io::Result<()> {
     writeln!(context, "REAL-TIME: {} new messages arrived:", pending.len())?;
     let mut ids_to_mark: Vec<&str> = Vec::new();
     for msg in &pending {
-        let body = msg["body"].as_str().unwrap_or("");
+        // Marked, so text inside a body cannot pass for a line of this notice.
+        let body = msg["body"].as_str().unwrap_or("").replace('\r', "").replace('\n', "\n  | ");
         let agent = msg["agent_name"].as_str().unwrap_or("-");
         let id = msg["id"].as_str().unwrap_or("");
         let id_short = &id[..8.min(id.len())];

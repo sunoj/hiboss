@@ -11,6 +11,7 @@ extension DemoBossAPI: SessionCommandsServing {
         return [SessionCommand(name: "return", description: "Return the current result"),
                 SessionCommand(name: "ai", description: "Ask the model about this session",
                                input: .init(hint: "Text to translate or a question", isRequired: true))]
+            .filter { $0.name != refusedCommand }
     }
 
     func sendSessionCommand(
@@ -18,6 +19,7 @@ extension DemoBossAPI: SessionCommandsServing {
     ) async throws {
         try await DemoDelay.wait("COMMAND")
         if ProcessInfo.processInfo.environment["HIBOSS_DEMO_COMMAND_FAILS"] == "1" {
+            refusedCommand = invocation.command.name
             throw SessionCommandError.notOffered
         }
         let id = MessageID(rawValue: messageID.uuidString)

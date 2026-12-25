@@ -64,8 +64,8 @@ register a list.
 
 The signed id, not the row id, identifies a command. The server stores each one once. The CLI also
 records every id it takes in `boss-keys/commands-taken/` beside its config, before it acts. A
-repeated delivery is reported as the same command, not a new one, and a bot does not run it again. A command older than 7 days is never run;
-records are kept for 9 days. If the record cannot be written, the command is not run.
+repeated delivery is reported as the same command, not a new one, and a bot does not run it again. A
+command older than 7 days is never run; records are kept for 9 days. If the record cannot be written, the command is not run.
 
 The record belongs to one machine. A command that was taken when the agent stopped is not run
 again; the boss sends it again.
@@ -76,12 +76,16 @@ again; the boss sends it again.
 array, or an object with `commands`.
 
 A project can keep a list in `.hiboss/commands.json`. The CLI registers it with every new session
-of that project. A resumed or compacted session keeps the list it has. Agents dispatched by another
-agent register none. If the server refuses the file, the session is registered without commands and
+of that project; it must be a regular file of at most 64 KiB. A resumed or compacted session keeps
+the list it has. Agents dispatched by another agent register none. If the server refuses the file, the session is registered without commands and
 the reason is printed. The file only describes commands; it cannot name a program to run.
 
 The agent reads a command in its hook output or in `hiboss inbox`: the name, the arguments, and
-that the signature was verified. It answers with `hiboss reply <id> "..."`.
+that the signature was verified. It answers with `hiboss reply <id> "..."`. In hook output every
+further line of an ordinary message starts with `|`, so its text cannot pass for a verified command.
+
+Setting a list restarts the session's running daemon, so a daemon from before a CLI upgrade does not
+refuse the commands.
 
 ## Command bots
 
@@ -92,7 +96,10 @@ hiboss boss keys --pin
 hiboss bot --name translator --command 'ai=./translate.sh' --commands-file commands.json
 ```
 
-- The bot registers its own session, `<project>/<name>`, and reuses it when it restarts.
+- The bot registers its own session, `<project>/<name>`, and reuses it when it restarts. The id is
+  kept per project, agent profile and bot name.
+- Each time its stream opens, at the start and after every reconnection, the bot also reads its
+  unread messages and runs the signed commands among them, oldest first.
 - The arguments are the program's standard input. They are never part of the shell line. Its
   output is the reply; a program that fails or prints nothing is answered with a short error.
 - `--commands-file` describes the commands and must name exactly those given with `--command`.
@@ -105,3 +112,11 @@ hiboss bot --name translator --command 'ai=./translate.sh' --commands-file comma
 
 Give a bot its own agent profile. A session stream also carries messages addressed to the whole
 agent, so a bot that shares a profile with a coding agent sees those too.
+
+## In the iOS app
+
+The composer reads the list when the session opens, when the text is `/`, and after a refusal.
+Sending the same text again after a failure repeats the same signed id. Once the field changes, the
+same text is a new command. A command the server refused stays in the field and cannot be sent as a
+note until it is edited. Text that looks like a command the session does not offer is sent as a note,
+and the composer says so first.

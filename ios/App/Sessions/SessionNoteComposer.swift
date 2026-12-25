@@ -20,6 +20,7 @@ struct SessionNoteComposer<ModePicker: View>: View {
     private var invocation: SessionCommandInvocation? { thread.commands.invocation(in: thread.noteText) }
     private var canSend: Bool {
         if let invocation { return !invocation.lacksRequiredInput && thread.images.isEmpty }
+        if thread.commands.refused != nil { return false }
         // A half-typed command name must not go out as a note.
         return thread.commands.suggestions(for: thread.noteText).isEmpty
             && (!trimmed.isEmpty || !thread.images.isEmpty)
@@ -62,6 +63,9 @@ struct SessionNoteComposer<ModePicker: View>: View {
                     .font(.caption2).foregroundStyle(Theme.ink2)
             }
         }
+            .task(id: thread.noteText == "/") {
+                if thread.noteText == "/" { await thread.loadCommands(sessionID: sessionID, api: api as? any SessionCommandsServing) }
+            }
             .onChange(of: selection) { _, items in
                 if !items.isEmpty { Task { await loadImages(items) } }
             }

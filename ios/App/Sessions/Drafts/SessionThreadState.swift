@@ -9,7 +9,7 @@ final class SessionThreadState: ObservableObject {
     @Published var replyDraft = SessionReplyDraft()
     var eligibleTargets: [SessionReplyTarget] = []
     @Published var choseNote = false
-    @Published var noteText = ""
+    @Published var noteText = "" { didSet { commands.textChanged(to: noteText) } }
     @Published var images: [SessionNoteUpload] = []
     @Published var sending = false
     @Published var sendError: String?

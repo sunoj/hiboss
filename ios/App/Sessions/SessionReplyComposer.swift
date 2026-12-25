@@ -62,7 +62,7 @@ struct SessionReplyComposer: View {
                 if id != nil { thread.choseNote = false }
             }
             .onChange(of: targets, initial: true) { thread.eligibleTargets = targets }
-            .task(id: sessionID) { await thread.loadCommands(sessionID: sessionID, api: store.api) }
+            .task(id: sessionID) { await thread.loadCommands(sessionID: sessionID, api: store.api as? any SessionCommandsServing) }
         }
     }
 

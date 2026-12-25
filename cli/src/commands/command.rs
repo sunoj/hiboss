@@ -2,6 +2,7 @@
 // Exports CommandCommand, run and read_commands; the server validates the list and names a bad field.
 // Dependencies: clap, HiBossClient session methods, session state.
 
+use super::hook_helpers::restart_daemon_if_running;
 use crate::{client::HiBossClient, session};
 use clap::Subcommand;
 use serde_json::Value;
@@ -31,6 +32,8 @@ pub async fn run(command: &CommandCommand, client: &HiBossClient) -> Result<(), 
                 .filter_map(|command| command["name"].as_str())
                 .map(|name| format!("/{name}"))
                 .collect();
+            // A daemon started before a CLI upgrade would refuse the signed command.
+            restart_daemon_if_running();
             println!("Session {id} offers: {}", names.join(" "));
         }
         CommandCommand::List => println!("{}", client.session_commands(&id).await?),

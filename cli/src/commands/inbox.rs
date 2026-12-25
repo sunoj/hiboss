@@ -166,7 +166,7 @@ fn print_message_row(message: &crate::types::Message, has_types: bool) {
     };
     let priority = message.priority.as_deref().unwrap_or("normal");
     let priority_display = color_priority(priority);
-    let body = message.body.as_deref().unwrap_or("-");
+    let body = &message.body.as_deref().unwrap_or("-").replace(['\r', '\n'], " ");
     let time_label = message.created_at.as_deref().unwrap_or("-").to_string();
     if has_types {
         let msg_type = message.message_type.as_deref().unwrap_or("text");

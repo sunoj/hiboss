@@ -86,7 +86,9 @@ pub async fn run(
                 if let Some(bot) = &bot { let _ = client.heartbeat_session(&bot.id, None, None).await; }
             }
             Some(event) = rx.recv() => {
-                if event.event_type == "message" {
+                if event.event_type == sse::OPENED {
+                    if let Some(bot) = &bot { bot_commands::answer_waiting(args, bot, client).await; }
+                } else if event.event_type == "message" {
                     match message_security::parse_verified_message(&event.data) {
                         Ok(message) => answer(args, bot.as_ref(), client, &message).await,
                         Err(error) => eprintln!("Blocked unverified message: {error}"),
@@ -105,7 +107,7 @@ pub async fn run(
 /// A signed command goes to its own program; anything else goes to `--handler`, if there is one.
 async fn answer(args: &BotArgs, bot: Option<&BotSession>, client: &HiBossClient, message: &Message) {
     match (signed_command(message), &args.handler) {
-        (Some(command), handler) => bot_commands::answer(args, bot, handler.as_deref(), client, message, &command).await,
+        (Some(command), handler) => bot_commands::answer(args, bot.map(|bot| bot.id.as_str()), handler.as_deref(), client, message, &command).await,
         (None, Some(handler)) => handle_message(handler, client, message).await,
         (None, None) => {}
     }

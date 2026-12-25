@@ -14,6 +14,7 @@ final class SessionCommandMenuTests: XCTestCase {
 
     func testChoosingKeepsDraftedTextAsTheArguments() {
         let thread = SessionThreadState()
+        thread.commands.offered = [result, ask]
         thread.choose(result)
         XCTAssertEqual(thread.noteText, "/return")
         thread.choose(ask)
@@ -22,6 +23,33 @@ final class SessionCommandMenuTests: XCTestCase {
         thread.choose(ask)
         XCTAssertEqual(thread.noteText, "/ai translate this")
         XCTAssertTrue(thread.choseNote)
+        thread.choose(result)
+        XCTAssertEqual(thread.noteText, "/return translate this")
+        thread.noteText = "/Users/me/x is broken"
+        thread.choose(ask)
+        XCTAssertEqual(thread.noteText, "/ai /Users/me/x is broken")
+    }
+
+    func testTheSameTextTypedAgainIsANewCommand() async {
+        let api = CommandService(offered: [result, ask])
+        let thread = SessionThreadState()
+        thread.commands.offered = [result, ask]
+        await api.fail(with: URLError(.networkConnectionLost))
+        for text in ["/return", "", "/return"] {
+            thread.noteText = text
+            guard let invocation = thread.commands.invocation(in: text) else { continue }
+            _ = await thread.send(invocation, sessionID: "s", api: api)
+        }
+        let ids = await api.ids
+        XCTAssertEqual(Set(ids).count, 2)
+    }
+
+    func testTextThatOnlyLooksLikeACommandIsNamed() {
+        let menu = SessionCommandMenu(offered: [result, ask])
+        for text in ["/gone", "/gone now\nplease", " /returned"] { XCTAssertTrue(menu.isUnknown(text), text) }
+        for text in ["/return", "/re", "/ai x", "/Users/me/x", "/", "either/or", ""] {
+            XCTAssertFalse(menu.isUnknown(text), text)
+        }
     }
 
     func testARetryReusesTheIDAndAChangedCommandDoesNot() async throws {
@@ -29,6 +57,7 @@ final class SessionCommandMenuTests: XCTestCase {
         let thread = SessionThreadState()
         await api.fail(with: URLError(.networkConnectionLost))
         let first = SessionCommandInvocation(command: ask, args: "one")
+        thread.commands.offered = [result, ask]
         thread.noteText = "/ai one"
         let lost = await thread.send(first, sessionID: "s", api: api)
         XCTAssertFalse(lost)
@@ -51,11 +80,15 @@ final class SessionCommandMenuTests: XCTestCase {
         let thread = SessionThreadState()
         await thread.loadCommands(sessionID: "s", api: DemoBossAPI())
         thread.commands.offered = [result, ask]
+        thread.noteText = "/return"
         await api.fail(with: SessionCommandError.notOffered)
         await api.offer([ask])
         let sent = await thread.send(.init(command: result, args: ""), sessionID: "s", api: api)
         XCTAssertFalse(sent)
         XCTAssertEqual(thread.commands.offered, [ask])
+        XCTAssertEqual(thread.commands.refused, "/return", "it must not go out as a note next")
+        thread.noteText = "/return now"
+        XCTAssertNil(thread.commands.refused)
         XCTAssertNotNil(thread.sendError)
     }
 
