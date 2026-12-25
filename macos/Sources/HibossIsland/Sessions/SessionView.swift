@@ -86,7 +86,9 @@ struct SessionView: View {
             strip
             SessionThreadView(context: context, flow: flow, reply: reply,
                 connection: isPreview ? .connected : flow.connectionState, onChoose: onChoose)
-            SessionComposer(context: context, reply: reply, onChoose: onChoose)
+            SessionComposer(context: context, reply: reply,
+                commands: isPreview ? nil : flow.sessionCommandsService,
+                onCommandSent: { flow.refreshHistoryInBackground(debounced: false) }, onChoose: onChoose)
                 .id("\(context.id)-\(identityGeneration)")
         }
         .columnTitlebarBackdrop()
