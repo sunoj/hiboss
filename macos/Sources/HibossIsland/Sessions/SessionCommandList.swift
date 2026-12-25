@@ -67,7 +67,10 @@ struct SessionCommandList: View {
                     rows.fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .onChange(of: highlighted) { reader.scrollTo(highlighted) }
+            .onChange(of: highlighted) {
+                pointer = NSEvent.mouseLocation
+                reader.scrollTo(highlighted)
+            }
         }
         .frame(maxWidth: 520, alignment: .leading)
         .background(TodayStyle.surface, in: RoundedRectangle(cornerRadius: 8))

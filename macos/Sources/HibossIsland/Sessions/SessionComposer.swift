@@ -151,18 +151,12 @@ struct SessionComposer: View {
 
 private extension SessionComposer {
     func edit(_ text: String) {
-        guard text != self.text else { return }
-        let takesCommand = SessionCommandDraft.holds(text) || message == nil
-        let wasCommand = !command.text.isEmpty
-        if takesCommand || wasCommand || command.error != nil {
-            reply.commandDrafts[context.id, default: .init()].text = takesCommand ? text : ""
-            reply.commandDrafts[context.id]?.error = nil
-        }
-        if let message {
-            target.edit(text, for: message)
-            if !takesCommand { reply.drafts[message.id] = text }
-            else if !wasCommand { reply.drafts[message.id] = nil }
-        }
+        if text != self.text { store(text) }
+    }
+
+    func store(_ text: String) {
+        reply.storeComposerText(text, sessionID: context.id, target: message?.id)
+        if let message { target.edit(text, for: message) }
     }
 
     func press(_ press: KeyPress) -> KeyPress.Result {
@@ -182,7 +176,8 @@ private extension SessionComposer {
     func choose(_ command: SessionCommand) {
         let chosen = self.command.menu.text(choosing: command, over: text)
         if message == nil { target.discard(drafts: &reply.drafts) }
-        edit(chosen)
+        // Even unchanged text is stored: a row's reply draft that reads the same becomes the command.
+        store(chosen)
         picker.closedFor = chosen
         isFocused = true
     }

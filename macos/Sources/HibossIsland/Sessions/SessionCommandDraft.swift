@@ -67,6 +67,20 @@ enum SessionComposerRoute: Equatable {
 }
 
 extension AttentionReplyState {
+    /// Keeps command text, and any text without a message to reply to, in the session's draft and
+    /// other text in the reply draft of `target`.
+    func storeComposerText(_ text: String, sessionID: String, target: MessageID?) {
+        let current = commandDrafts[sessionID]
+        let wasCommand = current?.text.isEmpty == false
+        let takesCommand = SessionCommandDraft.holds(text) || target == nil
+        if takesCommand || wasCommand || current?.error != nil {
+            commandDrafts[sessionID, default: .init()].text = takesCommand ? text : ""
+            commandDrafts[sessionID]?.error = nil
+        }
+        guard let target else { return }
+        if !takesCommand { drafts[target] = text } else if !wasCommand { drafts[target] = nil }
+    }
+
     /// Runs when the session opens, when `/` is typed and after a refusal; there is no polling loop.
     func loadCommands(sessionID: String, service: (any SessionCommandsServing)?) async {
         guard sessionID != SessionGrouping.directSessionID, let service else { return }
