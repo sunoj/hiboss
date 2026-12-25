@@ -1,6 +1,6 @@
 // Drives the session composer's command list with real key events in native windows.
 // Exports: SessionCommandWindowTests; optional light/dark PNG evidence through HIBOSS_V4_SNAPSHOTS.
-// Dependencies: XCTest, AppKit, SwiftUI, SessionCommandService and production session components.
+// Dependencies: XCTest, AppKit, SwiftUI, WindowInput, SessionCommandService and production session components.
 
 import AppKit
 import HibossKit
@@ -26,15 +26,15 @@ final class SessionCommandWindowTests: XCTestCase {
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/" }
         try await settle(host)
         try write(host, name: "session-commands-list-light")
-        press(window, .downArrow)
-        press(window, .return)
+        window.press(.downArrow)
+        window.press(.return)
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/ai " }
         try await settle(host)
         try write(host, name: "session-commands-hint-light")
         try await insert("translate this", in: window)
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/ai translate this" }
         XCTAssertEqual(reply.drafts.values.filter { !$0.isEmpty }, [], "History must not see the command")
-        try await sendShortcut(window)
+        try await window.sendShortcut()
         try await waitForCondition { refreshes == 1 }
         let sent = await service.sent
         XCTAssertEqual(sent, ["/ai translate this"])
@@ -51,14 +51,14 @@ final class SessionCommandWindowTests: XCTestCase {
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/ret" }
         try await settle(host)
         try write(host, name: "session-commands-list-dark")
-        press(window, .escape)
-        try await sendShortcut(window, expectHandled: false)
-        press(window, .return)
+        window.press(.escape)
+        try await window.sendShortcut(expectHandled: false)
+        window.press(.return)
         try await settle(host)
         XCTAssertEqual(reply.commandDrafts["session"]?.text, "/ret", "a closed list leaves Return alone")
         try await insert("urn", in: window)
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/return" }
-        try await sendShortcut(window)
+        try await window.sendShortcut()
         try await waitForCondition { reply.commandDrafts["session"]?.text == "" }
         let sent = await service.sent
         XCTAssertEqual(sent, ["/return"])
@@ -74,7 +74,7 @@ final class SessionCommandWindowTests: XCTestCase {
         let field = try XCTUnwrap(fields(host).first)
         let frame = field.convert(field.bounds, to: nil)
         // Above the field: the 12-point padding and the caption, then the list's last row.
-        click(window, at: NSPoint(x: frame.minX + 40, y: frame.maxY + 50))
+        window.click(at: NSPoint(x: frame.minX + 40, y: frame.maxY + 50))
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/ai " }
     }
 
@@ -89,14 +89,14 @@ final class SessionCommandWindowTests: XCTestCase {
         try await settle(host)
         let list = try XCTUnwrap(scrollViews(host).first { $0.frame.height < 200 })
         XCTAssertEqual(list.documentVisibleRect.minY, 0, accuracy: 1)
-        for _ in 0..<11 { press(window, .downArrow) }
+        for _ in 0..<11 { window.press(.downArrow) }
         try await waitForCondition { list.documentVisibleRect.minY > 50 }
         try await settle(host)
         try write(host, name: "session-commands-long-light")
         let field = try XCTUnwrap(fields(host).first)
         XCTAssertGreaterThanOrEqual(list.convert(list.bounds, to: nil).minY,
                                     field.convert(field.bounds, to: nil).maxY, "the list must not cover the field")
-        press(window, .return)
+        window.press(.return)
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/run-12" }
     }
 
@@ -117,7 +117,7 @@ final class SessionCommandWindowTests: XCTestCase {
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/gone" }
         host.rootView = AnyView(composer([old, new], reply, service, onChoose: choose))
         try await settle(host)
-        try await sendShortcut(window)
+        try await window.sendShortcut()
         try await waitForCondition { receipts.count == 1 && reply.commandDrafts["session"]?.text == "" }
         XCTAssertEqual(receipts.last, RecordedReply(messageID: old.id, choice: "/gone"))
 
@@ -125,13 +125,42 @@ final class SessionCommandWindowTests: XCTestCase {
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/return" }
         let newest = message("newest", at: 120)
         host.rootView = AnyView(composer([old, new, newest], reply, service, onChoose: choose))
-        try await sendShortcut(window)
+        try await window.sendShortcut()
         try await waitForCondition { reply.commandDrafts["session"]?.text == "" }
         try await type("Thanks", in: window, host)
         try await waitForCondition { reply.drafts[newest.id] == "Thanks" }
-        try await sendShortcut(window)
+        try await window.sendShortcut()
         try await waitForCondition { receipts.count == 2 }
         XCTAssertEqual(receipts.last, RecordedReply(messageID: newest.id, choice: "Thanks"))
+    }
+
+    func testARowsReplyDraftAndAPaddedCommandEachGoOutOnce() async throws {
+        let service = SessionCommandService(offered: offered)
+        let reply = AttentionReplyState()
+        var receipts: [RecordedReply] = []
+        let (window, host) = show(composer([message()], reply, service, onChoose: { text, id in
+            receipts.append(RecordedReply(messageID: id, choice: text))
+            return nil
+        }))
+        defer { window.close() }
+        try await waitForCondition { reply.commandDrafts["session"]?.menu.offered.count == 2 }
+        reply.drafts["result"] = "/return"
+        try await waitForCondition { self.fields(host).first?.stringValue == "/return" }
+        try await window.sendShortcut()
+        try await waitForCondition { receipts.count == 1 && self.fields(host).first?.stringValue == "" }
+        XCTAssertEqual(receipts, [RecordedReply(messageID: "result", choice: "/return")])
+        var sent = await service.sent
+        XCTAssertEqual(sent, [], "text typed in a message row is a reply")
+
+        try await type(" /return", in: window, host)
+        try await waitForCondition { reply.commandDrafts["session"]?.text == " /return" }
+        try await window.sendShortcut()
+        try await waitForCondition { self.fields(host).first?.stringValue == "" }
+        try await window.sendShortcut(expectHandled: false)
+        try await settle(host)
+        sent = await service.sent
+        XCTAssertEqual(sent, ["/return"])
+        XCTAssertEqual(receipts.count, 1)
     }
 
     func testAReplyDraftWhoseTargetClosedStaysReadOnlyWithCommandsOffered() async throws {
@@ -164,7 +193,7 @@ final class SessionCommandWindowTests: XCTestCase {
         try await type("/gone now", in: window, host)
         try await settle(host)
         try write(host, name: "session-commands-unknown-light")
-        try await sendShortcut(window)
+        try await window.sendShortcut()
         try await waitForCondition { receipt != nil }
         XCTAssertEqual(receipt, RecordedReply(messageID: "result", choice: "/gone now"))
         try await waitForCondition { reply.commandDrafts["session"]?.text == "" }
@@ -227,45 +256,6 @@ final class SessionCommandWindowTests: XCTestCase {
         try await waitForCondition { window.firstResponder is NSTextView }
         let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
         editor.insertText(text, replacementRange: NSRange(location: editor.string.utf16.count, length: 0))
-    }
-
-    private enum Key: UInt16 {
-        case `return` = 36, escape = 53, downArrow = 125
-        var characters: String {
-            switch self {
-            case .return: "\r"
-            case .escape: "\u{1b}"
-            case .downArrow: "\u{F701}"
-            }
-        }
-    }
-
-    private func press(_ window: NSWindow, _ key: Key) {
-        for type in [NSEvent.EventType.keyDown, .keyUp] {
-            guard let event = NSEvent.keyEvent(with: type, location: .zero,
-                modifierFlags: key == .downArrow ? [.numericPad, .function] : [],
-                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-                characters: key.characters, charactersIgnoringModifiers: key.characters, isARepeat: false,
-                keyCode: key.rawValue) else { return XCTFail("no key event") }
-            window.sendEvent(event)
-        }
-    }
-
-    private func click(_ window: NSWindow, at point: NSPoint) {
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-                eventNumber: 0, clickCount: 1, pressure: 1) else { return XCTFail("no mouse event") }
-            window.sendEvent(event)
-        }
-    }
-
-    private func sendShortcut(_ window: NSWindow, expectHandled: Bool = true) async throws {
-        let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
-            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-            characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36))
-        if expectHandled { try await waitForCondition { window.performKeyEquivalent(with: event) } }
-        else { _ = window.performKeyEquivalent(with: event) }
     }
 
     private func settle(_ host: NSView) async throws {

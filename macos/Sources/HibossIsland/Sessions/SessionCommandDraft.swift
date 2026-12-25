@@ -12,6 +12,17 @@ struct SessionCommandDraft: Equatable {
     var menu = SessionCommandMenu()
     var isSending = false
     var error: String?
+
+    /// Whether the composer keeps `text` here instead of in the reply drafts it shares with History.
+    static func holds(_ text: String) -> Bool {
+        text.drop(while: \.isWhitespace).hasPrefix("/")
+    }
+
+    /// Only text kept here can be a command. A reply draft shown in the composer may start with `/`
+    /// too, and was typed as a reply.
+    func route(showing shown: String, hasTarget: Bool) -> SessionComposerRoute {
+        SessionComposerRoute(text: shown, menu: text.isEmpty ? .init() : menu, hasTarget: hasTarget)
+    }
 }
 
 /// Where the composer's text goes when it is sent.
@@ -36,8 +47,7 @@ enum SessionComposerRoute: Equatable {
         } else if !menu.suggestions(for: text).isEmpty {
             self = .choosing
         } else {
-            self = hasTarget
-                ? .reply(looksLikeCommand: !menu.offered.isEmpty && menu.isUnknown(text)) : .noTarget
+            self = hasTarget ? .reply(looksLikeCommand: menu.isUnknown(text)) : .noTarget
         }
     }
 

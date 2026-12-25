@@ -27,11 +27,11 @@ struct SessionComposer: View {
     }
 
     private var route: SessionComposerRoute {
-        SessionComposerRoute(text: text, menu: command.menu, hasTarget: message != nil)
+        command.route(showing: text, hasTarget: message != nil)
     }
 
     private var suggestions: [SessionCommand] {
-        isSubmitting ? [] : picker.visible(command.menu.suggestions(for: text), for: text)
+        isSubmitting || command.text.isEmpty ? [] : picker.visible(command.menu.suggestions(for: text), for: text)
     }
 
     private var isSubmitting: Bool {
@@ -76,12 +76,16 @@ struct SessionComposer: View {
             if let message, target.pinnedID == nil { target.edit(command.text, for: message) }
         }
         .onChange(of: text) {
-            picker.textChanged()
+            picker.textChanged(to: text)
             if text.isEmpty { target.clearIfEmpty(drafts: reply.drafts) }
             // Not `.task(id:)`: the next keystroke would cancel the request.
             if text == "/" { Task { await loadCommands() } }
         }
         .task { await loadCommands() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // The first read may have failed, or the agent registered its commands since.
+            if offered.isEmpty { Task { await loadCommands() } }
+        }
     }
 
     private var caption: String {
@@ -148,15 +152,16 @@ struct SessionComposer: View {
 private extension SessionComposer {
     func edit(_ text: String) {
         guard text != self.text else { return }
-        let takesCommand = text.hasPrefix("/") || message == nil
-        if takesCommand || !command.text.isEmpty || command.error != nil {
+        let takesCommand = SessionCommandDraft.holds(text) || message == nil
+        let wasCommand = !command.text.isEmpty
+        if takesCommand || wasCommand || command.error != nil {
             reply.commandDrafts[context.id, default: .init()].text = takesCommand ? text : ""
             reply.commandDrafts[context.id]?.error = nil
         }
         if let message {
             target.edit(text, for: message)
-            let draft = takesCommand ? nil : text
-            if reply.drafts[message.id] != draft { reply.drafts[message.id] = draft }
+            if !takesCommand { reply.drafts[message.id] = text }
+            else if !wasCommand { reply.drafts[message.id] = nil }
         }
     }
 

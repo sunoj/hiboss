@@ -17,7 +17,10 @@ struct SessionCommandPicker: Equatable {
     /// The text whose list was closed by Esc or by choosing; editing opens it again.
     var closedFor: String?
 
-    mutating func textChanged() { index = 0 }
+    mutating func textChanged(to text: String) {
+        index = 0
+        if text != closedFor { closedFor = nil }
+    }
 
     mutating func highlight(_ index: Int) { self.index = index }
 
@@ -52,6 +55,8 @@ struct SessionCommandList: View {
     let highlighted: Int
     let onHighlight: (Int) -> Void
     let onChoose: (SessionCommand) -> Void
+    /// Rows that open or scroll under a resting pointer report a hover too; only a moved one counts.
+    @State private var pointer = NSEvent.mouseLocation
 
     var body: some View {
         ScrollViewReader { reader in
@@ -77,7 +82,11 @@ struct SessionCommandList: View {
             ForEach(Array(commands.enumerated()), id: \.offset) { index, command in
                 Button { onChoose(command) } label: { row(command, isHighlighted: index == highlighted) }
                     .buttonStyle(.plain)
-                    .onHover { if $0 { onHighlight(index) } }
+                    .onHover { inside in
+                        guard inside, NSEvent.mouseLocation != pointer else { return }
+                        pointer = NSEvent.mouseLocation
+                        onHighlight(index)
+                    }
                     .accessibilityAddTraits(index == highlighted ? .isSelected : [])
                     .accessibilityIdentifier("session.command.\(command.name)")
             }

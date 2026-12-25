@@ -29,9 +29,23 @@ final class SessionCommandDraftTests: XCTestCase {
         XCTAssertEqual(route("looks good"), .reply(looksLikeCommand: false))
         XCTAssertEqual(route("looks good", target: false), .noTarget)
         XCTAssertEqual(SessionComposerRoute(text: "/return", menu: .init(), hasTarget: true),
-                       .reply(looksLikeCommand: false), "a session without commands takes any text")
+                       .reply(looksLikeCommand: true), "the notice shows while no list is known")
         XCTAssertEqual([route("/return"), route("/ai "), route("/re"), route("hi"), route("hi", target: false)]
             .map(\.canSend), [true, false, false, true, false])
+    }
+
+    /// A message row edits the same reply drafts the composer shows.
+    func testAReplyDraftIsNeverACommandHoweverItStarts() {
+        var draft = SessionCommandDraft(menu: .init(offered: [result]))
+        XCTAssertEqual(draft.route(showing: "/return", hasTarget: true), .reply(looksLikeCommand: true))
+        draft.menu.refused = "/return"
+        XCTAssertEqual(draft.route(showing: "hello", hasTarget: true), .reply(looksLikeCommand: false))
+        for text in ["/return", " /return", "\n/return"] {
+            XCTAssertTrue(SessionCommandDraft.holds(text), text)
+            draft.text = text
+            XCTAssertEqual(draft.route(showing: text, hasTarget: true), .command(.init(command: result, args: "")))
+        }
+        for text in ["", "return", "see /return"] { XCTAssertFalse(SessionCommandDraft.holds(text), text) }
     }
 
     func testRefusedTextIsNotSentAsAReply() async {
@@ -105,6 +119,9 @@ final class SessionCommandDraftTests: XCTestCase {
         XCTAssertEqual(picker.press(.escape, matches: matches, text: "/"), .handled)
         XCTAssertEqual(picker.visible(matches, for: "/"), [])
         XCTAssertEqual(picker.visible(matches, for: "/r"), matches)
+        picker.textChanged(to: "")
+        picker.textChanged(to: "/")
+        XCTAssertEqual(picker.visible(matches, for: "/"), matches, "typing / again opens it again")
     }
 
     private func state(typing text: String, offered: [SessionCommand]) -> AttentionReplyState {

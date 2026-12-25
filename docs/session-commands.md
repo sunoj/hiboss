@@ -137,4 +137,6 @@ The session's reply field takes commands too, with the same loading, retry and r
 - A command draft belongs to the session. It is kept apart from reply drafts, because the message
   rows edit those and would send the text as a reply.
 - `/name` typed in another reply field, such as a message row, Today or the Island, is an ordinary
-  reply.
+  reply, also when the session's field shows that draft.
+- An empty list is read again when the app becomes active, because without a message to reply to
+  the field is disabled and `/` cannot be typed.
