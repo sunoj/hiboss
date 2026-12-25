@@ -81,7 +81,7 @@ $BOSS send "$SESSION" return "" 409 >/dev/null || fail "a cleared command"
 unset CLAUDECODE CLAUDE_CODE_SESSION_ID
 
 # A bot: its own session, arguments on stdin, one answer under the command.
-"$HIBOSS" bot --name upper --command 'upper=tr a-z A-Z' >"$WORK/bot.log" 2>&1 &
+"$HIBOSS" bot --name upper --command 'upper=[ ! -e slow ] || sleep 20; tr a-z A-Z' >"$WORK/bot.log" 2>&1 &
 BOT=$!
 tries=0
 until BOT_SESSION=$(sed -n 's/^Session \([^ ]*\) (.*/\1/p' "$WORK/bot.log") && [ -n "$BOT_SESSION" ]; do
@@ -99,16 +99,24 @@ done
 [ "$ANSWER" = 'HI; TOUCH PWNED $(TOUCH PWNED)' ] || fail "answer: $ANSWER"
 [ ! -e pwned ] || fail "arguments reached the shell"
 
-# Killed, the bot still offers its commands; it answers what was sent meanwhile when it is back.
+# Killed, the bot still offers its commands. When it is back it answers what was sent meanwhile, and
+# what the server had already streamed while the bot was busy with an earlier command.
+touch slow
+$BOSS send "$BOT_SESSION" upper "interrupted" 201 >/dev/null || fail "send a slow command"
+sleep 4
+QUEUED=$($BOSS send "$BOT_SESSION" upper "queued" 201) || fail "send behind a slow command"
+sleep 4
+rm slow
 kill -KILL "$BOT"; wait "$BOT" 2>/dev/null || true
 MESSAGE=$($BOSS send "$BOT_SESSION" upper "while away" 201) || fail "send to a killed bot"
-CLAUDECODE=1 CLAUDE_CODE_SESSION_ID=other-session "$HIBOSS" bot --name upper --command 'upper=tr a-z A-Z' >"$WORK/bot.log" 2>&1 &
+CLAUDECODE=1 CLAUDE_CODE_SESSION_ID=other-session "$HIBOSS" bot --name upper --command 'upper=[ ! -e slow ] || sleep 20; tr a-z A-Z' >"$WORK/bot.log" 2>&1 &
 BOT=$!
 tries=0
 until ANSWER=$($BOSS answer "$MESSAGE") && [ -n "$ANSWER" ]; do
   tries=$((tries + 1)); [ "$tries" -lt 30 ] || fail "a waiting command was not answered"; sleep 1
 done
 [ "$ANSWER" = 'WHILE AWAY' ] || fail "waiting answer: $ANSWER"
+[ "$($BOSS answer "$QUEUED")" = 'QUEUED' ] || fail "a streamed command was lost with the bot"
 grep -q "^Session $BOT_SESSION " "$WORK/bot.log" || fail "the bot did not keep its session"
 kill -INT "$BOT"; wait "$BOT" || fail "bot exit"
 BOT=""

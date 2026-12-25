@@ -60,6 +60,17 @@ fn a_refused_commands_file_does_not_cost_the_session() {
 }
 
 #[test]
+fn an_oversized_commands_file_is_not_read() {
+    let http = Http::start(offline_answers);
+    let fixture = Fixture::new("repo", &http.url);
+    project_commands(&fixture, &format!("{COMMANDS}{}", " ".repeat(64 * 1024)));
+    let run = fixture.run(&fixture.repo, &["hook", "session-start"], ENV);
+    assert!(run.stderr.contains("at most 64 KiB"), "{}", run.stderr);
+    let sent = registrations(http);
+    assert!(sent.len() == 1 && sent[0].get("commands").is_none(), "{sent:?}");
+}
+
+#[test]
 fn a_dispatched_agent_offers_no_commands() {
     let http = Http::start(offline_answers);
     let fixture = Fixture::new("repo", &http.url);
@@ -124,13 +135,20 @@ fn a_bot_runs_its_program_with_the_arguments_on_stdin_and_replies_once() {
     let argument = "hi; touch pwned $(touch pwned)";
     let row = boss.command("row-1", "bot-sid", "ai", argument);
     let other = boss.command("row-2", "someone-else", "ai", "no");
-    let waiting = boss.command("row-0", "bot-sid", "ai", "sent while the bot was off");
+    let mut waiting = boss.command("row-0", "bot-sid", "ai", "sent while the bot was off");
+    waiting["created_at"] = json!("2026-12-25 10:00:01");
+    let mut interrupted = boss.command("row-i", "bot-sid", "ai", "streamed to a bot that died");
+    interrupted["created_at"] = json!("2026-12-25 10:00:00");
+    // An altered row neither runs nor hides the others.
+    let mut altered = boss.command("row-x", "bot-sid", "ai", "altered");
+    altered["body"] = json!("/ai something else");
     let stream = format!("event: message\ndata: {row}\n\nevent: message\ndata: {row}\n\nevent: message\ndata: {other}\n\n");
     let http = Http::start(move |request| match request.path.as_str() {
         path if path.starts_with("/api/messages/stream") => Response::json(200, json!(stream)),
         path if path.starts_with("/api/messages?") => {
-            assert!(path.contains("unread=true") && path.contains("target_session=bot-sid"), "{path}");
-            Response::json(200, json!({"messages": [row, waiting], "total": 2}))
+            assert!(path.contains("direction=boss_to_agent") && path.contains("session=bot-sid"), "{path}");
+            let rows = if path.contains("status=delivered") { json!([interrupted]) } else { json!([altered, row, waiting]) };
+            Response::json(200, json!({"messages": rows, "total": 3}))
         }
         _ => offline_answers(request),
     });
@@ -145,7 +163,7 @@ fn a_bot_runs_its_program_with_the_arguments_on_stdin_and_replies_once() {
         .envs([("PATH", "/usr/bin:/bin"), ("NO_PROXY", "127.0.0.1"), ("HIBOSS_PROFILE", "claude")])
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
         .spawn().expect("bot");
-    let replied = wait_until(|| ["row-0", "row-1"].iter().all(|id| {
+    let replied = wait_until(|| ["row-i", "row-0", "row-1"].iter().all(|id| {
         http.paths().iter().any(|path| *path == format!("POST /api/messages/{id}/reply"))
     }));
     std::thread::sleep(std::time::Duration::from_millis(500));
@@ -154,9 +172,14 @@ fn a_bot_runs_its_program_with_the_arguments_on_stdin_and_replies_once() {
     assert!(replied, "{:?}", http.paths());
     let requests = http.requests();
     let replies: Vec<_> = requests.iter().filter(|request| request.path.ends_with("/reply")).collect();
-    assert_eq!(replies.len(), 2, "each command once, and none of another session's");
-    assert_eq!(replies[0].body["body"], "SENT WHILE THE BOT WAS OFF", "the oldest waiting command comes first");
-    assert_eq!(replies[1].body["body"], argument.to_uppercase());
+    let mut answers: Vec<_> = replies.iter().map(|reply| reply.body["body"].as_str().unwrap()).collect();
+    let at = |text: &str| answers.iter().position(|answer| *answer == text).expect(text);
+    assert!(at("STREAMED TO A BOT THAT DIED") < at("SENT WHILE THE BOT WAS OFF"), "oldest first: {answers:?}");
+    answers.sort_unstable();
+    let argument = argument.to_uppercase();
+    let mut expected = vec!["STREAMED TO A BOT THAT DIED", "SENT WHILE THE BOT WAS OFF", argument.as_str()];
+    expected.sort_unstable();
+    assert_eq!(answers, expected, "each command once, and none that is altered or another session's");
     assert!(!fixture.repo.join("pwned").exists(), "arguments never reach the shell line");
     let registered = requests.iter().find(|request| request.path == "/api/sessions").expect("registration");
     assert_eq!((&registered.body["id"], &registered.body["commands"][0]["name"]), (&json!("bot-sid"), &json!("ai")));

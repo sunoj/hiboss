@@ -63,8 +63,9 @@ struct SessionNoteComposer<ModePicker: View>: View {
                     .font(.caption2).foregroundStyle(Theme.ink2)
             }
         }
-            .task(id: thread.noteText == "/") {
-                if thread.noteText == "/" { await thread.loadCommands(sessionID: sessionID, api: api as? any SessionCommandsServing) }
+            .onChange(of: thread.noteText) { _, text in
+                // Not `.task(id:)`: the next keystroke would cancel the request.
+                if text == "/" { Task { await thread.loadCommands(sessionID: sessionID, api: api as? any SessionCommandsServing) } }
             }
             .onChange(of: selection) { _, items in
                 if !items.isEmpty { Task { await loadImages(items) } }

@@ -58,18 +58,16 @@ fn program<'a>(args: &'a BotArgs, name: &str) -> Option<&'a str> {
     args.command.iter().find(|(known, _)| known == name).map(|(_, program)| program.as_str())
 }
 
-/// Commands sent while no stream was open: before the bot started, or between two streams. Only
-/// signed commands are taken from the backlog; `claim` drops one that also arrives on the stream.
+/// Commands no bot has run yet: sent while no stream was open, or written to a stream whose bot
+/// stopped first. Rows that are not verified commands are left alone; `claim` drops a repeated one.
 pub(super) async fn answer_waiting(args: &BotArgs, bot: &BotSession, client: &HiBossClient) {
-    let listed = client.list_messages(true, false, 100, None, None, None, None, Some("boss_to_agent"), Some(&bot.id),
-        None, None).await;
-    let waiting = match listed {
-        Ok(response) => response.messages,
+    let waiting = match client.unverified_waiting_messages(&bot.id).await {
+        Ok(messages) => messages,
         Err(error) => return eprintln!("Waiting commands could not be read: {error}"),
     };
-    for message in waiting.iter().rev() {
-        if let Some(command) = signed_command(message) {
-            answer(args, Some(&bot.id), None, client, message, &command).await;
+    for message in waiting {
+        if let Some(command) = signed_command(&message) {
+            answer(args, Some(&bot.id), None, client, &message, &command).await;
         }
     }
 }

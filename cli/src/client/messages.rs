@@ -120,6 +120,20 @@ impl HiBossClient {
         Ok(response)
     }
 
+    /// Boss messages of `session` that nobody marked read, oldest first. `delivered` only means the
+    /// server wrote a row to a stream. The rows are NOT verified: one bad row must not hide the
+    /// others, so the caller checks each.
+    pub async fn unverified_waiting_messages(&self, session: &str) -> Result<Vec<Message>, Box<dyn Error>> {
+        let mut waiting = Vec::new();
+        for status in ["delivered", "sent"] {
+            let query = [("limit", "100"), ("direction", "boss_to_agent"), ("session", session), ("status", status)];
+            let page: MessagesResponse = Self::send_json(self.request(Method::GET, "/api/messages").query(&query)).await?;
+            waiting.extend(page.messages.into_iter().rev());
+        }
+        waiting.sort_by(|a, b| a.created_at.cmp(&b.created_at));
+        Ok(waiting)
+    }
+
     pub async fn get_message(&self, id: &str) -> Result<Message, Box<dyn Error>> {
         verified_message(Self::send_json(self.request(Method::GET, &format!("/api/messages/{}", id))).await?)
     }

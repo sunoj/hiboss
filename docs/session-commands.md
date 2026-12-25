@@ -99,7 +99,8 @@ hiboss bot --name translator --command 'ai=./translate.sh' --commands-file comma
 - The bot registers its own session, `<project>/<name>`, and reuses it when it restarts. The id is
   kept per project, agent profile and bot name.
 - Each time its stream opens, at the start and after every reconnection, the bot also reads its
-  unread messages and runs the signed commands among them, oldest first.
+  session's messages that are not marked read and runs the signed commands among them, oldest first.
+  That covers a command the server had streamed to a bot that stopped before it ran it.
 - The arguments are the program's standard input. They are never part of the shell line. Its
   output is the reply; a program that fails or prints nothing is answered with a short error.
 - `--commands-file` describes the commands and must name exactly those given with `--command`.

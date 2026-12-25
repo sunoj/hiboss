@@ -160,3 +160,20 @@ fn a_new_socket_replaces_the_daemon_and_a_gone_socket_ends_it() {
     assert!(wait_until(|| !is_hiboss(new)), "the daemon exits once its session is gone");
     assert!(!dir.join("daemon.pid").exists());
 }
+
+/// A daemon from before a CLI upgrade refuses signed commands until it is replaced.
+#[test]
+fn setting_commands_replaces_the_running_daemon() {
+    let queue: Queue = Arc::default();
+    let http = server(queue);
+    let fixture = Fixture::new("repo", &http.url);
+    let dir = fixture.prepare("claude", "s");
+    let socket = Socket::bind("commands");
+    claude(&fixture, &["hook", "session-start"], Some(&socket));
+    let old = daemon_pid(&dir);
+    std::fs::write(fixture.repo.join("list.json"), r#"[{"name": "return", "description": "Return"}]"#).unwrap();
+    claude(&fixture, &["command", "set", "list.json"], Some(&socket));
+    let new = daemon_pid(&dir);
+    assert_ne!(old, new);
+    assert!(wait_until(|| !is_hiboss(old)) && is_hiboss(new), "the new daemon runs instead of the old one");
+}
