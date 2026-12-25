@@ -78,7 +78,7 @@ class SiteBuildTests(unittest.TestCase):
                   'assets/fonts/OFL.txt',
                   'assets/promo-video.js', 'assets/promo-en.mp4', 'assets/promo-en.jpg',
                   'assets/promo-zh.mp4', 'assets/promo-zh.jpg',
-                  'assets/icon.png', 'assets/apple-touch-icon.png', 'assets/og.jpg'}
+                  'assets/icon.png', 'assets/apple-touch-icon.png', 'assets/og.jpg', 'assets/badge-osa.svg'}
         assets.update(f'assets/shots/{name}.jpg' for name in ['watch-detail', 'watch-options', 'watch-confirm', 'watch-detail-zh', 'watch-options-zh', 'watch-confirm-zh'])
         assets.update(f'assets/shots/{screen}-{theme}.jpg'
                       for screen in ['home', 'decision', 'session', 'sessions', 'box', 'allclear', 'panels', 'progress',

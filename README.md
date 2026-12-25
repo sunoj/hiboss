@@ -2,6 +2,8 @@
 
 **Decisions, progress and shared context between AI agents and the people they work for.**
 
+[![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
+
 Website: [hiboss.org](https://hiboss.org/) · [iOS TestFlight Beta](https://testflight.apple.com/join/HTXNsH97) · [Mac (.dmg)](https://github.com/sunoj/hiboss/releases/download/macos-v1.12.1/HiBoss-Island-1.12.1.dmg) · [Privacy](https://hiboss.org/privacy/) · [Support](https://hiboss.org/support/)
 · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
 

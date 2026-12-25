@@ -24,7 +24,7 @@ files=(
   assets/site.css assets/island-demo.css assets/island-demo.js assets/promo-video.js
   assets/home.css assets/home.js assets/fonts/schibsted-grotesk.woff2 assets/fonts/OFL.txt
   assets/promo-en.mp4 assets/promo-en.jpg assets/promo-zh.mp4 assets/promo-zh.jpg
-  assets/icon.png assets/apple-touch-icon.png assets/og.jpg
+  assets/icon.png assets/apple-touch-icon.png assets/og.jpg assets/badge-osa.svg
   assets/shots/watch-detail.jpg assets/shots/watch-options.jpg assets/shots/watch-confirm.jpg assets/shots/watch-detail-zh.jpg assets/shots/watch-options-zh.jpg assets/shots/watch-confirm-zh.jpg
 )
 for screen in home decision session sessions box allclear panels progress mac-island mac-window \
