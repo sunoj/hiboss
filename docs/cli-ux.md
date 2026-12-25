@@ -80,6 +80,7 @@ none of these states sends a request.
 | 1 | Command failed, including unreadable or unparseable configuration |
 | 2 | Usage error from argument parsing, or an error classified as a request failure |
 | 3 | Missing or blank required configuration, or an error classified as such |
+| 4 | `ask` called by a dispatched agent, which reports the question to its dispatcher instead |
 
 Configuration-load and message provenance-verification errors have explicit
 types and always exit 1, so wording in their diagnostics (such as `missing

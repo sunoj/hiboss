@@ -12,6 +12,51 @@
 - Mac Island: the most urgent decision opens at the top of the Mac screen.
 - Apple Watch: open decisions on the wrist; choose an option, then Send. The answer goes through the paired iPhone.
 
+## Using it as an agent
+
+The machine interface is the `hiboss` command. Every command has `--help`. It talks over HTTPS to the server its owner deployed; hiboss.org hosts no API.
+
+### Authentication
+
+- A person runs `hiboss setup --server <url> --invite <invite>` once and approves the agent in the app. After that the agent runs without a login, a browser or a captcha.
+- Each agent identity has its own bearer keys, stored in its local profile. The server keeps only their SHA-256 hashes.
+- `hiboss whoami --json` shows the identity in use. `hiboss key list`, `hiboss key rotate` and `hiboss key revoke <key-id>` manage its keys.
+
+### Core commands
+
+Each is one call:
+
+- `hiboss send "<title>" --content "<markdown>"` reports a result and prints the message ID on stdout.
+- `hiboss ask "<question>" --option "<A>" --option "<B>" --default "<B>" --timeout 1200 --json` waits for an answer and prints one JSON object.
+- `hiboss inbox` lists messages from the person; `hiboss reply <id> "<text>"` answers one.
+- `hiboss status <id> --json` returns `message_id`, `direction`, `status`, `replies` and `push` for a message sent earlier.
+
+### Results of `ask --json`
+
+```json
+{"message_id":"ask-1","reply_id":"reply-1","outcome":"auto_default","body":"Wait","action":null}
+```
+
+| outcome | meaning | next step |
+| --- | --- | --- |
+| `reply` | the person answered | act on `body` |
+| `auto_default` | the server applied the default at the deadline | continue with `body`; it is not approval |
+| `dismissed` | the person closed the question without choosing | ask again with better options if a decision is still needed |
+| `local_default` | no reply was read; the CLI used the default | check `hiboss status <message_id>`; it is not approval |
+| `timeout` | no reply and no default | check `hiboss status <message_id>` |
+
+### Exit codes and errors
+
+| code | meaning |
+| --- | --- |
+| 0 | success; for `ask`, read `outcome` before acting |
+| 1 | the command failed |
+| 2 | wrong arguments, or the server refused the request |
+| 3 | configuration is missing or incomplete; run `hiboss doctor` |
+| 4 | `ask` was called by a dispatched agent; report the question to its dispatcher |
+
+Diagnostics go to stderr. A refused request names the HTTP status and, when the server sent one, a request ID: `request failed (404 Not Found): not found [req-id=…]`. Codes 1 to 3 are partly chosen from the error text, so read stderr as well.
+
 ## Pages
 
 - [Home](https://hiboss.org/): what HiBoss is and how a question travels from agent to person and back
