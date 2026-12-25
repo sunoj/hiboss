@@ -11,7 +11,9 @@ final class AttentionReplyState: ObservableObject {
     @Published var drafts: [MessageID: String] = [:]
     @Published private(set) var submitting: Set<MessageID> = []
     @Published private(set) var errors: [MessageID: ReplyFeedback] = [:]
-    private let identity: AccountAuthorization
+    /// Command text, list and progress by session; see SessionCommandDraft.
+    @Published var commandDrafts: [String: SessionCommandDraft] = [:]
+    let identity: AccountAuthorization
 
     init(identity: AccountAuthorization = .shared) {
         self.identity = identity
@@ -22,29 +24,32 @@ final class AttentionReplyState: ObservableObject {
         drafts.removeAll()
         submitting.removeAll()
         errors.removeAll()
+        commandDrafts.removeAll()
     }
 
     private var authorizationObservation: AnyCancellable?
     /// `submit` returns nil when the server accepted the reply; otherwise the draft stays and
-    /// the message-specific feedback is shown for `id` only.
+    /// the message-specific feedback is shown for `id` only. True once accepted.
+    @discardableResult
     func send(
         _ text: String,
         for id: MessageID,
         using submit: (String, MessageID) async -> ReplyFeedback?
-    ) async {
+    ) async -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !submitting.contains(id) else { return }
+        guard !trimmed.isEmpty, !submitting.contains(id) else { return false }
         let generation = identity.generation
         submitting.insert(id)
         errors[id] = nil
         let feedback = await submit(trimmed, id)
-        guard generation == identity.generation else { return }
+        guard generation == identity.generation else { return false }
         submitting.remove(id)
         if let feedback {
             errors[id] = feedback
         } else {
             drafts[id] = nil
         }
+        return feedback == nil
     }
 }
 

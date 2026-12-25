@@ -122,3 +122,8 @@ private struct CommandPayload: Encodable {
 
     enum CodingKeys: String, CodingKey { case name, args, signedMessage = "signed_message" }
 }
+
+extension OptionFlowStore {
+    /// Commands go through the store's own signed client; nil while disconnected or unsupported.
+    public var sessionCommandsService: (any SessionCommandsServing)? { api as? any SessionCommandsServing }
+}

@@ -121,3 +121,22 @@ Sending the same text again after a failure repeats the same signed id. Once the
 same text is a new command. A command the server refused stays in the field and cannot be sent as a
 note until it is edited. Text that looks like a command the session does not offer is sent as a note,
 and the composer says so first.
+
+## In the Mac app
+
+The session's reply field takes commands too, with the same loading, retry and refusal rules
+(`SessionCommandMenu` in HibossKit holds them for both apps).
+
+- Typing `/` lists the matching commands above the field. The arrow keys move, Return or Tab picks,
+  Esc closes the list. An input method that is composing text keeps those keys.
+- The `/` button beside the field opens the same commands, and turns text already typed into the
+  arguments.
+- ⌘Return sends. The button reads "Send command" for a command and "Send reply" otherwise. A
+  half-typed name, a missing required argument and refused text cannot be sent.
+- The field works in a session that has no message to reply to when the session offers commands.
+- A command draft belongs to the session. It is kept apart from reply drafts, because the message
+  rows edit those and would send the text as a reply.
+- `/name` typed in another reply field, such as a message row, Today or the Island, is an ordinary
+  reply, also when the session's field shows that draft.
+- An empty list is read again when the app becomes active, because without a message to reply to
+  the field is disabled and `/` cannot be typed.
