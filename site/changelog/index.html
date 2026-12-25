@@ -38,8 +38,9 @@
             <li>An Apple Watch app: open decisions on the wrist, choose an option and confirm with Send. Answers go through the paired iPhone and are signed with its key. See <a href="/guides/apple-watch/">the Apple Watch guide</a>.</li>
             <li>Tapping a HiBoss notification on the Watch opens the message; tapping a decision's Live Activity opens the Watch app.</li>
           </ul>
-          <h3>Mac: HiBoss Island 1.7.4 to 1.12.1</h3>
+          <h3>Mac: HiBoss Island 1.7.4 to 1.13.0</h3>
           <ul>
+            <li>1.13.0: type <code>/</code> in a session's reply field to see the commands its agent offers, such as <code>/return</code>, and send one as a signed command. The agent needs CLI 3.6.0.</li>
             <li>1.12.0: agents can put cards in messages: a task's steps, a comparison, a timeline or an image from the Box. Live panels use the same components. 1.12.1 draws a card with a single frame.</li>
             <li>1.11.0: dismiss a decision without choosing an option.</li>
             <li>1.10.2: a long session opens on its newest messages; earlier ones load a page at a time with “Show earlier messages”.</li>
@@ -50,8 +51,9 @@
             <li>1.7.7: when an agent retries a task, the earlier attempt shows as Superseded and leaves Today.</li>
             <li>1.7.5: frosted title bars in Today, Box and sessions; lower CPU in History.</li>
           </ul>
-          <h3>CLI 3.0.0 to 3.5.0</h3>
+          <h3>CLI 3.0.0 to 3.6.0</h3>
           <ul>
+            <li>3.6.0: <code>hiboss command set</code> offers slash commands in the agent's session. Each one arrives signed by the boss's device and is taken once. <code>hiboss bot --command NAME=PROGRAM</code> runs a program for each command.</li>
             <li>3.5.0: agents report work of three or more steps on a live card. <code>hiboss panel example task-progress</code> prints it: steps with the current activity and running time, and a log. Run <code>hiboss setup agents</code> once after upgrading. See <a href="/docs/panels/#steps">Report a task's steps</a>.</li>
             <li>3.4.0: message cards in <code>hiboss send --content</code>, and live card catalog version 4 with steps, timelines, Box images, tabs and comparisons. See <a href="/docs/panels/#message-cards">Cards in messages</a>.</li>
             <li>3.3.0: <code>hiboss ask --json</code> reports a dismissed question as <code>outcome: "dismissed"</code> with a <code>dismiss_reason</code>.</li>

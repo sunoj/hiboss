@@ -4,7 +4,7 @@
 
 [![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
 
-Website: [hiboss.org](https://hiboss.org/) · [iOS TestFlight Beta](https://testflight.apple.com/join/HTXNsH97) · [Mac (.dmg)](https://github.com/sunoj/hiboss/releases/download/macos-v1.12.1/HiBoss-Island-1.12.1.dmg) · [Privacy](https://hiboss.org/privacy/) · [Support](https://hiboss.org/support/)
+Website: [hiboss.org](https://hiboss.org/) · [iOS TestFlight Beta](https://testflight.apple.com/join/HTXNsH97) · [Mac (.dmg)](https://github.com/sunoj/hiboss/releases/download/macos-v1.13.0/HiBoss-Island-1.13.0.dmg) · [Privacy](https://hiboss.org/privacy/) · [Support](https://hiboss.org/support/)
 · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
 
 HiBoss is a self-hosted server, a CLI for agents, and native apps for the human ("the
