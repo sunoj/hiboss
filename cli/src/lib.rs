@@ -4,6 +4,7 @@
 
 pub mod agent_provenance;
 pub mod attribution;
+pub mod boss_command;
 pub mod boss_key_text;
 pub mod boss_pins;
 pub mod box_types;

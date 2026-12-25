@@ -1,11 +1,15 @@
 // Purpose: SSE client for real-time message streaming from hiboss server.
-// Exports: SseEvent struct and connect_sse, which reports whether the stream sent any bytes.
+// Exports: SseEvent, OPENED and connect_sse, which reports whether the stream sent any bytes.
 // Dependencies: reqwest, tokio::sync::mpsc, futures_util::StreamExt.
 
 use futures_util::StreamExt;
 use reqwest::Client;
 use std::error::Error;
 use tokio::sync::mpsc;
+
+/// The first event of each stream. It is sent when the server has opened the stream, which carries
+/// only messages created from then on; a reader that must not miss earlier ones lists them now.
+pub const OPENED: &str = "opened";
 
 pub struct SseEvent {
     pub event_type: String,
@@ -26,6 +30,10 @@ pub async fn connect_sse(
         .await?;
     if !response.status().is_success() {
         return Err(format!("SSE connect failed: {}", response.status()).into());
+    }
+    let opened = SseEvent { event_type: OPENED.to_owned(), data: String::new() };
+    if tx.send(opened).await.is_err() {
+        return Ok(false);
     }
     let mut stream = response.bytes_stream();
     let mut decoder = Decoder::default();
@@ -140,9 +148,10 @@ mod tests {
             );
             socket.write_all(response.as_bytes()).await.unwrap();
         });
-        let (tx, mut rx) = mpsc::channel(3);
+        let (tx, mut rx) = mpsc::channel(4);
         assert!(connect_sse(&Client::new(), &url, "test", tx).await.unwrap());
         server.await.unwrap();
+        assert_eq!(rx.recv().await.unwrap().event_type, OPENED);
         let first = rx.recv().await.unwrap();
         assert_eq!(first.event_type, "notice");
         assert_eq!(first.data, "first\nsecond");

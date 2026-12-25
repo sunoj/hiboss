@@ -78,6 +78,9 @@ Payload:
 
 The server verifies the algorithm, key identifier, type, signature, boss identity, parent message, body, and a five-minute clock window. The signed `message_id` becomes an idempotency key, so a replay returns the original persisted reply instead of executing it again.
 
+A [session command](session-commands.md) uses the same envelope with `action.kind` `command`, which
+binds the session, the name and the arguments. It has no unsigned form.
+
 ## Persisted provenance
 
 The server stores the verified JWS, public key, and assurance metadata alongside the message:

@@ -63,6 +63,7 @@ fn a_reply_taken_by_a_detached_ask_wakes_the_session_at_stop() {
     assert!(ask.stdout.contains("BODY-FROM-ASK"), "the waiter still returns the reply: {}", ask.stdout);
     assert!(socket.pushes().is_empty(), "a working session is not pushed");
     claude(&fixture, &["hook", "stop"], Some(&socket));
+    assert!(wait_until(|| !socket.pushes().is_empty()), "the session was not woken");
     let pushes = socket.pushes();
     assert_eq!(pushes.len(), 1, "{pushes:?}");
     assert!(pushes[0].contains("reply-spooled") && pushes[0].contains("ask-1"), "{}", pushes[0]);
@@ -83,6 +84,7 @@ fn a_server_default_never_reaches_the_agent_as_the_bosss_answer() {
     *session.lock().unwrap() = read(&dir.join("session"));
     claude(&fixture, &["ask", "Deploy?", "--option", "Yes", "--option", "No", "--timeout", "60"], Some(&socket));
     claude(&fixture, &["hook", "stop"], Some(&socket));
+    assert!(wait_until(|| !socket.pushes().is_empty()), "the session was not woken");
     let pushes = socket.pushes();
     assert_eq!(pushes.len(), 1, "{pushes:?}");
     assert!(pushes[0].contains("not a boss decision"), "{}", pushes[0]);

@@ -145,7 +145,7 @@ function validatePayload(
   payload: Record<string, unknown>,
 ): void {
   const action = asRecord(payload.action);
-  if (payload.version !== 1 || payload.purpose !== MESSAGE_PURPOSE || action?.kind !== 'reply') {
+  if (payload.version !== 1 || payload.purpose !== MESSAGE_PURPOSE || !action) {
     throw failure(message, 'signed payload contract mismatch');
   }
   if (typeof payload.message_id !== 'string' || !payload.message_id
@@ -153,13 +153,32 @@ function validatePayload(
     throw failure(message, 'invalid signed message identity');
   }
   if (payload.body !== message.body) throw failure(message, 'signed body mismatch');
-  if (action.message_id !== message.reply_to) throw failure(message, 'signed reply target mismatch');
+  if (action.kind === 'reply') {
+    if (action.message_id !== message.reply_to) throw failure(message, 'signed reply target mismatch');
+  } else if (action.kind === 'command') {
+    validateCommand(message, action);
+  } else {
+    throw failure(message, 'signed payload contract mismatch');
+  }
   const actor = asRecord(provenance.actor);
   if (payload.boss_id !== actor?.id) throw failure(message, 'signed boss identity mismatch');
   if (canonicalJson(message.metadata?.answers) !== canonicalJson(payload.answers)) {
     throw failure(message, 'signed answers mismatch');
   }
   if (message.metadata?.dismissed !== payload.dismiss) throw failure(message, 'signed dismissal mismatch');
+}
+
+/** A signed command's row must carry the same session, text and metadata, and answer nothing. */
+function validateCommand(message: VerifiableMessage, action: Record<string, unknown>): void {
+  const { session_id: session, name, args } = action;
+  if (typeof session !== 'string' || typeof name !== 'string' || typeof args !== 'string') {
+    throw failure(message, 'signed payload contract mismatch');
+  }
+  if (message.body !== (args ? `/${name} ${args}` : `/${name}`)) throw failure(message, 'signed command text mismatch');
+  if (message.reply_to) throw failure(message, 'a signed command is not a reply');
+  if (message.target_session_id !== session) throw failure(message, 'signed command session mismatch');
+  const stored = asRecord(message.metadata?.command);
+  if (stored?.name !== name || stored.args !== args) throw failure(message, 'signed command metadata mismatch');
 }
 
 /** Key-sorted JSON, as the server compares answers; undefined stays undefined. */

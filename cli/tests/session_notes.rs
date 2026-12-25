@@ -215,7 +215,7 @@ fn post_tool_use_emits_one_context_for_all_local_notices_then_stays_silent() {
     let context = hook_context(&first.stdout);
     for expected in [
         "REAL-TIME:",
-        "quote \" and newline\nmessage",
+        "quote \" and newline\n  | message",
         "URGENT:",
         "PEER MESSAGE:",
         "BROADCAST REMINDER:",

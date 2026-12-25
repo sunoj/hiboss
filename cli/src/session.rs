@@ -13,7 +13,10 @@ mod state;
 pub use markers::*;
 pub use nickname::{accept_session_nickname, nickname_for_session};
 pub use parent::{RUNTIME, parent_session_id};
-pub use private::{append_state, open_log, read_state, remove_state, state_file, take_state, write_state};
+pub use private::{
+    append_state, open_log, read_profile_state, read_state, remove_state, state_file, take_state, write_profile_state,
+    write_state,
+};
 pub use project::{ProjectIdentity, resolve_project};
 pub use state::{git_common_dir, project_key, short_host, state_dir};
 use std::sync::OnceLock;

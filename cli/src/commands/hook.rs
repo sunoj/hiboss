@@ -2,6 +2,7 @@
 // Exports: HookArgs, HookEvent, run_inline(), run().
 // Dependencies: clap, crate::client, crate::config, crate::session, std::fs, std::process, std::time.
 
+use crate::boss_command::{briefing, signed_command};
 use crate::session;
 use clap::{Args, Subcommand};
 use std::error::Error;
@@ -113,14 +114,22 @@ fn print_pending_messages(context: &mut impl Write) -> std::io::Result<()> {
         return Ok(());
     }
     session::clear_woken();
+    let session_id = session::read_session_id();
     writeln!(context, "REAL-TIME: {} new messages arrived:", pending.len())?;
     let mut ids_to_mark: Vec<&str> = Vec::new();
     for msg in &pending {
-        let body = msg["body"].as_str().unwrap_or("");
+        // Marked, so text inside a body cannot pass for a line of this notice.
+        let body = msg["body"].as_str().unwrap_or("").replace('\r', "").replace('\n', "\n  | ");
         let agent = msg["agent_name"].as_str().unwrap_or("-");
         let id = msg["id"].as_str().unwrap_or("");
         let id_short = &id[..8.min(id.len())];
-        if msg["metadata"]["auto_default"] == true {
+        let parsed = serde_json::from_value::<crate::types::Message>(msg.clone()).ok();
+        let command = parsed.as_ref()
+            .and_then(|message| Some((message, signed_command(message)?)))
+            .filter(|(_, command)| session_id.as_ref() == Some(&command.session_id));
+        if let Some((message, command)) = command {
+            writeln!(context, "  {}", briefing(message, &command))?;
+        } else if msg["metadata"]["auto_default"] == true {
             // The server picked this on timeout; it must never read as the boss's answer.
             writeln!(context, "  [server default] ({id_short}): {body} (automatic timeout default; \
                 not a boss decision or execution authorization)")?;

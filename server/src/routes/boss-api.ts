@@ -7,9 +7,6 @@ import { Hono } from 'hono';
 import { agentProjectSlugs } from '../projects/agent-projects';
 import type { Env } from '../types';
 import { bossAuth, getBossId, getBossRole, getBossName, getBossTokenId } from '../middleware/auth';
-import { mapMessageRow, validateOption, priorityOptions } from './message-helpers';
-import { idPrefixRange } from './id-prefix';
-import { notifyAgentCallback } from '../notify';
 import { pushMode } from '../push/send';
 import { logAudit } from '../audit';
 import { bossMessagesRouter } from './boss-api-messages';
@@ -21,8 +18,6 @@ import { getAccessibleAgentIds } from './boss-api-access';
 export { getAccessibleAgentIds } from './boss-api-access';
 import { getBossOverview } from './boss-overview';
 import { getBossHome } from './boss-home';
-import { createMessageId, insertMessageWithEvent } from '../session-events';
-import { bearerApiMetadata } from '../message-security';
 
 interface GroupRow {
   id: string;
@@ -183,41 +178,5 @@ routes.get('/sessions', async (c) => {
   }
   return c.json(await listSessions(c.env.DB, agentIds, inactive, cursor?.at));
 });
-
-/** POST /api/boss/sessions/:id/message — send a fresh command to a session's agent */
-routes.post('/sessions/:id/message', async (c) => {
-  const bossId = getBossId(c);
-  const role = getBossRole(c);
-  if (role === 'viewer') return c.text('viewer cannot send messages', 403);
-  const agentIds = await getAccessibleAgentIds(c.env, bossId, role);
-  const sessionId = c.req.param('id');
-  const session = await c.env.DB
-    .prepare('SELECT id, agent_id FROM sessions WHERE id >= ? AND id < ? ORDER BY id LIMIT 1')
-    .bind(...idPrefixRange(sessionId))
-    .first<{ id: string; agent_id: string }>();
-  if (!session || !agentIds.includes(session.agent_id)) return c.text('not found', 404);
-
-  const payload = await c.req.json<Record<string, unknown>>();
-  const body = typeof payload.body === 'string' ? payload.body.trim() : '';
-  if (!body) return c.text('body is required', 400);
-  const priority = validateOption(payload.priority, priorityOptions, 'normal') ?? 'normal';
-  const bossName = getBossName(c);
-  const metadata = JSON.stringify(bearerApiMetadata(
-    { id: bossId, name: bossName }, getBossTokenId(c),
-  ));
-
-  const inserted = await insertMessageWithEvent(
-    c.env,
-    "INSERT INTO messages (id, agent_id, direction, mode, channel, body, status, priority, target_session_id, metadata) VALUES (?, ?, 'boss_to_agent', 'async', 'api', ?, 'sent', ?, ?, ?) RETURNING *",
-    [createMessageId(), session.agent_id, body, priority, session.id, metadata],
-    session.id,
-  );
-  if (!inserted) return c.text('failed to persist', 500);
-
-  c.executionCtx.waitUntil(notifyAgentCallback(c.env, session.agent_id, inserted));
-  c.executionCtx.waitUntil(logAudit(c.env, 'boss', bossId, 'session.message', 'session', session.id, bossName));
-  return c.json(mapMessageRow(inserted), 201);
-});
-
 
 export const bossApiRouter = routes;

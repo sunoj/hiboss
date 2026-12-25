@@ -15,6 +15,7 @@ struct SessionReplyComposer: View {
     var isIntegration = false
     let canCreateNotes: Bool
     let onNoteSent: (SessionNote) -> Void
+    let onCommandSent: () -> Void
     @Binding var selectedReplyID: MessageID?
     private var noteMode: Bool {
         sessionID != SessionGrouping.directSessionID
@@ -48,7 +49,8 @@ struct SessionReplyComposer: View {
         if canCreateNotes && !isIntegration {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 if noteMode, let api = store.api as? any SessionNotesServing {
-                    SessionNoteComposer(sessionID: sessionID, api: api, thread: thread, onSent: onNoteSent) { modePicker }
+                    SessionNoteComposer(sessionID: sessionID, api: api, thread: thread, onSent: onNoteSent,
+                                        onCommandSent: onCommandSent) { modePicker }
                 } else {
                     replyControls
                 }
@@ -60,6 +62,7 @@ struct SessionReplyComposer: View {
                 if id != nil { thread.choseNote = false }
             }
             .onChange(of: targets, initial: true) { thread.eligibleTargets = targets }
+            .task(id: sessionID) { await thread.loadCommands(sessionID: sessionID, api: store.api as? any SessionCommandsServing) }
         }
     }
 
@@ -140,6 +143,7 @@ struct SessionReplyComposer: View {
                     selectedReplyID = nil
                 }
             }
+            SessionCommandMenuItems(thread: thread) { selectedReplyID = nil }
             ForEach(targets, id: \.id) { candidate in
                 Button {
                     selectedReplyID = candidate.id

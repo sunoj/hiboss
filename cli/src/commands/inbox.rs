@@ -3,6 +3,7 @@
 // Dependencies: clap, colored, crate::client, crate::config.
 
 use crate::{
+    boss_command::{briefing, signed_command},
     client::HiBossClient,
     config::Config,
     helpers::{SessionFields, color_priority, group_messages, short_id, truncate},
@@ -92,16 +93,21 @@ pub async fn run(
         );
         for message in &group.items {
             print_message_row(message, has_types);
+            // The row is truncated, and an unread command needs its whole text.
+            if is_unread(message) {
+                let ours = signed_command(message)
+                    .filter(|command| session_id.as_deref() == Some(command.session_id.as_str()));
+                if let Some(command) = ours {
+                    println!("  {}", briefing(message, &command));
+                }
+            }
         }
     }
 
     let ids_to_mark: Vec<_> = response
         .messages
         .iter()
-        .filter(|m| {
-            let status = m.status.as_deref().unwrap_or("");
-            status == "sent" || status == "delivered"
-        })
+        .filter(|m| is_unread(m))
         .map(|m| m.id.as_str())
         .collect();
     if !ids_to_mark.is_empty() {
@@ -111,6 +117,10 @@ pub async fn run(
         eprintln!("Marked {} message(s) as read", ids_to_mark.len());
     }
     Ok(())
+}
+
+fn is_unread(message: &crate::types::Message) -> bool {
+    matches!(message.status.as_deref(), Some("sent" | "delivered"))
 }
 
 fn print_column_header(has_types: bool) {
@@ -156,7 +166,7 @@ fn print_message_row(message: &crate::types::Message, has_types: bool) {
     };
     let priority = message.priority.as_deref().unwrap_or("normal");
     let priority_display = color_priority(priority);
-    let body = message.body.as_deref().unwrap_or("-");
+    let body = &message.body.as_deref().unwrap_or("-").replace(['\r', '\n'], " ");
     let time_label = message.created_at.as_deref().unwrap_or("-").to_string();
     if has_types {
         let msg_type = message.message_type.as_deref().unwrap_or("text");

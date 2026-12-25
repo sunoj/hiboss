@@ -23,6 +23,8 @@ pub mod boss;
 #[path = "box/mod.rs"]
 pub mod box_cmd;
 pub mod bot;
+mod bot_commands;
+pub mod command;
 pub mod config;
 pub mod daemon;
 mod daemon_wake;

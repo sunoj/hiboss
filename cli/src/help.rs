@@ -18,7 +18,7 @@ pub const COMMAND_GROUPS: &[(&str, &[&str])] = &[
         ],
     ),
     ("Show work", &["panel", "request", "progress", "project"]),
-    ("Coordinate sessions", &["ss", "agent", "group"]),
+    ("Coordinate sessions", &["ss", "command", "agent", "group"]),
     ("Run in the background", &["watch", "bot", "daemon", "hook"]),
     (
         "Administer the server",

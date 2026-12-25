@@ -62,7 +62,7 @@ pub(crate) fn verify_agent_signature(
         return Err(fail(message, "signed agent identity mismatch"));
     }
     check_content(message, &payload, actor.unwrap_or_default())?;
-    Ok(MessageAssurance::Verified { source: "agent".to_owned(), key_id: key_id.to_owned() })
+    Ok(MessageAssurance::Verified { source: "agent".to_owned(), key_id: key_id.to_owned(), command: None })
 }
 
 fn verified_payload(message: &Message, compact: &str, key_id: &str, public_key: &[u8]) -> Checked<Map<String, Value>> {

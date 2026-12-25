@@ -277,6 +277,9 @@ CREATE TABLE session_note_images;
 CREATE TABLE session_note_replies;
 CREATE INDEX idx_session_note_replies_message;
 
+-- Slash commands an agent offers in one session, stored as one JSON list.
+CREATE TABLE session_commands;
+
 -- Channel templates (per-channel data that reads one kind of event), their records and hourly totals;
 -- per-boss handled state of bot-channel alerts (rows and a "mark all" watermark) and the alert-only index.
 CREATE TABLE channel_requests;

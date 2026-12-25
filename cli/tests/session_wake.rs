@@ -134,6 +134,7 @@ fn a_reply_spooled_during_the_turn_wakes_the_session_at_stop() {
     settle(&queue);
     assert!(socket.pushes().is_empty(), "a working session is not pushed");
     claude(&fixture, &["hook", "stop"], Some(&socket));
+    assert!(wait_until(|| !socket.pushes().is_empty()), "the session was not woken");
     let pushes = socket.pushes();
     assert_eq!(pushes.len(), 1, "{pushes:?}");
     assert!(pushes[0].contains("msg-reply-busy"), "{}", pushes[0]);
@@ -158,4 +159,21 @@ fn a_new_socket_replaces_the_daemon_and_a_gone_socket_ends_it() {
     drop(second);
     assert!(wait_until(|| !is_hiboss(new)), "the daemon exits once its session is gone");
     assert!(!dir.join("daemon.pid").exists());
+}
+
+/// A daemon from before a CLI upgrade refuses signed commands until it is replaced.
+#[test]
+fn setting_commands_replaces_the_running_daemon() {
+    let queue: Queue = Arc::default();
+    let http = server(queue);
+    let fixture = Fixture::new("repo", &http.url);
+    let dir = fixture.prepare("claude", "s");
+    let socket = Socket::bind("commands");
+    claude(&fixture, &["hook", "session-start"], Some(&socket));
+    let old = daemon_pid(&dir);
+    std::fs::write(fixture.repo.join("list.json"), r#"[{"name": "return", "description": "Return"}]"#).unwrap();
+    claude(&fixture, &["command", "set", "list.json"], Some(&socket));
+    let new = daemon_pid(&dir);
+    assert_ne!(old, new);
+    assert!(wait_until(|| !is_hiboss(old)) && is_hiboss(new), "the new daemon runs instead of the old one");
 }

@@ -114,6 +114,13 @@ pub fn group_messages<'a, T>(
         .collect()
 }
 
+/// Message ids are server-generated; anything else is not printed inside an instruction.
+pub fn plain_id(id: &str) -> Option<&str> {
+    let plain = !id.is_empty() && id.len() <= 64
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+    plain.then_some(id)
+}
+
 pub fn short_id(value: &str) -> String {
     value.chars().take(8).collect()
 }

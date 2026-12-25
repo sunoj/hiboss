@@ -1,5 +1,6 @@
 // Owner-only file I/O inside the session state directory; foreign files and symlinks are refused.
-// Exports state_file, read_state, write_state, append_state, open_log, remove_state, take_state.
+// Exports state_file, read_state, write_state, append_state, open_log, remove_state, take_state,
+// and read_profile_state/write_profile_state for a file every session of the profile shares.
 // Dependencies: state::state_dir, std::fs, libc (unix).
 
 use super::state::state_dir;
@@ -23,6 +24,22 @@ pub fn read_state(name: &str) -> Option<String> {
 /// Atomically replace a state file with a fresh 0600 file.
 pub fn write_state(name: &str, content: &str) -> io::Result<()> {
     write_private(&path_for(name)?, content)
+}
+
+/// A file this profile's sessions share in one project, beside their state directories.
+fn profile_file(name: &str) -> Option<PathBuf> {
+    let own = state_dir()?;
+    let (profile, _) = own.file_name()?.to_str()?.split_once('-')?;
+    Some(own.with_file_name(format!("{profile}.{name}")))
+}
+
+pub fn read_profile_state(name: &str) -> Option<String> {
+    read_private(&profile_file(name)?)
+}
+
+pub fn write_profile_state(name: &str, content: &str) -> io::Result<()> {
+    let path = profile_file(name).ok_or_else(|| io::Error::other("session state directory is unusable"))?;
+    write_private(&path, content)
 }
 
 /// Append to a state file, creating it 0600.
