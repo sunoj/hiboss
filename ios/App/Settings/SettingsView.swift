@@ -18,6 +18,7 @@ struct SettingsView: View {
     /// recovered server), without wiping credentials like Sign Out does.
     var onReconnect: () -> Void = {}
     var onDecisionAlertsChanged: (Bool) -> Void = { _ in }
+    /// The list column's width, or nil for one column; SettingsSheet sets it from the sheet's width.
     var listWidth: CGFloat?
     @Environment(\.dismiss) private var dismiss
     @State private var selectedPage: SettingsDestination?

@@ -167,7 +167,7 @@ struct RootTabView: View {
     }
 
     private var settingsSheet: some View {
-        SettingsSheet(content: SettingsView(
+        SettingsSheet(wideWindow: listWidth != nil, content: SettingsView(
             connection: connection,
             connectionState: inbox.connectionState,
             prefs: preferences,
@@ -175,8 +175,7 @@ struct RootTabView: View {
             proLicense: proLicense,
             proPurchase: proPurchase,
             onReconnect: reconnect,
-            onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) },
-            listWidth: listWidth.map { min($0, 295) }
+            onDecisionAlertsChanged: { inbox.setDecisionAlertsEnabled($0) }
         ))
     }
 

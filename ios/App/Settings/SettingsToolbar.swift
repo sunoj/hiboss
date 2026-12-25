@@ -30,10 +30,23 @@ struct ShellConnectionSymbol: View {
     }
 }
 
+/// A wide window presents a page sheet, but the sheet's own width decides its columns.
 struct SettingsSheet: View {
+    let wideWindow: Bool
     let content: SettingsView
+
     var body: some View {
-        content.adaptivePageSheet(wide: content.listWidth != nil)
+        GeometryReader { proxy in
+            let insets = proxy.safeAreaInsets
+            columns(in: proxy.size.width + insets.leading + insets.trailing)
+        }
+        .adaptivePageSheet(wide: wideWindow)
+    }
+
+    private func columns(in width: CGFloat) -> SettingsView {
+        var view = content
+        view.listWidth = ColumnLayout.listWidth(forSheetWidth: width)
+        return view
     }
 }
 
@@ -73,6 +86,7 @@ private struct SettingsPage: ViewModifier {
 
 private struct SettingsContentWidth: ViewModifier {
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.listColumnBesideDetail) private var besideDetail
     @State private var insets = SettingsSideInsets()
 
     func body(content: Content) -> some View {
@@ -84,6 +98,8 @@ private struct SettingsContentWidth: ViewModifier {
                             for: .scrollContent)
             .frame(maxWidth: ReadableWidth.maximum)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Past the readable width the Form paints nothing; the sidebar keeps the system's own.
+            .background { if !besideDetail { Color(.systemGroupedBackground).ignoresSafeArea() } }
             .background { SettingsWindowInsets { insets = $0 } }
     }
 }
@@ -127,12 +143,18 @@ private struct SettingsWindowInsets: UIViewRepresentable {
         }
 
         private func reportInsets() {
-            guard let safe = window?.safeAreaInsets,
-                  ColumnLayout.drawsRail(leading: safe.left, trailing: safe.right) else {
+            // The navigation container holds still while a page slides in; the page itself does not.
+            let controller = hostingController
+            guard let window, let page = (controller?.navigationController ?? controller)?.view,
+                  ColumnLayout.drawsRail(leading: window.safeAreaInsets.left,
+                                         trailing: window.safeAreaInsets.right) else {
                 report(SettingsSideInsets())
                 return
             }
-            report(SettingsSideInsets(left: safe.left, right: safe.right))
+            // Only the part of the rail this page lies under: a page sheet stops short of it.
+            let frame = page.convert(page.bounds, to: window)
+            let safe = window.bounds.inset(by: window.safeAreaInsets)
+            report(SettingsSideInsets(left: max(0, safe.minX - frame.minX), right: max(0, frame.maxX - safe.maxX)))
         }
 
         private func report(_ insets: SettingsSideInsets) {

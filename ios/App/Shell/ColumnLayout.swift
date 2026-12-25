@@ -1,6 +1,6 @@
 // The width rule for a two-column Today and Sessions: list on the left, the selected item's detail beside it.
 // Exports: ColumnLayout, TwoColumnSplit, RouteSelection, RouteLink,
-// View.measuresListColumnWidth(_:), View.listColumnIgnoresRail(), View.measuresSideRail(_:).
+// View.measuresListColumnWidth(_:), View.listColumnIgnoresRail(), View.measuresSideRail(_:), UIView.hostingController.
 // Dependencies: SwiftUI, UIKit; RootTabView measures the window and passes the list width down.
 
 import SwiftUI
@@ -11,6 +11,10 @@ enum ColumnLayout {
     /// and an iPad mini in landscape (1133) qualify; every portrait iPhone and iPad mini do not.
     static let twoColumnMinWidth: CGFloat = 900
     static let maxListWidth: CGFloat = 420
+    /// The narrowest sheet whose split view sets its columns side by side. Below it (the unfolded
+    /// Duo's 652 pt page sheet) the system lays the list over the detail instead.
+    static let twoColumnSheetMinWidth: CGFloat = 744
+    static let sheetListWidth: CGFloat = 295
 
     /// The negative extra inset that brings a side inset a column received down to the part of the
     /// window's safe area its frame really overlaps; zero when it received no more than that.
@@ -28,6 +32,11 @@ enum ColumnLayout {
     static func listWidth(forAvailableWidth width: CGFloat) -> CGFloat? {
         guard width >= twoColumnMinWidth else { return nil }
         return min(maxListWidth, (width * 0.4).rounded())
+    }
+
+    /// The list column's width inside a sheet, or nil when the sheet shows one column.
+    static func listWidth(forSheetWidth width: CGFloat) -> CGFloat? {
+        width >= twoColumnSheetMinWidth ? sheetListWidth : nil
     }
 }
 
@@ -174,12 +183,6 @@ private struct ColumnInsetCorrector: UIViewRepresentable {
             extra.right = right
             controller.additionalSafeAreaInsets = extra
         }
-
-        private var hostingController: UIViewController? {
-            var responder: UIResponder? = next
-            while let current = responder, !(current is UIViewController) { responder = current.next }
-            return responder as? UIViewController
-        }
     }
 }
 
@@ -206,4 +209,13 @@ private struct PushedScreenTabs: ViewModifier {
 extension View {
     func hidesTabsInPhoneThread() -> some View { modifier(PhoneThreadTabs()) }
     func keepsTabsWhenPushed() -> some View { modifier(PushedScreenTabs()) }
+}
+
+extension UIView {
+    /// The controller whose view hosts this one: the page a representable was placed on.
+    var hostingController: UIViewController? {
+        var responder: UIResponder? = next
+        while let current = responder, !(current is UIViewController) { responder = current.next }
+        return responder as? UIViewController
+    }
 }
