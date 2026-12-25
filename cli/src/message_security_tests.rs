@@ -92,7 +92,7 @@ fn signed_message(signed_body: &str, outer_body: &str) -> Message {
     signed_message_with(signed_body, outer_body, json!({}))
 }
 
-fn signed_message_with(
+pub(crate) fn signed_message_with(
     signed_body: &str, outer_body: &str, extra: serde_json::Value,
 ) -> Message {
     let rng = SystemRandom::new();

@@ -152,18 +152,31 @@ public enum BossMessageJWS {
         issuedAt: Date = Date(),
         messageID: UUID = UUID()
     ) throws -> String {
-        let header = JWSHeader(alg: "ES256", kid: provider.keyID, typ: "hiboss-message+jws")
-        let payload = SignedPayload(
-            version: 1,
-            purpose: "hiboss.boss-message",
-            messageID: messageID.uuidString.lowercased(),
-            issuedAt: Int(issuedAt.timeIntervalSince1970),
-            bossID: provider.bossID,
+        try sign(SignedPayload(
+            messageID: messageID, issuedAt: issuedAt, bossID: provider.bossID,
             action: SignedAction(kind: "reply", messageID: parentMessageID),
-            body: body,
-            answers: answers,
-            dismiss: dismiss?.rawValue
-        )
+            body: body, answers: answers, dismiss: dismiss?.rawValue
+        ), provider: provider)
+    }
+
+    /// The signature covers the session, the name and the arguments, so none can be exchanged.
+    public static func signedCommand(
+        _ invocation: SessionCommandInvocation,
+        sessionID: String,
+        provider: any BossMessageSignatureProvider,
+        issuedAt: Date = Date(),
+        messageID: UUID = UUID()
+    ) throws -> String {
+        try sign(SignedPayload(
+            messageID: messageID, issuedAt: issuedAt, bossID: provider.bossID,
+            action: SignedAction(kind: "command", sessionID: sessionID, name: invocation.command.name,
+                                 args: invocation.args),
+            body: invocation.body
+        ), provider: provider)
+    }
+
+    private static func sign(_ payload: SignedPayload, provider: any BossMessageSignatureProvider) throws -> String {
+        let header = JWSHeader(alg: "ES256", kid: provider.keyID, typ: "hiboss-message+jws")
         let encoder = JSONEncoder()
         let encodedHeader = try encoder.encode(header).base64URLEncodedString()
         let encodedPayload = try encoder.encode(payload).base64URLEncodedString()
@@ -181,17 +194,21 @@ private struct JWSHeader: Encodable {
 
 private struct SignedAction: Encodable {
     let kind: String
-    let messageID: String
+    var messageID: String?
+    var sessionID: String?
+    var name: String?
+    var args: String?
 
     enum CodingKeys: String, CodingKey {
-        case kind
+        case kind, name, args
         case messageID = "message_id"
+        case sessionID = "session_id"
     }
 }
 
 private struct SignedPayload: Encodable {
-    let version: Int
-    let purpose: String
+    let version = 1
+    let purpose = "hiboss.boss-message"
     let messageID: String
     let issuedAt: Int
     let bossID: String
@@ -199,6 +216,17 @@ private struct SignedPayload: Encodable {
     let body: String
     let answers: PanelValue?
     let dismiss: String?
+
+    init(messageID: UUID, issuedAt: Date, bossID: String, action: SignedAction, body: String,
+         answers: PanelValue? = nil, dismiss: String? = nil) {
+        self.messageID = messageID.uuidString.lowercased()
+        self.issuedAt = Int(issuedAt.timeIntervalSince1970)
+        self.bossID = bossID
+        self.action = action
+        self.body = body
+        self.answers = answers
+        self.dismiss = dismiss
+    }
 
     enum CodingKeys: String, CodingKey {
         case version, purpose, action, body, answers, dismiss

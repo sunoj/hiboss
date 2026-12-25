@@ -42,6 +42,12 @@ pairs and absent indices return 404. `/api/attachments/notes/*` GET/HEAD returns
 from pending to read. Creating a note never triggers message delivery, notifications or
 inbox entries; agent replies use ordinary message delivery.
 
+## Session commands
+
+The [session commands contract](../session-commands.md) owns the list format, the signature and
+every refusal: `GET`/`PUT /api/sessions/:id/commands` for the owning agent, and `GET`/`POST
+/api/boss/sessions/:id/commands` for a boss.
+
 ## Message Endpoints
 
 ### POST /api/messages
@@ -541,7 +547,8 @@ Boss preferences (quiet_hours, timezone, notify_priorities).
 ## Session Endpoints
 
 ### POST /api/sessions
-Register/upsert session. Request: `{ "id", "branch", "cwd", "label", "status", "status_text" }`.
+Register/upsert session. Request: `{ "id", "branch", "cwd", "label", "status", "status_text", "commands" }`.
+`commands` is optional and replaces the session's [command list](../session-commands.md).
 
 ### GET /api/sessions
 List active sessions (15 min window). Param: `all=true` for all agents.

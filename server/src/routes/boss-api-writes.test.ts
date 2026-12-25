@@ -91,33 +91,3 @@ describe('GET /api/boss/sessions', () => {
   });
 });
 
-describe('POST /api/boss/sessions/:id/message', () => {
-  it('sends a fresh command to a session agent', async () => {
-    await env.DB.prepare(
-      "INSERT INTO sessions (id, agent_id, label, status) VALUES (?, ?, ?, 'working')"
-    ).bind('boss-sess-cmd', getTestAgentId(), 'cmd-session').run();
-    const res = await testRequest('POST', 'http://localhost/api/boss/sessions/boss-sess-cmd/message',
-      bossHeaders(), { body: 'Run the deploy', priority: 'high' });
-    expect(res.status).toBe(201);
-    const data = await res.json() as { id: string; direction: string; target_session_id: string; priority: string; body: string };
-    expect(data.direction).toBe('boss_to_agent');
-    expect(data.target_session_id).toBe('boss-sess-cmd');
-    expect(data.priority).toBe('high');
-    expect(data.body).toBe('Run the deploy');
-    const event = await env.DB.prepare('SELECT session_id, message_id FROM session_events WHERE message_id = ?').bind(data.id).first<{ session_id: string; message_id: string }>();
-    expect(event).toEqual({ session_id: 'boss-sess-cmd', message_id: data.id });
-  });
-
-  it('rejects empty body', async () => {
-    await env.DB.prepare(
-      "INSERT INTO sessions (id, agent_id, label, status) VALUES (?, ?, ?, 'working')"
-    ).bind('boss-sess-cmd-2', getTestAgentId(), 'cmd-session-2').run();
-    const res = await testRequest('POST', 'http://localhost/api/boss/sessions/boss-sess-cmd-2/message',
-      bossHeaders(), { body: '  ' });
-    expect(res.status).toBe(400);
-  });
-
-  it('returns 404 for unknown session', returnsStatus(404, () =>
-    testRequest('POST', 'http://localhost/api/boss/sessions/nope-nope/message',
-      bossHeaders(), { body: 'hi' })));
-});

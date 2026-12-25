@@ -171,6 +171,9 @@ struct SessionMessagesView: View {
                                  notes.append(note)
                                  sentNoteID = note.id
                                  Task { await refreshNotes() }
+                             }, onCommandSent: {
+                                 jumpToLatestRequest += 1
+                                 Task { await stream.refresh() }
                              }, selectedReplyID: $selectedReplyID)
     }
     private var showsJumpToLive: Bool { !stream.isFollowingLive && !stream.usesHistory }
@@ -184,7 +187,6 @@ struct SessionMessagesView: View {
             notesError = nil
         } catch { notesError = error.localizedDescription }
     }
-
     var body: some View {
         observedTranscript.modifier(SessionComposerInsets(enabled: canCreateNotes && !isBotChannel
                                                           && store.replyConfirmation == nil))
@@ -293,8 +295,6 @@ struct SessionMessagesView: View {
     }
 
     private func handleReply(_ choice: String, to id: MessageID) {
-        Task {
-            if let note = await store.replyWithFeedback(choice, to: id) { actionNote = note }
-        }
+        Task { if let note = await store.replyWithFeedback(choice, to: id) { actionNote = note } }
     }
 }

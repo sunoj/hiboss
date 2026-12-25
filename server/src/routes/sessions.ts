@@ -5,6 +5,7 @@
 import { settleSession } from '../panels/lifecycle/settlement';
 import { parseProject, resolveProject, type Project } from '../projects';
 import { SESSION_LABEL_SQL, mapSessionProject, type SessionProjectRow } from '../projects/session-label';
+import { commandsStatement, parseCommands } from '../session-commands';
 import { isRecord } from './progress-helpers';
 import { Hono, type Context } from 'hono';
 import type { Env, MessageRow } from '../types';
@@ -60,6 +61,8 @@ routes.post('/', async (c) => {
   if (typeof identity === 'string') return c.text(identity, 400);
   const nickname = parseSessionNickname(payload.nickname);
   if (nickname instanceof Error) return c.text(nickname.message, 400);
+  const commands = payload.commands === undefined ? undefined : parseCommands(payload.commands);
+  if (typeof commands === 'string') return c.text(commands, 400);
   const project = await registrationProject(c, payload, id, agentId, cwd);
   if (project instanceof Response) return project;
   if (payload.project_identity !== undefined || payload.project !== undefined || !label) {
@@ -77,6 +80,8 @@ routes.post('/', async (c) => {
     }
     return c.text('failed to persist session', 500);
   }
+  // An absent field keeps the stored list, so an older CLI's registration changes nothing.
+  if (commands) await commandsStatement(c.env.DB, id, commands).run();
   // A completed session has no agent left to read an answer, whichever route completed it.
   if (status === 'completed') {
     await settleSession(c.env, agentId, id);

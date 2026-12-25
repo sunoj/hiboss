@@ -260,6 +260,17 @@ hiboss ss set blocked "external dependency"
 hiboss ss set completed
 ```
 
+## Session commands
+```bash
+hiboss command set commands.json             # offer slash commands in this session (`-` for stdin)
+hiboss command list
+hiboss command clear
+hiboss bot --name translator --command 'ai=./translate.sh'   # run a program per command
+```
+
+`.hiboss/commands.json` is registered with every new session of the project. See
+[session commands](../session-commands.md) for the format, the signature and the bot.
+
 Follow up on your own question or a boss reply with `hiboss reply <id> "..."`.
 Acknowledge a boss answer with `hiboss reply <reply-id> "..."` or
 `hiboss react <reply-id> 👍`. These stay linked; a follow-up does not decide the question.

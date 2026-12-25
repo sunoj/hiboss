@@ -2,6 +2,7 @@
 // Exports signature enforcement, assurance labels, and recursive message checks.
 // Dependencies: API Message types, serde JSON, and ring ES256 verification.
 
+use crate::boss_command::{CommandAction, SignedCommand};
 use crate::types::Message;
 use ring::digest::{digest, SHA256};
 use ring::signature::{UnparsedPublicKey, ECDSA_P256_SHA256_FIXED};
@@ -16,7 +17,7 @@ const MESSAGE_PURPOSE: &str = "hiboss.boss-message";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum MessageAssurance {
-    Verified { source: String, key_id: String },
+    Verified { source: String, key_id: String, command: Option<SignedCommand> },
     Attributed { source: String, status: String },
     NotApplicable,
 }
@@ -36,16 +37,13 @@ impl Display for MessageVerificationError {
 impl Error for MessageVerificationError {}
 
 #[derive(Deserialize)]
-struct JwsHeader {
-    alg: String,
-    kid: String,
-    typ: String,
-}
+struct JwsHeader { alg: String, kid: String, typ: String }
 
 #[derive(Deserialize)]
-struct SignedAction {
-    kind: String,
-    message_id: String,
+#[serde(tag = "kind", rename_all = "lowercase")]
+enum SignedAction {
+    Reply { message_id: String },
+    Command(CommandAction),
 }
 
 #[derive(Deserialize)]
@@ -164,11 +162,8 @@ fn verify_signature(
     UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, public_key)
         .verify(input.as_bytes(), &raw_signature)
         .map_err(|_| fail(message, "invalid ES256 signature"))?;
-    validate_payload(message, provenance, &payload)?;
-    Ok(MessageAssurance::Verified {
-        source: source.to_owned(),
-        key_id: key_id.to_owned(),
-    })
+    let command = validate_payload(message, provenance, &payload)?;
+    Ok(MessageAssurance::Verified { source: source.to_owned(), key_id: key_id.to_owned(), command })
 }
 
 fn parse_jws(
@@ -188,11 +183,7 @@ fn parse_jws(
     Ok((header, payload, format!("{}.{}", segments[0], segments[1]), signature))
 }
 
-fn validate_header(
-    message: &Message,
-    header: &JwsHeader,
-    key_id: &str,
-) -> Result<(), MessageVerificationError> {
+fn validate_header(message: &Message, header: &JwsHeader, key_id: &str) -> Result<(), MessageVerificationError> {
     if header.alg != "ES256" || header.typ != JWS_TYPE || header.kid != key_id {
         return Err(fail(message, "JWS header mismatch"));
     }
@@ -203,8 +194,8 @@ fn validate_payload(
     message: &Message,
     provenance: &Map<String, Value>,
     payload: &SignedPayload,
-) -> Result<(), MessageVerificationError> {
-    if payload.version != 1 || payload.purpose != MESSAGE_PURPOSE || payload.action.kind != "reply" {
+) -> Result<Option<SignedCommand>, MessageVerificationError> {
+    if payload.version != 1 || payload.purpose != MESSAGE_PURPOSE {
         return Err(fail(message, "signed payload contract mismatch"));
     }
     if payload.message_id.is_empty() || payload.issued_at <= 0 {
@@ -213,16 +204,22 @@ fn validate_payload(
     if message.body.as_deref() != Some(payload.body.as_str()) {
         return Err(fail(message, "signed body mismatch"));
     }
-    if message.reply_to.as_deref() != Some(payload.action.message_id.as_str()) {
-        return Err(fail(message, "signed reply target mismatch"));
-    }
+    let command = match &payload.action {
+        SignedAction::Reply { message_id } if message.reply_to.as_ref() == Some(message_id) => None,
+        SignedAction::Reply { .. } => return Err(fail(message, "signed reply target mismatch")),
+        SignedAction::Command(action) => {
+            let command = SignedCommand::new(action, &payload.message_id, payload.issued_at);
+            command.check(message, &payload.body).map_err(|detail| fail(message, detail))?;
+            Some(command)
+        }
+    };
     crate::signed_answers::check(message.metadata.as_ref(), payload.answers.as_ref(), payload.dismiss.as_deref())
         .map_err(|detail| fail(message, detail))?;
     let actor_id = object(provenance.get("actor")).and_then(|actor| string(actor, "id"));
     if actor_id != Some(payload.boss_id.as_str()) {
         return Err(fail(message, "signed boss identity mismatch"));
     }
-    Ok(())
+    Ok(command)
 }
 
 pub(crate) fn required<'a>(

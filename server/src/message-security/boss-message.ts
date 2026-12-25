@@ -1,5 +1,5 @@
 // Authenticates optional signed boss replies and rejects key-bound downgrades.
-// Exports authenticateBossReply with authoritative body and provenance metadata.
+// Exports authenticateBossReply plus the key lookup and signed-payload checks commands share.
 // Depends on D1, JWS helpers, and server-owned provenance builders.
 
 import type { Env } from '../types';
@@ -36,17 +36,17 @@ export async function authenticateBossReply(
   if (typeof input.signedMessage !== 'string' || !input.signedMessage) {
     return failure(401, 'signed message required');
   }
-  const verified = await verifySignedReply(input.signedMessage, key);
-  if (!verified) return failure(401, 'invalid signed message');
-  if (!matchesRequest(verified.payload, input)) {
+  const payload = await verifySignedPayload(input.signedMessage, key);
+  if (!payload) return failure(401, 'invalid signed message');
+  if (!matchesRequest(payload, input)) {
     return failure(401, 'signed message does not match request');
   }
-  if (!isFresh(verified.payload.issued_at)) return failure(401, 'stale signed message');
+  if (!isFresh(payload.issued_at)) return failure(401, 'stale signed message');
   return {
     ok: true,
     value: {
-      body: verified.payload.body,
-      idempotencyKey: `sig:${key.id}:${verified.payload.message_id}`,
+      body: payload.body,
+      idempotencyKey: `sig:${key.id}:${payload.message_id}`,
       provenance: signedApiMetadata(
         { id: input.bossId, name: input.bossName }, input.tokenId, key, input.signedMessage,
       ),
@@ -70,21 +70,21 @@ function authenticateBearerReply(input: ReplyAuthenticationInput): BossMessageAu
   };
 }
 
-async function findSigningKey(env: Env, tokenId: string): Promise<StoredSigningKey | null> {
+export async function findSigningKey(env: Env, tokenId: string): Promise<StoredSigningKey | null> {
   return env.DB.prepare(
     `SELECT id, boss_id, boss_token_id, algorithm, client_kind, public_key
      FROM boss_signing_keys WHERE boss_token_id = ? AND revoked_at IS NULL`,
   ).bind(tokenId).first<StoredSigningKey>();
 }
 
-async function verifySignedReply(
+export async function verifySignedPayload(
   compact: string,
   key: StoredSigningKey,
-): Promise<{ payload: SignedBossPayload } | null> {
+): Promise<SignedBossPayload | null> {
   const payload = await verifyCompactJws(
     compact, { keyId: key.id, publicKey: key.public_key }, 'hiboss-message+jws',
   );
-  return payload && isSignedBossPayload(payload) ? { payload } : null;
+  return payload && isSignedBossPayload(payload) ? payload : null;
 }
 
 function isSignedBossPayload(
@@ -92,7 +92,6 @@ function isSignedBossPayload(
 ): value is Record<string, unknown> & SignedBossPayload {
   const action = value['action'];
   if (!action || typeof action !== 'object' || Array.isArray(action)) return false;
-  const actionRecord = action as Record<string, unknown>;
   return value['version'] === 1
     && value['purpose'] === 'hiboss.boss-message'
     && typeof value['message_id'] === 'string'
@@ -100,12 +99,18 @@ function isSignedBossPayload(
     && Number.isInteger(value['issued_at'])
     && typeof value['boss_id'] === 'string'
     && typeof value['body'] === 'string'
-    && actionRecord['kind'] === 'reply'
-    && typeof actionRecord['message_id'] === 'string';
+    && isSignedAction(action as Record<string, unknown>);
+}
+
+function isSignedAction(action: Record<string, unknown>): boolean {
+  if (action['kind'] === 'reply') return typeof action['message_id'] === 'string';
+  return action['kind'] === 'command' && typeof action['session_id'] === 'string'
+    && typeof action['name'] === 'string' && typeof action['args'] === 'string';
 }
 
 function matchesRequest(payload: SignedBossPayload, input: ReplyAuthenticationInput): boolean {
   return payload.boss_id === input.bossId
+    && payload.action.kind === 'reply'
     && payload.action.message_id === input.parentMessageId
     && payload.body === input.body
     && canonicalJson(payload.answers) === canonicalJson(input.answers)

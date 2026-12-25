@@ -14,6 +14,7 @@ impl HiBossClient {
         label: Option<&str>,
         status: Option<&str>,
         status_text: Option<&str>,
+        commands: Option<&Value>,
     ) -> Result<(), Box<dyn Error>> {
         let project = crate::session::resolve_project(None);
         let mut body = session_body(id, project);
@@ -31,6 +32,9 @@ impl HiBossClient {
         for (field, value) in optional.into_iter().filter_map(|(field, value)| Some((field, value?))) {
             body[field] = Value::String(value.to_owned());
         }
+        if let Some(commands) = commands {
+            body["commands"] = commands.clone();
+        }
         let resp = self.request(Method::POST, "/api/sessions")
             .json(&body)
             .send()
@@ -42,6 +46,14 @@ impl HiBossClient {
             eprintln!("hiboss: the server rejected the parent session; registered without a parent");
         }
         Ok(())
+    }
+    /// The commands the boss is offered in a session.
+    pub async fn session_commands(&self, id: &str) -> Result<Value, Box<dyn Error>> {
+        Self::send_json(self.request(Method::GET, &format!("/api/sessions/{id}/commands"))).await
+    }
+    pub async fn set_session_commands(&self, id: &str, commands: &Value) -> Result<Value, Box<dyn Error>> {
+        let body = serde_json::json!({ "commands": commands });
+        Self::send_json(self.request(Method::PUT, &format!("/api/sessions/{id}/commands")).json(&body)).await
     }
     pub async fn list_sessions(&self) -> Result<crate::types::SessionsResponse, Box<dyn Error>> {
         Self::send_json(self.request(Method::GET, "/api/sessions")).await

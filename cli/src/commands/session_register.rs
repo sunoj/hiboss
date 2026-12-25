@@ -6,19 +6,57 @@ use super::hook_helpers::{generate_session_id, get_git_branch, restart_daemon_if
 use crate::client::{HiBossClient, HttpError};
 use crate::session;
 use crate::types::{SendRequest, SendResponse};
+use serde_json::Value;
 use std::error::Error;
+
+const COMMANDS_FILE: &str = ".hiboss/commands.json";
 
 /// Exact plain-text body of the server's 400 for a session id registered by a different agent.
 const FOREIGN_SESSION: &str = "session does not belong to calling agent";
 
 /// Generate, persist and register a fresh session id in this session's state directory.
 pub(crate) async fn register_new_session(client: &HiBossClient) -> Result<String, Box<dyn Error>> {
-    register_session_id(client, generate_session_id()).await
+    let commands = project_commands();
+    let id = generate_session_id();
+    match register(client, id.clone(), commands.as_ref()).await {
+        Err(err) if commands.is_some() && refused_commands(err.as_ref()) => {
+            eprintln!("hiboss: {err}; {COMMANDS_FILE} was not registered");
+            register(client, id, None).await
+        }
+        outcome => outcome,
+    }
+}
+
+/// The commands a project offers in every new session. The file only describes them; it names no
+/// program. A dispatched agent takes no commands from the boss.
+fn project_commands() -> Option<Value> {
+    if crate::runtime::RuntimeIdentity::detect().is_dispatched() {
+        return None;
+    }
+    let path = std::path::Path::new(&session::project_dir()).join(COMMANDS_FILE);
+    if !path.exists() {
+        return None;
+    }
+    super::command::read_commands(&path)
+        .inspect_err(|err| eprintln!("hiboss: {err}; its commands were not registered"))
+        .ok()
+}
+
+/// The server names the bad field, as in `commands[0].name must match ...`.
+fn refused_commands(err: &(dyn Error + 'static)) -> bool {
+    err.downcast_ref::<HttpError>().is_some_and(|err| {
+        err.status == reqwest::StatusCode::BAD_REQUEST && err.body.starts_with("commands")
+    })
 }
 
 /// Persist and register `id`. Registering an id this agent already owns is an upsert on the
 /// server, so a continued conversation keeps its session, cards and peer identity.
+/// The commands registered earlier for this session stay as they are.
 pub(crate) async fn register_session_id(client: &HiBossClient, id: String) -> Result<String, Box<dyn Error>> {
+    register(client, id, None).await
+}
+
+async fn register(client: &HiBossClient, id: String, commands: Option<&Value>) -> Result<String, Box<dyn Error>> {
     // The runtime marker is what lets a dispatched sibling tell this directory apart.
     session::write_state(
         session::RUNTIME,
@@ -40,6 +78,7 @@ pub(crate) async fn register_session_id(client: &HiBossClient, id: String) -> Re
             Some(&label),
             Some("working"),
             None,
+            commands,
         )
         .await?;
     Ok(id)

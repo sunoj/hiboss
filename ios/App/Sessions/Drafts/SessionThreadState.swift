@@ -14,6 +14,7 @@ final class SessionThreadState: ObservableObject {
     @Published var sending = false
     @Published var sendError: String?
     var attempt: (body: String, images: [SessionNoteUpload], key: String)?
+    @Published var commands = SessionCommandMenu()
     var readingOffset: CGFloat?
 
     var isEditing: Bool {

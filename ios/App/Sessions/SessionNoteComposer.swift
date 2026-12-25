@@ -9,6 +9,7 @@ struct SessionNoteComposer<ModePicker: View>: View {
     let api: any SessionNotesServing
     @ObservedObject var thread: SessionThreadState
     let onSent: (SessionNote) -> Void
+    let onCommandSent: () -> Void
     @ViewBuilder let modePicker: () -> ModePicker
     @FocusState private var editing: Bool
     @State private var selection: [PhotosPickerItem] = []
@@ -16,9 +17,17 @@ struct SessionNoteComposer<ModePicker: View>: View {
     /// The count appears from 90% of the 4000-character limit.
     private static var countShownFrom: Int { 3600 }
     private var trimmed: String { thread.noteText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var invocation: SessionCommandInvocation? { thread.commands.invocation(in: thread.noteText) }
+    private var canSend: Bool {
+        if let invocation { return !invocation.lacksRequiredInput && thread.images.isEmpty }
+        // A half-typed command name must not go out as a note.
+        return thread.commands.suggestions(for: thread.noteText).isEmpty
+            && (!trimmed.isEmpty || !thread.images.isEmpty)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
+            SessionCommandSuggestions(thread: thread) { editing = true }
             thumbnails
             if let error = thread.sendError { Text(verbatim: error).font(.caption).foregroundStyle(Theme.ink2) }
             HStack(alignment: .center, spacing: 4) {
@@ -41,8 +50,8 @@ struct SessionNoteComposer<ModePicker: View>: View {
                     .background(.primary.opacity(0.08), in: Circle())
                     .frame(width: 44, height: 48)
                     .contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel("Send note")
-                    .disabled(thread.sending || loading || (trimmed.isEmpty && thread.images.isEmpty))
+                }.buttonStyle(.plain).accessibilityLabel(invocation == nil ? Text("Send note") : Text("Send command"))
+                    .disabled(thread.sending || loading || !canSend)
                     .accessibilityIdentifier("send-session-note")
             }
             .background(Theme.surface, in: Capsule())
@@ -111,8 +120,16 @@ struct SessionNoteComposer<ModePicker: View>: View {
     }
 
     private func send() {
-        guard !thread.sending, (!trimmed.isEmpty || !thread.images.isEmpty),
-              trimmed.unicodeScalars.count <= 4000 else { return }
+        guard !thread.sending, canSend else { return }
+        if let invocation {
+            Task {
+                guard await thread.send(invocation, sessionID: sessionID, api: api) else { return }
+                editing = false
+                onCommandSent()
+            }
+            return
+        }
+        guard trimmed.unicodeScalars.count <= 4000 else { return }
         if thread.attempt?.body != trimmed || thread.attempt?.images != thread.images {
             thread.attempt = (trimmed, thread.images, UUID().uuidString)
         }

@@ -5,7 +5,7 @@
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use hiboss::client;
 use hiboss::commands::{
-    SubcommandArgs, agent, ask, boss, bot, box_cmd, config as config_cmd, daemon, device, doctor,
+    SubcommandArgs, agent, ask, boss, bot, box_cmd, command, config as config_cmd, daemon, device, doctor,
     edit, group, hook, inbox, integration, key, onboarding, panel, progress, react, read, reply,
     request, send, setup, ss, status, watch, whoami,
 };
@@ -82,6 +82,8 @@ enum Commands {
     Request(SubcommandArgs<request::RequestCommand>),
     #[command(about = "Read boss notes for this session")]
     Note(SubcommandArgs<hiboss::commands::note::NoteCommand>),
+    #[command(about = "Set the commands the boss can send to this session")]
+    Command(SubcommandArgs<command::CommandCommand>),
 }
 
 fn main() {
@@ -174,6 +176,7 @@ async fn run_remote(
         Commands::Panel(args) => panel::run(args, &client).await?,
         Commands::Request(args) => request::run(args, &client).await?,
         Commands::Note(args) => hiboss::commands::note::run(&args.command, client).await?,
+        Commands::Command(args) => command::run(&args.command, client).await?,
         Commands::Hook(_) => unreachable!(),
         Commands::Config(_) => unreachable!(),
         Commands::Doctor(_) => unreachable!(),

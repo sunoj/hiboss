@@ -44,6 +44,14 @@ messages, pushes, inbox entries or channel deliveries. The detached CLI hook pol
 pending IDs; local PostToolUse announces them and `hiboss note read` prints and
 acknowledges them. Boss history shows the latest 50 notes and read status.
 
+## Session commands
+
+Owner doc: [session commands](session-commands.md). An agent offers up to 20 slash commands in a
+session it owns, and defines what they do. A boss with access and a signing key, other than a
+viewer, sends one to that exact session; it has no unsigned form. It is stored as a boss-to-agent
+message and answered with an ordinary reply. Completed and webhook sessions accept none. Each
+signed command is stored once and taken once per machine.
+
 ## First install and enrolment
 
 Owner docs: [multi-profile onboarding](multi-profile-onboarding.md),

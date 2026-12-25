@@ -2,6 +2,7 @@
 // Exports parsing, verification, authentication, and metadata builders.
 // Depends on focused modules within this feature directory.
 
+export { authenticateBossCommand } from './boss-command';
 export { authenticateBossReply } from './boss-message';
 export { actionContent, audienceOf, authenticateAgentMessage, signedIdempotencyKey } from './agent-message';
 export type { AgentAction, AgentAudience, SignedAgentContent } from './agent-message';

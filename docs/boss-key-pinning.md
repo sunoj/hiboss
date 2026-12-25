@@ -102,7 +102,9 @@ agent pinned that boss-agent's key with `hiboss boss trust`.
 A server-written timeout default is accepted only when it equals the default this agent sent
 with the ask; it is labelled `system/default` and is never an approval.
 
-**Replay and backdating.** Commands, notes and broadcasts have no parent, so the agent keeps a
+**Replay and backdating.** [Session commands](session-commands.md#running-once) have their own rule,
+which is implemented: each signed id is taken once per machine, and a command older than 7 days is
+never run. Notes and broadcasts have no parent either, so for them the agent keeps a
 ledger of signed ids it has seen (`boss-keys/seen.jsonl`, pruned after 30 days) and refuses a
 repeat. A message must be first seen within 10 minutes of its `issued_at`. After a key is revoked,
 only ids already in the ledger still count, so a revoked key cannot backdate new signatures.

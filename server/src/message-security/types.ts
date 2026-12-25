@@ -28,16 +28,17 @@ export interface StoredSigningKey {
   readonly public_key: string;
 }
 
+export type SignedBossAction =
+  | { readonly kind: 'reply'; readonly message_id: string }
+  | { readonly kind: 'command'; readonly session_id: string; readonly name: string; readonly args: string };
+
 export interface SignedBossPayload {
   readonly version: 1;
   readonly purpose: 'hiboss.boss-message';
   readonly message_id: string;
   readonly issued_at: number;
   readonly boss_id: string;
-  readonly action: {
-    readonly kind: 'reply';
-    readonly message_id: string;
-  };
+  readonly action: SignedBossAction;
   readonly body: string;
   /** A form ask's structured answer; present exactly when the reply carries `answers`. */
   readonly answers?: unknown;

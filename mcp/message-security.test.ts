@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'bun:test';
 import { verifyMessage } from './message-security.js';
 import { setPinsForTest } from './boss-pins.js';
+import fixture from '../docs/fixtures/signed-session-command.json';
 
 const encoder = new TextEncoder();
 
@@ -53,6 +54,17 @@ describe('MCP message verification', () => {
     }
   });
 
+  it('verifies the shared session command and rejects a row that differs from it', async () => {
+    const signed = await signedMessage('', '', undefined, undefined, fixture.payload);
+    const provenance = (signed.metadata as Record<string, unknown>).provenance;
+    const row = withMetadata(fixture.message, { provenance });
+    await expect(verifyMessage(row)).resolves.toMatchObject({ kind: 'verified', source: 'ios' });
+    await expect(verifyMessage({ ...row, body: '/ai other' })).rejects.toThrow('body mismatch');
+    await expect(verifyMessage({ ...row, target_session_id: 'session-2' })).rejects.toThrow('session mismatch');
+    await expect(verifyMessage({ ...row, reply_to: 'parent-1' })).rejects.toThrow('not a reply');
+    await expect(verifyMessage(withMetadata(row, { command: { name: 'rm', args: '' } }))).rejects.toThrow('metadata mismatch');
+  });
+
   it('accepts Discord with explicit unsupported attribution', async () => {
     await expect(verifyMessage({
       id: 'discord-1',
@@ -80,7 +92,7 @@ function withMetadata(message: Record<string, unknown>, fields: Record<string, u
 }
 
 async function signedMessage(
-  signedBody: string, body: string, answers?: unknown, dismiss?: string,
+  signedBody: string, body: string, answers?: unknown, dismiss?: string, override: Record<string, unknown> = {},
 ): Promise<Record<string, unknown>> {
   const keys = await crypto.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'],
@@ -99,6 +111,7 @@ async function signedMessage(
     body: signedBody,
     ...(answers === undefined ? {} : { answers }),
     ...(dismiss === undefined ? {} : { dismiss }),
+    ...override,
   });
   const input = `${header}.${payload}`;
   const signature = await crypto.subtle.sign(
