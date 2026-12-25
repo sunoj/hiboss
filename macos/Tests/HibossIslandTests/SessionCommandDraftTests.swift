@@ -52,6 +52,7 @@ final class SessionCommandDraftTests: XCTestCase {
         let state = AttentionReplyState()
         state.drafts["m"] = "/return"
         state.storeComposerText("/return", sessionID: "s", target: "m")
+        XCTAssertEqual(state.commandDrafts["s"]?.target, "m")
         XCTAssertEqual(state.commandDrafts["s"]?.text, "/return", "choosing the text a row drafted makes it a command")
         XCTAssertNil(state.drafts["m"])
         state.drafts["m"] = "typed in the row"
@@ -59,6 +60,7 @@ final class SessionCommandDraftTests: XCTestCase {
         XCTAssertEqual(state.drafts["m"], "typed in the row", "typing a command leaves the row's draft alone")
         state.storeComposerText("thanks", sessionID: "s", target: "m")
         XCTAssertEqual(state.commandDrafts["s"]?.text, "")
+        XCTAssertNil(state.commandDrafts["s"]?.target)
         XCTAssertEqual(state.drafts["m"], "thanks")
         state.storeComposerText("no message yet", sessionID: "t", target: nil)
         XCTAssertEqual(state.commandDrafts["t"]?.text, "no message yet")

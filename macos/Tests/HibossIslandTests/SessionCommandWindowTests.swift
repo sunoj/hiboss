@@ -115,8 +115,11 @@ final class SessionCommandWindowTests: XCTestCase {
         try await waitForCondition { reply.commandDrafts["session"]?.menu.offered.count == 2 }
         try await type("/gone", in: window, host)
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/gone" }
-        host.rootView = AnyView(composer([old, new], reply, service, onChoose: choose))
+        // The session is closed and opened again, so the composer's own state is lost.
+        host.rootView = AnyView(EmptyView())
         try await settle(host)
+        update(host, composer([old, new], reply, service, onChoose: choose))
+        try await waitForCondition { self.fields(host).first?.stringValue == "/gone" }
         try await window.sendShortcut()
         try await waitForCondition { receipts.count == 1 && reply.commandDrafts["session"]?.text == "" }
         XCTAssertEqual(receipts.last, RecordedReply(messageID: old.id, choice: "/gone"))
@@ -124,7 +127,7 @@ final class SessionCommandWindowTests: XCTestCase {
         try await type("/return", in: window, host)
         try await waitForCondition { reply.commandDrafts["session"]?.text == "/return" }
         let newest = message("newest", at: 120)
-        host.rootView = AnyView(composer([old, new, newest], reply, service, onChoose: choose))
+        update(host, composer([old, new, newest], reply, service, onChoose: choose))
         try await window.sendShortcut()
         try await waitForCondition { reply.commandDrafts["session"]?.text == "" }
         try await type("Thanks", in: window, host)
@@ -174,7 +177,7 @@ final class SessionCommandWindowTests: XCTestCase {
         let (window, host) = show(composer([question], reply, service, requiredInputs: [question]))
         defer { window.close() }
         try await waitForCondition { self.fields(host).first?.stringValue == "Investigate first" }
-        host.rootView = AnyView(composer([question], reply, service))
+        update(host, composer([question], reply, service))
         try await waitForCondition { self.fields(host).first?.isEnabled == false }
         XCTAssertEqual(fields(host).first?.stringValue, "Investigate first")
         XCTAssertEqual(reply.drafts[question.id], "Investigate first")
@@ -227,7 +230,8 @@ final class SessionCommandWindowTests: XCTestCase {
 
     private func show(_ view: some View, scheme: ColorScheme = .light) -> (NSWindow, NSHostingView<AnyView>) {
         _ = NSApplication.shared
-        let host = NSHostingView(rootView: AnyView(view.environment(\.colorScheme, scheme)))
+        let host = NSHostingView(rootView: AnyView(EmptyView()))
+        update(host, view, scheme: scheme)
         let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 620, height: 360),
             styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -235,6 +239,11 @@ final class SessionCommandWindowTests: XCTestCase {
         window.contentView = host
         window.makeKeyAndOrderFront(nil)
         return (window, host)
+    }
+
+    /// The same wrapper every time keeps the composer's identity, and so its state.
+    private func update(_ host: NSHostingView<AnyView>, _ view: some View, scheme: ColorScheme = .light) {
+        host.rootView = AnyView(view.environment(\.colorScheme, scheme))
     }
 
     private func fields(_ view: NSView) -> [NSTextField] {

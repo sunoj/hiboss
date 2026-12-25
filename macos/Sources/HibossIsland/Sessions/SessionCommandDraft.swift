@@ -9,6 +9,8 @@ import HibossKit
 struct SessionCommandDraft: Equatable {
     /// Text that starts with `/`, or any text typed while the session has no message to reply to.
     var text = "" { didSet { menu.textChanged(to: text) } }
+    /// The message `text` answers if it goes out as a reply; kept while the session is not on screen.
+    var target: MessageID?
     var menu = SessionCommandMenu()
     var isSending = false
     var error: String?
@@ -75,6 +77,7 @@ extension AttentionReplyState {
         let takesCommand = SessionCommandDraft.holds(text) || target == nil
         if takesCommand || wasCommand || current?.error != nil {
             commandDrafts[sessionID, default: .init()].text = takesCommand ? text : ""
+            commandDrafts[sessionID]?.target = takesCommand ? target : nil
             commandDrafts[sessionID]?.error = nil
         }
         guard let target else { return }

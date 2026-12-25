@@ -7,6 +7,8 @@ import HibossKit
 struct SessionReplyTarget {
     private(set) var pinnedID: MessageID?
 
+    init(pinnedID: MessageID? = nil) { self.pinnedID = pinnedID }
+
     func message(in context: SessionContext) -> HistoryMessage? {
         guard let pinnedID else { return context.newestAgentMessage }
         return context.replyTarget(id: pinnedID)

@@ -67,13 +67,16 @@ struct SessionComposer: View {
             Color.clear.frame(height: 0).overlay(alignment: .bottomLeading) { suggestionList }
         }
         .accessibilityIdentifier("session.composer")
-        .onAppear { if let message { target.edit(text, for: message) } }
+        .onAppear {
+            if !command.text.isEmpty { target = SessionReplyTarget(pinnedID: command.target) }
+            if let message { pin(to: message) }
+        }
         .onChange(of: reply.drafts) {
             if command.text.isEmpty { target.clearIfEmpty(drafts: reply.drafts) }
         }
         .onChange(of: message?.id) {
             // Text typed before any message arrived must not follow later ones.
-            if let message, target.pinnedID == nil { target.edit(command.text, for: message) }
+            if let message, target.pinnedID == nil { pin(to: message) }
         }
         .onChange(of: text) {
             picker.textChanged(to: text)
@@ -189,7 +192,13 @@ private extension SessionComposer {
 
     func retarget(to newer: HistoryMessage) {
         target.retarget(to: newer, drafts: &reply.drafts)
-        if !command.text.isEmpty { target.edit(command.text, for: newer) }
+        if !command.text.isEmpty { pin(to: newer) }
+    }
+
+    /// Keeps the target while the field has text; command text also remembers it across reopening.
+    func pin(to message: HistoryMessage) {
+        target.edit(text, for: message)
+        if !command.text.isEmpty { reply.commandDrafts[context.id]?.target = message.id }
     }
 
     func loadCommands() async {
