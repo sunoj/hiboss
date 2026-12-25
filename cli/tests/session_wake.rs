@@ -134,6 +134,7 @@ fn a_reply_spooled_during_the_turn_wakes_the_session_at_stop() {
     settle(&queue);
     assert!(socket.pushes().is_empty(), "a working session is not pushed");
     claude(&fixture, &["hook", "stop"], Some(&socket));
+    assert!(wait_until(|| !socket.pushes().is_empty()), "the session was not woken");
     let pushes = socket.pushes();
     assert_eq!(pushes.len(), 1, "{pushes:?}");
     assert!(pushes[0].contains("msg-reply-busy"), "{}", pushes[0]);
